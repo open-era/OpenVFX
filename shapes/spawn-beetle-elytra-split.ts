@@ -77,8 +77,8 @@ export const elytraShell = defineShape({
   // Diagonal sweeping metallic sheen band + bright cracked seam bevel in c2 (accent).
   float sweepPos = mix(-0.78, 0.88, p_sheen);
   float sheenD = abs((w.y * 0.70 + w.x * 0.70) - sweepPos);
-  float sheen = smoothstep(0.23, 0.025, sheenD) * (0.64 + 0.36 * ribs);
-  float seamRim = smoothstep(0.095, 0.0, max(w.x - hairCut, 0.0)) * cracked * (0.45 + 0.55 * p_split);
+  float sheen = (1.0 - smoothstep(0.025, 0.23, sheenD)) * (0.64 + 0.36 * ribs);
+  float seamRim = (1.0 - smoothstep(0.0, 0.095, max(w.x - hairCut, 0.0))) * cracked * (0.45 + 0.55 * p_split);
   col = mix(col, c2, clamp(sheen * 0.84 + seamRim * 0.62, 0.0, 1.0));
 
   // Scale ink distance when shrinking so toon outlines stay crisp instead of turning into solid ink specks.

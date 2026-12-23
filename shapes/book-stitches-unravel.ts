@@ -61,7 +61,7 @@ export const openTome = defineShape({
   float markD = abs(mq.x) * 1.35 + abs(mq.y) - 0.070;
   float mark = fillw(markD, 0.05) * step(0.04, sp);
 
-  float fold = exp(-pow((ax - inner * 0.45) / 0.05, 2.0));
+  float fold = exp(-pow(abs((ax - inner * 0.45) / 0.05), 2.0));
   pageCol *= 1.0 - 0.44 * fold;
 
   vec3 lit = pageCol;

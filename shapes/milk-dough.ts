@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
     dough = mix(dough, c1, 0.55 * smoothstep(-0.075, 0.0, dEdge));
     // soft shade toward the rim and a lit upper-left shoulder
     dough = mix(dough, c1, 0.28 * smoothstep(0.02, 0.22, -dEdge) * (0.35 + 0.65 * m2));
-    dough = mix(dough, c0, 0.30 * smoothstep(0.25, -0.45, p.y) * (0.40 + 0.60 * (1.0 - m1)));
+    dough = mix(dough, c0, 0.30 * (1.0 - smoothstep(-0.45, 0.25, p.y)) * (0.40 + 0.60 * (1.0 - m1)));
     // a couple of soft folded creases across the dough
     float crease = sin(p.x * 3.4 + p.y * 1.6 + p_seed * 2.0) + 0.5 * sin(p.x * 6.3 - p.y * 2.1 + p_seed);
     dough = mix(dough, c1, 0.30 * smoothstep(0.50, 1.10, crease) * (1.0 - m2 * 0.5));
@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
       float ridge = stroke(al - (w + 0.016), 0.009) * inT;
       float body = fillw(al - w, 0.055) * inT;
       float across = clamp(al / max(w, 0.0001), 0.0, 1.0);
-      vec3 milk = mix(c1 * 0.72, mix(c1, c0, 0.72), smoothstep(0.95, 0.22, across));
+      vec3 milk = mix(c1 * 0.72, mix(c1, c0, 0.72), (1.0 - smoothstep(0.22, 0.95, across)));
       milk = mix(milk, c1 * 0.56, 0.65 * smoothstep(0.72, 1.0, across));
       float gloss = fillw(abs(lat + w * 0.30) - w * 0.18, 0.05) * inT * smoothstep(0.06, 0.26, t);
       milk = mix(milk, c0, 0.66 * gloss);

@@ -58,7 +58,7 @@ export const glowBalloon = defineShape({
   col = mix(col, c2, shine * 0.90);
 
   // Faint reflected bounce on the lower bend of the balloon.
-  float bounce = smoothstep(0.45, 0.95, rr) * smoothstep(0.05, -0.55, n.y);
+  float bounce = smoothstep(0.45, 0.95, rr) * (1.0 - smoothstep(-0.55, 0.05, n.y));
   col = mix(col, c0, bounce * 0.22);
   col = mix(col, c2, 0.10 * taut);
 

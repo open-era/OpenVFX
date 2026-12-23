@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
   vec3 face = (k < 0.5 ? c1 : pale) * vary;
   vec3 col = mix(face, c2, tone(0.35, 0.9, turning));
   // Soft light on a stone's upper left edge.
-  col += EDGE * 0.12 * smoothstep(0.2, -0.45, lp.x + lp.y) * wx;
+  col += EDGE * 0.12 * (1.0 - smoothstep(-0.45, 0.2, lp.x + lp.y)) * wx;
   float spill = EDGE * 0.35 * turning * halo(max(d, 0.0), 0.5 * pitch) * smoothstep(0.3, 1.0, sc);
   return vec4(inked(col, d), max(fillw(d, 0.5 * pitch) * step(0.4, sc), spill));
 }`,

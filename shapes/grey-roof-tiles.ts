@@ -34,7 +34,7 @@ export const greyRoofCourse = defineShape({
   float ua = fract(slot + 0.5) * 2.0 - 1.0;
   float cara = clamp((abs(ua) - (1.0 - r)) / r, 0.0, 1.0);
   float under = (1.0 + r * cara * cara) - v;
-  float shadow = smoothstep(0.30, 0.0, under);
+  float shadow = (1.0 - smoothstep(0.0, 0.30, under));
   float groove = smoothstep(0.84, 1.0, abs(u));
   float lip = 1.0 - smoothstep(0.0, 0.10, toe);
   vec3 face = base * (0.80 + 0.20 * kiln);
@@ -80,7 +80,7 @@ export const greyRoofRidge = defineShape({
   float shade = smoothstep(-1.0, 0.55, t);
   vec3 face = base * (0.62 + 0.52 * shade);
   face = mix(face, face * 1.5, 0.45 * (1.0 - smoothstep(0.0, 0.32, abs(t - 0.34))));
-  float groove = smoothstep(0.07, 0.0, min(f, 1.0 - f));
+  float groove = (1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f)));
   face *= 1.0 - 0.45 * groove;
   float wA = 0.5 - 0.5 * p_sweep;
   float ord = wA * across + (1.0 - wA) * 1.0 + 0.03 * (kiln - 0.5);
@@ -110,8 +110,8 @@ export const greyRoofFront = defineShape({
   float s = wA * across + (1.0 - wA) * rise;
   float at = p_wave - p_turn * 0.5;
   float dist = abs(s - at) / max(p_band, 0.02);
-  float envelope = smoothstep(0.0, 0.07, at) * smoothstep(1.0, 0.93, at);
-  float nearRoof = smoothstep(0.0, 0.05, rise) * smoothstep(1.0, 0.95, rise);
+  float envelope = smoothstep(0.0, 0.07, at) * (1.0 - smoothstep(0.93, 1.0, at));
+  float nearRoof = smoothstep(0.0, 0.05, rise) * (1.0 - smoothstep(0.95, 1.0, rise));
   float border = smoothstep(0.0, 0.12, 1.0 - abs(uv.x)) * smoothstep(0.0, 0.16, 1.0 - abs(uv.y));
   float inX = step(abs(x), 1.0);
   float heart = exp(-dist * dist * 3.2);
@@ -120,9 +120,9 @@ export const greyRoofFront = defineShape({
   if (p_hard > 0.5) {
     a = step(dist, 1.0) * step(0.04, rise) * step(rise, 0.96) * inX * step(abs(uv.x), 0.9) * step(abs(uv.y), 0.92) * envelope * p_strength;
   } else {
-    a = clamp((0.55 * heart + 0.22 * halo) * envelope * nearRoof * smoothstep(1.02, 0.94, abs(x)) * border * p_strength, 0.0, 1.0);
+    a = clamp((0.55 * heart + 0.22 * halo) * envelope * nearRoof * (1.0 - smoothstep(0.94, 1.02, abs(x))) * border * p_strength, 0.0, 1.0);
   }
-  vec3 col = mix(c1, c0, smoothstep(1.0, 0.25, dist));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.25, 1.0, dist)));
   return vec4(col, a);
 }`,
 });

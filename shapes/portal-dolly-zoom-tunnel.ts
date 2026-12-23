@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   vec3 marble = mix(c0, c1, clamp(outerShade * 0.65 + (1.0 - groove) * 0.32, 0.0, 1.0));
 
   // Crisp luminous inner rim facing the glowing corridor.
-  float innerRim = smoothstep(0.08, 0.0, abs(dIn)) * step(dFrame, 0.02);
+  float innerRim = (1.0 - smoothstep(0.0, 0.08, abs(dIn))) * step(dFrame, 0.02);
   marble = mix(marble, c2, clamp(innerRim * 0.85, 0.0, 1.0));
 
   float inkD = d * max(1.0, 0.09 / max(w, 1e-4));

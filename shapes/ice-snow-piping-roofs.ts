@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp frost-setting crystalline sheen gliding upward over the finished snow bead.
   float sheenY = mix(-0.32, 0.45, clamp(p_set, 0.0, 1.0));
-  float sheenBand = smoothstep(0.16, 0.02, abs(p.y - p.x * 0.25 - sheenY)) * step(0.02, p_set) * step(p_set, 0.98);
+  float sheenBand = (1.0 - smoothstep(0.02, 0.16, abs(p.y - p.x * 0.25 - sheenY))) * step(0.02, p_set) * step(p_set, 0.98);
   float sheenMask = max(fBead, fLace) * sheenBand;
 
   float dAll = min(min(dSill, dLace), dBead);
@@ -123,7 +123,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2 * 1.24, sheenMask * 0.85);
   col = inked(col, dAll / sc);
 
-  float edgeGuard = smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowA = soft * EDGE * 0.42 * p_shrink * edgeGuard * halo(max(min(dBead, dLace) / sc, 0.0), 0.12);
   vec3 outCol = mix(mix(c0, c2, 0.5), col, a);
   return vec4(outCol, max(a, glowA));
@@ -172,7 +172,7 @@ vec4 shape(vec2 uv) {
   float halfW = mix(tipW, 0.25, yn);
   float dCone = max(abs(lp.x) - halfW, max(-lp.y, lp.y - coneH));
   // Subtle artisanal fluted star-tip contour right at the nozzle mouth.
-  float teeth = 0.011 * cos(lp.x * 36.0) * smoothstep(0.09, 0.0, lp.y);
+  float teeth = 0.011 * cos(lp.x * 36.0) * (1.0 - smoothstep(0.0, 0.09, lp.y));
   dCone += teeth;
   float fCone = mix(fillw(dCone / sc, 0.1), step(dCone, 0.0), hard);
   // Crisp rolled lip band around the nozzle mouth.
@@ -201,7 +201,7 @@ vec4 shape(vec2 uv) {
   float dAll = min(min(dCone, dRing), min(dSack, min(dDrop, dMouth)));
 
   // Brass cone = accent (c0), pleated snow sack = secondary (c1), emerging snow drop = primary (c2).
-  vec3 brassCol = mix(c0 * 0.80, c0 * 1.14, smoothstep(0.22, -0.22, lp.x));
+  vec3 brassCol = mix(c0 * 0.80, c0 * 1.14, (1.0 - smoothstep(-0.22, 0.22, lp.x)));
   brassCol = mix(brassCol, mix(c0, c2, 0.55) * 1.22, fSpec * 0.82);
   vec3 ringCol = mix(c0 * 0.92, c0 * 1.2, smoothstep(0.0, 0.04, lp.y - coneH));
   vec3 sackCol = mix(c1 * 0.84, c1 * 1.10, pleat * 0.7);
@@ -219,7 +219,7 @@ vec4 shape(vec2 uv) {
   a = max(a, fDrop);
   col = inked(col, dAll / sc);
 
-  float edgeGuard = smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowA = soft * EDGE * 0.36 * p_shrink * edgeGuard * halo(max(dAll / sc, 0.0), 0.1);
   vec3 outCol = mix(mix(c0, c2, 0.5), col, a);
   return vec4(outCol, max(a, glowA));

@@ -103,9 +103,9 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, clamp(ridgeSpec * 0.88 + bestTip * 0.55 + (1.0 - smoothstep(0.0, 0.22, abs(bestEdge))) * 0.22 * glintStr, 0.0, 0.96));
 
   // Soft metallic gleam halo on glowing themes, safely guarded from the quad edge.
-  float edgeGuard = smoothstep(0.97, 0.84, len);
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, len));
   float glowA = (1.0 - S) * EDGE * (0.32 + 0.26 * glintStr) * halo(max(bestD, 0.0), 0.10) * edgeGuard * on;
-  float a = max(bestA * smoothstep(0.99, 0.9, len), glowA) * on;
+  float a = max(bestA * (1.0 - smoothstep(0.9, 0.99, len)), glowA) * on;
 
   float inkD = bestD * max(1.0, 0.09 / max(bw * 0.5, 1e-4));
   return vec4(inked(col, inkD), clamp(a, 0.0, 1.0));
@@ -157,9 +157,9 @@ vec4 shape(vec2 uv) {
   float arcHit = pow(0.5 + 0.5 * cos(ang - p_angle * TURN), 3.0) * fl;
   col = mix(col, c1, clamp(arcHit * 0.85, 0.0, 0.92));
 
-  float edgeGuard = smoothstep(0.97, 0.85, len);
+  float edgeGuard = (1.0 - smoothstep(0.85, 0.97, len));
   float glowA = (1.0 - S) * EDGE * 0.32 * (0.4 + 0.6 * fl) * halo(max(dRing, 0.0), 0.11) * edgeGuard;
-  float a = max(ringA * mix(0.84, 1.0, S), glowA) * smoothstep(0.99, 0.9, len);
+  float a = max(ringA * mix(0.84, 1.0, S), glowA) * (1.0 - smoothstep(0.9, 0.99, len));
 
   float inkD = dRing * max(1.0, 0.1 / max((R - H) * 0.5, 1e-4));
   return vec4(inked(col, inkD), clamp(a, 0.0, 1.0));

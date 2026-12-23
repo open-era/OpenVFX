@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   face = mix(face, bevel, rim * 0.95);
   // Outer rail frame: shaded c1, a crease where it meets the field, and a bold c2 highlight on the outer lip.
   vec3 frame = mix(c1, c0, clamp(0.05 + 0.26 * lit, 0.0, 1.0));
-  float crease = smoothstep(0.03, 0.0, abs(d1 + 0.012));
+  float crease = (1.0 - smoothstep(0.0, 0.03, abs(d1 + 0.012)));
   frame = mix(frame, c1, crease * 0.7);
   float edgeW = min(0.06, m * 0.42);
   float outer = smoothstep(edgeW, 0.0, -d0);
@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
     float hot = exp(-(bd * bd) / max(r * r, 1e-5));
     col = mix(col, c2, clamp(hot * 1.5, 0.0, 1.0) * min(1.0, p_iCentre));
   }
-  float guard = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
   float a = max(fillw(d, baseW * 1.5), EDGE * p_flare * halo(max(d, 0.0), baseW * 3.0 + 0.05) * guard * clamp(lit, 0.0, 1.0));
   float inkD = d * max(1.0, 0.08 / max(baseW, 1e-4));
   return vec4(inked(col, inkD), a);
@@ -139,7 +139,7 @@ export const cabinetRipples = defineShape({
   }
   vec3 col = mix(c1, c0, clamp(0.2 + 0.8 * coreF, 0.0, 1.0));
   col = mix(col, c2, clamp(coreF * coreF, 0.0, 1.0) * 0.65);
-  float guard = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float a = max(fillw(d, max(wMax * 1.3, 0.02)), EDGE * p_bloom * halo(max(d, 0.0), wMax * 2.2 + 0.04) * guard);
   return vec4(col, a);
 }`,
@@ -166,7 +166,7 @@ export const cabinetFlash = defineShape({
   float ringCore = clamp(1.0 - abs(r - p_ringR) / max(p_ringW * 0.5, 1e-4), 0.0, 1.0);
   vec3 ringCol = mix(c1, c0, ringCore);
   vec3 col = d1 < d2 ? burstCol : ringCol;
-  float guard = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float a = max(fillw(dB, 0.06), EDGE * p_bloom * halo(max(dB, 0.0), 0.07 + p_ringW * 1.6) * guard);
   return vec4(inked(col, dB * 1.4), a);
 }`,

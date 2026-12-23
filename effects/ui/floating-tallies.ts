@@ -124,6 +124,13 @@ export default defineEffect({
       colors: ['#ffb347', '#b34a19', '#ffe7a8'], glow: 1.25, reverse: true,
       params: { rise: 0.55, slide: 0, cadence: 0.2, vanish: 0.3, weight: 0.2, glints: 1 },
     },
+    sudsyBubbles: {
+      about: 'Pale soap-blue tally strokes softly glow while clusters of round white bubbles froth around their lower halves like foam in suds.',
+      colors: ['#dffaff', '#6ecdf0', '#ffffff'], glow: 0.8,
+      shapes: { spark: 'disc' }, density: 2, particleSize: 1.5,
+      params: { rise: 0.3, slide: 0, height: 1.5, spacing: 0.52, weight: 0.2, cadence: 0.13, vanish: 0.65, glints: 9 },
+      parts: { flecks: { density: 2, size: 1.15, offset: [0, 0.3], colors: ['#b7efff', '#ffffff', '#e6fbff'] } },
+    },
   },
   build(fx) { writeRow(fx, false); },
   reduced(fx) { writeRow(fx, true); },

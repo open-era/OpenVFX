@@ -49,7 +49,7 @@ export const telemarkSkiBlade = defineShape({
 
   // Gleaming steel carving edge running along the outside rail (dy < 0) + tip sheen.
   float edgeBand = smoothstep(halfW * 0.24, halfW * 0.94, -dy) * step(abs(uv.x), halfL * 0.98);
-  float tipGlint = exp(-pow((nx - 0.72) / 0.20, 2.0)) * p_glint;
+  float tipGlint = exp(-pow(abs((nx - 0.72) / 0.20), 2.0)) * p_glint;
   float edgeAmt = clamp(edgeBand * 0.94 + tipGlint * 0.62, 0.0, 1.0);
 
   // Colour roles: c1 (primary) ski deck, c0 (secondary) binding mount & inner bevel, c2 (accent) steel carving edge & glint.
@@ -87,7 +87,7 @@ export const telemarkDipBank = defineShape({
 
   // Graceful organic crescent snow berm curving smoothly upward along both wings of the telemark arc.
   float arcY = 0.58 * uv.x * uv.x - 0.18;
-  float wingTaper = exp(-pow(uv.x / max(0.15, p_radius * 0.56), 2.0));
+  float wingTaper = exp(-pow(abs(uv.x / max(0.15, p_radius * 0.56)), 2.0));
   float scalloped = 0.045 * sin(uv.x * 7.5 + ph) * wingTaper;
   float halfThick = (0.21 * wingTaper + 0.055 * (n - 0.5) * wingTaper) * (1.0 - 0.58 * p_drift);
   float dy = uv.y - (arcY + scalloped);
@@ -114,8 +114,8 @@ export const telemarkDipBank = defineShape({
 
   // Shade the upper concave cut (dy > 0) in cool-blue shadow (c0), the pushed snow wall (dy < 0) in bright snow (c1),
   // and the crisp sunlit outer lip + star glint in frost accent (c2).
-  float bermSide = smoothstep(0.14, -0.10, dy);
-  float ridgeLip = exp(-pow((dy + halfThick * 0.55) / max(0.04, halfThick * 0.38), 2.0));
+  float bermSide = (1.0 - smoothstep(-0.10, 0.14, dy));
+  float ridgeLip = exp(-pow(abs((dy + halfThick * 0.55) / max(0.04, halfThick * 0.38)), 2.0));
   vec3 col = mix(c0, c1, clamp(bermSide * 0.84 + smoothstep(0.38, 0.80, n) * 0.22, 0.0, 0.94));
   col = mix(col, c2, clamp(ridgeLip * 0.68 + glintAmt * 0.96, 0.0, 0.96));
 

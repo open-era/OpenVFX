@@ -39,7 +39,7 @@ export const gullyBankMound = defineShape({
   vec3 col = mix(c0, c1, 0.22 + 0.42 * rel * smoothstep(0.24, 0.8, contour));
   col = mix(col, c2, 0.2 * rim);
   float body = fill(d);
-  float a = body * mix(0.45, 0.78, smoothstep(0.04, -0.22, d));
+  float a = body * mix(0.45, 0.78, (1.0 - smoothstep(-0.22, 0.04, d)));
   return vec4(col, a);
 }`,
 });

@@ -29,7 +29,7 @@ vec4 shape(vec2 uv) {
   steel = mix(steel, c1, 0.04 * fine);
 
   float edge = -plateD;
-  float bevel = smoothstep(0.085, 0.012, edge);
+  float bevel = (1.0 - smoothstep(0.012, 0.085, edge));
   float lightDir = smoothstep(-0.9, 0.7, dot(q, vec2(-0.50, 0.86)));
   steel = mix(steel, c1, bevel * (0.20 + 0.52 * lightDir));
   steel *= 1.0 - 0.30 * bevel * (1.0 - lightDir);
@@ -75,9 +75,9 @@ vec4 shape(vec2 uv) {
     float dt = length(rt) - 0.048;
     float db = length(rb) - 0.046;
     steel = mix(steel, steel * 0.42, fillw(abs(dt) - 0.011, 0.03) * 0.78);
-    steel = mix(steel, mix(c0 * 0.52, c1, smoothstep(0.022, -0.030, length(rt + vec2(-0.014, 0.015)))), fillw(dt, 0.08));
+    steel = mix(steel, mix(c0 * 0.52, c1, (1.0 - smoothstep(-0.030, 0.022, length(rt + vec2(-0.014, 0.015))))), fillw(dt, 0.08));
     steel = mix(steel, steel * 0.42, fillw(abs(db) - 0.011, 0.03) * 0.78);
-    steel = mix(steel, mix(c0 * 0.52, c1, smoothstep(0.022, -0.030, length(rb + vec2(-0.014, 0.015)))), fillw(db, 0.08));
+    steel = mix(steel, mix(c0 * 0.52, c1, (1.0 - smoothstep(-0.030, 0.022, length(rb + vec2(-0.014, 0.015))))), fillw(db, 0.08));
     rivet = max(rivet, fillw(dt, 0.08));
   }
 
@@ -88,7 +88,7 @@ vec4 shape(vec2 uv) {
   steel = mix(steel, c1, smoothstep(-0.085, -0.010, plateD) * chipEdge * 0.45);
 
   // The lit numbers throw their glow over the rim and bevel.
-  float rimGlow = smoothstep(0.16, 0.0, edge) * clamp(wash * 0.85 + p_lock * 0.35, 0.0, 1.0);
+  float rimGlow = (1.0 - smoothstep(0.0, 0.16, edge)) * clamp(wash * 0.85 + p_lock * 0.35, 0.0, 1.0);
   steel = mix(steel, mix(c2, c1, 0.34 + 0.34 * lightDir), rimGlow * 0.72);
 
   return vec4(inked(steel, plateD), fill(plateD));
@@ -109,7 +109,7 @@ float rbox(vec2 p, vec2 b, float r) {
 vec4 shape(vec2 uv) {
   if (EDGE < 0.2) {
     float d = rbox(uv, vec2(0.78, 0.78), 0.24);
-    vec3 col = mix(c0, c1, smoothstep(0.12, -0.62, d) * 0.86);
+    vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.62, 0.12, d)) * 0.86);
     return vec4(inked(col, d), fillw(d, 0.35));
   }
   vec2 q = vec2(uv.x, uv.y * 1.10);
@@ -127,7 +127,7 @@ export const hullPool = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   if (EDGE < 0.2) {
     float d = length(uv) - 0.90;
-    vec3 col = mix(c0, c1, smoothstep(0.24, -0.55, d) * 0.34);
+    vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.55, 0.24, d)) * 0.34);
     return vec4(inked(col, d), fillw(d, 0.4));
   }
   float x = clamp(1.0 - length(uv), 0.0, 1.0);

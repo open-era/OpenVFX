@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
 
   // Sweeping thermal chamber glow across the board surface from the leading edge (+x) back.
   float waveHeat = smoothstep(p_front - 0.28, p_front + 0.24, p.x);
-  float frontBand = exp(-pow((p.x - p_front) / 0.18, 2.0));
+  float frontBand = exp(-pow(abs((p.x - p_front) / 0.18), 2.0));
   float gAmt = clamp(p_glow, 0.2, 2.0);
 
   // Substrate base in c0 (primary), darkened slightly toward trailing cool side, warmed toward leading edge.

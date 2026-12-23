@@ -13,7 +13,7 @@ export const silkCocoon = defineShape({
   float d = abs(uv.x) - rad;
   float nx = uv.x / max(rad, 0.06);
   // Shaded silk body, bright on the lit flank and deeper at the edges.
-  float sheen = exp(-pow((uv.x + 0.24) / 0.34, 2.0));
+  float sheen = exp(-pow(abs((uv.x + 0.24) / 0.34), 2.0));
   float flank = smoothstep(0.2, 1.0, abs(nx));
   vec3 rgb = mix(c0, c1, clamp(0.62 * flank + 0.28 * (1.0 - sheen), 0.0, 1.0));
   // Winding silk wraps, with light leaking through the turns of the thread.

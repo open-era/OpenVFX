@@ -134,13 +134,13 @@ export const spiritOutline = defineShape({
     float e = abs(d);
     float hz = EDGE > 0.2 ? halo(e, bloom + w * 1.1) : fillw(e - w * 1.05, 0.12);
     float far = clamp(e / max(bloom + w * 1.1, 1e-3), 0.0, 1.0);
-    vec3 col = mix(c0, c1, 0.42 * smoothstep(0.35, 0.95, far) + 0.18 * smoothstep(0.4, -0.7, q.y));
+    vec3 col = mix(c0, c1, 0.42 * smoothstep(0.35, 0.95, far) + 0.18 * (1.0 - smoothstep(-0.7, 0.4, q.y)));
     col = mix(col, c2, clamp(0.35 * hand + 0.4 * front, 0.0, 1.0));
     return vec4(col, hz * show);
   }
   if (p_layer < 1.5) {
     float line = stroke(d, w * (1.0 + 0.2 * hand));
-    vec3 col = mix(c0, c1, 0.22 * smoothstep(0.55, -0.6, q.y) + 0.12 * hand);
+    vec3 col = mix(c0, c1, 0.22 * (1.0 - smoothstep(-0.6, 0.55, q.y)) + 0.12 * hand);
     col = mix(col, c2, clamp(0.7 * front + 0.25 * hand, 0.0, 1.0));
     return vec4(col, line * show);
   }

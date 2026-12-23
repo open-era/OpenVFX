@@ -4,9 +4,6 @@ import { uncurl } from '../../shapes/paper-uncurl.ts';
 
 type Controls = Record<'size' | 'span' | 'roll' | 'unwind' | 'lines' | 'nib' | 'bleach', number>;
 
-const LIFT = 1.56;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
-
 const sheetPt = (x: number, y: number): Vec2 => [x + 0.065 * y, y + 0.075 * x];
 
 function panelOutline(hw: number, y0: number, y1: number, midY: number): readonly Vec2[] {
@@ -30,12 +27,11 @@ function emitScroll(fx: Fx<keyof Controls>, calm: boolean): void {
   const sc = (u: number) => fullScale * intro(u) * outro(u);
   const rot = (u: number) => lean + (calm ? 0 : 0.12 * (1 - open(u)));
   const dur = fx.duration;
-  const planeZ = -AWAY;
 
   const place3d = (lx: number, ly: number, lz: number, u: number): Vec3 => {
     const [sx, sy] = sheetPt(lx, ly);
     const a = rot(u), c = Math.cos(a), sn = Math.sin(a), s = sc(u);
-    return [(sx * c - sy * sn) * s, LIFT + (sx * sn + sy * c) * s, planeZ + lz * s];
+    return [(sx * c - sy * sn) * s, (sx * sn + sy * c) * s, lz * s];
   };
   const footAt = (lx: number, u: number) => {
     const op = open(u), t = lx / span;
@@ -73,7 +69,7 @@ function emitScroll(fx: Fx<keyof Controls>, calm: boolean): void {
     fx.mesh({
       name: 'paper', at, dur: spanDur,
       geometry: { kind: 'extrude' as const, depth: 0.072, bevel: 0.012, outline: panelOutline(hw, y0, y1, midY) },
-      pos: [-midY * Math.sin(lean) * fullScale, AWAY, LIFT + midY * Math.cos(lean) * fullScale],
+      pos: [-midY * Math.sin(lean) * fullScale, 0, midY * Math.cos(lean) * fullScale],
       size: u => sc((at + u * spanDur) / dur),
       tilt: u => -rot((at + u * spanDur) / dur),
       variation: 0, rot: 0, color: 'primary', color2: 'secondary', color3: 'core',
@@ -85,7 +81,7 @@ function emitScroll(fx: Fx<keyof Controls>, calm: boolean): void {
   fx.mesh({
     name: 'paper', at: unwindAt, dur: fullDur,
     geometry: { kind: 'extrude' as const, depth: 0.072, bevel: 0.012, outline: panelOutline(hw, -0.75, 0.75, 0) },
-    pos: [0, AWAY, LIFT],
+    pos: [0, 0, 0],
     size: u => sc((unwindAt + u * fullDur) / dur),
     tilt: u => -rot((unwindAt + u * fullDur) / dur),
     variation: 0, rot: 0, color: 'primary', color2: 'secondary', color3: 'core',
@@ -95,7 +91,7 @@ function emitScroll(fx: Fx<keyof Controls>, calm: boolean): void {
 
   // 2. Depth-layered upright parchment face, embossed border and disappearing handwriting.
   const layer = (front: number) => ({
-    pos: (u: number): Vec3 => [0, LIFT, planeZ + front * sc(u)], facing: 'upright' as const,
+    pos: (u: number): Vec3 => [0, 0, front * sc(u)], facing: 'upright' as const,
     size: sc, rot, glow: 0,
   });
   fx.shape(uncurl, { ...layer(0.042), name: 'paper', color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, pass: 0 } });
@@ -141,7 +137,7 @@ function emitScroll(fx: Fx<keyof Controls>, calm: boolean): void {
     });
   }
   fx.shape(uncurl, {
-    pos: (u: number): Vec3 => [0, LIFT, planeZ + Math.max(0.068, radius(u) * 0.92 + 0.046) * sc(u)], facing: 'upright' as const,
+    pos: (u: number): Vec3 => [0, 0, Math.max(0.068, radius(u) * 0.92 + 0.046) * sc(u)], facing: 'upright' as const,
     size: sc, rot, glow: 0, name: 'curl', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, pass: 2 },
   });
 }
@@ -157,7 +153,6 @@ export default defineEffect({
   },
   events: ['level.complete'],
   timing: 'once', duration: 2.4,
-  center: [0, LIFT],
   extent: 2.15, extentMax: 2.85,
   kind: 'peel', objects: ['paper', 'border', 'curl'],
   params: {

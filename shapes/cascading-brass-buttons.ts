@@ -193,7 +193,7 @@ export const brassButton = defineShape({
   bossCol = mix(bossCol, c1, smoothstep(0.4, 0.92, lit) * 0.38);
   vec3 col = mix(faceCol, bossCol, boss);
   col = mix(col, rimCol, rimBand);
-  col = mix(col, c1, smoothstep(0.07, 0.0, abs(r - rimIn)) * 0.35 * lit);
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.07, abs(r - rimIn))) * 0.35 * lit);
   return vec4(inked(col, edge), fillw(edge, 0.22));
 }`,
 });

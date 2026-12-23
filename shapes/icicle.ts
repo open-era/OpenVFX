@@ -51,10 +51,10 @@ export const icicleSpear = defineShape({
   vec3 col = mix(brightFace, darkFace, side);
 
   // Crisp specular glint bands and bright needle tip highlight.
-  float band1 = smoothstep(0.14, 0.0, abs((y - uv.x * 0.65) - (0.08 - 0.25 * s)));
-  float band2 = smoothstep(0.11, 0.0, abs((y - uv.x * 0.65) + (0.3 - 0.16 * s)));
+  float band1 = (1.0 - smoothstep(0.0, 0.14, abs((y - uv.x * 0.65) - (0.08 - 0.25 * s))));
+  float band2 = (1.0 - smoothstep(0.0, 0.11, abs((y - uv.x * 0.65) + (0.3 - 0.16 * s))));
   float tipHot = (1.0 - smoothstep(0.0, 0.28, t)) * 0.6;
-  float centerRidge = smoothstep(0.16, 0.0, abs(uv.x - ridge) / max(halfW, 0.06)) * 0.4;
+  float centerRidge = (1.0 - smoothstep(0.0, 0.16, abs(uv.x - ridge) / max(halfW, 0.06))) * 0.4;
   col = mix(col, c1, clamp(band1 * 0.55 + band2 * 0.4 + tipHot + centerRidge, 0.0, 0.92));
 
   // Scale ink distance along narrow parts of the spear so toon keeps icy blue visible right down to the tip.

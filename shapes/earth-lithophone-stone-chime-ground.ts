@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
       float rise = smoothstep(-0.22, 0.16, age);
       float holdFade = 1.0 - smoothstep(0.32 * span, 1.45 * span, age);
       float lit = clamp(rise * holdFade, 0.0, 1.0);
-      float strike = exp(-pow((age - 0.14) / 0.30, 2.0)) * step(-0.25, age);
+      float strike = exp(-pow(abs((age - 0.14) / 0.30), 2.0)) * step(-0.25, age);
 
       // Subtle resonant upward float when struck.
       float lift = 0.018 * strike;
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
     }
   }
 
-  float edgeMask = smoothstep(0.85, 0.66, max(abs(p.x), abs(p.y)));
+  float edgeMask = (1.0 - smoothstep(0.66, 0.85, max(abs(p.x), abs(p.y))));
   float glowA = EDGE * bestGlow * 0.78 * edgeMask * (1.0 - cl);
   float a = max(bestBodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);
@@ -170,7 +170,7 @@ vec4 shape(vec2 uv) {
   float starA = fillw(dStar, 0.38) * (EDGE < 0.2 ? step(0.18, fadeOut) : fadeOut);
   float bodyA = max(ringA, starA);
 
-  float edgeMask = smoothstep(0.84, 0.56, re);
+  float edgeMask = (1.0 - smoothstep(0.56, 0.84, re));
   float glowA = EDGE * 0.58 * fadeOut * halo(max(dAll, 0.0), 0.14) * edgeMask * (1.0 - cl);
   float a = max(bodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);

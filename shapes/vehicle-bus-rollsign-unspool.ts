@@ -192,7 +192,7 @@ vec4 shape(vec2 uv) {
   float ridgeShade = mix(0.64 + 0.36 * ridge, 0.68 + 0.32 * step(0.45, ridge), S);
   float cylLight = smoothstep(-0.95, 0.45, ny);
   vec3 woodCol = mix(c1 * 0.50, c1 * 1.08, cylLight) * ridgeShade;
-  float gloss = mix(exp(-pow((ny - 0.36) * 3.4, 2.0)), step(0.22, ny) * step(ny, 0.52), S);
+  float gloss = mix(exp(-pow(abs((ny - 0.36) * 3.4), 2.0)), step(0.22, ny) * step(ny, 0.52), S);
   woodCol = mix(woodCol, mix(c1, c0, 0.55) * 1.18, gloss * 0.48);
 
   vec3 capCol = c0 * mix(0.76, 1.18, cylLight);

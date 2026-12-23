@@ -100,6 +100,12 @@ export default defineEffect({
       colors: ['#12a58a', '#1f4f9e', '#edb63e', '#f0fff8'],
       params: { folds: 7, span: 1.92, flare: 0.16, count: 6, radius: 0.18, slide: 1.48, trail: 0.7, bend: 0.1 },
     },
+    moonlit: {
+      about: 'Pale moonlit beads creep slowly down many fine needle-like channels under cool silver-blue light.',
+      speed: 0.78,
+      colors: ['#7f9fc9', '#1c2a4a', '#b9d3f2', '#eef6ff'],
+      params: { folds: 8, span: 1.1, flare: 0.08, count: 8, radius: 0.125, slide: 1.57, trail: 0.18, bend: -0.06 },
+    },
   },
   build: slideDown(false), reduced: slideDown(true),
 });

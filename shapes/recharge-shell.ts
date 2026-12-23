@@ -84,8 +84,8 @@ vec4 shape(vec2 point) {
   float gr = abs(fract(rr * cells + 0.5) - 0.5) / cells * R;
   float gs = abs(fract(a * spokes + 0.5) - 0.5) * (TAU / spokes) * max(rr, 0.05) * R;
   float lh = max(0.012 * p_line, 1e-4);
-  float ringMask = mix(smoothstep(1.0, 0.88, rr), step(rr, 0.94), S);
-  float spokeMask = mix(smoothstep(0.06, 0.22, rr), step(0.14, rr), S) * mix(smoothstep(1.0, 0.94, rr), 1.0, S);
+  float ringMask = mix((1.0 - smoothstep(0.88, 1.0, rr)), step(rr, 0.94), S);
+  float spokeMask = mix(smoothstep(0.06, 0.22, rr), step(0.14, rr), S) * mix((1.0 - smoothstep(0.94, 1.0, rr)), 1.0, S);
   float ringCov = max(stroke(gr, lh), EDGE * 0.85 * halo(gr, lh * 2.8)) * ringMask;
   float spokeCov = max(stroke(gs, lh), EDGE * 0.85 * halo(gs, lh * 2.8)) * spokeMask;
   float meshCov = max(ringCov, spokeCov) * alive;

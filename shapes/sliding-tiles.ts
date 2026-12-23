@@ -54,7 +54,7 @@ export const slidingFloor = defineShape({
   face = mix(face, mix(slab, c2, 0.62), frame * 0.55);
   face = mix(face, c2 * (0.72 + 0.3 * lit), inDia * (0.86 + 0.12 * grain));
   face = mix(face, mix(c0, c1, 0.5) * (0.78 + 0.26 * lit), gem * 0.92);
-  float seal = smoothstep(0.09, 0.0, abs(d + 0.035)) * p_lock;
+  float seal = (1.0 - smoothstep(0.0, 0.09, abs(d + 0.035))) * p_lock;
   face = mix(face, mix(c2, slab, 0.18), clamp(lead * 0.55 + seal * 0.55, 0.0, 1.0));
   return vec4(inked(face, d * unit), faceCover);
 }`,
@@ -96,13 +96,13 @@ export const tileBoss = defineShape({
   float m = abs(uv.x) + abs(uv.y);
   float edge = (m - 1.0) * 0.7071;
   float cover = fillw(edge, 0.045);
-  float s1 = smoothstep(0.86, 0.84, m);
-  float s2 = smoothstep(0.6, 0.58, m);
+  float s1 = (1.0 - smoothstep(0.84, 0.86, m));
+  float s2 = (1.0 - smoothstep(0.58, 0.6, m));
   vec3 col = mix(c1, c0, 0.3 + 0.45 * s1) * (0.7 + 0.3 * s1);
   col = mix(col, c0, s2 * 0.8);
-  col = mix(col, c2, smoothstep(0.06, 0.0, abs(m - 0.86)) * 0.55);
-  col = mix(col, c2, smoothstep(0.05, 0.0, abs(m - 0.6)) * 0.45);
-  col = mix(col, c2, p_lock * smoothstep(0.09, 0.0, abs(m - 0.96)) * 0.6);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.06, abs(m - 0.86))) * 0.55);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.05, abs(m - 0.6))) * 0.45);
+  col = mix(col, c2, p_lock * (1.0 - smoothstep(0.0, 0.09, abs(m - 0.96))) * 0.6);
   return vec4(inked(col, edge), cover);
 }`,
 });

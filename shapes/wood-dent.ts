@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   wood = mix(wood, darkGrain, groove * 0.85);
   wood = mix(wood, darkGrain, fine * 0.22);
   // Dent shading: the inner top-left wall turns from the light, the bottom-right wall catches it.
-  float inside = smoothstep(1.06, 0.90, rr);
+  float inside = (1.0 - smoothstep(0.90, 1.06, rr));
   float dir = (0.55 * c.x - 0.62 * c.y) / max(r, 1e-4);
   float shade = clamp(dir * clamp(2.0 * rr * dent, 0.0, 1.5) * 0.85, -1.1, 1.15) * inside;
   wood *= 1.0 + 0.72 * min(shade, 0.0);

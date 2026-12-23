@@ -123,7 +123,7 @@ export const dampRipple = defineShape({
   float innerR = p_radius * (0.20 + 0.56 * pul);
   float innerW = w * (0.86 * (1.0 - 0.45 * pul));
   float dInner = (abs(r - innerR) - max(innerW, 0.035) * 0.5) / 1.36;
-  float innerVis = smoothstep(0.02, 0.12, pul) * smoothstep(1.0, 0.78, pul);
+  float innerVis = smoothstep(0.02, 0.12, pul) * (1.0 - smoothstep(0.78, 1.0, pul));
 
   float haloR = min(w * 0.8 + 0.015, 0.09);
   float outerA = max(fill(dOuter), EDGE * 0.44 * halo(max(dOuter, 0.0), haloR));
@@ -133,7 +133,7 @@ export const dampRipple = defineShape({
   if (a <= 0.003) return vec4(0.0);
 
   // c0 primary damp ring, c1 pure accent compass crests & inner spring wave, c2 subtle centre glint.
-  float isInner = smoothstep(0.04, -0.04, dInner - dOuter) * smoothstep(0.05, 0.25, innerVis);
+  float isInner = (1.0 - smoothstep(-0.04, 0.04, dInner - dOuter)) * smoothstep(0.05, 0.25, innerVis);
   float crest = (EDGE < 0.2) ? step(0.42, lobe) : smoothstep(0.35, 0.72, lobe);
   vec3 col = mix(c0, c1, clamp(max(crest, isInner), 0.0, 1.0));
   col = mix(col, c2, clamp(isInner * fill(dInner) * (1.0 - pul * 0.7) * 0.35, 0.0, 1.0));

@@ -54,12 +54,12 @@ export const harpBeads = defineShape({
 
       float beadCov = fillw(d, max(rBead * 2.1, 0.045));
       float beadHalo = isSoft * 0.65 * halo(max(d, 0.0), rBead * 1.9 + 0.03) * envelope;
-      float aHere = max(beadCov, beadHalo) * smoothstep(0.0, 0.12, sNorm) * smoothstep(1.0, 0.86, sNorm);
+      float aHere = max(beadCov, beadHalo) * smoothstep(0.0, 0.12, sNorm) * (1.0 - smoothstep(0.86, 1.0, sNorm));
       float coreHere = fillw(length(dVec) - rBead * 0.5, max(rBead * 1.4, 0.03));
 
       float take = step(bestA, aHere);
       bestVoice = mix(bestVoice, voice, take);
-      bestCore = max(bestCore, coreHere * smoothstep(0.0, 0.12, sNorm) * smoothstep(1.0, 0.86, sNorm));
+      bestCore = max(bestCore, coreHere * smoothstep(0.0, 0.12, sNorm) * (1.0 - smoothstep(0.86, 1.0, sNorm)));
       bestA = max(bestA, aHere);
     }
   }

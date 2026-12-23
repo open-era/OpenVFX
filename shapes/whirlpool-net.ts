@@ -94,7 +94,7 @@ export const netBeads = defineShape({
   vec2 v = q / max(p_bead, 1e-4);
   float lit = smoothstep(-0.65, 0.55, dot(v, vec2(-0.52, 0.68)));
   vec3 col = mix(c1, c0, lit);
-  float glint = smoothstep(0.42, 0.06, length(v - vec2(-0.30, 0.34))) * p_shine;
+  float glint = (1.0 - smoothstep(0.06, 0.42, length(v - vec2(-0.30, 0.34)))) * p_shine;
   col = mix(col, c2, glint);
   return vec4(col, fillw(d, 0.11));
 }`,

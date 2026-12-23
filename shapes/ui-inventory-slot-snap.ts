@@ -27,11 +27,11 @@ export const slotCell = defineShape({
   float frameD = abs(boxD) - effW;
 
   // Inner recessed socket tint on soft themes.
-  float innerFill = soft * p_fillAmt * smoothstep(0.03, -0.06, boxD);
+  float innerFill = soft * p_fillAmt * (1.0 - smoothstep(-0.06, 0.03, boxD));
 
   // Diagonal gloss sweep across the slot border.
   float sweepPos = mix(-1.2, 1.2, clamp(p_sheen, 0.0, 1.0));
-  float sweep = smoothstep(0.28, 0.0, abs((uv.x + uv.y) * 0.7071 - sweepPos));
+  float sweep = (1.0 - smoothstep(0.0, 0.28, abs((uv.x + uv.y) * 0.7071 - sweepPos)));
 
   // Strong secondary across outer bevel, primary across inner frame, accent across corner brackets and gloss sweep.
   float rimT = clamp((boxD + effW) / max(2.0 * effW, 1e-4), 0.0, 1.0);
@@ -39,7 +39,7 @@ export const slotCell = defineShape({
   col = mix(col, c2, clamp(0.70 * inCorner + 0.55 * sweep, 0.0, 1.0));
 
   float body = fill(frameD);
-  float edgeFade = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
   float outerHalo = soft * 0.36 * halo(max(frameD, 0.0), 0.12) * edgeFade;
   float a = max(body * edgeFade, max(outerHalo, innerFill * edgeFade));
 
@@ -93,16 +93,16 @@ export const brassKey = defineShape({
   float d = min(min(bowD, shaftD), min(collarD, min(min(tooth1D, tooth2D), barD))) * sc;
 
   // Bevel shading: lower/outer half carries secondary depth, upper body primary, sweeping glint & bow rim accent.
-  float bevel = smoothstep(0.14, -0.18, p.y);
+  float bevel = (1.0 - smoothstep(-0.18, 0.14, p.y));
   float sweepPos = mix(-0.95, 0.95, clamp(p_sheen, 0.0, 1.0));
-  float glint = smoothstep(0.26, 0.0, abs((p.x + p.y * 0.6) - sweepPos));
+  float glint = (1.0 - smoothstep(0.0, 0.26, abs((p.x + p.y * 0.6) - sweepPos)));
   float rimHigh = smoothstep(-0.09 * sc, -0.01 * sc, d) * smoothstep(-0.1, 0.25, p.y);
 
   vec3 col = mix(c0, c1, clamp(0.20 + 0.65 * bevel, 0.0, 1.0));
   col = mix(col, c2, clamp(0.70 * glint * (0.55 + 0.45 * p_ghost) + 0.55 * rimHigh, 0.0, 1.0));
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   float ghostHalo = soft * (0.38 + 0.28 * p_ghost) * halo(max(d, 0.0), 0.14) * edgeFade;
   float a = max(body * edgeFade, ghostHalo);
 

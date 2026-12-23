@@ -7,7 +7,7 @@ export const ceilingSuds = defineShape({
   params: { froth: 1, sag: 1, shine: 0.9 },
   glsl: `vec4 shape(vec2 uv) {
   float t = U * 6.2831853 + PLAY * 6.2831853;
-  float hang = smoothstep(0.88, -0.9, uv.y);
+  float hang = (1.0 - smoothstep(-0.9, 0.88, uv.y));
   vec2 q = uv;
   q.y += 0.05 * p_sag * sin(t) * hang;
   q.x *= 1.0 + 0.02 * p_sag * sin(t + 1.3) * hang;
@@ -51,7 +51,7 @@ export const ceilingSuds = defineShape({
   film = mix(film, mix(c1, c2, 0.2), 0.42 * crevice);
   float gleam = fillw(length((dir - vec2(-0.3, 0.34)) * vec2(0.86, 1.0)) - 0.16, 0.15);
   gleam = max(gleam, 0.6 * fillw(length(dir - vec2(-0.06, 0.56)) - 0.06, 0.1));
-  float rim = smoothstep(0.74, 0.97, length(dir)) * smoothstep(0.05, -0.65, dir.y);
+  float rim = smoothstep(0.74, 0.97, length(dir)) * (1.0 - smoothstep(-0.65, 0.05, dir.y));
   film = mix(film, c2, p_shine * clamp(gleam + 0.4 * rim, 0.0, 1.0));
   film = mix(film, c2, p_shine * 0.2 * smoothstep(0.68, 0.86, q.y));
   return vec4(inked(film, d * 2.4), fillw(d, 0.45));
@@ -64,7 +64,7 @@ export const sudsClump = defineShape({
   about: 'A single rounded clump of soap bubbles with a pearly rim and wet gleams.',
   params: { froth: 1, shine: 0.9 },
   glsl: `vec4 shape(vec2 uv) {
-  float belly = smoothstep(0.82, -0.8, uv.y);
+  float belly = (1.0 - smoothstep(-0.8, 0.82, uv.y));
   float body = length(vec2(uv.x / mix(0.48, 0.86, belly), (uv.y + 0.02) / 0.88)) - 1.0;
   float d = body * 0.55;
   d = min(d, length(uv - vec2(0.55, -0.47)) - 0.24);
@@ -91,7 +91,7 @@ export const sudsClump = defineShape({
   film = mix(film, mix(c1, c2, 0.28), 0.42 * crevice);
   float gleam = fillw(length((dir - vec2(-0.30, 0.35)) * vec2(0.84, 1.0)) - 0.18, 0.16);
   gleam = max(gleam, 0.6 * fillw(length(dir - vec2(-0.07, 0.57)) - 0.07, 0.1));
-  float rim = smoothstep(0.7, 0.97, length(dir)) * smoothstep(0.08, -0.65, dir.y);
+  float rim = smoothstep(0.7, 0.97, length(dir)) * (1.0 - smoothstep(-0.65, 0.08, dir.y));
   film = mix(film, c2, p_shine * clamp(gleam + 0.45 * rim, 0.0, 1.0));
   return vec4(inked(film, d * 2.4), fillw(d, 0.48));
 }`,

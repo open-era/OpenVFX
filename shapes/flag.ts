@@ -67,7 +67,7 @@ export const checkpointFlag = defineShape({
   // Cloth shading: bright c1 on wave crests, hoist edge and an angled sheen ripple sweeping from pole to tip;
   // vibrant c0 body and warm c2 trim stripe along the top and bottom borders.
   float sheenPos = fx - (wy / max(p_height, 0.1)) * 0.22;
-  float snap = exp(-pow((sheenPos - p_ripple) * 4.8, 2.0)) * p_flash;
+  float snap = exp(-pow(abs((sheenPos - p_ripple) * 4.8), 2.0)) * p_flash;
   float fold = clamp(0.5 + 0.5 * slope * 2.4, 0.0, 1.0);
   float trim = smoothstep(0.54, 0.70, vFrac) * (1.0 - smoothstep(0.86, 0.96, vFrac));
   float hoist = 1.0 - smoothstep(0.0, 0.28, fx);

@@ -20,7 +20,7 @@ export const iceCometBall = defineShape({
   float u = clamp(U, 0.0, 1.0);
   // Crisp entry fade-in and immediate plunge-under cutoff at impact (u = 1).
   float rise = smoothstep(0.0, 0.1, u);
-  float plunge = smoothstep(1.0, 0.9, u);
+  float plunge = (1.0 - smoothstep(0.9, 1.0, u));
   float env = rise * plunge;
 
   float scl = p_solid > 0.5 ? (0.28 + 0.72 * env) : 1.0;
@@ -52,9 +52,9 @@ export const iceCometBall = defineShape({
     return vec4(inked(col, inkD), mAll);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float aIce = smoothstep(0.055, -0.025, dIce);
-  float aBow = smoothstep(0.14, -0.02, dBow) * leadDir * (0.68 + 0.28 * g);
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float aIce = (1.0 - smoothstep(-0.025, 0.055, dIce));
+  float aBow = (1.0 - smoothstep(-0.02, 0.14, dBow)) * leadDir * (0.68 + 0.28 * g);
   float halo = exp(-pow(max(r - crag, 0.0) / max(0.18 + 0.1 * g, 0.1), 2.0)) * (0.38 + 0.38 * leadDir) * (0.55 + 0.3 * g);
 
   vec3 col = mix(c1, c0, clamp(0.45 + 0.55 * leadDir + 0.18 * facet, 0.0, 1.0));
@@ -81,9 +81,9 @@ export const oceanSplashCrown = defineShape({
   float u = clamp(U, 0.0, 1.0);
   // Rapid erupting climb (0..0.28), brief dramatic hang (0.28..0.52), graceful collapse into sea (0.52..0.94).
   float rise = smoothstep(0.0, 0.24, u);
-  float fall = smoothstep(0.94, 0.44, u);
+  float fall = (1.0 - smoothstep(0.44, 0.94, u));
   float hEnv = pow(max(0.0, rise * fall), 0.72);
-  float clear = smoothstep(0.95, 0.76, u);
+  float clear = (1.0 - smoothstep(0.76, 0.95, u));
 
   // Crown base rests near uv.y = -0.64; liquid splash spires climb upward and flare outward into an organic water chalice.
   float yFromBase = (uv.y + 0.64) / max(0.2 + 0.94 * hEnv, 0.05);
@@ -102,12 +102,12 @@ export const oceanSplashCrown = defineShape({
   float botEdge = -0.05 - 0.11 * clamp(1.0 - xNorm * xNorm * 1.25, 0.0, 1.0) - yFromBase;
   float sideEdge = abs(uv.x) - halfW;
   // Concave translucent hollow in the middle of the water chalice + vertical sheet-curtain streaks.
-  float hollow = smoothstep(0.62, 0.06, abs(xNorm)) * smoothstep(0.16, 0.78, yFromBase);
+  float hollow = (1.0 - smoothstep(0.06, 0.62, abs(xNorm))) * smoothstep(0.16, 0.78, yFromBase);
   float curtain = 0.5 + 0.5 * cos(xNorm * 18.0);
   float dCrown = max(max(topEdge, botEdge), sideEdge);
 
   // Frothy white-blue foam lace crowning the curling upper splash rim.
-  float foamTip = smoothstep(-0.28, -0.02, topEdge) * smoothstep(0.06, -0.03, topEdge);
+  float foamTip = smoothstep(-0.28, -0.02, topEdge) * (1.0 - smoothstep(-0.03, 0.06, topEdge));
 
   if (p_solid > 0.5) {
     float cut = step(0.18, clear) * step(0.16, hEnv);
@@ -120,8 +120,8 @@ export const oceanSplashCrown = defineShape({
     return vec4(inked(col, inkD), mCrown);
   }
 
-  float quadSafe = smoothstep(0.98, 0.74, abs(uv.x)) * smoothstep(0.98, 0.74, abs(uv.y));
-  float aCrown = smoothstep(0.09, -0.03, dCrown) * (0.94 - 0.34 * hollow) * (0.86 + 0.14 * curtain);
+  float quadSafe = (1.0 - smoothstep(0.74, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.74, 0.98, abs(uv.y)));
+  float aCrown = (1.0 - smoothstep(-0.03, 0.09, dCrown)) * (0.94 - 0.34 * hollow) * (0.86 + 0.14 * curtain);
   float aFoam = foamTip * (0.78 + 0.25 * clamp(p_glow, 0.4, 1.8));
   vec3 col = mix(c1, c0, clamp(smoothstep(0.04, 0.68, yFromBase) * (1.0 - 0.36 * hollow), 0.0, 1.0));
   col = mix(col, c2, clamp(aFoam * 0.96, 0.0, 1.0));
@@ -145,7 +145,7 @@ export const oceanImpactRing = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float u = clamp(U, 0.0, 1.0);
-  float clear = smoothstep(0.96, 0.74, u);
+  float clear = (1.0 - smoothstep(0.74, 0.96, u));
   float expU = 1.0 - pow(1.0 - u, 2.2);
 
   float r = length(uv);
@@ -169,12 +169,12 @@ export const oceanImpactRing = defineShape({
     return vec4(inked(col, inkD), mAll);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float a1 = smoothstep(0.1, -0.02, d1) * (1.0 - 0.45 * u);
-  float a2 = smoothstep(0.09, -0.02, d2) * 0.72 * (1.0 - 0.55 * u);
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float a1 = (1.0 - smoothstep(-0.02, 0.1, d1)) * (1.0 - 0.45 * u);
+  float a2 = (1.0 - smoothstep(-0.02, 0.09, d2)) * 0.72 * (1.0 - 0.55 * u);
   float a = clamp(max(a1, a2) * clear * quadSafe, 0.0, 0.92);
   vec3 col = mix(c0, c1, clamp(a1, 0.0, 1.0));
-  col = mix(col, c2, clamp(smoothstep(0.06, -0.01, abs(r - r1)) * (0.65 + 0.25 * clamp(p_glow, 0.4, 1.8)) + a2 * 0.5, 0.0, 1.0));
+  col = mix(col, c2, clamp((1.0 - smoothstep(-0.01, 0.06, abs(r - r1))) * (0.65 + 0.25 * clamp(p_glow, 0.4, 1.8)) + a2 * 0.5, 0.0, 1.0));
   return vec4(col, a);
 }`,
 });

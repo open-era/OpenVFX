@@ -15,9 +15,9 @@ export const linenBoltCloth = defineShape({
   vec2 q = abs(uv) - vec2(hw - 0.04, hh - 0.04);
   float dCloth = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.04;
   // Woven selvedge stripe near the lower hem and rolled bolt crease ribs on the right end.
-  float selv = smoothstep(0.048, 0.01, abs(uv.y + hh * 0.66));
-  float fold1 = smoothstep(0.045, 0.008, abs(uv.x - (hw - 0.14)));
-  float fold2 = smoothstep(0.045, 0.008, abs(uv.x - (hw - 0.25)));
+  float selv = (1.0 - smoothstep(0.01, 0.048, abs(uv.y + hh * 0.66)));
+  float fold1 = (1.0 - smoothstep(0.008, 0.045, abs(uv.x - (hw - 0.14))));
+  float fold2 = (1.0 - smoothstep(0.008, 0.045, abs(uv.x - (hw - 0.25))));
   float weaveX = 0.5 + 0.5 * sin(uv.x * 42.0 + PLAY * 6.2831853);
   float weaveY = 0.5 + 0.5 * sin(uv.y * 34.0 - PLAY * 4.1);
   float weave = 0.5 * (weaveX + weaveY);
@@ -25,14 +25,14 @@ export const linenBoltCloth = defineShape({
   // Warm pool of reflected notch light gliding across the linen right under the active notch.
   float lx = mix(-hw * 0.82, hw * 0.82, clamp(p_sweep, 0.0, 1.0));
   float lightDist = length(vec2((uv.x - lx) * 1.15, (uv.y - hh * 0.45) * 1.45));
-  float lightPool = smoothstep(0.55, 0.0, lightDist) * clamp(p_glowAmt, 0.35, 1.5) * 0.72;
+  float lightPool = (1.0 - smoothstep(0.0, 0.55, lightDist)) * clamp(p_glowAmt, 0.35, 1.5) * 0.72;
 
   float aCloth = fillw(dCloth, 0.28);
   // Rich secondary cloth body so the brighter primary hornbeam rod pops cleanly against it in every theme.
   vec3 base = mix(c0, c1, clamp(0.14 + 0.18 * weave + selv * 0.65 + (fold1 + fold2) * 0.48, 0.0, 1.0));
   vec3 col = inked(mix(base, c2, clamp(lightPool, 0.0, 0.82)), dCloth);
 
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * 0.16 * halo(max(dCloth, 0.0), 0.08);
   return vec4(col, on * edgeMask * max(aCloth, haloA));
 }`,
@@ -71,7 +71,7 @@ export const hornbeamEllRod = defineShape({
   float notchU = idx / max(1.0, n - 1.0);
   float behind = p_sweep - notchU;
   float litAhead = smoothstep(-0.14, 0.0, behind);
-  float litDecay = smoothstep(0.26, 0.0, behind);
+  float litDecay = (1.0 - smoothstep(0.0, 0.26, behind));
   float notchLit = litAhead * litDecay * step(-0.14, behind) * step(behind, 0.26);
 
   // Brass end ferrules capping both ends of the ell rod.
@@ -94,7 +94,7 @@ export const hornbeamEllRod = defineShape({
   vec3 tickCol = mix(c1, c2, clamp(notchLit * 1.5 * clamp(p_glowAmt, 0.4, 1.6), 0.0, 1.0));
   wood = mix(wood, tickCol, clamp(aTick * 0.9, 0.0, 1.0));
   float sx = mix(-markSpan, markSpan, clamp(p_sweep, 0.0, 1.0));
-  float bevelSheen = smoothstep(0.24, 0.0, abs(p.x - sx)) * smoothstep(-hh * 0.4, hh, p.y) * 0.58;
+  float bevelSheen = (1.0 - smoothstep(0.0, 0.24, abs(p.x - sx))) * smoothstep(-hh * 0.4, hh, p.y) * 0.58;
   wood = mix(wood, c2, clamp(bevelSheen + ferrule * notchLit * 0.5, 0.0, 0.9));
 
   vec3 rodCol = inked(wood, dCarved);
@@ -103,7 +103,7 @@ export const hornbeamEllRod = defineShape({
   float aOut = max(aRod, aFlash);
 
   float haloA = EDGE * (0.2 + 0.62 * notchLit * clamp(p_glowAmt, 0.35, 1.5)) * halo(max(dFlash, 0.0), 0.18);
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * max(aOut, haloA));
 }`,
 });
@@ -128,7 +128,7 @@ export const notchFlare = defineShape({
   float coreT = smoothstep(s * 0.48, 0.0, r);
   vec3 col = inked(mix(c2, mix(c1, c0, coreT), 0.35 + 0.65 * coreT), dStar);
   float haloA = EDGE * 0.58 * clamp(p_pulse, 0.0, 1.0) * halo(max(dStar, 0.0), 0.16);
-  float edgeMask = smoothstep(0.96, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.82, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * max(aStar, haloA));
 }`,
 });

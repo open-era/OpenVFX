@@ -50,17 +50,17 @@ vec4 shape(vec2 uv) {
   vec3 liquid = mix(c1, c0, clamp(0.40 + 0.50 * ringBand * (1.0 - rimMask * 0.6) + 0.2 * (n - 0.5), 0.0, 1.0));
 
   // Glossy wet crescent highlight on the front-upper liquid and agitation centre.
-  float sheen = smoothstep(0.58, 0.10, length(e - vec2(-0.20, 0.22))) * 0.72
-    + smoothstep(0.38, 0.04, r) * (0.35 + 0.48 * p_agitate);
+  float sheen = (1.0 - smoothstep(0.10, 0.58, length(e - vec2(-0.20, 0.22)))) * 0.72
+    + (1.0 - smoothstep(0.04, 0.38, r)) * (0.35 + 0.48 * p_agitate);
   float sheenBand = mix(clamp(sheen, 0.0, 1.0), step(0.46, sheen), hard);
   vec3 topCol = mix(liquid, c2, sheenBand * 0.75);
   topCol = mix(topCol, c1, rimMask * 0.55);
 
   // Deeper bucket lip colour with subtle curved rim highlight.
-  float lipLight = smoothstep(0.65, 0.0, abs(eWall.x + 0.25)) * 0.24;
+  float lipLight = (1.0 - smoothstep(0.0, 0.65, abs(eWall.x + 0.25))) * 0.24;
   vec3 wallCol = mix(c1, c0, lipLight);
 
-  float isTop = smoothstep(0.02, -0.02, dTop);
+  float isTop = (1.0 - smoothstep(-0.02, 0.02, dTop));
   vec3 col = mix(wallCol, topCol, isTop);
   float crease = smoothstep(0.032 * open, 0.0, abs(dTop)) * (1.0 - step(0.02 * open, qTop.y));
   col = mix(col, c1, crease * 0.45);
@@ -171,14 +171,14 @@ vec4 shape(vec2 uv) {
   if (coat > 0.05) {
     dRootMass = smin2(dRootMass, dGlobs, 0.018);
   }
-  float rootCoatW = smoothstep(0.06, -0.10, q.y) * coat;
+  float rootCoatW = (1.0 - smoothstep(-0.10, 0.06, q.y)) * coat;
 
   float dAll = min(min(dWood, dBuds), dRootMass);
 
   // Submersion below the slurry surface line p_surf (curved gently like the pool ellipse).
   float surfLine = p_surf - 0.06 * q.x * q.x;
   float subMask = smoothstep(surfLine - 0.04, surfLine + 0.03, q.y);
-  float nearSurf = exp(-pow((q.y - surfLine) / 0.065, 2.0)) * step(-1.05, p_surf);
+  float nearSurf = exp(-pow(abs((q.y - surfLine) / 0.065), 2.0)) * step(-1.05, p_surf);
   float dClipped = max(dAll, (surfLine - q.y) * 0.85);
 
   float dScaled = dClipped * scale;
@@ -192,9 +192,9 @@ vec4 shape(vec2 uv) {
   // - Stem & bare roots: c1 (secondary) with bright c0 (primary) rim light.
   // - Leaf buds: crisp c2 (accent).
   // - Coated roots: thick pale clay c0 (primary) with glossy c2 (accent) sheen on tips & clay beads.
-  float budMask = smoothstep(0.022, -0.015, dBuds - min(dWood, dRootMass));
-  float globHighlight = smoothstep(0.05, -0.015, dGlobs) * coat;
-  float stemRim = smoothstep(0.035, -0.025, q.x) * 0.50 + 0.22;
+  float budMask = (1.0 - smoothstep(-0.015, 0.022, dBuds - min(dWood, dRootMass)));
+  float globHighlight = (1.0 - smoothstep(-0.015, 0.05, dGlobs)) * coat;
+  float stemRim = (1.0 - smoothstep(-0.025, 0.035, q.x)) * 0.50 + 0.22;
   vec3 woodCol = mix(c1, c0, clamp(stemRim, 0.0, 0.72));
   vec3 clayCol = mix(c0, c2, clamp(0.32 + 0.55 * globHighlight + 0.35 * nearSurf, 0.0, 1.0));
   vec3 col = mix(woodCol, clayCol, clamp(rootCoatW * 1.15, 0.0, 1.0));

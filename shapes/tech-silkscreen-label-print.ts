@@ -104,10 +104,10 @@ export const uvLampWash = defineShape({
   vec2 q = (uv - vec2(cx, 0.0)) / vec2(max(0.28 * p_spread, 0.12), max(0.52 * p_spread, 0.24));
   float r = length(q);
   float beam = pow(clamp(1.0 - r * 0.85, 0.0, 1.0), 1.8) * p_strength;
-  float rim = exp(-pow((r - 0.62) / 0.22, 2.0)) * 0.45 * p_strength;
+  float rim = exp(-pow(abs((r - 0.62) / 0.22), 2.0)) * 0.45 * p_strength;
   float a = clamp(beam * 0.72 + rim, 0.0, 1.0);
-  vec3 col = mix(c2, c1, smoothstep(0.9, 0.25, r));
-  col = mix(col, c0, smoothstep(0.55, 0.0, r));
+  vec3 col = mix(c2, c1, (1.0 - smoothstep(0.25, 0.9, r)));
+  col = mix(col, c0, (1.0 - smoothstep(0.0, 0.55, r)));
   return vec4(col, a);
 }`,
 });

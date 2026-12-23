@@ -69,7 +69,7 @@ export const shineFrame = defineShape({
   vec2 norm = vec2(cos(p_angle), -sin(p_angle));
   float span = p_box * p_ratio * abs(norm.x) + p_box * abs(norm.y);
   float ctr = p_pos * (span + 0.35);
-  float nearSweep = exp(-pow((dot(q, norm) - ctr) / 0.32, 2.0)) * p_glint;
+  float nearSweep = exp(-pow(abs((dot(q, norm) - ctr) / 0.32), 2.0)) * p_glint;
 
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
   float isSoft = step(0.2, EDGE);

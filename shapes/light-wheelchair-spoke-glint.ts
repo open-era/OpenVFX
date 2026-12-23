@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   float alongFade = 1.0 - smoothstep(0.36, 0.78, abs(q.x));
   float nRays = max(2.0, floor(p_rays + 0.5));
   float stria = 0.5 + 0.5 * cos((q.y / max(halfW, 0.06)) * nRays * 3.1415926 + 0.45 * sin(TURN * U));
-  float axisCore = exp(-pow(q.y / max(halfW * 0.42, 0.045), 2.0));
+  float axisCore = exp(-pow(abs(q.y / max(halfW * 0.42, 0.045)), 2.0));
 
   // Soft themes: glowing diagonal sunlight shaft; flat themes: 3 crisp parallel cel sun-rays with clean sky gaps
   float softA = (1.0 - smoothstep(-0.06, 0.14, dShaft)) * alongFade * (0.44 + 0.34 * stria + 0.28 * axisCore);

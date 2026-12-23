@@ -32,16 +32,16 @@ export const lensBead = defineShape({
 
   // 1. Deep outer refractive shadow rim (secondary) and dark upper refraction pocket.
   float outerRim = smoothstep(0.46, 0.72, r);
-  float upperPocket = smoothstep(0.55, 0.05, length(q - vec2(-0.1, 0.22)));
+  float upperPocket = (1.0 - smoothstep(0.05, 0.55, length(q - vec2(-0.1, 0.22))));
 
   // 2. Luminous focused caustic crescent at the lower-right belly (primary).
-  float lowerBelly = smoothstep(0.52, 0.06, length(q - vec2(0.08, -0.34)));
-  float causticArc = smoothstep(0.26, 0.04, abs(r - 0.52)) * smoothstep(0.15, -0.45, q.y);
+  float lowerBelly = (1.0 - smoothstep(0.06, 0.52, length(q - vec2(0.08, -0.34))));
+  float causticArc = (1.0 - smoothstep(0.04, 0.26, abs(r - 0.52))) * (1.0 - smoothstep(-0.45, 0.15, q.y));
 
   // 3. Bold curved specular glass highlight crescent along upper-left dome (accent).
-  float hlArc = smoothstep(0.12, 0.02, abs(r - 0.47)) * smoothstep(0.15, 0.65, -q.x * 0.65 + q.y * 0.76);
+  float hlArc = (1.0 - smoothstep(0.02, 0.12, abs(r - 0.47))) * smoothstep(0.15, 0.65, -q.x * 0.65 + q.y * 0.76);
   // Secondary small reflection dot beside the crescent.
-  float hlDot = smoothstep(0.14, 0.04, length(q - vec2(-0.42, -0.02)));
+  float hlDot = (1.0 - smoothstep(0.04, 0.14, length(q - vec2(-0.42, -0.02))));
   // Crisp 4-point star glint marking the brightest highlight spot.
   float gl = clamp(p_glint, 0.25, 1.8);
   vec2 sp = abs(p - vec2(-0.24, 0.28));
@@ -51,16 +51,16 @@ export const lensBead = defineShape({
   float starY = smoothstep(starW, 0.0, sp.x) * smoothstep(starR, 0.0, sp.y);
   float star = clamp(max(starX, starY), 0.0, 1.0);
   // Subtle lower-right rim reflection line.
-  float rimCatch = smoothstep(0.60, 0.70, r) * smoothstep(0.05, -0.48, q.y) * smoothstep(-0.1, 0.45, q.x);
+  float rimCatch = smoothstep(0.60, 0.70, r) * (1.0 - smoothstep(-0.48, 0.05, q.y)) * smoothstep(-0.1, 0.45, q.x);
 
   // Rich glass-droplet shading: deep secondary rim/dome, vivid primary caustic belly, brilliant accent highlight & star.
   vec3 col = mix(c0, c1, clamp(0.18 + 0.78 * lowerBelly + 0.65 * causticArc - 0.35 * upperPocket - 0.35 * outerRim, 0.0, 1.0));
   col = mix(col, c2, clamp(0.92 * hlArc + 0.85 * hlDot + 0.90 * star + 0.62 * rimCatch, 0.0, 1.0));
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   float softRim = soft * 0.32 * halo(max(d, 0.0), 0.13) * edgeFade;
-  float starGlow = soft * 0.62 * star * smoothstep(0.96, 0.55, length(p)) * edgeFade;
+  float starGlow = soft * 0.62 * star * (1.0 - smoothstep(0.55, 0.96, length(p))) * edgeFade;
   float a = max(body * edgeFade, max(softRim, starGlow));
 
   float inkD = d * max(1.0, 0.13 / max(sc * 0.48, 1e-4));
@@ -100,7 +100,7 @@ export const lensMist = defineShape({
   col = mix(col, c2, clamp(0.62 * catchLight + 0.30 * (1.0 - rimT), 0.0, 1.0));
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.82, r);
+  float edgeFade = (1.0 - smoothstep(0.82, 0.98, r));
   float outerHalo = soft * 0.34 * halo(max(d, 0.0), 0.16) * edgeFade;
   float innerFog = soft * 0.14 * smoothstep(p_radius + 0.08, 0.0, r) * step(0.03, p_width) * edgeFade;
   float a = max(body * edgeFade, max(outerHalo, innerFog));

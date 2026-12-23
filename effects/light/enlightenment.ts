@@ -4,7 +4,6 @@ import { glow } from '../../shapes/basic.ts';
 import { drawerFronts, drawerLabels, drawerTrays, slab } from '../../shapes/light-slab.ts';
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
-const LIFT = 1.38;
 
 function roundedRect(hw: number, hh: number, r: number): readonly (readonly [number, number])[] {
   const c = Math.min(r, hw * 0.35, hh * 0.35);
@@ -29,7 +28,6 @@ export default defineEffect({
   timing: 'once',
   duration: 2.6,
   extent: 2.4,
-  center: [0, LIFT],
   // Six tall drawers 1.6 times the usual height stand 3.1 units high; wide ones slid fully out reach about 3.1 across.
   extentMax: 5.2,
   source: 'enlightenment/drawer-slides-open',
@@ -95,12 +93,9 @@ export default defineEffect({
     const scaleAt = (u: number): number => pop(u * endAt) * stand(u * endAt);
     const shimmer = fx.rand.range(0.96, 1.04);
 
-    // Lift so the cabinet stands solidly on y = 0 in grounded 3D views (center shifts identically).
-    const cy = LIFT * k;
-    const back = cy * (2 - Math.sqrt(3));
     const cabDepth = 0.72 * k;
     const drwDepth = 0.52 * k;
-    const frontFaceZ = -back + cabDepth * 0.5 + 0.02 * k;
+    const frontFaceZ = cabDepth * 0.5 + 0.02 * k;
     const cabSolid = {
       kind: 'extrude' as const,
       depth: cabDepth,
@@ -115,15 +110,15 @@ export default defineEffect({
     };
     const meshBase = { variation: 0, spin: 0, lift: 0, drag: 0, gravity: 0, fallback: 'none' as const };
 
-    // Solid 3D bevelled cabinet carcass standing upright on y = 0 behind its painted front face.
+    // Solid 3D bevelled cabinet carcass centred behind its painted front face.
     fx.mesh({
-      ...meshBase, name: 'cabinet', dur: endAt, pos: [0, back, cy], geometry: cabSolid,
+      ...meshBase, name: 'cabinet', dur: endAt, pos: [0, 0, 0], geometry: cabSolid,
       size: scaleAt, speed: 0,
       alpha: soft ? (u) => clamp01((u * endAt) / 0.08) : 1,
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.28, emissive: 0.02,
     });
     fx.shape(slab, {
-      name: 'cabinet', dur: endAt, facing: 'upright', pos: [0, cy, frontFaceZ],
+      name: 'cabinet', dur: endAt, facing: 'upright', pos: [0, 0, frontFaceZ],
       size: [(u) => (cabW / 0.88) * scaleAt(u), (u) => (cabH / 0.88) * scaleAt(u)],
       color: 'secondary', color2: 'primary', glow: 0.12, alpha: (u) => clamp01((u * endAt) / 0.08), p: { round: 0.12, lit: 0.35 },
     });
@@ -131,7 +126,7 @@ export default defineEffect({
     // The lamp: light falling from above on the open drawers. Soft themes only: flat ones have no see-through paint.
     if (soft && fx.p.lamp > 0) {
       fx.shape(glow, {
-        name: 'lamp', at: t0, dur: endAt - t0, facing: 'camera', pos: [0, cy + cabH * 0.55, frontFaceZ + 0.14 * k],
+        name: 'lamp', at: t0, dur: endAt - t0, facing: 'camera', pos: [0, cabH * 0.55, frontFaceZ + 0.14 * k],
         size: [cabW * 1.3, cabH * 1.5], color: 'accent', color2: 'core', glow: 1,
         alpha: (u) => 0.5 * fx.p.lamp * shimmer * clamp01((u * (endAt - t0)) / 0.3) * stand(t0 + u * (endAt - t0)), p: { power: 1.6 },
       });
@@ -139,9 +134,9 @@ export default defineEffect({
 
     // The three drawer shapes share one set of numbers, layered into depth so trays rest inside the cabinet behind sliding drawers.
     const quad: [number, number] = [hw + shift / 2 + 0.2 * k, cabH + 0.1 * k];
-    const atTray: Vec3 = [shift / 2, cy, frontFaceZ + 0.03 * k];
-    const atFront: Vec3 = [shift / 2, cy, frontFaceZ + 0.09 * k];
-    const atLabel: Vec3 = [shift / 2, cy, frontFaceZ + 0.11 * k];
+    const atTray: Vec3 = [shift / 2, 0, frontFaceZ + 0.03 * k];
+    const atFront: Vec3 = [shift / 2, 0, frontFaceZ + 0.09 * k];
+    const atLabel: Vec3 = [shift / 2, 0, frontFaceZ + 0.11 * k];
     fx.shape(drawerTrays, {
       name: 'trays', facing: 'upright', pos: atTray, dur: endAt, size: quad, color: 'accent', color2: 'core', glow: 0.12,
       p: {
@@ -151,14 +146,14 @@ export default defineEffect({
     });
 
     // N solid 3D sliding drawer boxes matched to each drawer's ease.outCubic slide window.
-    const drwAway = back - 0.06 * k;
+    const drwAway = -0.06 * k;
     const drwBase = {
       ...meshBase, name: 'drawers', geometry: drwSolid,
       color: 'primary' as const, color2: 'core' as const, color3: 'accent' as const, rim: 0.32, emissive: 0.04,
     };
     const phaseScale = (tA: number, tB: number) => (pu: number) => scaleAt((tA + pu * (tB - tA)) / endAt);
     for (let i = 0; i < N; i += 1) {
-      const y = cy + ((N - 1) * 0.5 - i) * pitch;
+      const y = ((N - 1) * 0.5 - i) * pitch;
       const tStart = t0 + (i / N) * seq;
       const slideDur = (0.65 / N) * seq;
       const tMid = tStart + slideDur * 0.42;
@@ -191,6 +186,6 @@ export default defineEffect({
       if (fx.p.labelGlow > 0) fx.sound('sparkle', { at: a + (0.65 / N) * seq, volume: 0.25, pitch: 1 + 0.06 * i });
     }
 
-    fx.light({ name: 'light', at: t0, dur: endAt - t0, pos: [0, cy + cabH * 0.5], color: 'accent', radius: 2.5 + cabH, intensity: keys([0, 0], [0.2, 0.9 * fx.p.lamp], [0.8, 0.6 * fx.p.lamp], [1, 0]) });
+    fx.light({ name: 'light', at: t0, dur: endAt - t0, pos: [0, cabH * 0.5], color: 'accent', radius: 2.5 + cabH, intensity: keys([0, 0], [0.2, 0.9 * fx.p.lamp], [0.8, 0.6 * fx.p.lamp], [1, 0]) });
   },
 });

@@ -85,7 +85,7 @@ export const ladleCup = defineShape({
   cup = mix(cup, c0, 0.55 * rimHi);
   vec3 bat = mix(c2, c0, 0.2 + 0.1 * sin(ang * 3.0 + r * 14.0) + 0.22 * smoothstep(0.3, 0.5, r));
   vec3 col = mix(cup, bat, fillw(cavity, 0.1));
-  col *= 1.0 - 0.2 * smoothstep(-0.62, -0.8, uv.x);
+  col *= 1.0 - 0.2 * (1.0 - smoothstep(-0.8, -0.62, uv.x));
   float d = outer * 0.75;
   return vec4(inked(col, d), fillw(d, 0.12));
 }`,

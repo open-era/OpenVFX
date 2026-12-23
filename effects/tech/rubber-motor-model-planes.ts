@@ -55,12 +55,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const introGrow = (u: number): number => 0.2 + 0.8 * ease.outBack(u);
   const anchorX = -0.10 * S;
   const anchorY = 0.02 * S;
-  const base = 0.85 * S;
-  const hub = base + 0.06 * S;
+  const hub = 0.06 * S;
   const away = (2 - Math.sqrt(3)) * hub;
   const growPos = (pos: readonly [number, number, number]) => (u: number): [number, number, number] => {
     const g = introGrow(u);
-    return [anchorX + (pos[0] - anchorX) * g, base + anchorY + (pos[1] - base - anchorY) * g, pos[2] * g];
+    return [anchorX + (pos[0] - anchorX) * g, anchorY + (pos[1] - anchorY) * g, pos[2] * g];
   };
   const introAlpha = flat ? 1 : fade(0.14, 0);
   const closeBody = flat
@@ -71,8 +70,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : { size: shutScale(0.42), alpha: keys([0, 1], [0.25, 1], [0.44, 0]) };
 
   // ---- 1. Wooden hand-winder housing & bench plinth (`housing`)
-  const housingPos = [-0.10 * S, base - 0.22 * S, -away - 0.11 * S] as const;
-  fx.mesh({ name: 'housing', at: OPEN, size: S, pos: [-0.1 * S, away + 0.29 * S, base - 0.22 * S],
+  const housingPos = [-0.10 * S, -0.22 * S, -away - 0.11 * S] as const;
+  fx.mesh({ name: 'housing', at: OPEN, size: S, pos: [-0.1 * S, away + 0.29 * S, -0.22 * S],
     geometry: { kind: 'extrude', depth: 0.36, bevel: 0.022, outline: [
       [-0.7, -0.52], [0.76, -0.52], [0.76, -0.37], [0.76, -0.06], [0.72, -0.03],
       [0.32, -0.03], [0.28, 0.15], [0.17, 0.15], [0.06, 0.31], [-0.14, 0.4], [-0.34, 0.31],
@@ -127,7 +126,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Turn-count index arc curving over the upper gear rim (`turnDial`)
-  const dialPos = [-0.24 * S, base + 0.52 * S, -away] as const;
+  const dialPos = [-0.24 * S, 0.52 * S, -away] as const;
   const dialW = 0.98 * S;
   const dialH = 0.62 * S;
   const dialP = { turns, clicks, calm: calmFlag, solid };
@@ -223,7 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 5. Side-mounted brass ratchet pawl & tension leaf spring (`pawl`)
-  const pawlPos = [-0.88 * S, base + 0.24 * S, -away + 0.16 * S] as const;
+  const pawlPos = [-0.88 * S, 0.24 * S, -away + 0.16 * S] as const;
   const pawlS = 0.48 * S;
   const pawlP = { clicks, swing, glint, calm: calmFlag, solid };
 
@@ -257,7 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Faint flash of light jumping across the pawl on every click (`clickFlash`)
   // When the game recolours clickFlash alone, let primary carry the single colour strongly rather than washing to white.
   const flashCore: Role = fx.recoloured('clickFlash', true) ? 'primary' : 'core';
-  const flashPos = [-0.74 * S, base + 0.38 * S, -away + 0.19 * S] as const;
+  const flashPos = [-0.74 * S, 0.38 * S, -away + 0.19 * S] as const;
   const flashW = 0.62 * S;
   const flashH = 0.56 * S;
   const flashP = { clicks, glint, swing, calm: calmFlag, solid };
@@ -307,7 +306,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'clickFlash',
     at: OPEN,
-    pos: [-0.62 * S, base + 0.46 * S],
+    pos: [-0.62 * S, 0.46 * S],
     color: 'accent',
     intensity: (u) => {
       if (calm) return 0.45 * glint;
@@ -321,7 +320,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 7. Fine brass click sparks flicking off the pawl with real gravity (`sparks`)
   // Max life 0.5 s divides PERIOD = 2 s cleanly so the sustained stream loops without jump.
   const sparkRate = sparks * fx.intensity;
-  const sparkOrigin = { shape: 'disc' as const, r: 0.08 * S, at: [-0.62 * S, base + 0.46 * S] as const };
+  const sparkOrigin = { shape: 'disc' as const, r: 0.08 * S, at: [-0.62 * S, 0.46 * S] as const };
   const sparkClose = { size: keys([0, 1], [0.35, 0]) };
   const sparkSizeOver = pix ? keys([0, 0.4], [0.15, 1], [0.7, 0.75], [1, 0]) : fall(0.35);
   const sparkAlphaOver = pix ? undefined : fade(0.06, 0.35);
@@ -430,7 +429,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.22,
   extent: 2.35,
-  center: [0.1, 1.0375],
+  center: [0.1, 0.06],
   // At size 1.55 (S = 1.7825) and strandTension 1.8, strand extends to ~4.12 units right (4.02 from center [0.1, 0.06]).
   extentMax: 4.3,
   params: {

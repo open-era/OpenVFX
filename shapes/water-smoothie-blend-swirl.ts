@@ -63,9 +63,9 @@ vec4 shape(vec2 uv) {
   float funnelR = innerW * (0.06 + 0.78 * pow(fT, 1.25)) * wobbleR;
   float dCavity = max(abs(p.x) - funnelR, funnelBot - p.y);
 
-  float inLiquid = smoothstep(0.02, -0.02, dLiqBox);
-  float inFunnel = smoothstep(0.025, -0.025, dCavity) * inLiquid;
-  float onBase = smoothstep(0.02, -0.02, dBase);
+  float inLiquid = (1.0 - smoothstep(-0.02, 0.02, dLiqBox));
+  float inFunnel = (1.0 - smoothstep(-0.025, 0.025, dCavity)) * inLiquid;
+  float onBase = (1.0 - smoothstep(-0.02, 0.02, dBase));
 
   // Helical swirl bands marching around and up the inside of the puree wall.
   float xFrac = clamp(p.x / max(innerW, 0.05), -1.0, 1.0);
@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp shaded lip edge where the smoothie curls over into the bright hollow vortex cone.
   float coneWallDist = abs(abs(p.x) - funnelR);
-  float coneCrease = smoothstep(0.085, 0.015, coneWallDist) * step(funnelBot - 0.02, p.y) * inLiquid * (1.0 - inFunnel);
+  float coneCrease = (1.0 - smoothstep(0.015, 0.085, coneWallDist)) * step(funnelBot - 0.02, p.y) * inLiquid * (1.0 - inFunnel);
   float topFroth = smoothstep(liqTop - 0.13, liqTop + 0.01, p.y) * inLiquid * (1.0 - inFunnel * 0.75);
 
   // Paint the outer puree: c0 main body, c1 deeper helical currents and cone shoulder shadow, c2 frothy crown rim.
@@ -87,19 +87,19 @@ vec4 shape(vec2 uv) {
   // Inside the hollow vortex funnel: bright luminous c2 inner cone with counter-moving spiral striations in c0.
   float backRib = sin(-theta * 2.2 + p.y * (9.2 * p_twist) - spinAng + 1.4) * 0.5 + 0.5;
   float backBand = EDGE < 0.2 ? step(0.48, backRib) : smoothstep(0.2, 0.8, backRib);
-  float coreBright = smoothstep(1.0, 0.15, abs(p.x) / max(funnelR, 0.04));
+  float coreBright = (1.0 - smoothstep(0.15, 1.0, abs(p.x) / max(funnelR, 0.04)));
   vec3 cavityCol = mix(c0, c2, clamp(0.46 + 0.36 * backBand + 0.22 * coreBright, 0.0, 1.0));
   vec3 fillCol = mix(liqCol, cavityCol, inFunnel);
 
   // Clear glass walls, side handle and upper rim air gap with glossy specular streak on the left curve.
-  float glassSpec = smoothstep(0.075, 0.012, abs(p.x + wallW * 0.74)) * step(liqBot, p.y) * step(p.y, liqTop + 0.12);
-  float glassRim = smoothstep(0.055, 0.0, abs(dxWall)) * step(dCarafe, 0.01);
+  float glassSpec = (1.0 - smoothstep(0.012, 0.075, abs(p.x + wallW * 0.74))) * step(liqBot, p.y) * step(p.y, liqTop + 0.12);
+  float glassRim = (1.0 - smoothstep(0.0, 0.055, abs(dxWall))) * step(dCarafe, 0.01);
   vec3 glassCol = mix(c1, c2, clamp(0.42 + 0.58 * max(glassSpec, glassRim), 0.0, 1.0));
 
   // Base motor collar: sturdy c1 base with c0 bevel and bright c2 center switch highlight.
   float baseBevel = smoothstep(-0.72, -0.52, p.y);
   vec3 baseCol = mix(c1, c0, baseBevel * 0.68);
-  float badge = smoothstep(0.11, 0.03, length(vec2(p.x, p.y + 0.61)));
+  float badge = (1.0 - smoothstep(0.03, 0.11, length(vec2(p.x, p.y + 0.61))));
   baseCol = mix(baseCol, c2, badge * 0.68);
 
   vec3 col = mix(glassCol, fillCol, inLiquid);
@@ -146,7 +146,7 @@ export const blenderBlades = defineShape({
   float dHub = r - 0.22;
   float d = min(dBlade, dHub) * 0.45 * op;
 
-  float isHub = smoothstep(0.04, -0.04, dHub);
+  float isHub = (1.0 - smoothstep(-0.04, 0.04, dHub));
   float edgeGlint = smoothstep(0.65, 0.98, bCos) * smoothstep(0.18, 0.58, r);
   vec3 col = mix(c0, c2, edgeGlint * 0.85);
   col = mix(col, c1, isHub * 0.78);

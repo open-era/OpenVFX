@@ -32,7 +32,7 @@ export const lanternBody = defineShape({
   float dL = ell(q - vec2(-0.3, -0.1), vec2(0.46, 0.58));
   float dR = ell(q - vec2(0.3, -0.1), vec2(0.46, 0.58));
   float dBody = min(dM, min(dL, dR));
-  float rib = max(smoothstep(0.02, 0.0, abs(dL - dM)), smoothstep(0.02, 0.0, abs(dR - dM))) * step(dBody, 0.0);
+  float rib = max((1.0 - smoothstep(0.0, 0.02, abs(dL - dM))), (1.0 - smoothstep(0.0, 0.02, abs(dR - dM)))) * step(dBody, 0.0);
   float edge = smoothstep(-0.3, 0.0, dBody);
   vec3 rind = mix(c0, c2, clamp(0.15 + 0.5 * rib + 0.45 * edge, 0.0, 1.0));
 

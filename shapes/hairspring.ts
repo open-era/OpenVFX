@@ -60,7 +60,7 @@ export const hairspring = defineShape({
   float tw = 0.5 + 0.5 * sin(6.2831853 * (bestS * 13.0 + p_phase * 3.0) + sd * 2.3);
   float spark = tw * tw * tw * tw * tw;
   float sh = clamp(p_shimmer * (0.62 * bead + 0.42 * spark), 0.0, 1.2);
-  vec3 base = mix(c1, c0, smoothstep(0.72, 0.05, across));
+  vec3 base = mix(c1, c0, (1.0 - smoothstep(0.05, 0.72, across)));
   float hot = clamp(sh * (0.55 + 0.45 * (1.0 - across)), 0.0, 1.0);
   vec3 col = mix(base, c2, hot);
   // Bright collet pin at the centre where the spring is fixed.

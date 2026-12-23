@@ -47,9 +47,9 @@ vec4 shape(vec2 uv) {
   float dDiam = (q.x * 0.72 + q.y * 0.96) - 0.72;
   float baseD = mix(dOval, dDiam, 0.24) - 0.04;
   // Pronounced pinched cheek dimple hollows on left & right flanks (scaled by dimpleDepth)
-  float pinchBand = exp(-pow((p.y + 0.03) * 4.4, 2.0)) * smoothstep(0.36, 0.84, q.x);
+  float pinchBand = exp(-pow(abs((p.y + 0.03) * 4.4), 2.0)) * smoothstep(0.36, 0.84, q.x);
   // Soft top/bottom dimple tuck at extreme dimpleDepth for charming cushion character
-  float crownTuck = exp(-pow(p.x * 3.2, 2.0)) * smoothstep(0.38, 0.68, q.y);
+  float crownTuck = exp(-pow(abs(p.x * 3.2), 2.0)) * smoothstep(0.38, 0.68, q.y);
   float dBody = (baseD + 0.082 * dimp * pinchBand + 0.018 * dimp * crownTuck) / 1.24;
 
   float bodyMask = fill(dBody);
@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   float washRamp = clamp(0.18 + 0.82 * (1.0 - normY), 0.0, 1.0);
   vec3 baseCol = mix(c0, mix(c0, c1, 0.86), washRamp * tintAmt);
   // Plump lower cushion shadow and crisp perimeter bevel collar in c2 for rich 3D volume
-  float botShade = smoothstep(0.14, -0.56, p.y) * smoothstep(-0.34, -0.04, dBody);
+  float botShade = (1.0 - smoothstep(-0.56, 0.14, p.y)) * smoothstep(-0.34, -0.04, dBody);
   float rimTrim = smoothstep(-0.145, -0.03, dBody) * bodyMask;
   baseCol = mix(baseCol, c2, clamp(botShade * mix(0.50, 0.48, S) + rimTrim * mix(0.45, 0.56, S), 0.0, 0.80));
   // Crisp upper rim specular edge

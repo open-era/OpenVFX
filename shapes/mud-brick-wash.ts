@@ -23,13 +23,13 @@ export const mudPool = defineShape({
 
   // Muddy water: a lit shallow muddy ring with a deeper dark bed under the brick.
   float shallow = smoothstep(-0.22, -0.02, d);
-  float centre = smoothstep(0.46, 0.06, r) * gs;
+  float centre = (1.0 - smoothstep(0.06, 0.46, r)) * gs;
   vec3 col = mix(c1, c0, 0.45 + 0.40 * shallow);
   col = mix(col, c1 * 0.72, 0.38 * centre);
   // Rain rings rippling out from the brick foot, stronger over the deeper part.
   float rp = r * 20.0 - T * 5.6 + sin(ang * 3.0 + ph) * 0.7;
   float ring = pow(0.5 + 0.5 * sin(rp), 3.0) * p_waves;
-  ring *= smoothstep(0.06, 0.24, r) * smoothstep(0.0, -0.14, d);
+  ring *= smoothstep(0.06, 0.24, r) * (1.0 - smoothstep(-0.14, 0.0, d));
   col = mix(col, c2, clamp(0.26 * ring, 0.0, 0.42));
   // Wet grit and sheen.
   col *= 1.0 + (vnoise(q * 7.0 + vec2(ph, -ph)) - 0.5) * 0.16;

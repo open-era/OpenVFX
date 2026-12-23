@@ -36,14 +36,14 @@ float cloudMask(vec2 q) {
 
 float hillFar(float x) {
   float t = x / max(ASPECT, 0.35);
-  float left = 0.46 * exp(-pow((t + 0.62) / 0.44, 2.0));
-  float right = 0.34 * exp(-pow((t - 0.70) / 0.40, 2.0));
+  float left = 0.46 * exp(-pow(abs((t + 0.62) / 0.44), 2.0));
+  float right = 0.34 * exp(-pow(abs((t - 0.70) / 0.40), 2.0));
   return HORIZON + left + right + 0.035 * sin(t * 5.0 + 0.6);
 }
 
 float hillNear(float x) {
   float t = x / max(ASPECT, 0.35);
-  return -0.42 + 0.26 * exp(-pow((t - 0.12) / 0.62, 2.0)) + 0.04 * sin(t * 4.2 - 0.5);
+  return -0.42 + 0.26 * exp(-pow(abs((t - 0.12) / 0.62), 2.0)) + 0.04 * sin(t * 4.2 - 0.5);
 }
 
 float sceneTone(vec2 q) {
@@ -53,19 +53,19 @@ float sceneTone(vec2 q) {
   float skyT = clamp((q.y - HORIZON) / (1.0 - HORIZON), 0.0, 1.0);
   float t = 0.84 - 0.44 * pow(skyT, 0.85);
   t += 0.14 * cloud;
-  t += 0.30 * exp(-pow(d / max(SUN_R * 2.6, 0.05), 2.0));
+  t += 0.30 * exp(-pow(abs(d / max(SUN_R * 2.6, 0.05)), 2.0));
   t = mix(t, 1.0, smoothstep(SUN_R + 0.03, SUN_R - 0.03, d));
   float hf = hillFar(q.x);
   if (q.y < hf) {
     float depth = clamp((hf - q.y) / 0.42, 0.0, 1.0);
     t = mix(0.48, 0.27, depth);
-    t += 0.10 * smoothstep(0.035, 0.0, hf - q.y);
+    t += 0.10 * (1.0 - smoothstep(0.0, 0.035, hf - q.y));
   }
   float hn = hillNear(q.x);
   if (q.y < hn) {
     float depth = clamp((hn - q.y) / 0.40, 0.0, 1.0);
     t = mix(0.16, 0.04, depth);
-    t += 0.10 * smoothstep(0.03, 0.0, hn - q.y);
+    t += 0.10 * (1.0 - smoothstep(0.0, 0.03, hn - q.y));
   }
   return clamp(t, 0.0, 1.0);
 }
@@ -79,19 +79,19 @@ vec3 groundColor(vec2 q) {
   // Halfway at most toward secondary keeps the sky out of saturated red in themes whose deeper shade is orange-red.
   vec3 col = mix(c0, c1, 0.5 * smoothstep(0.15, 0.95, skyT));
   float low = exp(-pow(max(q.y - HORIZON, 0.0) / 0.42, 2.0)) * step(HORIZON - 0.04, q.y);
-  float near = exp(-pow(d / max(SUN_R * 2.3, 0.05), 2.0));
+  float near = exp(-pow(abs(d / max(SUN_R * 2.3, 0.05)), 2.0));
   col = mix(col, c2, clamp(0.55 * low + 0.5 * near, 0.0, 0.9));
   col = mix(col, mix(c2, c0, 0.35), 0.55 * cloud);
   float hf = hillFar(q.x);
   if (q.y < hf) {
     col = mix(c1, c0, 0.42);
     col = mix(col, c2, 0.12);
-    col = mix(col, c2, 0.45 * smoothstep(0.035, 0.0, hf - q.y));
+    col = mix(col, c2, 0.45 * (1.0 - smoothstep(0.0, 0.035, hf - q.y)));
   }
   float hn = hillNear(q.x);
   if (q.y < hn) {
     col = mix(c1, c0, 0.46);
-    col = mix(col, c2, 0.35 * smoothstep(0.03, 0.0, hn - q.y));
+    col = mix(col, c2, 0.35 * (1.0 - smoothstep(0.0, 0.03, hn - q.y)));
   }
   return col;
 }
@@ -256,8 +256,8 @@ vec4 shape(vec2 uv) {
   if (pulse <= 0.002) return vec4(c0, 0.0);
   vec2 lp = ci.local - 0.5;
   float edge = 0.5 - max(abs(lp.x), abs(lp.y));
-  float frame = smoothstep(0.10, 0.015, edge) * smoothstep(0.0, 0.015, edge);
-  float wash = smoothstep(0.42, 0.0, edge) * 0.22;
+  float frame = (1.0 - smoothstep(0.015, 0.10, edge)) * smoothstep(0.0, 0.015, edge);
+  float wash = (1.0 - smoothstep(0.0, 0.42, edge)) * 0.22;
   float a = pow(pulse, 1.6) * clamp(frame * 0.75 + wash, 0.0, 1.0);
   return vec4(mix(c0, c1, frame), a);
 }`,

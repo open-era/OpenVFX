@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c0, hot);
   float inkD = dMain * max(1.0, 0.1 / max(w, 1e-4));
   col = inked(col, inkD);
-  float frame = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float frame = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float haloA = soft * 0.55 * halo(max(dMain, 0.0), 0.2) * frame * live;
   vec3 haloRgb = mix(c1, c0, 0.6);
   float outA = body + haloA * (1.0 - body);

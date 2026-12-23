@@ -148,7 +148,7 @@ export const titleRays = defineShape({
   float radFade = smoothstep(0.06, 0.24, r) * radTaper;
   float sunA = beam * radFade * 0.88 * p_strength;
 
-  float swMask = smoothstep(0.9, 0.34, ellip / max(op, 0.05));
+  float swMask = (1.0 - smoothstep(0.34, 0.9, ellip / max(op, 0.05)));
   float swBand = exp(-max(sDist, 0.0) * 10.5) * smoothstep(p_sweepW * 1.7, 0.0, abs((uv.x - uv.y * 0.36) - p_sweep));
   float swA = swBand * swMask * 0.88 * step(0.01, p_sweepW) * step(abs(p_sweep), 1.55);
 

@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   // Sharp diagonal specular reflection band crossing the tilted glass face.
   float tilt = 0.65 + 0.35 * sin(bestId * 1.9);
   float bandCoord = lp.x * tilt + lp.y * (1.15 - tilt) - (shardSlot - 0.5) * 0.78;
-  float sheen = smoothstep(0.085, 0.01, abs(bandCoord)) * (0.45 + 0.55 * shardGlint);
+  float sheen = (1.0 - smoothstep(0.01, 0.085, abs(bandCoord))) * (0.45 + 0.55 * shardGlint);
 
   // Distinct mirror facet values between bright c0 (primary) and deeper c2 (secondary).
   float facetVal = fract(bestId * 0.381966 + 0.2);

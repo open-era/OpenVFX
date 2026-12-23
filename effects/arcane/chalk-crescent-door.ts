@@ -48,8 +48,6 @@ function mark(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const cOut = keys([0, 1], [holdAt, 1], [0.945, 0.16], [1, 0]);
   const unitY = 0.03 * k;
   const wD = 0.76 * Hd;
-  // Lift the door so even its tilted lower corner stands cleanly on y = 0 when grounded.
-  const liftY = 0.90 * Hd * Math.cos(turn) + 0.62 * wD * Math.abs(Math.sin(turn)) + 0.02;
   const doorDepth = 0.26 * k;
   const halfDepth = doorDepth * 0.5;
   const solidDoor = {
@@ -78,7 +76,7 @@ function mark(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     name: 'door',
     geometry: solidDoor,
     dur: duration,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: solidSize,
     color: 'secondary',
     color2: 'primary',
@@ -89,14 +87,14 @@ function mark(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     fallback: 'none',
   });
   fx.shape(chalkDoor, {
-    name: 'door', dur: duration, pos: [0, liftY, halfDepth + 0.016], facing: 'upright', size: [wD, Hd], rot: turn,
+    name: 'door', dur: duration, pos: [0, 0, halfDepth + 0.016], facing: 'upright', size: [wD, Hd], rot: turn,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     alpha: doorIn, p: { planks: Math.round(boards), grain, lit: (u: number) => lit(u) * 0.85, seed },
   });
 
   // The luminous chalk crescent, drawn upright across the door face and then thinning away.
   fx.shape(chalkCrescent, {
-    name: 'crescent', dur: duration, pos: [0, unitY + liftY, halfDepth + 0.04], facing: 'upright', size: R * QUAD, rot: turn,
+    name: 'crescent', dur: duration, pos: [0, unitY, halfDepth + 0.04], facing: 'upright', size: R * QUAD, rot: turn,
     color: 'accent', color2: 'primary', color3: 'core', glow: 0.62,
     alpha: cOut, p: {
       width: thickness * 0.55, grain, sweep, halo: glow * 1.15, seed, span, heat: live,
@@ -110,7 +108,7 @@ function mark(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
       name: 'chalkStick', at: moveAt * duration - 0.02, dur: sweepDur * duration + 0.12,
       pos: (u: number) => {
         const [hx, hy] = head(ang(-span + 2 * span * Math.min(1, Math.max(0, u))));
-        return [hx, hy + liftY, halfDepth + 0.095];
+        return [hx, hy, halfDepth + 0.095];
       },
       facing: 'upright',
       rot: (u: number) => turn + 0.4 * Math.sin(-span + 2 * span * Math.min(1, Math.max(0, u))),
@@ -126,7 +124,7 @@ function mark(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     const t = duration * (moveAt + sweepDur * (i + fx.rand.next() * 0.5) / 5);
     const [hx, hy] = head(-span + 2 * span * ((i + 0.5) / 5));
     fx.sprites({
-      name: 'powder', sprite: 'mote', at: t, from: { shape: 'disc', at: [hx, hy + liftY], r: 0.10 * k },
+      name: 'powder', sprite: 'mote', at: t, from: { shape: 'disc', at: [hx, hy], r: 0.10 * k },
       count: dustCount, emit: 0.06, life: [0.28, 0.56],
       speed: [0.4 * k * spread, 1.3 * k * spread], drag: 3.6, gravity: calm ? 1.6 : 4.2,
       size: [0.018 * k, 0.044 * k], sizeOver: fall(0.26),
@@ -149,7 +147,7 @@ export default defineEffect({
     zh: ['门上发光的粉笔月牙', '粉笔月牙印记', '门板夜光粉笔画', '发光月牙封印'],
   },
   events: ['level.start', 'checkpoint', 'ui.confirm'],
-  timing: 'once', duration, center: [0, 1.62], extent: 2.25, extentMax: 2.6,
+  timing: 'once', duration, extent: 2.25, extentMax: 2.6,
   kind: 'trace', objects: ['door'],
   params: {
     chord: { default: 1, min: 0.68, max: 1.28, about: 'Openness of the crescent arc against a tight or wide moon.' },

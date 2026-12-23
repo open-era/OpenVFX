@@ -13,7 +13,7 @@ export default defineEffect({
   title: 'Oil paint catching light',
   category: 'liquid',
   kind: 'sweep',
-  objects: ['lamp'],
+  objects: [],
   use: 'A painterly backdrop, a title card or an item made of thick oil paint: play it on the spot where the paint should sit and stop it when the scene ends.',
   find: {
     en: ['oil paint', 'impasto', 'painterly', 'thick paint ridges', 'brush strokes lit by a lamp', 'paint texture light', 'canvas relief', 'specular paint', 'painting highlight'],
@@ -74,6 +74,13 @@ export default defineEffect({
       colors: ['#c51535', '#760d29', '#ffcfb8', '#fff6e9'],
       glow: 0.2,
       params: { ridgeCount: 7, ridgeHeight: 0.72, brushAngle: -0.24, strokeWave: 1.5, lightAngle: -0.4, lampReach: 1.4, gloss: 0.9, troughShade: 0.25 },
+      parts: { flecks: { off: true }, lamp: { off: true } },
+    },
+    watercolor: {
+      about: 'A pale blue watercolor wash with fine brush grain that catches the light softly.',
+      colors: ['#4298e2', '#1f6fae', '#dcefff', '#ffffff'],
+      glow: 0.15,
+      params: { ridgeCount: 14, ridgeHeight: 0.3, brushAngle: 0.05, strokeWave: 0.16, troughShade: 0.2, lampReach: 1.6, gloss: 0.6 },
       parts: { flecks: { off: true }, lamp: { off: true } },
     },
   },

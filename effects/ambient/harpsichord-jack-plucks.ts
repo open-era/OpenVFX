@@ -36,15 +36,13 @@ function buildJack(fx: Fx<Params>, calm: boolean): void {
   const pixel = fx.look.theme.pixel > 0;
   const chunk = fx.look.chunk;
 
-  // Spatial layout in effect units above the floor plane y = 0: hopper rail at the bottom, jack rising up to the string.
-  const hopperYold = -0.62 * k;
+  // Spatial layout in effect units around the original origin: hopper rail at the bottom, jack rising up to the string.
+  const hopperY = -0.62 * k;
   const hopperHalfW = fx.p.hopperWidth * 0.5 * k;
   const hopperQuad = hopperHalfW / 0.82;
   const railHalfH = Math.min(0.42, (0.20 * k) / hopperQuad);
   const railHalfWorld = railHalfH * hopperQuad;
-  // Lift the whole mechanism so the rail's base sits on the floor (a mesh effect stands on the floor in 3D).
-  const shift = -(hopperYold - railHalfWorld);
-  const hopperY = hopperYold + shift;
+  const railBotY = hopperY - railHalfWorld;
   const mouthY = hopperY + railHalfWorld;
 
   const jackHalfW = fx.p.jackWidth * 0.5 * k;
@@ -119,7 +117,7 @@ function buildJack(fx: Fx<Params>, calm: boolean): void {
   const zHopperCard = hopperDepth * 0.5 + 0.005 * k;
   const zString = -jackDepth * 0.5 - 0.05 * k;
   const zShimmer = jackDepth * 0.5 + 0.10 * k;
-  const crownLen = Math.min(restTipY, 0.40 * k);
+  const crownLen = Math.min(restTipY - railBotY, 0.40 * k);
   const solidLen = Math.max(crownLen + 0.06 * k, travel + 0.12 * k);
   const remain = Math.max(0.02 * k, solidLen - crownLen);
   const shaftCount = Math.max(1, Math.ceil(remain / (0.30 * k)));
@@ -246,7 +244,7 @@ function buildJack(fx: Fx<Params>, calm: boolean): void {
         emissive: flat ? 0.08 : 0.22,
         alpha: (u) => {
           if (u > 0.9995) return 0;
-          if (ph.tip(u * ph.dur) < dSeg) return 0;
+          if (ph.tip(u * ph.dur) - dSeg < railBotY) return 0;
           return flat ? 1 : ph.fade(u);
         },
         fallback: { shape: harpsichordJackBody, spec: { name: 'woodenJack', size: 0.002, color: 'primary', alpha: 0.006 } },
@@ -454,10 +452,9 @@ export default defineEffect({
   events: ['ui.select'],
   timing: 'once',
   duration: 1.35,
-  center: [0, 1.02],
+  center: [0, 0.20],
   extent: 1.35,
-  // The rail rests on the floor at y = 0; at max liftHeight (1.85), shimmerSize (1.8) and hopperWidth (2.2),
-  // topShimmer reaches y ~3.50 (2.48 from center).
+  // At max liftHeight (1.85), shimmerSize (1.8) and hopperWidth (2.2), topShimmer stays well inside extentMax.
   extentMax: 2.65,
   source: 'harpsichord-jack-plucks/hopper-jack-rising-lift',
   params: {

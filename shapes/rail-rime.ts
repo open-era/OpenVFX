@@ -28,8 +28,6 @@ export interface RimeSlice {
 
 const railBase = (x: number, sign: number, spacing: number): number => sign * spacing + SLOPE * x;
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-/** Height the upright fence stands at so its lowest post corner rests on the ground. */
-const stand = (spacing: number): number => spacing + 0.32 + SLOPE * (POST_CENTER + POST_HALF);
 
 /** Scale a solid so a mesh layer's own size carries its structure (`unit`) while flat hosts keep the drawn height. */
 export function toSolid(part: ExtrudePart, unit: number): ExtrudePart {
@@ -41,20 +39,19 @@ export function toSolid(part: ExtrudePart, unit: number): ExtrudePart {
   };
 }
 
-/** Height of the bright frost ridge running along one rail top, in the drawn (lifted) frame. */
+/** Height of the bright frost ridge running along one rail top. */
 export function ridgeHeight(spacing: number, thickness: number, sign: number, x: number): number {
-  return sign * spacing + SLOPE * x + thickness + stand(spacing) + 0.032;
+  return sign * spacing + SLOPE * x + thickness + 0.032;
 }
 
 /** The two upright posts standing behind the rails, each a solid timber beam. */
 export function postParts(spacing: number, thickness: number): ExtrudePart[] {
   const parts: ExtrudePart[] = [];
-  const lift = stand(spacing);
   for (const side of [-1, 1]) {
     const x0 = side * POST_CENTER - POST_HALF;
     const x1 = side * POST_CENTER + POST_HALF;
-    const low = (x: number): number => -spacing - 0.32 + SLOPE * x + lift;
-    const high = (x: number): number => spacing + 0.20 + SLOPE * x + lift;
+    const low = (x: number): number => -spacing - 0.32 + SLOPE * x;
+    const high = (x: number): number => spacing + 0.20 + SLOPE * x;
     parts.push({
       kind: 'extrude',
       outline: [[x0, low(x0)], [x1, low(x1)], [x1, high(x1)], [x0, high(x0)]],
@@ -68,10 +65,9 @@ export function postParts(spacing: number, thickness: number): ExtrudePart[] {
 /** The two split rails running the length of the fence, each a solid timber beam. */
 export function railParts(spacing: number, thickness: number): ExtrudePart[] {
   const parts: ExtrudePart[] = [];
-  const lift = stand(spacing);
   for (const sign of [1, -1]) {
-    const bottom = (x: number): number => railBase(x, sign, spacing) - thickness + lift;
-    const top = (x: number): number => railBase(x, sign, spacing) + thickness + lift;
+    const bottom = (x: number): number => railBase(x, sign, spacing) - thickness;
+    const top = (x: number): number => railBase(x, sign, spacing) + thickness;
     parts.push({
       kind: 'extrude',
       outline: [[-RAIL_REACH, bottom(-RAIL_REACH)], [RAIL_REACH, bottom(RAIL_REACH)],
@@ -88,7 +84,6 @@ export function frostSlices(
   spacing: number, thickness: number, strength: number, cuts: readonly number[], rand: () => number,
 ): RimeSlice[] {
   const h = thickness;
-  const lift = stand(spacing);
   const squeeze = Math.min(1.2, strength);
   const samples = 8;
   const edgePh = Array.from({ length: 6 }, () => rand());
@@ -113,7 +108,7 @@ export function frostSlices(
       const upper: [number, number][] = [];
       for (let i = 0; i < samples; i += 1) {
         const x = xs + ((xe - xs) * i) / (samples - 1);
-        const base = railBase(x, sign, spacing) + h + lift;
+        const base = railBase(x, sign, spacing) + h;
         const depth = h * (0.55 + 1.4 * frostAt(x, row)) * squeeze;
         lower.push([x, base - depth]);
         upper.push([x, base + 0.018 + 0.045 * edgeAt(x, row)]);
@@ -132,13 +127,13 @@ export function frostSlices(
 /** One rail's crystal slice: a thin root strip along the rail top carrying forked needle shards. */
 function sprayOutline(
   sign: number, spacing: number, h: number, xs: number, xe: number,
-  sprays: readonly { root: number; len: number; lean: number; half: number }[], lift: number,
+  sprays: readonly { root: number; len: number; lean: number; half: number }[],
 ): [number, number][] {
   const stripe = 0.004;
   // A barely rippled root strip: keeps the crown bases on the rail top without a run of collinear points.
   const ripple = (x: number): number => 0.0025 * Math.sin(x * 43 + (sign > 0 ? 0.4 : 1.9));
-  const lowZ = (x: number): number => railBase(x, sign, spacing) + h - stripe + lift;
-  const topZ = (x: number): number => railBase(x, sign, spacing) + h + stripe + lift + ripple(x);
+  const lowZ = (x: number): number => railBase(x, sign, spacing) + h - stripe;
+  const topZ = (x: number): number => railBase(x, sign, spacing) + h + stripe + ripple(x);
   const pts: [number, number][] = [[xs, lowZ(xs)], [xe, lowZ(xe)], [xe, topZ(xe)]];
   const sorted = [...sprays].sort((a, b) => b.root - a.root);
   for (const s of sorted) {
@@ -164,7 +159,6 @@ export function crystalSlices(
   spacing: number, thickness: number, clusters: number, needles: number, rand: () => number,
 ): RimeSlice[] {
   const h = thickness;
-  const lift = stand(spacing);
   const n = Math.max(2, Math.round(clusters));
   const pitch = 1.84 / n;
   const spread = Math.min(0.061, 0.47 * pitch);
@@ -196,7 +190,7 @@ export function crystalSlices(
       const first = mine[0]?.root ?? roots[from] ?? 0;
       const last = mine[mine.length - 1]?.root ?? roots[to - 1] ?? first;
       slices.push({
-        part: { kind: 'extrude', outline: sprayOutline(sign, spacing, h, xs, xe, mine, lift), depth: 0.10, bevel: 0 },
+        part: { kind: 'extrude', outline: sprayOutline(sign, spacing, h, xs, xe, mine), depth: 0.10, bevel: 0 },
         row, xs, xe, first, last,
       });
     }

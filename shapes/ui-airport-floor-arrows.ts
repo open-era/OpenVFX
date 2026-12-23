@@ -137,7 +137,7 @@ vec4 shape(vec2 uv) {
         float body = fillw(dOut, 0.12) * tipToTail * isLit * step(p_exit, 0.96);
 
         // Bright fresh-stencil edge right at the sweeping tip-to-tail frontier while painting.
-        float brushLine = exp(-pow((q.x - frontX) / 0.15, 2.0)) * step(0.02, fillU) * (1.0 - smoothstep(0.88, 1.0, fillU));
+        float brushLine = exp(-pow(abs((q.x - frontX) / 0.15), 2.0)) * step(0.02, fillU) * (1.0 - smoothstep(0.88, 1.0, fillU));
         float bevel = smoothstep(-0.28, -0.02, d);
         float paintVar = smoothstep(0.34, 0.74, grit);
 

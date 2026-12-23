@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   vec3 skyRgb = mix(c0, c1, zenithMix);
   skyRgb = mix(skyRgb, c2, horizonShare);
   // A high cold cloud bank drifting across the upper sky.
-  float cloud = exp(-pow((h - 0.58 - wave * 2.4) * 5.5, 2.0)) * smoothstep(1.05, 0.25, abs(q.x));
+  float cloud = exp(-pow(abs((h - 0.58 - wave * 2.4) * 5.5), 2.0)) * (1.0 - smoothstep(0.25, 1.05, abs(q.x)));
   skyRgb = mix(skyRgb, c1, cloud * (0.22 + 0.22 * night));
   // Slight darkening of the whole sky as blue hour deepens.
   skyRgb *= mix(1.0, 0.58, clamp(night * depth * 0.85, 0.0, 1.0));
@@ -313,7 +313,7 @@ vec4 shape(vec2 uv) {
   float depthIn = clamp((top - q.y) / 0.60, 0.0, 1.0);
   float n1 = vnoise(vec2(q.x * 3.3 + p_seed * 9.0, q.y * 3.1 - 0.5));
   float n2 = vnoise(vec2(q.x * 6.8 - p_seed * 4.0, q.y * 6.2));
-  float topRim = smoothstep(0.55, 0.06, depthIn);
+  float topRim = (1.0 - smoothstep(0.06, 0.55, depthIn));
 
   // Soft style: core snow crest, primary mid, secondary blue depth.
   vec3 softRgb = mix(c0, c1, clamp(depthIn * 1.15 + (n1 - 0.5) * 0.35 + 0.35 * night, 0.0, 1.0));

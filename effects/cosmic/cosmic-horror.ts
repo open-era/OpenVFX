@@ -56,16 +56,14 @@ function stair(fx: Fx<Param>, calm: boolean): void {
   const twist = fx.p.twist;
   const phase = -0.55 + fx.rand.range(-0.35, 0.35);
   const stairH = 0.68 * H;
-  // Lift the stair so the newel post base rests cleanly on the floor (z = 0 in three.js).
-  const baseY = 0.55 * H;
   const shrink = { size: keys([0, 1], [1, 0]) };
   const ribbonClose = { size: keys([0, 1], [0.85, 0], [1, 0]), alpha: keys([0, 1], [0.7, 1], [0.93, 0], [1, 0]) };
-  const doorY = baseY + 0.3 * H;
+  const doorY = 0.3 * H;
   const doorBackZ = -0.32 * R;
 
   if (soft) {
     fx.shape(glow, {
-      name: 'void', facing: 'upright', pos: [0, baseY, -0.58 * R],
+      name: 'void', facing: 'upright', pos: [0, 0, -0.58 * R],
       size: [1.5 * R + 0.5, 0.75 * H + 0.4], color: 'secondary', color2: 'primary', glow: 1,
       alpha: (u) => 0.2 + 0.12 * pulse(1)(u), p: { power: 1.5 }, close: { size: keys([0, 1], [1, 0.6]), alpha: keys([0, 1], [1, 0]) },
     });
@@ -92,7 +90,7 @@ function stair(fx: Fx<Param>, calm: boolean): void {
       const s = q * Math.max(3, count - 1);
       const a = -(s + (1 - climb * u)) * 0.9 * twist + phase + 2.1;
       const rad = 1.04 * R;
-      const y = baseY + (-0.56 + 1.12 * q) * (stairH * 1.08);
+      const y = (-0.56 + 1.12 * q) * (stairH * 1.08);
       return [rad * Math.cos(a), y, rad * Math.sin(a)];
     },
     head: 1, tail: 0,
@@ -105,7 +103,7 @@ function stair(fx: Fx<Param>, calm: boolean): void {
 
   // Central turned newel post with finial sphere.
   fx.mesh({
-    name: 'stairs', pos: [0, 0, baseY], variation: 0, rot: 0, size: stairH,
+    name: 'stairs', pos: [0, 0, 0], variation: 0, rot: 0, size: stairH,
     geometry: NEWEL_GEOMETRY,
     color: 'secondary', color2: 'core', color3: 'primary',
     rim: 0.75, emissive: soft ? 0.34 : 0.12,
@@ -121,7 +119,7 @@ function stair(fx: Fx<Param>, calm: boolean): void {
       path: (q, u): Vec3 => {
         const s = stepS(i, u);
         const a = s * twist + phase;
-        const y = baseY + (-0.62 + (1.24 * Math.min(s, count)) / count) * stairH;
+        const y = (-0.62 + (1.24 * Math.min(s, count)) / count) * stairH;
         const reach = q * R * 0.98;
         // Subtle vertical dip keeps the 2D tangent nonzero when a step points straight toward or away from the viewer.
         return [reach * Math.cos(a), y - 0.08 * reach * Math.sin(a), reach * Math.sin(a)];
@@ -143,7 +141,7 @@ function stair(fx: Fx<Param>, calm: boolean): void {
   if (!calm && fx.p.dust >= 1) {
     fx.sprites({
       name: 'dust', sprite: 'mote', rate: fx.p.dust * n, life: [1, PERIOD],
-      from: { shape: 'ring', r: 0.95 * R, at: [0, baseY] },
+      from: { shape: 'ring', r: 0.95 * R },
       depthOffset: (p) => Math.sin(p.age * 1.4 + p.r[3] * TAU) * R * 0.9,
       speed: [0.05, 0.25], drag: 0.4, gravity: -0.15, wobble: { amp: 0.14 * R, freq: 1.2 },
       size: [0.04, 0.09], sizeOver: bump(0.3),
@@ -174,7 +172,6 @@ export default defineEffect({
   release: RELEASE,
   source: 'cosmic-horror/stair-that-climbs-twice',
   extent: 1.8,
-  center: [0, 0.95],
   extentMax: 3.2,
   params: {
     stepCount: { default: 6, min: 3, max: 8, about: 'How many steps are in sight at once. Rounded to a whole number.' },

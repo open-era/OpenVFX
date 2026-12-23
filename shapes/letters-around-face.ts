@@ -30,7 +30,7 @@ vec4 shape(vec2 uv) {
   vec3 hairCol = mix(c1, c0, 0.18 + 0.20 * smoothstep(0.02, 0.40, uv.y) * smoothstep(-0.32, 0.20, uv.x));
   vec3 cloth = mix(c2 * 0.58, c1, 0.30 * smoothstep(0.10, 0.55, q.x));
   vec3 col = mix(hairCol, cloth, fillw(bust, 0.12));
-  col = mix(col, mix(skin, c1, 0.22 * smoothstep(-0.18, -0.40, uv.y)), fillw(neck, 0.08));
+  col = mix(col, mix(skin, c1, 0.22 * (1.0 - smoothstep(-0.40, -0.18, uv.y))), fillw(neck, 0.08));
   col = mix(col, hairCol, fillw(hair, 0.15));
   col = mix(col, skin, fillw(head, 0.20));
 

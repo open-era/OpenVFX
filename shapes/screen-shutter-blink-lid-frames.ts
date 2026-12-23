@@ -169,7 +169,7 @@ vec4 shape(vec2 uv) {
   float lineA = fillw(dRing, max(w * 2.2, 0.04)) * inMouth;
   float innerGlow = EDGE * clamp(p_glow, 0.2, 2.0) * 0.58 * halo(max(dRing, 0.0), w * 2.8 + 0.075) * quadFade * inMouth;
   // Soft warm light bloom filling the small central hexagon when stopped down.
-  float holeBloom = EDGE * clamp(p_glow, 0.2, 2.0) * 0.36 * fill(sh.x) * smoothstep(0.55, 0.14, p_aperture) * quadFade;
+  float holeBloom = EDGE * clamp(p_glow, 0.2, 2.0) * 0.36 * fill(sh.x) * (1.0 - smoothstep(0.14, 0.55, p_aperture)) * quadFade;
   float a = max(lineA, max(innerGlow, holeBloom));
   if (a <= 0.001) return vec4(c0, 0.0);
 

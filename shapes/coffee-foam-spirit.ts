@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   float dRim = max(rimO, -rimI);
   float d = min(min(dSaucer, min(dCup, dFoot)), min(dHandle, dRim));
   vec3 paint = mix(c1, c0, 0.10 + 0.78 * smoothstep(-0.62, 0.02, uv.y));
-  paint = mix(paint, c2, 0.24 * smoothstep(-0.30, 0.32, uv.x) * smoothstep(0.02, -0.45, uv.y));
+  paint = mix(paint, c2, 0.24 * smoothstep(-0.30, 0.32, uv.x) * (1.0 - smoothstep(-0.45, 0.02, uv.y)));
   paint = mix(paint, c1, 0.62 * fillw(dSaucerIn, 0.4));
   paint = mix(paint, c2, 0.55 * fillw(abs(dSaucer + 0.012), 0.05));
   float dBand = max(abs(uv.y + 0.24) - 0.042, abs(uv.x) - cupWidth(uv.y) - 0.01);
@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
   vec3 paint = mix(c0 * 0.45, c0, 0.35 + 0.55 * smoothstep(-0.09, 0.08, uv.y - 0.015));
   float r = length(vec2(uv.x / 0.552, (uv.y - 0.015) / 0.122));
   float rings = 0.5 + 0.5 * sin(r * 15.0 - p_swirl);
-  float ripple = fillw(rings * 0.07 - 0.035, 0.1) * smoothstep(1.02, 0.25, r);
+  float ripple = fillw(rings * 0.07 - 0.035, 0.1) * (1.0 - smoothstep(0.25, 1.02, r));
   paint = mix(paint, c2, 0.30 * ripple * p_crema);
   float crema = abs(dCup + 0.016) - 0.012;
   paint = mix(paint, c1, 0.78 * fillw(crema, 0.08) * p_crema);
@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
   vec2 f = fract(g) - 0.5;
   float rnd = hash21(cell + 1.7);
   float fleck = length(f) - (0.08 + 0.12 * rnd);
-  paint = mix(paint, c1, 0.45 * fillw(fleck, 0.07) * step(0.62, rnd) * smoothstep(0.95, 0.45, r));
+  paint = mix(paint, c1, 0.45 * fillw(fleck, 0.07) * step(0.62, rnd) * (1.0 - smoothstep(0.45, 0.95, r)));
   return vec4(inked(paint, dCup), fillw(dCup, 0.45));
 }`,
 });
@@ -129,7 +129,7 @@ vec4 shape(vec2 uv) {
   float rim = smoothstep(-0.10, 0.0, d);
   float inner = 1.0 - smoothstep(0.0, 0.46, length(vec2(uv.x * 0.9, uv.y - 0.08)));
   vec3 paint = mix(c0, c1, 0.16 + 0.46 * inner + 0.10 * smoothstep(-0.9, 0.25, uv.y));
-  paint = mix(paint, c2, 0.40 * rim + 0.26 * smoothstep(-0.28, -0.90, uv.y));
+  paint = mix(paint, c2, 0.40 * rim + 0.26 * (1.0 - smoothstep(-0.90, -0.28, uv.y)));
   vec2 g = vec2(uv.x * 6.0 + 0.5, uv.y * 6.0 + 0.25);
   vec2 cell = floor(g);
   vec2 f = fract(g) - 0.5;

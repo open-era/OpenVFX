@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
     dLeaves = (length(eL) - 1.0) * 0.12 * leafScale;
   }
 
-  float edgeMargin = smoothstep(1.0, 0.86, abs(uv.x)) * smoothstep(1.0, 0.86, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.86, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.86, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   float iconFill = fill(dIcon);
@@ -133,7 +133,7 @@ export const bloomRing = defineShape({
   float hw = max(p_width * 0.5, hard * PIXEL * 0.75);
   float d = abs(r - targetR) - hw;
 
-  float edgeMargin = smoothstep(1.0, 0.86, abs(uv.x)) * smoothstep(1.0, 0.86, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.86, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.86, 1.0, abs(uv.y)));
   float body = fill(d);
   float glowA = EDGE * 0.60 * halo(max(d, 0.0), p_width * 1.45 + 0.04) * edgeMargin;
 

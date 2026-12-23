@@ -42,12 +42,14 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
   const shut = closeCoil(flat);
   const shrinkOut = { size: keys([0, 1], [0.34, 0]) };
 
-  // Frame the sprung coil above a plinth seated flush on the 3D floor (y = 0).
+  // Keep the coil and plinth centred on the original play anchor (`y = 0.2`) so the 2D framing stays unchanged.
   const quad = Math.max(coilH * 0.96, coilR * 1.95);
   const baseRx = Math.min(0.42, (coilR * 0.72) / quad);
   const springR = baseRx * quad;
   const padR = Math.min(0.62, Math.max(0.48, baseRx * 1.48)) * quad;
-  const plinthTop = 0.14 * quad;
+  const baseY = 0.2 - 0.62 * quad;
+  const plinthH = 0.14 * quad;
+  const plinthTop = baseY + plinthH;
   const midY = plinthTop + coilH * 0.5;
   const closeRibbon = keys([0, 1], [0.14, 1.04], [0.55, 0]);
   const closeRibbonAlpha = flat ? keys([0, 1], [0.55, 1], [0.56, 0]) : closeRibbon;
@@ -59,8 +61,8 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
       [padR * 0.94, 0],
       [padR, 0.03 * quad],
       [padR, 0.11 * quad],
-      [padR * 0.95, plinthTop],
-      [0, plinthTop],
+      [padR * 0.95, plinthH],
+      [0, plinthH],
     ] as const,
   };
   const smooth01 = (t: number): number => {
@@ -80,14 +82,14 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
     const yFlex = -dist * 0.14 * quad * waveDepth * crest * pin;
     const r = springR * (1 + 0.2 * waveDepth * crest * pin);
     const theta = s * turns * TAU + phase * TAU;
-    return [xSway + Math.cos(theta) * r, plinthTop * 0.92 + s * coilH + yFlex, zSway + Math.sin(theta) * r];
+    return [xSway + Math.cos(theta) * r, baseY + plinthH * 0.92 + s * coilH + yFlex, zSway + Math.sin(theta) * r];
   };
 
-  // ---- 1. Solid bevelled tabletop plinth seated on the floor (z = 0) with a spatial rebound ring on top.
+  // ---- 1. Solid bevelled tabletop plinth seated beneath the coil with a spatial rebound ring on top.
   fx.mesh({
     name: 'table',
     geometry: tableLathe,
-    pos: [0, 0, 0],
+    pos: [0, 0, baseY],
     size: 1,
     variation: 0,
     color: 'secondary',
@@ -100,7 +102,7 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
       shape: springTableBase,
       spec: {
         name: 'table',
-        pos: [0, 0.62 * quad],
+        pos: [0, 0.2],
         size: quad,
         color: 'primary',
         color2: 'secondary',
@@ -260,7 +262,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: ATTACK,
-  center: [0, 0.92],
+  center: [0, 0.2],
   extent: 2.05,
   extentMax: 3.15,
   elemental: true,

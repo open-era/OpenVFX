@@ -7,10 +7,6 @@ type Params = 'drop' | 'flow' | 'reach' | 'depth' | 'curl' | 'lobes' | 'bubbles'
 // Flat 2D hosts show solids on a floor plane tilted up by 30 degrees: vertical axes scale by sqrt(0.75).
 // The faucet's solid coordinates are divided by this so its 2D silhouette sits exactly where the drawing did.
 const FLAT = Math.sqrt(0.75);
-// The effect's 2D coordinates centred their origin on the waterline, with the dye below it. The 3D host stands a
-// solid prop's effect on the floor, so every height and the declared centre move down by the plume depth: the 2D
-// drawing stays exactly where it was (its framing follows `center`), and the underwater cloud now hangs above the floor.
-const BASE = 1.15;
 
 // The faucet solid parts, traced from the drawing's own outline (local units before `size` scales them).
 const FAUCET_PIPE_OUTLINE: readonly Vec2[] = [
@@ -68,9 +64,9 @@ function build(fx: Fx<Params>, calm: boolean): void {
   // wall-side depth offset cancels that drop exactly.
   const spoutSize = 0.62 * k;
   const spoutY = nozzleY + 0.692 * spoutSize;
-  const spoutDrop = (BASE + spoutY + spoutSize * NOZZLE_BOTTOM * FLAT) * (1 / FLAT - 1);
+  const spoutDrop = (spoutY + spoutSize * NOZZLE_BOTTOM * FLAT) * (1 / FLAT - 1);
   const spoutBack = 2 * FLAT * spoutDrop;
-  const spoutPos = (BASE + spoutY) / FLAT - spoutDrop;
+  const spoutPos = spoutY / FLAT - spoutDrop;
 
   // ---- 1. The dye plumes: a deep back cloud and a smaller, brighter front cloud.
   //      Each is a ray-marched volume in space, with the original drawn cloud as its 2D fallback.
@@ -81,7 +77,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     name: 'plumes',
     material: 'water',
     fallback: dyePlume,
-    pos: [0, BASE - depthH * 0.5, -0.18 * k],
+    pos: [0, -depthH * 0.5, -0.18 * k],
     size: [reachW, depthH * 0.5],
     thickness: 0.5,
     density: 1.1,
@@ -98,7 +94,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     name: 'plumes',
     material: 'water',
     fallback: dyePlume,
-    pos: [0, BASE - depthH * 0.46, 0.14 * k],
+    pos: [0, -depthH * 0.46, 0.14 * k],
     size: [reachW * 0.84, depthH * 0.46],
     thickness: 0.45,
     density: 1.15,
@@ -126,7 +122,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     const R = c.r * depthH;
     fx.shape(dyeCurl, {
       name: 'curls',
-      pos: [c.x * reachW, BASE + c.y * depthH, (c.big ? 0.13 : 0.07) * c.side * k],
+      pos: [c.x * reachW, c.y * depthH, (c.big ? 0.13 : 0.07) * c.side * k],
       facing: 'upright',
       size: R,
       color: c.big ? 'accent' : 'primary',
@@ -151,7 +147,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: bubbleCount * 1.2,
     life: [0.5, 1.0],
-    from: { shape: 'line', from: [-reachW * 0.22, BASE - depthH * 0.65], to: [reachW * 0.22, BASE - depthH * 0.38] },
+    from: { shape: 'line', from: [-reachW * 0.22, -depthH * 0.65], to: [reachW * 0.22, -depthH * 0.38] },
     dir: -Math.PI / 2,
     spread: 0.9,
     speed: [0.1 * k, 0.4 * k],
@@ -174,7 +170,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
       name: 'splash',
       at: i * 0.75,
       dur: 1.5,
-      pos: [0, BASE, 0],
+      pos: [0, 0, 0],
       facing: 'floor',
       size: [ringX, ringX],
       color: 'primary',
@@ -199,7 +195,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     count: dropCount,
     emit: 2.5,
     life: [0.5, 0.75],
-    from: { shape: 'point', at: [0, BASE + 0.02] },
+    from: { shape: 'point', at: [0, 0.02] },
     dir: Math.PI / 2,
     spread: 1.5,
     speed: [0.8 * k, 1.7 * k],
@@ -225,7 +221,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
   const streamClose = { size: keys([0, 1], [0.4, 0.8], [0.72, 0]), alpha: keys([0, 1], [0.42, 1], [0.72, 0]) };
   fx.ribbon({
     name: 'stream',
-    path: (s, u): Vec3 => [streamX(s, u), BASE + streamTop * (1 - s), streamZ(s, u)],
+    path: (s, u): Vec3 => [streamX(s, u), streamTop * (1 - s), streamZ(s, u)],
     width: (u) => streamW * (1 + 0.08 * wob * Math.sin(TAU * 2 * u + phase)),
     taper: (s) => 0.62 + 0.48 * s,
     color: ['primary', 'core', 'primary'],
@@ -234,7 +230,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
   });
   fx.ribbon({
     name: 'stream',
-    path: (s, u): Vec3 => [streamX(s, u), BASE + streamTop * (1 - s), streamZ(s, u)],
+    path: (s, u): Vec3 => [streamX(s, u), streamTop * (1 - s), streamZ(s, u)],
     width: (u) => streamW * 0.32 * (1 + 0.1 * wob * Math.sin(TAU * 2 * u + phase + 1.4)),
     taper: (s) => 0.70 + 0.42 * s,
     color: ['core', 'core', 'primary'],
@@ -266,7 +262,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     fallback: {
       shape: tapSpout,
       spec: {
-        pos: [0, BASE + spoutY],
+        pos: [0, spoutY],
         size: spoutSize,
         color: 'secondary',
         color2: 'primary',
@@ -318,7 +314,7 @@ export default defineEffect({
   duration: 3,
   release: 0.65,
   attack: 0.22,
-  center: [0, 0.62 + BASE],
+  center: [0, 0.62],
   extent: 1.72,
   extentMax: 2.12,
   kind: 'vapour',

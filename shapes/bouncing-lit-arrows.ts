@@ -23,7 +23,7 @@ export const litArrow = defineShape({
   paint = mix(paint, c1, fillw(d + 0.09 - 0.015 * shine, 0.20));
   paint = mix(paint, c2, fillw(d + 0.19 - 0.09 * shine, 0.18));
   // A bright glint runs down the middle of the arrow and flares when it lands.
-  float glint = smoothstep(0.15, 0.0, abs(q.x + 0.10)) * smoothstep(-0.92, 0.72, q.y);
+  float glint = (1.0 - smoothstep(0.0, 0.15, abs(q.x + 0.10))) * smoothstep(-0.92, 0.72, q.y);
   paint = mix(paint, c2, glint * (0.10 + 0.25 * shine) * body);
   float soft = smoothstep(0.08, 0.2, EDGE);
   // Glow pool behind the arrow, fading to nothing before the quad border.

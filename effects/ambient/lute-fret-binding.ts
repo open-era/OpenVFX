@@ -337,6 +337,8 @@ export default defineEffect({
   id: 'ambient.lute-fret-binding',
   title: 'Lute Fret Binding',
   category: 'ambient',
+  kind: 'cord',
+  objects: ['neck', 'spool'],
   use: 'Play at a luthier bench or craft station as a spool of pale sheep gut unwinds in a loose curl and settles flat along the lute neck.',
   find: {
     en: ['lute fret binding', 'gut spool unwind', 'luthier craft', 'thread coil', 'string winding', 'workshop bench'],

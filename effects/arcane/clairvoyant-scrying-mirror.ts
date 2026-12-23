@@ -287,6 +287,8 @@ export default defineEffect({
   id: 'arcane.clairvoyant-scrying-mirror',
   title: 'Clairvoyant Scrying Mirror',
   category: 'arcane',
+  kind: 'creep',
+  objects: ['mirror'],
   source: 'clairvoyant-scrying-mirror/mirror-breath-fog-bloom',
   use: 'A cold breath clouds a clairvoyant scrying mirror with luminous condensation and reveals a brief psychic shimmer before clearing away. Play it on a seer, shrine or reveal point.',
   find: {

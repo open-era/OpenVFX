@@ -90,7 +90,7 @@ export const airBlastCone = defineShape({
   // Soft themes: glowing volumetric air jet with laminar filaments and soft outer halo.
   col = mix(col, c1, clamp(coreMask * p_core, 0.0, 1.0));
   float bodyFill = fill(d);
-  float edgeFade = smoothstep(1.05, 0.18, ay);
+  float edgeFade = (1.0 - smoothstep(0.18, 1.05, ay));
   float tailFade = smoothstep(tailX, tailX + min(0.22, segLen * 0.55), tx);
   float headFade = smoothstep(headX, headX - min(0.14, segLen * 0.35), tx);
   float filament = 0.52 + 0.48 * streak * (0.62 + 0.38 * turb);
@@ -191,7 +191,7 @@ vec4 shape(vec2 uv) {
   float coreLine = fillw(dSoft, 0.045);
   float glowLine = EDGE * 0.52 * halo(max(dSoft, 0.0), wSoft * 1.45 + 0.022) * win;
   // Crisp diagonal specular glint flash sweeping cleanly across the copper traces, faded softly before quad edges.
-  float edgeMask = smoothstep(0.96, 0.72, abs(uv.x)) * smoothstep(0.96, 0.62, abs(uv.y));
+  float edgeMask = (1.0 - smoothstep(0.72, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.62, 0.96, abs(uv.y)));
   float sheenBar = EDGE * 0.26 * pow(crest, 4.2) * edgeMask;
   float a = clamp(max(max(coreLine * win, glowLine), sheenBar), 0.0, 1.0);
   vec3 col = mix(c2, c0, smoothstep(0.12, 0.5, win));

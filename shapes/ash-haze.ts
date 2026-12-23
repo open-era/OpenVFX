@@ -21,7 +21,7 @@ export const ashHaze = defineShape({
   // Broad rounded-box envelope that hits 0 well inside the quad edge so the border never clips.
   vec2 q = abs(uv);
   float boxD = length(max(q - vec2(0.32, 0.28), vec2(0.0))) / 0.62;
-  float env = smoothstep(0.95, 0.14, boxD) * smoothstep(0.97, 0.62, max(q.x, q.y));
+  float env = (1.0 - smoothstep(0.14, 0.95, boxD)) * (1.0 - smoothstep(0.62, 0.97, max(q.x, q.y)));
   // Subtle gentle vertical weight: denser smoky veil higher up, airier near the bottom.
   float skyWeight = mix(0.65, 1.05, smoothstep(-0.8, 0.65, uv.y));
   float u1 = U;

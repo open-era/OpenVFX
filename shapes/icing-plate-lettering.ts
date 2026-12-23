@@ -20,7 +20,7 @@ export const ceramicPlate = defineShape({
   col = mix(col, c1, 0.28 * far * (1.0 - smoothstep(0.68, 0.86, e)));
   float rimLight = smoothstep(0.80, 0.90, e) * (1.0 - smoothstep(0.90, 0.92, e)) * lit;
   col = mix(col, c2, clamp(p_gloss * (0.45 * rimLight + 0.62 * pow(lit, 4.0) * smoothstep(0.30, 0.88, e)), 0.0, 1.0));
-  float sw = exp(-pow((dot(p, vec2(0.72, 0.42)) - p_sweep) * 5.2, 2.0)) * (1.0 - smoothstep(0.84, 0.92, e)) * smoothstep(0.10, 0.45, e);
+  float sw = exp(-pow(abs((dot(p, vec2(0.72, 0.42)) - p_sweep) * 5.2), 2.0)) * (1.0 - smoothstep(0.84, 0.92, e)) * smoothstep(0.10, 0.45, e);
   col = mix(col, c2, clamp(0.55 * p_gloss * sw, 0.0, 1.0));
   return vec4(inked(col, d), fill(d));
 }`,
@@ -40,7 +40,7 @@ export const plateLace = defineShape({
   vec2 lp = normalize(p + vec2(1e-5, 0.0));
   float lit = max(dot(lp, normalize(vec2(-0.55, 0.78))), 0.0);
   vec3 col = mix(c1, c0, 0.42 + 0.58 * lit);
-  float sw = exp(-pow((dot(p, vec2(0.72, 0.42)) - p_sweep) * 5.2, 2.0));
+  float sw = exp(-pow(abs((dot(p, vec2(0.72, 0.42)) - p_sweep) * 5.2), 2.0));
   col = mix(col, c2, clamp(0.45 * lit * lit + 0.45 * sw, 0.0, 1.0));
   return vec4(col, fillw(d, 0.12));
 }`,
@@ -123,7 +123,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, (1.0 - groove) * 0.75);
   float spec = pow(max(dot(n, H), 0.0), 20.0) * smoothstep(0.10, 0.50, h);
   col = mix(col, c2, clamp(p_gloss * 1.5 * spec, 0.0, 1.0));
-  float sw = exp(-pow((q.x + 0.45 * q.y - p_glint) * 2.3, 2.0));
+  float sw = exp(-pow(abs((q.x + 0.45 * q.y - p_glint) * 2.3), 2.0));
   col = mix(col, c2, clamp(p_gloss * 0.85 * sw * smoothstep(0.05, 0.55, h), 0.0, 1.0));
   return vec4(inked(col, edgeD * 0.8), fill(edgeD));
 }`,

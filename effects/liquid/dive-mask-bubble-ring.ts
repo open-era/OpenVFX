@@ -2,8 +2,6 @@ import { defineEffect, ease, keys } from '../../core/index.ts';
 import type { Vec3 } from '../../core/index.ts';
 import { airTorus, diveMask } from '../../shapes/dive-mask-bubble-ring.ts';
 
-const LIFT = 1.08;
-
 export default defineEffect({
   id: 'liquid.dive-mask-bubble-ring',
   title: 'Dive mask bubble ring',
@@ -14,7 +12,7 @@ export default defineEffect({
     zh: ['潜水面镜吐气泡圈', '潜水员吐泡泡环', '水下空气涡环', '上浮的气泡圈'],
   },
   events: ['water.splash'],
-  timing: 'once', duration: 1.8, center: [0, 0.8 + LIFT], extent: 1.8, extentMax: 3.4,
+  timing: 'once', duration: 1.8, center: [0, 0.8], extent: 1.8, extentMax: 3.4,
   elemental: true, kind: 'rings', objects: ['mask'],
   params: {
     maskSize: { default: 1, min: 0.68, max: 1.28, about: 'Width of the mask relative to the normal fit.' },
@@ -41,7 +39,7 @@ export default defineEffect({
     const flight = fx.duration - release - 0.09;
     const fit = keys([0, 0], [0.08, 1], [0.19, 1.035], [0.29, 1], [0.7, 1], [0.83, 0.85], [1, 0]);
     const mask = (u: number) => maskSize * fit(u);
-    const maskY = (u: number) => LIFT - 0.33 * maskSize - (calm ? 0 : 0.055 * Math.sin(Math.PI * u));
+    const maskY = (u: number) => -0.33 * maskSize - (calm ? 0 : 0.055 * Math.sin(Math.PI * u));
     const ribbonClose = { size: keys([0, 1], [0.06, 0]) };
     fx.shape(diveMask, {
       name: 'mask', dur: 1.48, facing: 'upright', size: [mask, u => 0.55 * mask(u)],
@@ -108,7 +106,7 @@ export default defineEffect({
         name: 'airRing', at: release, dur: flight,
         size: [(u: number) => expand(u) * 1.08, (u: number) => expand(u) * (tilt(u) + 0.24)] as [(u: number) => number, (u: number) => number],
         pos: (u: number): [number, number] => [lean * u + (calm ? 0 : 0.05 * u * Math.sin(7 * u + phase)),
-          LIFT + rise * (calm ? 0.25 + 0.48 * u : u * (1.28 - 0.28 * u))],
+          rise * (calm ? 0.25 + 0.48 * u : u * (1.28 - 0.28 * u))],
         rot: (u: number) => calm ? 0 : 0.095 * Math.sin(u * 7 + phase),
         color: 'primary' as const, color2: 'accent' as const, color3: 'core' as const, glow: 0.12,
         p: { depth: tilt, tube: (u: number) => tube * (1.22 - 0.42 * u), phase: (u: number) => phase + (calm ? 0 : 4.1 * u), split, lobes: Math.round(10 + 0.55 * beads) },
@@ -117,7 +115,7 @@ export default defineEffect({
     };
     fx.mesh({
       ...ringMotion,
-      pos: [0, 0, LIFT + (calm ? 0.25 * rise : 0)],
+      pos: [0, 0, calm ? 0.25 * rise : 0],
       size: u => (expand(u) * 0.738 / 0.92) * (1 + (tube - 0.12) * 0.9),
       color: 'primary', color2: 'accent', color3: 'core',
       emissive: 0.22, rim: 0.62,
@@ -125,7 +123,7 @@ export default defineEffect({
     });
     fx.mesh({
       ...ringMotion,
-      pos: [0, 0, LIFT + (calm ? 0.25 * rise : 0) + tubeGap],
+      pos: [0, 0, (calm ? 0.25 * rise : 0) + tubeGap],
       size: u => (expand(u) * 0.738 / 0.92) * (0.97 - (tube - 0.12) * 0.65),
       color: 'accent', color2: 'core', color3: 'primary',
       emissive: 0.2, rim: 0.56,
@@ -134,8 +132,8 @@ export default defineEffect({
     });
     fx.sprites({
       name: 'beads', sprite: 'mote', at: release, emit: 0.19, count: beads * fx.intensity,
-      from: { shape: 'disc', at: [0, LIFT], r: 0.15 * maskSize },
-      flight: { from3d: { shape: 'sphere', at: [0, LIFT, 0], r: 0.15 * maskSize } },
+      from: { shape: 'disc', r: 0.15 * maskSize },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.15 * maskSize } },
       life: [0.47, 0.94],
       dir: Math.PI / 2, spread: 2.85, speed: [0.48, 1.32 * radius], gravity: calm ? -0.55 : -1.6 * rise,
       drag: 1.2, size: [0.05 * breath, 0.094 * breath], sizeOver: keys([0, 0], [0.23, 1], [0.68, 0.85], [1, 0]),

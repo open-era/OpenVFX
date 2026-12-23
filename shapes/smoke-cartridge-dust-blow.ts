@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
 
   // Clean sheen wave gliding across the newly exposed contact pins after the dust blows off.
   float sheenX = mix(-slotW - 0.2, slotW + 0.2, clamp(p_sheen, 0.0, 1.0));
-  float pinGlint = exp(-pow((slotPos.x - sheenX) / 0.18, 2.0)) * step(0.02, p_sheen) * (1.0 - step(0.98, p_sheen));
+  float pinGlint = exp(-pow(abs((slotPos.x - sheenX) / 0.18), 2.0)) * step(0.02, p_sheen) * (1.0 - step(0.98, p_sheen));
 
   float mBody = fillw(dBody, 0.12);
   float mRibs = fillw(dRibs, 0.06) * mBody;

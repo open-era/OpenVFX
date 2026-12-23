@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   stone = mix(stone, mix(c0, c2, 0.30 + 0.45 * p_lit), clamp(bevel * (0.45 + 0.35 * h2), 0.0, 1.0));
   stone *= 0.80 + 0.30 * h1;
 
-  float inner = smoothstep(1.0, 0.50, abs(x) / max(halfW, 0.001));
+  float inner = (1.0 - smoothstep(0.50, 1.0, abs(x) / max(halfW, 0.001)));
   float high = smoothstep(-0.46, -0.05, y);
   float spill = clamp(p_lit, 0.0, 1.2) * inner * high;
   stone = mix(stone, c2, clamp(spill * (0.30 + 0.46 * (1.0 - up)), 0.0, 0.82));

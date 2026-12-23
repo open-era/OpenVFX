@@ -292,7 +292,7 @@ vec4 shape(vec2 uv) {
   float arcMod = 0.55 + 0.45 * cos(ang * 2.0 + aSeed) * (0.7 + 0.3 * cos(ang * rCount * 0.5));
   float haloR = mix(0.32, 0.66, p_expand);
   float haloW = 0.14 + 0.05 * p_strength;
-  float softHalo = exp(-pow((nd0 - haloR) / haloW, 2.0)) * arcMod * 0.52;
+  float softHalo = exp(-pow(abs((nd0 - haloR) / haloW), 2.0)) * arcMod * 0.52;
 
   // Clean banded glow in toon/pixel so flat styles read as soft luminous clouds rather than dark smudgy outlines.
   float blob1 = mix(softBlob1, (step(0.32, softBlob1) + step(0.66, softBlob1)) * 0.5, max(cel * 0.30, hard * 0.42));

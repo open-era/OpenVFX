@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'ambient.ski-touring-skin-climb',
   title: 'Ski Touring Skin Climb',
   category: 'ambient',
+  kind: 'creep',
+  objects: ['nozzle', 'skinStrip'],
   source: 'ski-touring-skin-climb/touring-skin-glue-stripe',
   use: 'A bead of tacky adhesive is squeezed along the nylon edge of a climbing skin, spreading into a glossy ribbon that turns matte as it cools; play along the ski base during trailhead prep.',
   find: {

@@ -18,7 +18,7 @@ export const biofilmPool = defineShape({
   float rim = smoothstep(edge - 0.24 * max(p_fill, 0.08), edge, r);
   vec3 col = mix(c0, c1, clamp(0.45 + 0.55 * (1.0 - rim), 0.0, 1.0));
   col = mix(col, c2, rim * 0.78);
-  float glint = smoothstep(0.32, 0.0, length(uv - vec2(-0.22, 0.26) * p_fill)) * p_gloss;
+  float glint = (1.0 - smoothstep(0.0, 0.32, length(uv - vec2(-0.22, 0.26) * p_fill))) * p_gloss;
   col = mix(col, c2, glint * 0.72);
   for (int i = 0; i < 8; i++) {
     float fi = float(i);
@@ -48,7 +48,7 @@ export const vesselBar = defineShape({
   float x = clamp(uv.x / 0.78, -1.0, 1.0);
   float shade = 0.5 + 0.5 * cos(x * 2.2 - 0.5);
   vec3 col = mix(c1, c0, shade);
-  float stripe = smoothstep(0.10, 0.0, abs(uv.x + 0.34)) * smoothstep(0.96, 0.78, abs(uv.y));
+  float stripe = (1.0 - smoothstep(0.0, 0.10, abs(uv.x + 0.34))) * (1.0 - smoothstep(0.78, 0.96, abs(uv.y)));
   col = mix(col, c2, stripe * p_gloss);
   return vec4(inked(col, d), body);
 }`,

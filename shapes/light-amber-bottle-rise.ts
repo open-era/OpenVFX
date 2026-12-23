@@ -55,8 +55,8 @@ export const amberGlassBottle = defineShape({
   // Warm luminous heart inside the amber liquid + rising amber column funnelling up through the glass neck.
   vec2 heartPos = vec2(0.0, liqY - 0.22);
   float heartGlow = smoothstep(0.48 + 0.10 * p_pulse, 0.04, length((uv - heartPos) * vec2(0.88, 1.1)));
-  float neckStream = smoothstep(0.13, 0.02, ax) * smoothstep(-0.08, 0.72, y);
-  float mouthGlow = smoothstep(0.24, 0.02, length((uv - vec2(0.0, 0.70)) * vec2(1.0, 1.45)));
+  float neckStream = (1.0 - smoothstep(0.02, 0.13, ax)) * smoothstep(-0.08, 0.72, y);
+  float mouthGlow = (1.0 - smoothstep(0.02, 0.24, length((uv - vec2(0.0, 0.70)) * vec2(1.0, 1.45))));
 
   // Tiny rising internal light bubbles inside the amber liquid.
   float b1y = -0.50 + fract(p_phase + 0.18) * 0.44;

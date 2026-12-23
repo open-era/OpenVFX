@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   float wineA = fillw(dWine, 0.45);
   float surfA = fillw(dSurf, 0.35);
   float rimA = stroke(dRim, 0.030);
-  float litBand = smoothstep(0.15, 0.0, -dGlass) * smoothstep(0.08, 0.82, side) * fl;
+  float litBand = (1.0 - smoothstep(0.0, 0.15, -dGlass)) * smoothstep(0.08, 0.82, side) * fl;
   vec2 sq = vec2((x + 0.34 * h) / 0.085, (y - 0.36) / 0.40);
   float specA = fillw((length(sq) - 1.0) * 0.085, 0.4);
   float stemGleam = fillw(max(abs(x + 0.018) - 0.020, max(-0.80 - y, y + 0.24)), 0.3);

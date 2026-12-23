@@ -267,6 +267,16 @@ export default defineEffect({
         dust: { colors: ['#3f8650', '#e6ff7a', '#f6ffe6'], size: 1.15 },
       },
     },
+    sunsetFade: {
+      about: 'A short, warm sunset-orange cone that fades into the coming dark close to the lamp instead of sweeping far.',
+      colors: ['#ff8a3d', '#5a1f4d', '#ffe4b0', '#ffb36b'],
+      glow: 0.8,
+      params: { reach: 3.5, beamWidth: 0.22, sweepArc: 0.45, sweeps: 1, tilt: -0.12, hotCore: 0.3, dust: 56, flare: 1.15, linger: 0.15, drift: 0.25, sink: 0.2, lamp: 0.8 },
+      parts: {
+        beam: { colors: ['#ff8a3d', '#ff5a36', '#ffe4b0'], opacity: 0.9 },
+        spot: { size: 0.85, colors: ['#ffb36b', '#ffe4b0', '#ff8a3d'] },
+      },
+    },
   },
   build(fx) {
     beam(fx);

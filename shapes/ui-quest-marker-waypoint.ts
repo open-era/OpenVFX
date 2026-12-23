@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   float outerFill = fill(dOuter);
   float holeCut = fillw(dEyelet, 0.16);
   float bodyA = outerFill * (1.0 - holeCut);
-  float quadMask = smoothstep(0.96, 0.72, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.72, 0.96, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * 0.45 * p_halo * halo(max(dOuter, 0.0), 0.16) * quadMask;
   float a = clamp(max(bodyA, haloA), 0.0, 1.0);
 
@@ -141,7 +141,7 @@ export const waypointShadow = defineShape({
   float tickA = fillw(dTick, 0.28);
 
   // Quad edge mask prevents any soft penumbra from clipping the quad border
-  float quadMask = smoothstep(0.96, 0.74, max(ap.x, ap.y));
+  float quadMask = (1.0 - smoothstep(0.74, 0.96, max(ap.x, ap.y)));
   coreA *= quadMask;
   ringA *= quadMask;
   tickA *= quadMask;

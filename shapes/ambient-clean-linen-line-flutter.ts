@@ -50,9 +50,9 @@ vec4 shape(vec2 uv) {
   float catY = 0.62 - sag * (1.0 - xn * xn);
 
   // Subtle upward tension pinch right under the three wooden pegs at xn = -0.74, 0.0, +0.74.
-  float pL = exp(-pow((xn + 0.74) * 5.0, 2.0));
-  float pC = exp(-pow(xn * 5.0, 2.0));
-  float pR = exp(-pow((xn - 0.74) * 5.0, 2.0));
+  float pL = exp(-pow(abs((xn + 0.74) * 5.0), 2.0));
+  float pC = exp(-pow(abs(xn * 5.0), 2.0));
+  float pR = exp(-pow(abs((xn - 0.74) * 5.0), 2.0));
   float pegPull = (pL + pC + pR) * 0.028 * grip;
   float yTop = catY + pegPull;
 
@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
   // Damp bottom hem shading (heavier clothWeight deepens the lower damp weight band c2).
   float dampBand = smoothstep(0.38, 0.94, yn) * clamp(0.55 + 0.32 * wt, 0.5, 0.98);
   // Warm diagonal sunlit wash blooming brighter as the line warms and pulls taut!
-  float sunWash = smoothstep(0.72, -0.52, xn * 0.65 + (yn - 0.35) * 0.85) * (0.55 + 0.45 * sunAmt);
+  float sunWash = (1.0 - smoothstep(-0.52, 0.72, xn * 0.65 + (yn - 0.35) * 0.85)) * (0.55 + 0.45 * sunAmt);
 
   vec3 clothC = mix(c0, c2, clamp(0.42 * (1.0 - foldShade) + 0.58 * dampBand, 0.0, 0.92));
   clothC = mix(clothC, c1, clamp(0.18 * foldShade + 0.28 * sunWash + 0.07 * weave * (1.0 - S), 0.0, 0.84));
@@ -151,7 +151,7 @@ vec4 shape(vec2 uv) {
     float tilt = -fi * sag * 0.42;
     vec2 lp = rot2(tilt) * (uv - vec2(pxPos, pyPos));
 
-    float waist = 1.0 - 0.18 * exp(-pow((lp.y - 0.02 * ph) / max(ph * 0.35, 1e-4), 2.0));
+    float waist = 1.0 - 0.18 * exp(-pow(abs((lp.y - 0.02 * ph) / max(ph * 0.35, 1e-4)), 2.0));
     float dPeg = pegBox(lp, vec2(pw * waist, ph), pw * 0.42);
 
     float hA = (1.0 - S) * EDGE * 0.35 * halo(max(dPeg, 0.0), 0.08);
@@ -208,9 +208,9 @@ vec4 shape(vec2 uv) {
   float halfW = 0.74;
   float xn = clamp(uv.x / halfW, -1.0, 1.0);
   float catY = 0.62 - sag * (1.0 - xn * xn);
-  float pL = exp(-pow((xn + 0.74) * 5.0, 2.0));
-  float pC = exp(-pow(xn * 5.0, 2.0));
-  float pR = exp(-pow((xn - 0.74) * 5.0, 2.0));
+  float pL = exp(-pow(abs((xn + 0.74) * 5.0), 2.0));
+  float pC = exp(-pow(abs(xn * 5.0), 2.0));
+  float pR = exp(-pow(abs((xn - 0.74) * 5.0), 2.0));
   float yTop = catY + (pL + pC + pR) * 0.028 * grip;
   float yBotBase = -0.62 - sag * 0.45 * (1.0 - xn * xn);
   float yn = clamp((yTop - uv.y) / max(yTop - yBotBase, 0.2), 0.0, 1.0);

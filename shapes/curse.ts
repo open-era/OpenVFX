@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   float bandNoise = vnoise(vec2(mod(ang, 6.2831853) * 4.0 + p_phase * 11.0, p_phase * 7.0));
   // Hard cut on flat themes so cracking never turns into grey patches or checkerboards.
   float bandMask = crack < 0.01 ? 1.0 : mix(smoothstep(crack * 1.15 - 0.05, crack * 1.15 + 0.03, bandNoise), step(crack * 1.15, bandNoise), p_flat);
-  float crackEdge = crack < 0.01 ? 0.0 : smoothstep(0.14, 0.0, abs(bandNoise - crack * 1.15)) * bandMask;
+  float crackEdge = crack < 0.01 ? 0.0 : (1.0 - smoothstep(0.0, 0.14, abs(bandNoise - crack * 1.15))) * bandMask;
 
   // Sleek dark shadow band (c2) lined with a sharp cursed inner rim (c0).
   float bw = max(p_band * (1.0 - 0.7 * crack), PIXEL * 0.6);
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
     if (d < bestD) {
       bestD = d;
       bestFront = front;
-      bestSplit = smoothstep(0.06, 0.0, abs(diag)) * crack;
+      bestSplit = (1.0 - smoothstep(0.0, 0.06, abs(diag))) * crack;
     }
   }
 

@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   petal = mix(petal, c2, p_glint * 0.88 * smoothstep(0.62, 0.95, abs(xn)));
   petal = mix(petal, c2, 0.32 * p_glint * smoothstep(0.42, 0.82, uv.y));
   // Subtle inner shade at the base of the bud.
-  petal = mix(petal, c1, 0.45 * smoothstep(-0.42, -0.74, uv.y));
+  petal = mix(petal, c1, 0.45 * (1.0 - smoothstep(-0.74, -0.42, uv.y)));
 
   // Short curved stem behind the base.
   float sy = clamp((uv.y + 0.9) / 0.26, 0.0, 1.0);

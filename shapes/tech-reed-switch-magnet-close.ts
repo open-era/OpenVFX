@@ -38,7 +38,7 @@ export const reedCapsule = defineShape({
   float cyc = max(1.0, floor(p_cycles + 0.5));
   float wave = 0.5 + 0.5 * cos(U * 6.2831853 * cyc);
   float sweepX = sin(U * 6.2831853 * cyc) * 0.44;
-  float glare = exp(-pow((uv.x - sweepX) / 0.28, 2.0));
+  float glare = exp(-pow(abs((uv.x - sweepX) / 0.28), 2.0));
 
   float tint = clamp(p_gasTint, 0.0, 1.0);
   float clarity = clamp(p_clarity, 0.2, 1.0);

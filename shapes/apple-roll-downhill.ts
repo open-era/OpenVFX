@@ -25,7 +25,7 @@ export const hillBank = defineShape({
   vec3 col = mix(earth, top, seam);
   float tuft = 0.5 + 0.5 * sin(x * 9.5 + 1.3) * sin(x * 5.1 + 0.4);
   col = mix(col, c2, 0.22 * tuft * smoothstep(0.58, 0.92, band));
-  col = mix(col, c1, 0.32 * smoothstep(-0.02, -0.22, d));
+  col = mix(col, c1, 0.32 * (1.0 - smoothstep(-0.22, -0.02, d)));
   return vec4(inked(col, d), fill(d));
 }`,
 });

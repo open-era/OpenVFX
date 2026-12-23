@@ -48,7 +48,7 @@ export const unicornHorn = defineShape({
 
   // Ridge-by-ridge ignition wavefront climbing from base (0) to tip (1)
   float lit = smoothstep(p_progress + 0.05, p_progress - 0.11, t);
-  float front = exp(-pow((t - p_progress) / 0.10, 2.0)) * step(0.02, p_progress) * step(p_progress, 1.18);
+  float front = exp(-pow(abs((t - p_progress) / 0.10), 2.0)) * step(0.02, p_progress) * step(p_progress, 1.18);
 
   // Clean visibility threshold so shrinking to 0 leaves zero hairline or stray pixel
   float vis = step(0.75 * px, baseW);

@@ -35,7 +35,7 @@ export const compassDial = defineShape({
   drawn = mix(drawn, mix(c0, c1, 0.5), aMin);
   cov = max(cov, aMin);
   float on = smoothstep(0.0006, 0.0018, p_width);
-  float edgeMask = smoothstep(0.99, 0.9, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.9, 0.99, max(abs(uv.x), abs(uv.y))));
   return vec4(drawn, on * edgeMask * cov);
 }`,
 });
@@ -67,7 +67,7 @@ export const starRays = defineShape({
   vec3 col = mix(longC, c2, odd);
   col = mix(col, c1, core * 0.7);
   float a = max(body, max(core * 0.95, haloA * (1.0 - body)));
-  float edgeMask = smoothstep(0.99, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y))));
   return vec4(col, edgeMask * a);
 }`,
 });
@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, fillw(di, 0.34) * 0.78);
   float haloA = EDGE * p_glow * pulse * halo(max(d, 0.0), 0.3);
   float a = max(fill(d), haloA);
-  float edgeMask = smoothstep(0.95, 0.8, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.8, 0.95, max(abs(uv.x), abs(uv.y))));
   return vec4(col, edgeMask * a);
 }`,
 });

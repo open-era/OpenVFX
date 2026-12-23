@@ -40,7 +40,7 @@ export const orangeStick = defineShape({
   float sy = clamp(p.y / hy * 0.5 + 0.5, 0.0, 1.0);
   float shade = smoothstep(0.20, 1.0, sx) * (0.52 + 0.48 * (1.0 - sy));
   vec3 col = mix(c0, c1, clamp(shade * 0.94, 0.0, 1.0));
-  col = mix(col, c1, smoothstep(0.42, 0.0, sy) * 0.48);
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.42, sy)) * 0.48);
   // Soft highlight stripe down the lit flank and one darker fibre groove.
   float stripe = 1.0 - smoothstep(0.0, hx * 0.27, abs(p.x + hx * 0.46));
   col = mix(col, c2, stripe * 0.46 * smoothstep(-0.86, -0.12, p.y) * (1.0 - cutA));

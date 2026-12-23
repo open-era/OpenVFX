@@ -45,7 +45,7 @@ export const footwellShell = defineShape({
   if (cov <= 0.002) return vec4(0.0);
   float flatT = step(EDGE, 0.199);
   vec2 lamp = vec2(-0.30, 1.60);
-  float lit = smoothstep(2.15, 0.2, length(p - lamp));
+  float lit = (1.0 - smoothstep(0.2, 2.15, length(p - lamp)));
   float litB = mix(lit, step(0.34, lit), flatT);
   vec3 col = mix(c1, c0, litB * 0.40);
   // Subtle panel grain (off in flat themes) and a darker recess in soft themes.
@@ -56,7 +56,7 @@ export const footwellShell = defineShape({
   float seam = fillw(abs(p.x - 0.88) * k - 0.013 * k, 0.1);
   col = mix(col, c2, seam * 0.55);
   // Floor mat along the bottom with ribs running across the well.
-  float mat = smoothstep(0.165, 0.15, p.y);
+  float mat = (1.0 - smoothstep(0.15, 0.165, p.y));
   float rib = 0.5 + 0.5 * cos(p.x * 24.0 + PLAY * 5.0);
   float ribB = mix(rib, step(0.55, rib), flatT);
   vec3 matCol = mix(c1, c2, 0.58 + 0.30 * ribB);
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
   if (cov <= 0.002) return vec4(0.0);
   vec2 toL = normalize(vec2(-0.30, 1.60) - p);
   float facing = clamp(-toL.x * 0.55 + toL.y * 0.65, 0.0, 1.0);
-  float rimE = smoothstep(0.070, 0.0, -dPad);
+  float rimE = (1.0 - smoothstep(0.0, 0.070, -dPad));
   float rimW = rimE * (0.50 * clamp(-toL.x, 0.0, 1.0) + 0.70 * clamp(toL.y, 0.0, 1.0));
   // Rubber grooves: horizontal on the brake pad, vertical on the accelerator.
   float gy = min(abs(p.y - (bC.y - 0.115 * pad)), min(abs(p.y - bC.y), abs(p.y - (bC.y + 0.115 * pad))));

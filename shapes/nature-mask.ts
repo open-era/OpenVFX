@@ -22,7 +22,7 @@ vec4 shape(vec2 uv) {
   float lower = max(-uv.y, 0.0);
   vec2 e = vec2(uv.x / (0.62 - 0.16 * lower), uv.y / 0.86);
   float d = (length(e) - 1.0) * 0.55;
-  vec3 face = mix(c0, c1, smoothstep(0.35, -0.95, uv.y) * 0.55);
+  vec3 face = mix(c0, c1, (1.0 - smoothstep(-0.95, 0.35, uv.y)) * 0.55);
   // A forehead sheen in the rim colour.
   float sheen = exp(-dot((uv - vec2(-0.12, 0.5)) * vec2(2.2, 4.0), (uv - vec2(-0.12, 0.5)) * vec2(2.2, 4.0)));
   face = mix(face, c2, 0.3 * sheen);

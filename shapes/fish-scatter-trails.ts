@@ -22,7 +22,7 @@ export const dartFish = defineShape({
   float fin = max(max(0.16 - y, y - 1.632 * x - 0.3885), y + 1.409 * x - 0.5405);
   float d = min(min(body, tail), fin);
   // Body shades from the back into a brighter belly, with a hot stripe along the flank.
-  vec3 pigment = mix(c0, c1, smoothstep(0.12, -0.22, y));
+  vec3 pigment = mix(c0, c1, (1.0 - smoothstep(-0.22, 0.12, y)));
   float stripe = abs(y - 0.02 - 0.08 * (x - 0.12)) - 0.055;
   pigment = mix(pigment, c2, fillw(max(stripe, -x - 0.34), 0.24));
   float ray = min(tail, fin);

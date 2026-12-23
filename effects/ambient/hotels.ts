@@ -88,6 +88,8 @@ export default defineEffect({
   id: 'ambient.hotels',
   title: 'Revolving door',
   category: 'ambient',
+  kind: 'orbit',
+  objects: ['drum', 'wings'],
   use: 'A hotel or shop has a revolving door: four glass wings circle an axle seen from above, bright on the lobby side and a dim mirror on the street side. Play it centred on the door and stop it when the door is gone.',
   find: {
     en: ['revolving door', 'hotel lobby', 'glass door', 'turning wings', 'lobby entrance', 'rotating door', 'hotel entrance'],

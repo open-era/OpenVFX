@@ -28,7 +28,7 @@ export default defineEffect({
     zh: ['鸟屋依次亮起露出鸟蛋', '鸟巢亮灯', '树屋鸟蛋显现', '巢箱里的蛋'],
   },
   events: ['pickup.item', 'ui.confirm'],
-  timing: 'once', duration: 2.4, center: [0, 0.94], extent: 2.75, extentMax: 3.55,
+  timing: 'once', duration: 2.4, extent: 2.75, extentMax: 3.55,
   kind: 'lamprow', objects: ['houses', 'eggs'],
   params: {
     count: { default: 3, min: 1, max: 3, about: 'Number of nest boxes, with fewer boxes drawn larger.' },
@@ -77,7 +77,7 @@ export default defineEffect({
     for (let i = 0; i < n; i++) {
       const lane = i - (n - 1) / 2;
       const x = lane * spacing * unit;
-      const y = (n === 3 ? (0.5 - Math.abs(lane)) * arch : 0) * unit + 0.94 * unit;
+      const y = (n === 3 ? (0.5 - Math.abs(lane)) * arch : 0) * unit;
       const at = 0.24 + i * delay;
       const scale = (u: number) => unit * ease.out(progress(u * dur, 0.012 * i, 0.24)) *
         (1 - progress(u * dur, 1.88 + 0.04 * i, 0.38));

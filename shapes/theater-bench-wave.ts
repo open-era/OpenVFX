@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
     vec3 seatCol = mix(c0 * 0.84, c0, 0.3 + 0.7 * ss);
     float topL = smoothstep(0.5, 0.95, ss);
     seatCol = mix(seatCol, mix(c0, c2, 0.5 + 0.4 * up), topL * (0.5 + 0.4 * p_sheen * up));
-    seatCol = mix(seatCol, c1 * 0.8, smoothstep(0.42, 0.08, ss) * 0.5);
+    seatCol = mix(seatCol, c1 * 0.8, (1.0 - smoothstep(0.08, 0.42, ss)) * 0.5);
     float seamS = 1.0 - smoothstep(0.014, 0.036, abs(abs(sp.x) - 0.28));
     seatCol = mix(seatCol, c1 * 0.7, seamS * 0.8);
     tile = benchPut(tile, inked(seatCol, dSeat), dSeat, 0.16, on);

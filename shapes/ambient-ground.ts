@@ -24,7 +24,7 @@ export const ridge = defineShape({
   float s = clamp(lit * x * 2.0 * p_relief, -1.0, 1.0);
   vec3 body = s > 0.0 ? mix(c0, c1, s) : mix(c0, c2, -s);
   // A bright line along the crest.
-  body = mix(body, c1, 0.55 * pow(1.0 - abs(x), 2.0) * clamp(p_relief, 0.0, 1.0));
+  body = mix(body, c1, 0.55 * pow(abs(1.0 - abs(x)), 2.0) * clamp(p_relief, 0.0, 1.0));
   // The ink outline is a fixed share of the quad; scaled like the ring's, it stays a sliver of a thin band.
   float inkD = d * max(1.0, 0.12 / max(p_width, 1e-4));
   float a = fill(d);

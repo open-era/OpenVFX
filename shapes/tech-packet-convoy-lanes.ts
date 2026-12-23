@@ -52,7 +52,7 @@ export const convoyLaneGrid = defineShape({
   float inkD = min(dTrack, min(startPad, dSlats)) * 2.4;
   col = inked(col, inkD);
 
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * 0.22 * halo(max(min(dRails, startPad), 0.0), 0.08);
   return vec4(col, on * edgeMask * max(aOut, haloA));
 }`,
@@ -78,9 +78,9 @@ export const convoyParcels = defineShape({
 
   // Lifecycle along the lane: rise & flash bright at start (0..0.15), glide smoothly, dim & sink into floor at end (0.80..1.0).
   float emerge = smoothstep(0.0, 0.14, s);
-  float sink = smoothstep(1.0, 0.8, s);
+  float sink = (1.0 - smoothstep(0.8, 1.0, s));
   float lifeScale = inLane * emerge * sink;
-  float spawnFlash = smoothstep(0.18, 0.03, s) * emerge;
+  float spawnFlash = (1.0 - smoothstep(0.03, 0.18, s)) * emerge;
   float dimEnd = smoothstep(0.74, 0.98, s);
 
   float cx = -hw + s * (2.0 * hw);
@@ -123,7 +123,7 @@ export const convoyParcels = defineShape({
   float haloA = vis * EDGE * (0.24 + 0.36 * clamp(p_glowAmt, 0.35, 1.5)) * (1.0 - 0.72 * dimEnd) * halo(max(dMin, 0.0), 0.13);
   float aOut = max(max(aParcel, aWake), haloA);
   vec3 col = mix(wakeCol, parcelCol, clamp(aParcel / max(aOut, 1e-4), 0.0, 1.0));
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * aOut);
 }`,
 });
@@ -147,7 +147,7 @@ export const lanePortGate = defineShape({
   float aGate = fillw(dGate, 0.22);
   float haloA = EDGE * (0.3 + 0.38 * p_pulse) * clamp(p_glowAmt, 0.35, 1.4) * halo(max(dGate, 0.0), 0.11);
   vec3 col = inked(mix(c1, mix(c0, c2, 0.45 + 0.48 * isStart * p_pulse), 0.55 + 0.45 * p_pulse), dGate);
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * max(aGate, haloA));
 }`,
 });

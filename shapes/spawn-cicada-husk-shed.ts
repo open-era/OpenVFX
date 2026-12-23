@@ -31,7 +31,7 @@ export const cicadaHusk = defineShape({
   float yn = (p.y - 0.02) / h;
   float yC = clamp(yn, -1.0, 1.0);
   // Broadest around y = +0.28 (thorax), tapering smoothly to a narrow crown and a long segmented abdomen tail.
-  float thorax = 0.86 + 0.34 * exp(-pow((yC - 0.3) * 2.1, 2.0)) - 0.28 * smoothstep(-0.15, -0.95, yC);
+  float thorax = 0.86 + 0.34 * exp(-pow(abs((yC - 0.3) * 2.1), 2.0)) - 0.28 * (1.0 - smoothstep(-0.95, -0.15, yC));
   float env = sqrt(max(1.0 - yC * yC, 0.0));
   float halfW = max(p_width * thorax * env, 0.015);
 
@@ -40,7 +40,7 @@ export const cicadaHusk = defineShape({
   float dCap = (abs(yn) - 1.0) * h;
   float dOval = length(max(vec2(dOuter, dCap), vec2(0.0))) + min(max(dOuter, dCap), 0.0);
   // Subtle thoracic waist pinch separating upper pronotum from segmented abdomen.
-  float pinch = exp(-pow((yn - 0.02) * 6.5, 2.0));
+  float pinch = exp(-pow(abs((yn - 0.02) * 6.5), 2.0));
   float dShell = max(dOval + pinch * 0.026 * smoothstep(0.08, 0.34, p.x), -p.x);
 
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
@@ -55,7 +55,7 @@ export const cicadaHusk = defineShape({
   float ribGroove = smoothstep(0.08, 0.68, ribWave);
   float flankShade = smoothstep(0.05, max(halfW * 0.92, 0.14), p.x);
   // Abdomen segments carry stronger ridges than the smooth upper thorax dome.
-  float segMask = 0.5 + 0.5 * smoothstep(0.48, -0.35, yn);
+  float segMask = 0.5 + 0.5 * (1.0 - smoothstep(-0.35, 0.48, yn));
   vec3 plate = mix(c0, c1, clamp(0.24 + 0.52 * ribGroove * segMask + 0.34 * flankShade, 0.0, 1.0));
 
   // Luminous dorsal seam lip hugging the freshly parted inner edge.
@@ -90,7 +90,7 @@ export const dorsalSeam = defineShape({
 
   // Tapered spindle fissure widest at the upper thorax and pointed cleanly at head and tail.
   float spindle = max(1.0 - yn * yn, 0.0);
-  float bulge = 0.85 + 0.35 * exp(-pow((yn - 0.22) * 2.4, 2.0));
+  float bulge = 0.85 + 0.35 * exp(-pow(abs((yn - 0.22) * 2.4), 2.0));
   float wave = 1.0 + 0.14 * sin(q.y * 8.0 - U * 6.2831853 * p_flow);
   float halfW = max(p_width * (0.18 + 0.82 * pow(spindle, 0.8)) * bulge * wave, 0.004);
   float dVert = abs(q.y) - h;

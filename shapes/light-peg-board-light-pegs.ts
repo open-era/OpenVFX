@@ -36,7 +36,7 @@ vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float hs = max(p_halfSize, 0.12);
   float dBoard = sdRoundBox2(uv, vec2(0.0), vec2(hs), hs * 0.14);
-  float boardA = fillw(dBoard, 0.22) * smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float boardA = fillw(dBoard, 0.22) * (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Snap grid count to odd integer (3, 5, 7) so a pinhole always sits cleanly at (0, 0).
   float rawN = clamp(floor(p_grid + 0.5), 3.0, 7.0);
@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   // - Board body: deep matte c0 (secondary) warming under the seated peg's c1 (primary) spill
   // - Board bezel & lit pinhole rim collars: crisp c2 (accent)
   // - Dark pinholes: deep c0 * 0.2 shadow wells, glowing softly in c1/c2 near the seated peg
-  vec3 col = mix(c0 * 0.46, c0 * 0.72, smoothstep(1.0, 0.15, rCenter));
+  vec3 col = mix(c0 * 0.46, c0 * 0.72, (1.0 - smoothstep(0.15, 1.0, rCenter)));
   col = mix(col, c1, spillAmt * 0.65);
   if (bezelA > 0.35) {
     col = mix(c0, c2, 0.84);
@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft outer board spill halo on glowing themes only, safely guarded from quad border.
-  float edgeGuard = smoothstep(0.97, 0.85, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.85, 0.97, max(abs(uv.x), abs(uv.y))));
   float outerHalo = (1.0 - S) * EDGE * 0.26 * spillStr * halo(max(dBoard, 0.0), 0.10) * edgeGuard;
   float a = max(boardA, outerHalo);
 
@@ -179,12 +179,12 @@ vec4 shape(vec2 uv) {
   }
 
   float dMain = min(dCollar, stemA > 0.35 ? dStem : dCollar);
-  float edgeGuard = smoothstep(0.97, 0.82, length(uv));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.97, length(uv)));
   // Brilliant soft seat-flash bloom expanding around the dome on glowing themes, settling to a steady soft halo!
   float haloR = 0.18 + 0.22 * clamp(fl, 0.0, 1.2);
   float glowA = (1.0 - S) * EDGE * clamp(0.38 * gl + 0.58 * fl, 0.0, 1.0) * halo(max(dDome, 0.0), haloR) * edgeGuard;
   float solidA = max(max(domeA, collarA), stemA);
-  float a = max(solidA * smoothstep(0.99, 0.9, length(uv)), glowA);
+  float a = max(solidA * (1.0 - smoothstep(0.9, 0.99, length(uv))), glowA);
 
   float inkD = dMain * 1.15;
   return vec4(inked(col, inkD), clamp(a, 0.0, 1.0));

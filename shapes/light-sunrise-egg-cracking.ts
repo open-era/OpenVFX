@@ -136,7 +136,7 @@ export const dawnLightFan = defineShape({
 
   // Sunbeams fan wider from center toward outer edge, rounding gently near the tip
   float rNorm = clamp(r / rayLen, 0.0, 1.0);
-  float widthProfile = (0.42 + 0.58 * rNorm) * smoothstep(1.02, 0.82, rNorm);
+  float widthProfile = (0.42 + 0.58 * rNorm) * (1.0 - smoothstep(0.82, 1.02, rNorm));
   float dAng = (abs(local) - baseAng * widthProfile) * max(r, 0.08);
   float dRad = max(r - rayLen, 0.06 - r);
   float dRay = max(dAng, dRad) * s;

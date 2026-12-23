@@ -26,9 +26,9 @@ export const tumblingCocoon = defineShape({
   float s = 0.05 + EDGE * 0.12;
   vec3 rgb = mix(c2, c1, smoothstep(0.14 - s, 0.44 + s, shade));
   rgb = mix(rgb, c0, smoothstep(0.68 - s, 0.95 + s, shade));
-  rgb = mix(rgb, c2, 0.42 * smoothstep(0.3, -0.5, wrap) * (1.0 - smoothstep(0.45, 0.82, shade)));
+  rgb = mix(rgb, c2, 0.42 * (1.0 - smoothstep(-0.5, 0.3, wrap)) * (1.0 - smoothstep(0.45, 0.82, shade)));
   // The split seam brightens as the pod opens.
-  rgb = mix(rgb, c0, 0.65 * p_tear * smoothstep(0.14, 0.02, abs(uv.x - jag)));
+  rgb = mix(rgb, c0, 0.65 * p_tear * (1.0 - smoothstep(0.02, 0.14, abs(uv.x - jag))));
   return vec4(inked(rgb, d), fillw(d, 0.72));
 }`,
 });

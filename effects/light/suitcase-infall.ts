@@ -24,7 +24,6 @@ export default defineEffect({
   duration: 2,
   extent: 2,
   extentMax: 2.4,
-  center: [0, 1.62],
   params: {
     size: { default: 2, min: 1.45, max: 2.4, about: 'Overall half-size of the case and shaft together.' },
     breadth: { default: 0.79, min: 0.7, max: 0.91, about: 'Outside half-width of the suitcase relative to the frame.' },
@@ -60,10 +59,8 @@ export default defineEffect({
     const fan = (u: number) => footprint * (0.22 + 0.78 * smooth(u, arrival, opening + 0.13)) * (1 - smooth(u, 0.66, 0.84));
     const reach = (u: number) => smooth(u, calm ? 0 : 0.1, arrival);
     const reflected = (u: number) => fan(u) * smooth(u, arrival - 0.025, arrival + 0.045);
-    // The case stands on the floor in space: its solid body and hinged lid open away from the viewer, and the
-    // original artwork lives on three real surfaces (front wall, tray lining, lid lining). Every layer is lifted
-    // by LIFT in 3D, and `center` carries the same lift so the flat 2D projection stays exactly where it was.
-    const LIFT = 1.62;
+    // The case keeps its original play point: its solid body and hinged lid open away from the viewer, and the
+    // original artwork lives on three real surfaces (front wall, tray lining, lid lining); depth goes into z only.
     // Each decal draws its band of the drawing through a mapping quad larger than the artwork, so the art always
     // fades to nothing well before the quad border. The size and position are derived from the same mapping, so
     // the pixels land exactly where the original single-quad drawing put them for every size.
@@ -84,55 +81,55 @@ export default defineEffect({
     const meshKeep = (u: number) => 1 - smooth(u, 0.77, 0.9);
     const closedLidSize = (u: number) => frame(u) * meshKeep(u) * (1 - lidOpen(u));
     fx.mesh({
-      name: 'suitcase', geometry: caseBaseSolid, dur: fx.duration, size: (u: number) => frame(u) * meshKeep(u), pos: [0, 0, LIFT],
+      name: 'suitcase', geometry: caseBaseSolid, dur: fx.duration, size: (u: number) => frame(u) * meshKeep(u), pos: [0, 0, 0],
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.55, emissive: 0.14, fallback: 'none',
     });
     fx.mesh({
       name: 'suitcase', geometry: caseLidClosedSolid, dur: fx.duration, size: closedLidSize,
-      pos: [0, 0, LIFT - 0.3],
+      pos: [0, 0, -0.3],
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.55, emissive: 0.14, fallback: 'none',
     });
     fx.mesh({
-      name: 'suitcase', geometry: caseLidOpenSolid, dur: fx.duration, size: openLidSize, pos: [0, 0, LIFT - 0.3],
+      name: 'suitcase', geometry: caseLidOpenSolid, dur: fx.duration, size: openLidSize, pos: [0, 0, -0.3],
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.55, emissive: 0.14, fallback: 'none',
     });
     fx.shape(caseFront, {
       name: 'suitcase', dur: fx.duration, facing: 'upright',
       size: [u => FRONT.hx * frame(u), u => FRONT.hy * frame(u)],
-      pos: u => [0, LIFT + FRONT.cy * frame(u), 0.008 * frame(u)],
+      pos: u => [0, FRONT.cy * frame(u), 0.008 * frame(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { breadth, depth, lid, mx: 0, my: FRONT.cy, sx: FRONT.hx, sy: FRONT.hy },
     });
     fx.shape(caseTray, {
       name: 'suitcase', dur: fx.duration, facing: 'floor',
       size: [u => TRAY.hx * frame(u), u => TRAY.hy * frame(u)],
-      pos: u => [0, LIFT + TRAY.cy * frame(u), -TRAY_AWAY * frame(u)],
+      pos: u => [0, TRAY.cy * frame(u), -TRAY_AWAY * frame(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { breadth, depth, lid, mx: 0, my: TRAY.cy, sx: TRAY.hx, sy: TRAY.hy },
     });
     fx.shape(caseLid, {
       name: 'suitcase', dur: fx.duration, facing: 'upright',
       size: [u => LID.hx * frame(u), u => LID.hy * frame(u)],
-      pos: u => [0, LIFT + LID.cy * frame(u), -(CASE_DEPTH - 0.008) * frame(u)],
+      pos: u => [0, LID.cy * frame(u), -(CASE_DEPTH - 0.008) * frame(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { breadth, depth, lid, mx: 0, my: LID.cy, sx: LID.hx, sy: LID.hy },
     });
     fx.shape(fallingShaft, {
       name: 'daylight', dur: fx.duration, size: frame,
-      pos: u => [0, LIFT, 0.05 * frame(u)],
+      pos: u => [0, 0, 0.05 * frame(u)],
       color: 'primary', color2: 'core', color3: 'accent',
       p: { fan, slant, reach, shift, panes: Math.round(panes), phase }, glow: 0.48,
     });
     fx.shape(litLining, {
       name: 'reflection', dur: fx.duration, size: frame,
-      pos: u => [0, LIFT, 0.09 * frame(u)],
+      pos: u => [0, 0, 0.09 * frame(u)],
       color: 'accent', color2: 'core', color3: 'primary',
       p: { fan: reflected, shift, slant }, glow: 0.2,
     });
     fx.sprites({
       name: 'dust', at: arrival * fx.duration, emit: 0.59, life: [0.24, 0.45],
       count: Math.round(dust * fx.intensity), sprite: 'mote',
-      from: { shape: 'line', from: [(shift - 0.85 * slant) * scale, LIFT + 0.73 * scale], to: [(shift - 0.09 * slant) * scale, LIFT - 0.23 * scale] },
+      from: { shape: 'line', from: [(shift - 0.85 * slant) * scale, 0.73 * scale], to: [(shift - 0.09 * slant) * scale, -0.23 * scale] },
       depthOffset: p => (p.r[3] - 0.5) * 0.3 * scale,
       speed: [0.03*scale, 0.14*scale], gravity: 0.42*scale, size: [0.014*scale, 0.032*scale],
       sizeOver: u => Math.sin(Math.PI*u), color: ['accent','core','primary'], glow: 0.6,

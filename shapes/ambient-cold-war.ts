@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {${WORLD}
   for (int j = -2; j <= 2; j++) {
     float k = k0 + float(j);
     float hx = lampHit(k);
-    lit = max(lit, lampIn(k) * lampOn(k) * exp(-pow((x - hx) / (p_spacing * 0.8), 2.0)));
+    lit = max(lit, lampIn(k) * lampOn(k) * exp(-pow(abs((x - hx) / (p_spacing * 0.8)), 2.0)));
   }
   float a = max(bandFar * 0.45, bandNear * 0.6);
   float onNear = step(bandFar * 0.45, bandNear * 0.6);
@@ -131,7 +131,7 @@ vec4 shape(vec2 uv) {${WORLD}
     float k = k0 + float(j);
     float hx = lampHit(k);
     float n = lampOn(k) * lampHum(k) * lampIn(k) * p_bright;
-    lit = max(lit, n * exp(-pow((x - (k * p_spacing + 0.12 + hx) * 0.5) / (p_spacing * 0.9), 2.0)));
+    lit = max(lit, n * exp(-pow(abs((x - (k * p_spacing + 0.12 + hx) * 0.5) / (p_spacing * 0.9)), 2.0)));
   }
   lit = clamp(lit, 0.0, 1.0);
   vec3 body = mix(c0, c1, lit * 0.75);
@@ -244,7 +244,7 @@ vec4 shape(vec2 uv) {${WORLD}
     float k = k0 + float(j);
     float hx = lampHit(k);
     float n = lampOn(k) * lampHum(k) * lampIn(k);
-    b = max(b, n * exp(-pow((x - hx) / (p_spacing * 0.75), 2.0)));
+    b = max(b, n * exp(-pow(abs((x - hx) / (p_spacing * 0.75)), 2.0)));
   }
   b = clamp(b * p_bright, 0.0, 1.0);
   float d = abs(y - gnd0(x)) - 0.025 * p_line;

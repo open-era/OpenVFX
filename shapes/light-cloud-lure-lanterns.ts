@@ -86,12 +86,12 @@ export const pierGlowPool = defineShape({
 
   // Wooden pier plank seams and soft concentric orb light ripples.
   float plankSeam = smoothstep(0.84, 0.98, abs(sin(uv.y * 14.0)));
-  float ringBand = smoothstep(0.15, 0.0, abs(r - 0.50));
-  float centerPool = smoothstep(0.62, 0.0, r) * (0.65 + 0.35 * warm);
+  float ringBand = (1.0 - smoothstep(0.0, 0.15, abs(r - 0.50)));
+  float centerPool = (1.0 - smoothstep(0.0, 0.62, r)) * (0.65 + 0.35 * warm);
 
   vec3 baseCol = mix(c0, c1, clamp(ringBand * 0.62 + centerPool * 0.42, 0.0, 0.86));
   baseCol = mix(baseCol, c0, plankSeam * 0.45);
-  vec3 col = mix(baseCol, c2, clamp(smoothstep(0.32, 0.0, r) * (0.52 + 0.30 * warm), 0.0, 0.90));
+  vec3 col = mix(baseCol, c2, clamp((1.0 - smoothstep(0.0, 0.32, r)) * (0.52 + 0.30 * warm), 0.0, 0.90));
   vec3 haloCol = mix(c1, c2, 0.4);
 
   return vec4(mix(haloCol, inked(col, d), cov), a);

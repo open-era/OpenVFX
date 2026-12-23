@@ -72,7 +72,7 @@ export const haloRing = defineShape({
     : (EDGE > 0.2 ? smoothstep(0.004, 0.016, p_width) : step(0.012, p_width));
 
   // Subtle front-arc weight in smooth themes; solid uniform thickness in pixel themes so thin sides never break.
-  float front = smoothstep(0.75, -0.75, nrm.y);
+  float front = (1.0 - smoothstep(-0.75, 0.75, nrm.y));
   float minHalf = EDGE > 0.2 ? 0.55 * px : 0.85 * px;
   float rawHalf = baseHalf * mix(1.0, 0.86 + 0.16 * front, step(PIXEL, 0.0));
   float halfW = max(rawHalf, minHalf * visible);

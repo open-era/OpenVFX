@@ -77,7 +77,7 @@ export const tabletCoating = defineShape({
   float lip = 1.0 - smoothstep(0.0, 0.045, abs(meltD + 0.026));
   float undercut = 1.0 - smoothstep(0.0, 0.04, abs(meltD + 0.075));
 
-  vec3 col = mix(c0, c2, 0.30 + 0.40 * smoothstep(0.75, -0.85, tn.y));
+  vec3 col = mix(c0, c2, 0.30 + 0.40 * (1.0 - smoothstep(-0.85, 0.75, tn.y)));
   col = mix(col, c2, 0.45 * undercut);
 
   float s = tn.x * 0.68 + tn.y * 0.73;
@@ -147,7 +147,7 @@ export const tabletDrips = defineShape({
         vec2 bq = uv - tip - vec2(-0.36 * beadR, 0.34 * beadR);
         float spot = 1.0 - smoothstep(0.0, 0.27 * beadR, length(bq));
         col = mix(col, c1, clamp(spot * 0.85 * p_gloss, 0.0, 0.90));
-        col = mix(col, c2, 0.30 * smoothstep(0.15, -0.85, sx) * down);
+        col = mix(col, c2, 0.30 * (1.0 - smoothstep(-0.85, 0.15, sx)) * down);
         bestCol = col;
       }
     }
@@ -165,7 +165,7 @@ export const tabletPool = defineShape({
   vec2 pr = vec2(p_prx * p_spread, p_pry * p_spread);
   vec2 q = uv;
   float a = atan(q.y, q.x + 1e-5);
-  float bulge = 0.075 * smoothstep(0.25, -0.9, sin(a));
+  float bulge = 0.075 * (1.0 - smoothstep(-0.9, 0.25, sin(a)));
   float wob = 1.0 + 0.042 * sin(5.0 * a + p_phase + 0.7 * p_flow) + 0.016 * sin(9.0 * a - 1.7 * p_phase) + bulge;
   vec2 nq = q / (pr * wob);
   float r = length(nq);

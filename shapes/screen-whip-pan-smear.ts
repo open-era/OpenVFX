@@ -24,7 +24,7 @@ vec4 shape(vec2 uv) {
   // Rolling-shutter slant: shear x smoothly by y.
   vec2 q = vec2(uv.x - uv.y * clamp(p_skew, -0.4, 0.4) * 0.42, uv.y);
   // Wide framing with soft outer falloff so halos never clip the quad border.
-  float frameMask = smoothstep(0.95, 0.78, abs(uv.x)) * smoothstep(0.94, 0.76, abs(uv.y));
+  float frameMask = (1.0 - smoothstep(0.78, 0.95, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.94, abs(uv.y)));
   if (frameMask <= 0.01) return vec4(0.0);
 
   float px = max(PIXEL, 0.006);
@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
   vec3 inkedCol = inked(col, d * inkScale);
 
   // Feathered optical horizontal smear wash on soft themes (no boxy rectangular outline).
-  float softFeath = smoothstep(0.95, 0.42, abs(uv.x)) * smoothstep(0.92, 0.5, abs(uv.y));
+  float softFeath = (1.0 - smoothstep(0.42, 0.95, abs(uv.x))) * (1.0 - smoothstep(0.5, 0.92, abs(uv.y)));
   float veilA = (1.0 - flatMask) * 0.18 * op * softFeath * (0.45 + 0.55 * h1);
   float haloA = EDGE * 0.38 * op * frameMask * inBoundsY * halo(max(d, 0.0), barHalfH * 2.0 + 0.035);
   float a = max(max(barA * mix(0.88, 1.0, flatMask), haloA), veilA);
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float dKnob = sdFrameBox(vec2(q.x - knobX, q.y - railY), vec2(max(0.092 * op, 1.3 * PIXEL), max(0.056 * op, 1.0 * PIXEL)));
 
   float dAll = min(dBrackets, min(dRail, dKnob));
-  float frameMask = smoothstep(0.96, 0.84, abs(uv.x)) * smoothstep(0.96, 0.84, abs(uv.y));
+  float frameMask = (1.0 - smoothstep(0.84, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.96, abs(uv.y)));
   float solidA = fillw(dAll, 0.16) * step(0.6 * px, thick) * frameMask;
 
   float isKnob = step(dKnob, min(dBrackets, dRail) + 0.004);

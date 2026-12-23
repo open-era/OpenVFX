@@ -68,7 +68,7 @@ export const hideCut = defineShape({
   lipCol = mix(lipCol, c2, 0.55 * smoothstep(w, w + lipW + 0.0001, an));
   lipCol = mix(lipCol, c0, 0.70 * smoothstep(w + 0.72 * lipW, w + lipW, an));
   vec3 col = mix(lipCol, groove, slitCov);
-  float fresh = smoothstep(0.09, 0.012, ds) * cutOn;
+  float fresh = (1.0 - smoothstep(0.012, 0.09, ds)) * cutOn;
   col = mix(col, c2, 0.42 * fresh);
   // Small scraps and crumbs resting on the hide behind the passing blade.
   vec2 g = vec2(X, Y) * 8.0;

@@ -47,7 +47,7 @@ float pillarStep(float x) {
 vec4 shape(vec2 uv) {
   const float TURN = 6.2831853;
   float y = uv.y;
-  float flare = smoothstep(0.1, -0.9, y);
+  float flare = (1.0 - smoothstep(-0.9, 0.1, y));
   float lump = vnoise(vec2(y * 3.2 + 3.0, PLAY * 13.0 + 1.7));
   float bulb = 1.0 + 0.3 * smoothstep(p_top - 0.55, p_top - 0.15, y) * (1.0 - smoothstep(p_top - 0.1, p_top + 0.25, y));
   float w = p_width * (0.66 + 0.5 * flare) * (0.6 + 0.66 * lump) * bulb;
@@ -87,7 +87,7 @@ vec4 shape(vec2 uv) {
   float f = fract(ph);
   float line = 1.0 - smoothstep(0.14, 0.3, abs(f - 0.5));
   float broken = step(p_peel, vnoise(vec2(y * 5.0 + PLAY * 9.0, floor(ph) * 4.7)));
-  line *= broken * smoothstep(1.4, 0.5, s) * smoothstep(0.0, 0.15, s);
+  line *= broken * (1.0 - smoothstep(0.5, 1.4, s)) * smoothstep(0.0, 0.15, s);
 
   float on = step(0.2, skinBand);
   vec3 col = mix(c0, c1, hotEdge * 0.9);
@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float cover = fill(d) * mix(on, pow(clamp(skin, 0.0, 1.0), 1.1), clamp(EDGE * 3.0, 0.0, 1.0));
 
   // Starlight halo on the lit side only.
-  float side = smoothstep(0.5, -0.5, q.x / max(w, 0.1));
+  float side = (1.0 - smoothstep(-0.5, 0.5, q.x / max(w, 0.1)));
   float bloom = EDGE * p_bloom * halo(max(d, 0.0), max(p_halo, 0.02)) * (0.04 + 0.96 * side) * smoothstep(-0.03, 0.01, d) * smoothstep(-0.99, -0.8, y) * (1.0 - smoothstep(0.82, 0.98, abs(uv.x)));
   float a = max(cover, bloom);
   vec3 outer = mix(c0, c1, 0.4);

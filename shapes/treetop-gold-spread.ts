@@ -107,7 +107,7 @@ export const goldBranch = defineShape({
   }
   float g = p_growth * 1.07;
   float vis = smoothstep(reach - 0.055, reach + 0.035, g);
-  float front = exp(-pow((g - reach - 0.03) / 0.09, 2.0));
+  float front = exp(-pow(abs((g - reach - 0.03) / 0.09), 2.0));
   float softA = step(0.2, EDGE);
   float body = fillw(d, 0.28) * mix(step(0.3, vis), vis, softA);
   float core = 1.0 - smoothstep(-0.95 * wid, -0.30 * wid, d);
@@ -159,7 +159,7 @@ export const leafLights = defineShape({
         if (leafD < d) {
           d = leafD;
           hit = lit;
-          flash = exp(-pow((g - arrive - 0.05) / 0.13, 2.0));
+          flash = exp(-pow(abs((g - arrive - 0.05) / 0.13), 2.0));
           coreAmt = clamp(1.0 - length(vec2(lp.x * 0.75, lp.y * 0.85)), 0.0, 1.0);
         }
       }

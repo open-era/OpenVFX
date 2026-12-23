@@ -35,7 +35,7 @@ export const hearthLight = defineShape({
   flick = clamp(flick, 0.35, 1.12);
   vec3 col = mix(c1, c0, om);
   col = mix(col, c2, hm);
-  float rimTone = mix(0.76, 1.0, smoothstep(0.9, 0.35, r));
+  float rimTone = mix(0.76, 1.0, (1.0 - smoothstep(0.35, 0.9, r)));
   col *= mix(rimTone * (0.68 + 0.32 * flick), 1.0, soft);
   float alpha = cover * mix(1.0, clamp(flick, 0.0, 1.05), soft);
   return vec4(col, alpha);
@@ -138,7 +138,7 @@ vec4 shape(vec2 uv) {
   float pen = smoothstep(0.0, 1.0, clamp(-dUv / 0.085, 0.0, 1.0));
   vec2 pctr = vec2(0.08, 0.0) + vec2(p_shift * cos(a + ph), 0.03 * p_shift * sin(a + ph));
   float pr = length((uv - pctr) / vec2(0.90, p_width));
-  float pmask = mix(fillw((pr - 0.99) * 0.6, 0.6), smoothstep(1.02, 0.86, pr), soft);
+  float pmask = mix(fillw((pr - 0.99) * 0.6, 0.6), (1.0 - smoothstep(0.86, 1.02, pr)), soft);
   float cov = max(core, soft * 0.45 * pen) * pmask;
   vec3 col = c0 * mix(0.80, 0.58, tone);
   return vec4(col, cov);
@@ -159,9 +159,9 @@ export const hearthBowl = defineShape({
   float lane = abs(fract(seg * 7.0) - 0.5) * 2.0;
   float seam = smoothstep(0.82, 1.0, lane);
   float soft = EDGE > 0.2 ? 1.0 : 0.0;
-  vec3 stone = mix(c0 * 0.72, c1, smoothstep(0.90, 0.64, r) * 0.85);
+  vec3 stone = mix(c0 * 0.72, c1, (1.0 - smoothstep(0.64, 0.90, r)) * 0.85);
   stone = mix(stone, c0 * 0.34, seam * 0.8);
-  stone = mix(stone, c2, smoothstep(0.72, 0.63, r) * 0.85 * (0.7 + 0.3 * cos(a + ph)));
+  stone = mix(stone, c2, (1.0 - smoothstep(0.63, 0.72, r)) * 0.85 * (0.7 + 0.3 * cos(a + ph)));
   float cn = vnoise(uv * 7.0 + vec2(PLAY * 17.0, PLAY * 9.0) + 0.4 * vec2(cos(a), sin(a)));
   float coal = smoothstep(0.50, 0.72, cn);
   float pulse = 0.72 + 0.28 * sin(a + ph + cn * 9.0) * (0.4 + 0.6 * p_flicker);

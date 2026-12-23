@@ -160,6 +160,11 @@ export default defineEffect({
       colors: ['#dba05a', '#7a4a22', '#ffcd6a', '#ffe6ae'],
       params: { gap: 4.2, height: 0.94, fronts: 2, spacing: 0.13, bend: 0.1, thickness: 0.085, passes: 2, cup: 0 },
       parts: { radiance: { off: true } }, speed: 0.9, intensity: 1.08 },
+    hingeSprite: { about: 'A bright golden sprite hops quickly back and forth between two brass door-hinge plates.',
+      colors: ['#ffcc55', '#5c4a34', '#ffe8a8', '#ffffff'],
+      params: { gap: 2.48, height: 0.96, fronts: 2, spacing: 0.1, bend: 0.12, thickness: 0.11, passes: 5, cup: 0 },
+      parts: { radiance: { size: 1.9, brightness: 1.18 }, reflection: { size: 1.4 }, crest: { size: 0.8 }, echoes: { size: 0.55 } },
+      glow: 1.3, intensity: 1.12 },
   },
   build: draw, reduced: draw,
 });

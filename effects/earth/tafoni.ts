@@ -2,8 +2,6 @@ import { defineEffect, ease } from '../../core/index.ts';
 import type { Vec2 } from '../../core/types.ts';
 import { tafoni } from '../../shapes/tafoni.ts';
 
-const ROCK_HEIGHT = 1.6;
-const ROCK_INSET = ROCK_HEIGHT * (2 - Math.sqrt(3));
 const ROCK_DEPTH = 0.68;
 const ROCK_HALF = ROCK_DEPTH * 0.5;
 const ROCK_OCTAGON: readonly Vec2[] = [
@@ -30,7 +28,6 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once', duration: 2.8,
   extent: 2.35, extentMax: 3.2,
-  center: [0, ROCK_HEIGHT],
   kind: 'creep', objects: ['rock'],
   params: {
     radius: { default: 2.35, min: 1.5, max: 3.2, about: 'Half size of the weathered outcrop in world units.' },
@@ -65,10 +62,10 @@ export default defineEffect({
     const front = (u: number) => (2.8 * u - 0.19) / spreadTime;
     const p = { salt, count: Math.round(count), mouth, depth, warp, bedding, front };
     const face = { size, glow: 0, facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent' } as const;
-    const atZ = (z: number) => (u: number): [number, number, number] => [0, ROCK_HEIGHT, z * size(u) - ROCK_INSET];
+    const atZ = (z: number) => (u: number): [number, number, number] => [0, 0, z * size(u)];
     fx.mesh({
       name: 'rock', geometry: ROCK_SOLID, fallback: 'none',
-      pos: [0, ROCK_INSET, ROCK_HEIGHT], rot: 0, tilt: 0, variation: 0, size,
+      pos: [0, 0, 0], rot: 0, tilt: 0, variation: 0, size,
       color: 'secondary', color2: 'secondary', color3: 'primary',
       rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
     });

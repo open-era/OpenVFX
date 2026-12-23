@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, slitDark, slitMask);
 
   // Top & bottom dome rivets with specular dot.
-  float rivSpec = smoothstep(0.05, 0.0, length(rv - vec2(-0.02, 0.02)));
+  float rivSpec = (1.0 - smoothstep(0.0, 0.05, length(rv - vec2(-0.02, 0.02))));
   vec3 rivetCol = mix(c0 * 0.72, mix(c1, c2, 0.65), clamp(0.35 + 0.65 * rivSpec, 0.0, 1.0));
   rgb = mix(rgb, rivetCol, rivetMask);
 

@@ -26,7 +26,7 @@ export const startLampFrame = defineShape({
 vec4 shape(vec2 uv) {
   float u = clamp(U, 0.0, 1.0);
   float riseEnv = smoothstep(0.0, 0.055, u);
-  float endEnv = smoothstep(0.96, 0.8, u);
+  float endEnv = (1.0 - smoothstep(0.8, 0.96, u));
   float env = riseEnv * endEnv;
 
   // Flat themes shrink cleanly on exit instead of fading into translucent ghosts.
@@ -93,8 +93,8 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), m);
   }
 
-  float quadSafe = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
-  float a = smoothstep(0.08, -0.04, dUv) * env * quadSafe * 0.94;
+  float quadSafe = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
+  float a = (1.0 - smoothstep(-0.04, 0.08, dUv)) * env * quadSafe * 0.94;
   return vec4(col, a);
 }`,
 });
@@ -117,8 +117,8 @@ export const startLampBulb = defineShape({
   float u = clamp(U, 0.0, 1.0);
   // Crisp filament ignition snap in the first 10%, steady lit hold, smooth extinguish in the final 18%.
   float ignite = smoothstep(0.0, 0.09, u);
-  float popFlash = exp(-pow((u - 0.06) / 0.08, 2.0));
-  float ext = smoothstep(0.95, 0.78, u);
+  float popFlash = exp(-pow(abs((u - 0.06) / 0.08), 2.0));
+  float ext = (1.0 - smoothstep(0.78, 0.95, u));
   float env = ignite * ext;
 
   float r = length(uv);
@@ -143,7 +143,7 @@ export const startLampBulb = defineShape({
     return vec4(inked(col, inkD), mHalo);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
   float lens = smoothstep(baseLens + 0.07, baseLens - 0.04, r);
   float core = exp(-pow(r / max(baseLens * 0.58, 0.06), 2.0)) * (1.0 + 0.45 * popFlash);
   float halo = exp(-pow(r / max(baseLens * (1.2 + 0.65 * g), 0.15), 2.0)) * (0.62 + 0.24 * g);
@@ -177,7 +177,7 @@ export const snowBloomPool = defineShape({
   // Ramp from first lamp ignition to full column lit, hold steady, then clear cleanly before end.
   float litFrac = clamp((u - p_litStart) / max(p_litSpan, 0.05), 0.0, 1.0);
   float appear = smoothstep(p_litStart, p_litStart + 0.055, u);
-  float clear = smoothstep(0.96, 0.78, u);
+  float clear = (1.0 - smoothstep(0.78, 0.96, u));
   float strength = appear * clear * (0.34 + 0.66 * litFrac);
 
   float spread = 0.52 + 0.36 * litFrac;
@@ -186,7 +186,7 @@ export const snowBloomPool = defineShape({
 
   // Subtle packed-snow crust sheen bands catching the overhead lamps without harsh striping.
   float ridge = 0.5 + 0.5 * cos(uv.y * 14.0 + sin(uv.x * 3.8) * 0.65);
-  float crustBand = smoothstep(0.55, 0.94, ridge) * smoothstep(0.88, 0.15, er);
+  float crustBand = smoothstep(0.55, 0.94, ridge) * (1.0 - smoothstep(0.15, 0.88, er));
 
   if (p_solid > 0.5) {
     float scl = appear * clear;
@@ -206,7 +206,7 @@ export const snowBloomPool = defineShape({
     return vec4(inked(col, inkD), mOut);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
   float g = clamp(p_glow, 0.4, 1.9);
   float pool = exp(-er * er * (2.5 / (0.72 + 0.28 * g)));
   float corePool = exp(-er * er * 6.8);

@@ -76,12 +76,12 @@ vec4 shape(vec2 uv) {
   // c0 = primary (upper twilight water sheen), c1 = secondary (broad mid-to-deep lake water), c2 = accent (swell highlights).
   float shade = mix(1.0, 0.62, p_darkness);
   vec3 water = mix(c0 * 0.84, c1 * 0.88, smoothstep(0.06, 0.68, depth)) * shade;
-  water = mix(water, mix(c0, c2, 0.5) * 0.92 * mix(1.0, 0.78, p_darkness), channel * 0.40 * smoothstep(0.92, 0.05, depth));
+  water = mix(water, mix(c0, c2, 0.5) * 0.92 * mix(1.0, 0.78, p_darkness), channel * 0.40 * (1.0 - smoothstep(0.05, 0.92, depth)));
   float crest = smoothstep(0.52, 0.92, swell) * (0.28 + 0.32 * p_amp);
   water = mix(water, c2 * 0.86 * mix(1.0, 0.76, p_darkness), crest);
 
   // Soft horizon rim sheen so the lake reads cleanly on both dark and light backdrops.
-  float rim = smoothstep(-0.14, -0.01, d) * smoothstep(0.03, -0.02, d);
+  float rim = smoothstep(-0.14, -0.01, d) * (1.0 - smoothstep(-0.02, 0.03, d));
   water = mix(water, mix(c1, c2, 0.5) * 0.90, rim * 0.45);
 
   if (flatMode > 0.5) {
@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
     acc += inside * breakup * weight;
   }
 
-  acc *= smoothstep(1.02, 0.76, depth);
+  acc *= (1.0 - smoothstep(0.76, 1.02, depth));
 
   float flatMode = step(0.5, p_solid) + step(EDGE, 0.2);
   // Deep brooding reflection silhouette color (noticeably darker than the lake sheen while keeping full hue chroma).
@@ -198,7 +198,7 @@ vec4 shape(vec2 uv) {
   float streak = bars1 * bars1 * mix(0.42, 1.0, bars2) * mix(0.32, 1.0, xSeg);
 
   float bandField = mix(streak * streak, streak, 0.30 + 0.58 * p_blur);
-  float strength = bandField * (0.24 + 0.92 * lanes) * smoothstep(0.02, 0.14, depth) * smoothstep(1.0, 0.72, depth);
+  float strength = bandField * (0.24 + 0.92 * lanes) * smoothstep(0.02, 0.14, depth) * (1.0 - smoothstep(0.72, 1.0, depth));
   float level = strength * (0.38 + 0.95 * p_glitter);
 
   float flatMode = step(0.5, p_solid) + step(EDGE, 0.2);
@@ -225,7 +225,7 @@ export const lakeShoreBank = defineShape({
   params: { darkness: 0.65, solid: 0 },
   glsl: `${LAKE_COMMON}
 vec4 shape(vec2 uv) {
-  float xFade = smoothstep(0.90, 0.70, abs(uv.x));
+  float xFade = (1.0 - smoothstep(0.70, 0.90, abs(uv.x)));
   if (xFade <= 0.001) return vec4(0.0);
 
   float wl = waterlineY(uv.x, PLAY);

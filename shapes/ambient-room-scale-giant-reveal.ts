@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
         dTimber = dBeam;
         // Inner underside of each oak rafter catches the bright sky light from the opened centre.
         vec2 mid = 0.5 * (a + b);
-        innerBevel = smoothstep(0.18, -0.14, (m.x - mid.x) * 0.65 + (m.y - mid.y) * 0.55);
+        innerBevel = (1.0 - smoothstep(-0.14, 0.18, (m.x - mid.x) * 0.65 + (m.y - mid.y) * 0.55));
       }
       // Architectural iron timber-joinery strap bands crossing each rafter near ridge & eave.
       vec2 dir = normalize(b - a);
@@ -90,7 +90,7 @@ vec4 shape(vec2 uv) {
   float a = clamp(max(bodyA, glowA), 0.0, 1.0) * minVis * edgeSafe;
 
   vec3 col = mix(c0, c1, clamp(innerBevel * 0.82, 0.0, 1.0));
-  float brSel = smoothstep(0.014, -0.014, dBracket);
+  float brSel = (1.0 - smoothstep(-0.014, 0.014, dBracket));
   col = mix(col, c2, clamp(brSel * 0.9, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.11 / max(w * 0.6, 1e-4));
@@ -163,8 +163,8 @@ vec4 shape(vec2 uv) {
   float minVis = soft > 0.5 ? 1.0 : step(0.75 * px, 0.22 * sc);
   float a = clamp(max(chevA, max(shaftA, hazeA)), 0.0, 1.0) * minVis * edgeSafe;
 
-  vec3 col = mix(c0, c1, clamp(yT * 0.55 + smoothstep(0.02, -0.02, dChev) * 0.65, 0.0, 1.0));
-  float ridgeHot = (1.0 - smoothstep(0.0, 0.45, yT)) * (smoothstep(0.05, -0.02, dShaft) * 0.75 + smoothstep(0.03, -0.02, dChev) * 0.85);
+  vec3 col = mix(c0, c1, clamp(yT * 0.55 + (1.0 - smoothstep(-0.02, 0.02, dChev)) * 0.65, 0.0, 1.0));
+  float ridgeHot = (1.0 - smoothstep(0.0, 0.45, yT)) * ((1.0 - smoothstep(-0.02, 0.05, dShaft)) * 0.75 + (1.0 - smoothstep(-0.02, 0.03, dChev)) * 0.85);
   col = mix(col, c2, clamp(ridgeHot, 0.0, 1.0));
 
   float dEdge = min(dChev, dShaft);

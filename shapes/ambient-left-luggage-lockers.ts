@@ -146,7 +146,7 @@ vec4 shape(vec2 uv) {
 
   // Sweeping diagonal overhead-light specular slash across the brass face.
   float diag = (uv.x * 0.78 + uv.y * 0.62) - p_slash * 0.55;
-  float slashA = smoothstep(0.18, 0.02, abs(diag));
+  float slashA = (1.0 - smoothstep(0.02, 0.18, abs(diag)));
 
   float bodyA = fill(dDisc);
   float coinHalo = (1.0 - S) * EDGE * 0.6 * halo(max(dDisc, 0.0), 0.16) * edgeFade;

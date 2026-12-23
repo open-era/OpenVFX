@@ -57,8 +57,6 @@ function trophy(fx: Fx<Params>, calm: boolean) {
   const jitter = fx.rand.range(-0.08, 0.08);
   const grow = keys([0, 0], [0.13, calm ? 1 : 1.07], [0.22, 1], [0.75, 1], [0.94, 0]);
   const size = (u: number) => radius * grow(u);
-  // Lift the cup so its base foot rests cleanly on the floor plane (z = 0 in three.js).
-  const baseY = 0.745 * radius;
   const noise = keys([0, p.static], [0.13, p.static], [0.39, 0]);
   const start = 0.39 + 0.14 * p.static;
   const geometry = { handles: p.handles, noise };
@@ -72,35 +70,35 @@ function trophy(fx: Fx<Params>, calm: boolean) {
 
   // Sculpted 3D lathe chalice + two solid extruded C-handles + recessed mouth + proud star emblem.
   fx.mesh({
-    ...meshBase, pos: [0, 0, baseY], geometry: CUP_GEOMETRY,
+    ...meshBase, pos: [0, 0, 0], geometry: CUP_GEOMETRY,
     rim: 0.85, emissive: 0.24,
   });
   for (const side of [-1, 1] as const) {
     fx.mesh({
-      ...meshBase, pos: [0, 0, baseY],
+      ...meshBase, pos: [0, 0, 0],
       geometry: { kind: 'extrude', outline: handleOutline(p.handles, side), depth: 0.09 },
       rim: 0.8, emissive: 0.2,
     });
   }
   fx.mesh({
-    name: 'cup', dur: 1.8, variation: 0, rot: 0, pos: [0, 0, baseY], size,
+    name: 'cup', dur: 1.8, variation: 0, rot: 0, pos: [0, 0, 0], size,
     geometry: MOUTH_CAP_GEOMETRY,
     color: 'secondary', color2: 'dark', color3: 'gold',
     rim: 0.2, emissive: 0.05, fallback: 'none',
   });
   // Detailed 2D face sits at z = 0 (inside the solid bowl in three.js, full painted shading in 2D).
   fx.shape(goldCupSweep, {
-    name: 'cup', dur: 1.8, facing: 'upright', pos: [0, baseY, 0], size, color: 'gold',
+    name: 'cup', dur: 1.8, facing: 'upright', pos: [0, 0, 0], size, color: 'gold',
     color2: cupColor2, color3: cupColor3, glow: 0, p: geometry,
   });
   if (p.static > 0) {
     fx.shape(goldCupSweep, {
-      name: 'static', dur: 1.8, facing: 'upright', pos: [0, baseY, 0.56 * radius], size, color: 'secondary', color2: 'accent',
+      name: 'static', dur: 1.8, facing: 'upright', pos: [0, 0, 0.56 * radius], size, color: 'secondary', color2: 'accent',
       glow: 0, p: { ...geometry, pass: 2 },
     });
   }
   fx.shape(goldCupSweep, {
-    name: 'sheen', dur: 1.8, facing: 'upright', pos: [0, baseY, 0.02], size, color: 'core', color2: 'secondary', glow: 0.85,
+    name: 'sheen', dur: 1.8, facing: 'upright', pos: [0, 0, 0.02], size, color: 'core', color2: 'secondary', glow: 0.85,
     alpha: calm ? 0.42 : 1,
     p: { ...geometry, pass: 1, band: p.width, tilt: p.tilt,
       sweep: u => (u * 1.8 - start) * 2.4 / p.duration - 1.2 },
@@ -115,7 +113,7 @@ function trophy(fx: Fx<Params>, calm: boolean) {
       const rBowl = Math.max(0.18, 0.49 - 0.19 * (0.36 - Math.min(y, 0.36)) ** 2);
       const x = Math.max(-rBowl * 0.92, Math.min(rBowl * 0.92, sweepAt(u) + y * p.tilt));
       const z = Math.sqrt(Math.max(0.01, rBowl * rBowl - x * x)) + 0.03;
-      return [x * sc, baseY + y * sc, z * sc];
+      return [x * sc, y * sc, z * sc];
     },
     width: u => {
       const sw = sweepAt(u);
@@ -134,7 +132,7 @@ function trophy(fx: Fx<Params>, calm: boolean) {
       name: 'glints', at: at - 0.11, dur: 0.39,
       pos: u => {
         const scale = size((at - 0.11 + 0.39 * u) / 1.8);
-        return [x * scale, baseY + 0.6 * scale, 0.14 * scale];
+        return [x * scale, 0.6 * scale, 0.14 * scale];
       }, color: 'accent', glow: 1,
       size: keys([0, 0], [0.28, radius * p.glint * (calm ? 0.45 : 1)], [1, 0]),
       rot: u => calm ? jitter : side * (u - 0.28) + jitter,
@@ -155,7 +153,7 @@ export default defineEffect({
     zh: ['金杯扫光', '冠军奖杯闪光', '获胜奖励'],
   },
   events: ['victory', 'achievement', 'reward.big'],
-  timing: 'once', duration: 1.8, extent: 1.75, center: [0, 1.25], extentMax: 2.65,
+  timing: 'once', duration: 1.8, extent: 1.75, extentMax: 2.65,
   kind: 'sweep', objects: ['cup'],
   params: {
     radius: { default: 1.75, min: 1.1, max: 2.1, about: 'Overall size of the trophy and glints.' },

@@ -120,7 +120,7 @@ export const lampBeam = defineShape({
   float s = y / half1;
   float cone = 1.0 - smoothstep(0.55, 1.0, s);
   float fade = pow(max(1.0 - t, 0.0), p_power);
-  float root = smoothstep(0.35, 0.0, t);
+  float root = (1.0 - smoothstep(0.0, 0.35, t));
   return vec4(mix(c0, c1, root * 0.8), cone * fade * inBeam * 0.55);
 }`,
 });

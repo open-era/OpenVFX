@@ -50,14 +50,14 @@ vec4 shape(vec2 uv) {
   float half1 = (0.12 + 0.46 * swell) * tail * tight;
   float edge = abs(uv.y) - half1 * (0.44 + 1.06 * billow);
   edge += 0.11 * (billow - 0.5) * (1.0 - 0.35 * swell);
-  float ends = smoothstep(-1.0, -0.86, uv.x) * smoothstep(1.0, 0.80, uv.x)
-    * smoothstep(1.0, 0.84, abs(uv.y));
+  float ends = smoothstep(-1.0, -0.86, uv.x) * (1.0 - smoothstep(0.80, 1.0, uv.x))
+    * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   edge += (1.0 - ends) * 0.58;
 
   float shade = clamp((0.42 - uv.y) * 0.58 + (0.5 - billow) * 0.95 + 0.16, 0.0, 1.0);
-  float crest = clamp(smoothstep(0.16, -0.04, edge) * smoothstep(-0.55, 0.5, uv.y) * 0.72
+  float crest = clamp((1.0 - smoothstep(-0.04, 0.16, edge)) * smoothstep(-0.55, 0.5, uv.y) * 0.72
     + smoothstep(0.56, 0.86, billow) * 0.38, 0.0, 1.0);
-  float hot = smoothstep(0.58, 0.0, abs(uv.y) + max(uv.x + 0.66, 0.0) * 0.48)
+  float hot = (1.0 - smoothstep(0.0, 0.58, abs(uv.y) + max(uv.x + 0.66, 0.0) * 0.48))
     * (0.55 + 0.45 * sin(ang * 2.0 + uv.x * 5.0)) * (1.0 - smoothstep(-0.05, 0.50, uv.x));
 
   if (hard > 0.5) {
@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, d), cover);
   }
 
-  float a = smoothstep(0.16, -0.14, edge) * ends;
+  float a = (1.0 - smoothstep(-0.14, 0.16, edge)) * ends;
   a = clamp(a * 0.70 + halo(max(edge, 0.0), 0.30) * 0.18, 0.0, 1.0) * ends;
   vec3 col = mix(c0, c1, smoothstep(0.10, 0.66, shade) * 0.94);
   col = mix(col, c2, clamp(crest * 0.40 + hot * 0.40, 0.0, 1.0));
@@ -114,7 +114,7 @@ export const jetCore = defineShape({
   float dInner = abs(uv.y - wav) - hwIn;
   float inner = fillw(mix(0.35, dInner, inside), 0.08);
 
-  float ends = smoothstep(1.0, 0.82, abs(uv.x)) * smoothstep(1.0, 0.86, abs(uv.y));
+  float ends = (1.0 - smoothstep(0.82, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.86, 1.0, abs(uv.y)));
   vec3 rim = mix(c2, c1, clamp(0.5 + 0.5 * sin(ang * 2.0 + uv.x * 6.0), 0.0, 1.0));
   vec3 bodyC = mix(rim, c1, clamp(0.35 + 0.65 * (1.0 - t) * (0.6 + 0.4 * flick), 0.0, 1.0));
   bodyC = mix(bodyC, c0, clamp(inner + 0.35 * (1.0 - t) * flick2, 0.0, 1.0));

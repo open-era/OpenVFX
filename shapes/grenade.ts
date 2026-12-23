@@ -52,8 +52,8 @@ export const grenadeBody = defineShape({
   // Spherical 3D shading: bright specular dot upper-left, rich c0 midtone, deeper c2 underside, plus equatorial band.
   vec2 n = bodyP / max(r, 1e-4);
   float shade = clamp(0.55 - 0.38 * n.y - 0.22 * n.x, 0.0, 1.0);
-  float spec = smoothstep(0.45, 0.08, length(n - vec2(-0.34, 0.34)));
-  float band = smoothstep(0.14, 0.04, abs(n.y + 0.05));
+  float spec = (1.0 - smoothstep(0.08, 0.45, length(n - vec2(-0.34, 0.34))));
+  float band = (1.0 - smoothstep(0.04, 0.14, abs(n.y + 0.05)));
   vec3 shellRgb = mix(c0, c2, shade * 0.65);
   shellRgb = mix(shellRgb, c2 * 0.8, band * 0.32);
   shellRgb = mix(shellRgb, c1, spec * 0.45);

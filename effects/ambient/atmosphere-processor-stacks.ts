@@ -333,6 +333,8 @@ export default defineEffect({
   id: 'ambient.atmosphere-processor-stacks',
   title: 'Atmosphere Processor Stacks',
   category: 'ambient',
+  kind: 'shadow',
+  objects: ['towers', 'saltPlain'],
   use: 'Tall terraforming intake stacks stand over a dawn salt plain, casting long shadows that shorten as the sun climbs while pale plumes rise from their lit crowns; place on a horizon or yard and stop when leaving.',
   find: {
     en: [

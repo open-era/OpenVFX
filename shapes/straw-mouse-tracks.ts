@@ -101,7 +101,7 @@ vec4 shape(vec2 uv) {
   float sd = dot(bestRel, sun);
   // c0 is the dark pressed pit, c1 its lit far wall, c2 the pale crushed-straw lip.
   float wall = clamp(0.5 - 1.5 * sd, 0.0, 1.0);
-  float depth = smoothstep(0.02, -0.09, bestD);
+  float depth = (1.0 - smoothstep(-0.09, 0.02, bestD));
   vec3 groove = mix(c0, c1, 0.06 + 0.34 * wall * (1.0 - 0.4 * depth));
   float rim = clamp(0.5 + 1.5 * sd, 0.0, 1.0);
   vec3 lip = mix(c0, c2, 0.32 + 0.68 * rim);

@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   float isAccent = mix(acc1, acc2, useSecond);
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Optical streak colouring: c0 (primary) at the focal end cooling smoothly into c1 (secondary) along the
   // stretched outer tail, with alternating high-contrast streaks in c2 (accent).
@@ -164,7 +164,7 @@ export const lensBarrel = defineShape({
 
   float dAll = min(min(dBody, dTicks), min(dPip, dGuide));
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.78, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.78, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float barrelA = fillw(dBody, 0.25);
   float tickA = fillw(dTicks, 0.18);

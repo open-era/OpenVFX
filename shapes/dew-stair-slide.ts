@@ -70,7 +70,7 @@ export const dewBead = defineShape({
   v.y /= 1.0 + 0.42 * clamp(p_fall, 0.0, 1.5);
   float body = length(v) - 1.0;
   body = max(body, -(v.y + 0.94));
-  float shade = smoothstep(0.55, -0.95, v.y);
+  float shade = (1.0 - smoothstep(-0.95, 0.55, v.y));
   float rim = smoothstep(0.55, 1.0, length(v));
   vec3 rgb = mix(c0, c1, clamp(0.16 + 0.72 * shade + 0.25 * rim, 0.0, 1.0));
   // Bright caustic low in the bead.

@@ -84,14 +84,14 @@ vec4 shape(vec2 uv) {
 
   // Horizontal fold-layer pleat bands along the lower stacked front edge.
   float inLowerEdge = step(0.0, dTopRect) * step(dStack, 0.0);
-  float pleatLine = smoothstep(0.10, 0.0, abs(fract((p.y + hh + stackH) / max(0.088, 0.01)) - 0.5) - 0.36);
+  float pleatLine = (1.0 - smoothstep(0.0, 0.10, abs(fract((p.y + hh + stackH) / max(0.088, 0.01)) - 0.5) - 0.36));
 
   // Soft drop shadow cast beneath the folded triangular flap onto the towel face, fading as it settles flat.
   float flapShadow = (1.0 - smoothstep(0.0, 0.14, max(dFlap, 0.0))) * step(0.0, dFlap) * step(dCutTop, 0.0) * clamp(p_shadow, 0.0, 1.2) * step(0.06, foldP);
 
   // Crisp sunlit crease ridge highlight along the fold line.
   float dCreaseSeg = max(abs(dPastCrease), dTopRect + 0.01);
-  float creaseHi = smoothstep(0.034, 0.0, dCreaseSeg) * step(0.04, foldP);
+  float creaseHi = (1.0 - smoothstep(0.0, 0.034, dCreaseSeg)) * step(0.04, foldP);
 
   if (p_solid > 0.5) {
     if (cov < 0.002) return vec4(0.0);

@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
   float dCone = max(dSide, max(dTop, dBot));
 
   // Soft vertical mask on glowing themes so top & bottom blend seamlessly into lens and pool.
-  float vMask = smoothstep(-0.88, -0.64, uv.y) * smoothstep(0.84, 0.64, uv.y);
+  float vMask = smoothstep(-0.88, -0.64, uv.y) * (1.0 - smoothstep(0.64, 0.84, uv.y));
 
   // 1. Soft outer volumetric cone envelope in c2 (visibly widens & softens as warmup climbs).
   float pad = (0.04 + 0.13 * SF * (0.18 + 0.82 * WU)) * BW;

@@ -28,7 +28,7 @@ export const grubBody = defineShape({
   col = mix(col, c2, smoothstep(0.70, 0.96, fold) * 0.34);
   col = mix(col, c0, smoothstep(0.76, 0.98, -fold) * 0.22);
   // Shaded belly.
-  col = mix(col, c2, smoothstep(0.05, -0.72, q.y) * 0.46);
+  col = mix(col, c2, (1.0 - smoothstep(-0.72, 0.05, q.y)) * 0.46);
   return vec4(inked(col, d), cov);
 }`,
 });
@@ -62,7 +62,7 @@ export const grubHead = defineShape({
   float lit = clamp(dot(nrm, normalize(vec3(-0.42, 0.62, 0.66))), 0.0, 1.0);
   vec3 col = mix(c2, c1, smoothstep(0.14, 0.58, lit));
   col = mix(col, c0, smoothstep(0.60, 0.94, lit) * 0.88);
-  col = mix(col, c2, smoothstep(0.05, -0.70, q.y) * 0.42);
+  col = mix(col, c2, (1.0 - smoothstep(-0.70, 0.05, q.y)) * 0.42);
   // Collar fold at the back of the head, where it joins the next segment.
   float collar = abs(q.x + 0.70 + 0.10 * q.y * q.y) - 0.040;
   col = mix(col, c2, fillw(collar, 0.06) * 0.42);
@@ -70,7 +70,7 @@ export const grubHead = defineShape({
   float eye = length((q - vec2(0.06, 0.14)) / vec2(1.25, 0.86)) - 0.058;
   col = mix(col, c2, fillw(eye, 0.06) * 0.96);
   // Darker mandible plates.
-  vec3 mandCol = mix(c2, c1, 0.22 * smoothstep(0.62, 0.18, length(q - vec2(0.48, 0.0))));
+  vec3 mandCol = mix(c2, c1, 0.22 * (1.0 - smoothstep(0.18, 0.62, length(q - vec2(0.48, 0.0)))));
   col = mix(col, mandCol, fillw(dM, 0.08));
   return vec4(inked(col, d), fill(d));
 }`,

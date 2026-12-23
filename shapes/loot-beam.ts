@@ -42,7 +42,7 @@ export const lootPillar = defineShape({
 
   // Pillar half-width: flares slightly at the base over the item, then narrows smoothly skyward.
   float baseFlare = 0.24 * exp(-hn * 8.5);
-  float tipPinch = mix(smoothstep(1.0, 0.86, hn), 1.0, EDGE);
+  float tipPinch = mix((1.0 - smoothstep(0.86, 1.0, hn)), 1.0, EDGE);
   float halfW = p_width * (1.0 + baseFlare - p_taper * pow(hn, 0.75)) * tipPinch * (1.0 + 0.08 * shimmer);
   halfW = max(halfW, 0.0);
 

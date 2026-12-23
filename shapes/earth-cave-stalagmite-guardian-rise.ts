@@ -37,7 +37,7 @@ export const caveCalciteFloor = defineShape({
   float stoneGrain = 0.88 + 0.24 * vnoise(ep * 10.5 + p_seed * 4.1);
   float crackAng = abs(sin((a + p_seed * 3.14) * 3.5 + 0.28 * sin(r * 7.0)));
   float cracks = (1.0 - smoothstep(0.04, 0.14, crackAng)) * smoothstep(0.12, 0.26, r) * (1.0 - smoothstep(0.68, 0.8, r));
-  float poolRing = exp(-pow((r - 0.58) / 0.055, 2.0));
+  float poolRing = exp(-pow(abs((r - 0.58) / 0.055), 2.0));
 
   vec3 c0Dark = mix(vec3(dot(c0, VFX_LUMA)), c0, 0.72) * 0.46;
   vec3 c0Mid = mix(c0Dark, c0 * 0.92, 0.4 + 0.5 * (1.0 - smoothstep(0.15, 0.82, r)));
@@ -159,7 +159,7 @@ vec4 shape(vec2 uv) {
         float veinWave = 0.018 * sin(h * 11.0 + spSeed * 6.283);
         float coreDist = abs(xShift - veinWave) / max(halfW * (0.46 + 0.18 * clamp(dep * 0.5, 0.0, 1.0)), 0.008);
         float innerVein = exp(-pow(coreDist, 2.0)) * veinMask;
-        float crestHot = exp(-pow((h - (peakH - 0.05)) / 0.16, 2.0)) * exp(-pow(coreDist * 1.15, 2.0));
+        float crestHot = exp(-pow(abs((h - (peakH - 0.05)) / 0.16), 2.0)) * exp(-pow(coreDist * 1.15, 2.0));
 
         float glowGain = clamp((0.38 + 0.62 * dep) * (0.34 + 0.66 * rise), 0.18, 1.55);
         vec3 col = mix(rockCol, c1 * 1.16, clamp(innerVein * 0.92 * glowGain, 0.0, 0.97));

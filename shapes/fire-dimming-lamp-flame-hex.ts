@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   // Warm oval flame reflection shimmering gently across the polished upper-center belly.
   float sheenShift = sin(p_phase * 6.2831853) * 0.15;
   float reflDist = length((bp - vec2(sheenShift, 0.14)) * vec2(1.08, 1.38));
-  float warmRefl = smoothstep(0.68, 0.10, reflDist) * (1.0 - 0.48 * tarnishZone);
+  float warmRefl = (1.0 - smoothstep(0.10, 0.68, reflDist)) * (1.0 - 0.48 * tarnishZone);
 
   // Desaturated cooled patina edge derived strictly from theme roles (luminance greying, never fixed colour!).
   float luma0 = (c0.r * 0.299 + c0.g * 0.587 + c0.b * 0.114) * 0.72;
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   brassRgb = mix(brassRgb, mix(c1, c2, 0.55), fillw(dHandle, 0.30) * 0.85);
 
   // Soft glass chimney wall sheen (vertical specular highlight streaks on the curved glass).
-  float glassStreak = smoothstep(0.055, 0.008, abs(abs(uv.x) - (chHalfW - 0.045))) * inChimneyPane;
+  float glassStreak = (1.0 - smoothstep(0.008, 0.055, abs(abs(uv.x) - (chHalfW - 0.045)))) * inChimneyPane;
   float chimPaneA = inChimneyPane * (0.14 + 0.26 * glassStreak) * edgeFade;
   vec3 glassRgb = mix(c1, c2, 0.35 + 0.35 * glassStreak);
 
@@ -191,8 +191,8 @@ vec4 shape(vec2 uv) {
   float ringW = max(0.014, 0.85 * PIXEL);
   float dRing1 = abs(rDist - r1) - ringW;
   float dRing2 = abs(rDist - r2) - ringW;
-  float fade1 = smoothstep(0.54, 0.42, r1) * smoothstep(0.14, 0.22, r1);
-  float fade2 = smoothstep(0.54, 0.42, r2) * smoothstep(0.14, 0.22, r2);
+  float fade1 = (1.0 - smoothstep(0.42, 0.54, r1)) * smoothstep(0.14, 0.22, r1);
+  float fade2 = (1.0 - smoothstep(0.42, 0.54, r2)) * smoothstep(0.14, 0.22, r2);
 
   // Soft-theme luminous flame pinching into its bright core bead + contracting hex rings.
   float inFlame = fillw(dFlame, 0.28) * edgeFade;

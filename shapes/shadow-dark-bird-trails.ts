@@ -120,7 +120,7 @@ vec4 shape(vec2 uv) {
   if (alpha <= 0.001) return vec4(0.0);
 
   // Rich dark bird silhouette (c0) with sleek wing-feather sheen (c1) and crisp leading-edge rim + eye (c2).
-  float isFront = smoothstep(0.025, -0.025, dFront - dFar);
+  float isFront = (1.0 - smoothstep(-0.025, 0.025, dFront - dFar));
   float vane = 0.5 + 0.5 * sin(p.x * 20.0 - p.y * 14.0);
   float lead = smoothstep(-0.22, 0.28, p.x) * (0.4 + 0.6 * isFront);
   float rim = smoothstep(-0.085, -0.010, dFront) * smoothstep(-0.14, 0.30, p.x);

@@ -60,12 +60,12 @@ vec4 shape(vec2 uv) {
 
   // Stylised monitor broadcast test picture: horizon bar, vertical calibration columns, central reticle & scanlines.
   float scan = 0.5 + 0.5 * sin(pic.y * 54.0);
-  float hBar = smoothstep(0.048, 0.012, abs(pic.y - 0.04));
-  float vCol1 = smoothstep(0.036, 0.010, abs(pic.x + 0.36));
-  float vCol2 = smoothstep(0.036, 0.010, abs(pic.x - 0.36));
-  float reticle = smoothstep(0.036, 0.010, abs(length(pic) - 0.27));
-  float crossH = smoothstep(0.022, 0.006, abs(pic.y)) * step(abs(pic.x), 0.36);
-  float crossV = smoothstep(0.022, 0.006, abs(pic.x)) * step(abs(pic.y), 0.36);
+  float hBar = (1.0 - smoothstep(0.012, 0.048, abs(pic.y - 0.04)));
+  float vCol1 = (1.0 - smoothstep(0.010, 0.036, abs(pic.x + 0.36)));
+  float vCol2 = (1.0 - smoothstep(0.010, 0.036, abs(pic.x - 0.36)));
+  float reticle = (1.0 - smoothstep(0.010, 0.036, abs(length(pic) - 0.27)));
+  float crossH = (1.0 - smoothstep(0.006, 0.022, abs(pic.y))) * step(abs(pic.x), 0.36);
+  float crossV = (1.0 - smoothstep(0.006, 0.022, abs(pic.x))) * step(abs(pic.y), 0.36);
   float signalArt = clamp(max(max(hBar * 0.80, max(vCol1, vCol2) * 0.72), max(reticle, max(crossH, crossV))), 0.0, 1.0);
   float sigBand = mix(signalArt, step(0.35, signalArt), hard);
 
@@ -79,13 +79,13 @@ vec4 shape(vec2 uv) {
   float noiseBand = mix(noisePattern, step(0.46, noisePattern), hard);
 
   // Screen interior colouring: crisp contrast between outer housing bezel and recessed CRT glass aperture.
-  float inScreen = smoothstep(0.018, -0.018, dScreen);
-  float bezelRim = smoothstep(0.045, 0.0, abs(dScreen));
+  float inScreen = (1.0 - smoothstep(-0.018, 0.018, dScreen));
+  float bezelRim = (1.0 - smoothstep(0.0, 0.045, abs(dScreen)));
 
   // Bezel details: two small indicator LEDs on lower-right bezel & horizontal grille vents on lower-left.
-  float led1 = smoothstep(0.045, 0.015, length(q - vec2(0.62, -0.53)));
-  float led2 = smoothstep(0.038, 0.012, length(q - vec2(0.48, -0.53)));
-  float ventMask = smoothstep(0.015, 0.004, abs(fract((q.x + 0.7) * 14.0) - 0.5) - 0.2)
+  float led1 = (1.0 - smoothstep(0.015, 0.045, length(q - vec2(0.62, -0.53))));
+  float led2 = (1.0 - smoothstep(0.012, 0.038, length(q - vec2(0.48, -0.53))));
+  float ventMask = (1.0 - smoothstep(0.004, 0.015, abs(fract((q.x + 0.7) * 14.0) - 0.5) - 0.2))
     * step(-0.68, q.x) * step(q.x, -0.25) * step(abs(q.y + 0.53), 0.040);
 
   // Combine bezel & screen colours cleanly using only c0, c1, c2.
@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   float tintMix = clamp(inBand * (0.48 + 0.48 * p_tint) * (0.45 + 0.55 * noiseBand), 0.0, 1.0);
   vec3 screenCol = mix(screenBase, mix(c0, c2, clamp(0.55 + 0.45 * noiseBand, 0.0, 1.0)), tintMix);
   // Crisp bright leading edge line at bottom of rolling jammer band.
-  float leadEdge = smoothstep(0.038, 0.008, abs(sp.y - (bandY - halfBand))) * bandOn;
+  float leadEdge = (1.0 - smoothstep(0.008, 0.038, abs(sp.y - (bandY - halfBand)))) * bandOn;
   screenCol = mix(screenCol, c2, leadEdge * 0.85);
 
   vec3 col = mix(bezelCol, screenCol, inScreen);
@@ -143,7 +143,7 @@ vec4 shape(vec2 uv) {
   float patBand = mix(pat, step(0.42, pat), hard);
 
   // Structured horizontal scan-slat banding so the rolling bar reads cleanly in both soft and flat themes.
-  float crestEdge = smoothstep(0.26, 0.0, abs(q.y + 0.44)) + smoothstep(0.22, 0.0, abs(q.y - 0.44)) * 0.7;
+  float crestEdge = (1.0 - smoothstep(0.0, 0.26, abs(q.y + 0.44))) + (1.0 - smoothstep(0.0, 0.22, abs(q.y - 0.44))) * 0.7;
   float scanCut = mix(0.58 + 0.42 * pat, step(0.26, max(pat, crestEdge)), hard);
   float alphaScale = clamp(0.45 + 0.38 * p_tint, 0.38, 0.96);
   float barA = bodyA * mix(alphaScale * scanCut, step(0.20, scanCut), hard);
@@ -151,7 +151,7 @@ vec4 shape(vec2 uv) {
   if (a < 0.002) return vec4(0.0);
 
   // Bright leading edge along bottom crest (q.y near -0.52).
-  float crest = smoothstep(0.24, 0.0, abs(q.y + 0.46));
+  float crest = (1.0 - smoothstep(0.0, 0.24, abs(q.y + 0.46)));
   vec3 col = mix(c2, c0, patBand);
   col = mix(col, c1, crest * 0.85);
   float inkD = dBar * 1.45;
@@ -182,7 +182,7 @@ export const ferriteBandWarp = defineShape({
   float rollT = clamp(ph / 0.78, 0.0, 1.0);
   float bandY = mix(1.05, -1.05, rollT);
   float above = smoothstep(bandY - p_bandH, bandY + p_bandH * 0.5, norm.y);
-  float bandRipple = exp(-pow((norm.y - bandY) / max(p_bandH, 0.08), 2.0)) * sin(norm.y * 24.0 + ph * 18.85) * 0.65;
+  float bandRipple = exp(-pow(abs((norm.y - bandY) / max(p_bandH, 0.08)), 2.0)) * sin(norm.y * 24.0 + ph * 18.85) * 0.65;
   return vec2((above + bandRipple) * bandOn * mask * p_strength * UNIT, 0.0);
 }`,
 });

@@ -8,7 +8,7 @@ export const brightCutMetal = defineShape({
   float r = length(uv);
   float a = atan(uv.y, uv.x + 0.00001);
   float lightX = uv.x + uv.y * 0.32 - p_sweep;
-  float ray = exp(-pow(abs(lightX) / p_band, 2.0));
+  float ray = exp(-pow(abs(abs(lightX) / p_band), 2.0));
   if (p_pass < 0.5) {
     // The outside bevel faces up into the light, the incised border faces down.
     float oct = mod(a + 0.392699, 0.785398) - 0.392699;
@@ -37,7 +37,7 @@ export const brightCutMetal = defineShape({
   float cut = dot(vec2(q.x - 0.69 * min(1.0, p_reveal / 0.69), abs(q.y)), n);
   float side = q.y < 0.0 ? -1.0 : 1.0;
   float plane = 0.5 + 0.5 * cos(axis + side * 1.27 + 1.03);
-  float spec = exp(-pow(abs(lightX + side * 0.09 + 0.08 * sin(axis)) / p_band, 2.0));
+  float spec = exp(-pow(abs(abs(lightX + side * 0.09 + 0.08 * sin(axis)) / p_band), 2.0));
   float edge = max(cut, r - p_reveal);
   if (p_pass < 1.5) {
     float shade = 0.16 + 0.73 * plane;
@@ -51,7 +51,7 @@ export const brightCutMetal = defineShape({
   float lip = stroke(cut + 0.009, 0.014) * (0.35 + 0.65 * plane);
   float flash = fillw(cut, 0.2) * spec * (0.36 + 0.64 * plane);
   vec2 tip = abs(uv - vec2(cos(axis), sin(axis)) * 0.666);
-  float catchLight = exp(-pow(abs(0.666 * (cos(axis) + 0.32 * sin(axis)) - p_sweep) / p_band, 2.0));
+  float catchLight = exp(-pow(abs(abs(0.666 * (cos(axis) + 0.32 * sin(axis)) - p_sweep) / p_band), 2.0));
   float reach = p_flare * (0.69 + 0.22 * cos(3.0 * axis + p_grain));
   float glint = sqrt(tip.x) + sqrt(tip.y) - sqrt(reach * catchLight);
   float star = fillw(glint, 0.16);

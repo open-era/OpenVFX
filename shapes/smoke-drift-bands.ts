@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float wx = uv.x * p_scale;
 
   // Soft vertical clamp near top/bottom edges so thick bands never hit the quad border.
-  float yBorder = smoothstep(0.96, 0.74, abs(uv.y));
+  float yBorder = (1.0 - smoothstep(0.74, 0.96, abs(uv.y)));
 
   float maxBand = 0.0;
   float sumBand = 0.0;
@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
     float bandShiftX = sin(fi * 2.35 + p_seed * 6.4) * 0.18;
     float bandReach = mix(0.76, 0.94, fract(fi * 0.41 + p_seed * 0.73));
     float localX = abs(uv.x - bandShiftX) / bandReach;
-    float xEdge = smoothstep(1.0, 0.32, localX + (0.5 - n1) * 0.28);
+    float xEdge = (1.0 - smoothstep(0.32, 1.0, localX + (0.5 - n1) * 0.28));
 
     // Organic pinching and drifting breaks along each band so smoke separates into flowing wisps and billowing knots.
     float gapWave = sbNoise(vec2(wx * 0.95 - sc * 4.0 * U + bandPhase * 4.0 + 1.4, fi * 1.9 + p_seed * 3.7), 4.0);
@@ -106,7 +106,7 @@ vec4 shape(vec2 uv) {
     float asymDy = dy > 0.0 ? dy * 0.84 : dy * 1.18;
     float normD = abs(asymDy) / max(halfT, 0.014);
     float edgeWisp = (0.5 - n2) * 0.42 + (0.5 - n3) * 0.34;
-    float profile = smoothstep(1.42, 0.06, normD + edgeWisp) * xEdge * streamMask * yBorder * bandOn;
+    float profile = (1.0 - smoothstep(0.06, 1.42, normD + edgeWisp)) * xEdge * streamMask * yBorder * bandOn;
 
     if (profile > maxBand) {
       maxBand = profile;

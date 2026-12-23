@@ -57,7 +57,7 @@ export const cropDusterPlane = defineShape({
 
   // Colour zones: bright c0 fuselage/tail/wing, c1 nose cowl/wheel/spray boom, c2 canopy glass, trim stripe & prop.
   float noseMask = smoothstep(xNose - 0.24, xNose - 0.14, q.x);
-  float bellyMask = smoothstep(-0.12, -0.28, q.y);
+  float bellyMask = (1.0 - smoothstep(-0.28, -0.12, q.y));
   float rigMask = 1.0 - smoothstep(-0.01, 0.03, min(dBoom, dWheel));
   vec3 col = mix(c0, c1, clamp(max(max(noseMask * 0.78, bellyMask * 0.34), rigMask * 0.88), 0.0, 1.0));
 
@@ -90,12 +90,12 @@ export const wheatField = defineShape({
 
   // Prop-wash trough moving along the field directly beneath the passing aircraft.
   float dxWash = (q.x / max(halfW, 0.2)) - p_washX;
-  float washDip = exp(-pow(dxWash / 0.28, 2.0)) * 0.18;
+  float washDip = exp(-pow(abs(dxWash / 0.28), 2.0)) * 0.18;
 
   // Organic fine swaying wheat-head skyline across the top of the field.
   float stalkFreq = 26.0;
   float seedOff = fract(SEED * 7.7) * 10.0;
-  float bend = sin(q.x * 2.1 + p_sway * 5.0) * 0.06 + dxWash * exp(-pow(dxWash / 0.36, 2.0)) * 0.16;
+  float bend = sin(q.x * 2.1 + p_sway * 5.0) * 0.06 + dxWash * exp(-pow(abs(dxWash / 0.36), 2.0)) * 0.16;
   float xS = q.x + bend * smoothstep(-0.68, 0.55, q.y);
   float stalkWave = 0.5 + 0.5 * sin(xS * stalkFreq + seedOff);
   float stalkFine = 0.5 + 0.5 * sin(xS * 41.0 + seedOff * 1.7);

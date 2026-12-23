@@ -105,6 +105,13 @@ export default defineEffect({
       params: { floors: 6, cols: 3, span: 1.4, height: 1.5, bandWidth: 2.3, tilt: 0, pace: 0.7, flare: 1.35, sheen: 0.12, glints: 0.35, flecks: 3 },
       parts: { frame: { off: true }, sun: { size: 0.65 } },
     },
+    sailDawn: {
+      about: 'A warm sunrise tint spreads from the top down over pale sailcloth panels like dawn light crossing a sail.',
+      colors: ['#ff8a3d', '#f3e4c6', '#d79c55', '#ffc47a'],
+      speed: 0.85,
+      params: { floors: 7, cols: 5, span: 1.05, height: 2.1, bandWidth: 4.2, tilt: 0, pace: 0.7, flare: 0.92, sheen: 0.28, glints: 0.25, flecks: 8 },
+      parts: { glow: { off: true }, sun: { size: 0.8 } },
+    },
   },
   build(fx) {
     const rows = Math.round(fx.p.floors);

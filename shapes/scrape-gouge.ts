@@ -35,7 +35,7 @@ export const scrapeGouge = defineShape({
   float live = step(0.016, p_width);
   float bodyA = fill(d) * live;
   float softMask = smoothstep(0.18, 0.25, EDGE);
-  float edgeGuard = smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowA = softMask * p_halo * 0.68 * halo(max(d, 0.0), 0.18 + p_width * 0.72) * (0.25 + 0.75 * temp) * edgeGuard * live;
   float inkD = d * max(1.0, 0.14 / max(p_width, 0.002));
   return vec4(inked(col, inkD), max(bodyA, glowA));
@@ -58,7 +58,7 @@ export const scrapePoint = defineShape({
   vec2 q = vec2(sx, uv.y * 1.25);
   float r = length(q);
   float ang = atan(q.y, q.x);
-  float backBias = smoothstep(0.35, -0.75, cos(ang));
+  float backBias = (1.0 - smoothstep(-0.75, 0.35, cos(ang)));
   float ridge = pow(abs(sin(ang * 3.0 + sc * 0.28 + PLAY * 6.283)), 2.2);
   float spk = ridge * 0.42 * backBias;
   float rad = p_size * pulseW * (0.58 + spk);
@@ -69,7 +69,7 @@ export const scrapePoint = defineShape({
   float live = step(0.01, p_size);
   float bodyA = fill(d) * live;
   float softMask = smoothstep(0.18, 0.25, EDGE);
-  float edgeGuard = smoothstep(0.95, 0.7, length(uv));
+  float edgeGuard = (1.0 - smoothstep(0.7, 0.95, length(uv)));
   float glowA = softMask * p_halo * 0.65 * halo(max(d, 0.0), 0.25) * edgeGuard * live;
   float inkD = d * max(1.0, 0.14 / max(p_size, 0.01));
   return vec4(inked(col, inkD), max(bodyA, glowA));

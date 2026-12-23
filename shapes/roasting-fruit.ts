@@ -12,7 +12,7 @@ export const roastingFruit = defineShape({
   float cy = -0.06;
   float bake = clamp(p_bake, 0.0, 1.0);
   // A shallow cleft at the crown gives the silhouette a stone-fruit shape.
-  float cleft = 0.10 * exp(-pow(q.x / 0.17, 2.0)) * smoothstep(0.18, 0.72, q.y - cy);
+  float cleft = 0.10 * exp(-pow(abs(q.x / 0.17), 2.0)) * smoothstep(0.18, 0.72, q.y - cy);
   vec2 ep = vec2(q.x / bx, (q.y - cy + cleft) / by);
   float dBody = (length(ep) - 1.0) * 0.68;
 
@@ -80,7 +80,7 @@ export const skinBlister = defineShape({
   float bx = 0.78;
   float by = 0.70;
   float cy = -0.06;
-  float cleft = 0.10 * exp(-pow(q.x / 0.17, 2.0)) * smoothstep(0.18, 0.72, q.y - cy);
+  float cleft = 0.10 * exp(-pow(abs(q.x / 0.17), 2.0)) * smoothstep(0.18, 0.72, q.y - cy);
   vec2 ep = vec2(q.x / bx, (q.y - cy + cleft) / by);
   float dBody = (length(ep) - 1.0) * 0.68;
   float mask = fillw(dBody, 0.6);
@@ -143,7 +143,7 @@ export const juicePool = defineShape({
 
   // Glossy amber surface: deeper rim, lighter middle, a curved reflection band and a small glint.
   float rp = clamp(length(pq), 0.0, 1.2);
-  vec3 col = mix(c1, c0, smoothstep(0.98, 0.18, rp));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.18, 0.98, rp)));
   float rip = 0.5 + 0.5 * sin(rp * 17.0 - T * 3.4 + p_seed * 5.0);
   col *= 0.90 + 0.11 * rip;
   float refl = stroke(length(pq - vec2(-0.22, 0.20)) - 0.62, 0.075) * smoothstep(-0.15, 0.45, -q.y - 0.55 * q.x);

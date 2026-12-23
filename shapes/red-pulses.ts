@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   for (int i = 0; i < 7; i++) {
     float fi = float(i);
     float slot = fract((fi + 0.5) / 7.0 + p_drift * U + p_phase * 0.61);
-    float edgeIn = smoothstep(0.0, 0.17, slot) * smoothstep(1.0, 0.83, slot);
+    float edgeIn = smoothstep(0.0, 0.17, slot) * (1.0 - smoothstep(0.83, 1.0, slot));
     float cx = (slot - 0.5) * 2.0 * span * 0.93;
     float hVar = 0.5 + 0.5 * sin(fi * 2.17 + ph * 1.7 + 1.3);
     float rx = (0.34 + 0.15 * hVar) * p_band * (0.30 + 0.70 * edgeIn);
@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
     vec2 dq = (q - vec2(cx, cy)) / vec2(max(rx, 0.06), max(ry, 0.06));
     float dDome = (length(dq) - 1.0) * min(rx, ry);
     dCloud = sminC(dCloud, dDome, 0.16);
-    crest = max(crest, smoothstep(0.32, -0.10, dDome));
+    crest = max(crest, (1.0 - smoothstep(-0.10, 0.32, dDome)));
   }
 
   // Periodic convective folds for interior depth and torn erosion on close.

@@ -89,21 +89,21 @@ export const telemetryWall = defineShape({
 
   // Settled telemetry grid (4x3 fine sub-divisions inside each monitor) + rolling scan line + waveform tick.
   vec2 gLocal = (cf - vec2(bx, bz)) / max(vec2(1.0 - 2.0 * bx, 1.0 - 2.0 * bz), vec2(0.1));
-  float gx = smoothstep(0.09, 0.03, abs(fract(gLocal.x * 4.0) - 0.5));
-  float gy = smoothstep(0.11, 0.04, abs(fract(gLocal.y * 3.0) - 0.5));
+  float gx = (1.0 - smoothstep(0.03, 0.09, abs(fract(gLocal.x * 4.0) - 0.5)));
+  float gy = (1.0 - smoothstep(0.04, 0.11, abs(fract(gLocal.y * 3.0) - 0.5)));
   float gridLines = max(gx, gy);
 
   // Rolling telemetry scan line drifting smoothly down each settled monitor.
   float scanPos = fract(1.0 - T * p_scan * 0.45 + cell.x * 0.19 + cell.y * 0.31 + p_phase);
-  float scanLine = smoothstep(0.14, 0.0, abs(gLocal.y - scanPos));
-  float scanTrail = smoothstep(0.32, 0.0, fract(gLocal.y - scanPos)) * 0.32;
+  float scanLine = (1.0 - smoothstep(0.0, 0.14, abs(gLocal.y - scanPos)));
+  float scanTrail = (1.0 - smoothstep(0.0, 0.32, fract(gLocal.y - scanPos))) * 0.32;
 
   // Subtle per-panel live telemetry bar/wave tick on the grid.
   float waveY = 0.5 + 0.22 * sin(gLocal.x * 6.28318 + cell.x * 1.7 + cell.y * 2.3 + T * 2.5);
-  float waveTrace = smoothstep(0.09, 0.02, abs(gLocal.y - waveY));
+  float waveTrace = (1.0 - smoothstep(0.02, 0.09, abs(gLocal.y - waveY)));
 
   // Corner status LED pip on every bezel.
-  float led = smoothstep(0.07, 0.025, length(cf - vec2(1.0 - bx * 0.55, bz * 0.55)));
+  float led = (1.0 - smoothstep(0.025, 0.07, length(cf - vec2(1.0 - bx * 0.55, bz * 0.55))));
 
   // ---- Colour composition (100% driven by c0 primary, c1 secondary, c2 accent).
   vec3 chassisCol = c1 * 0.36;

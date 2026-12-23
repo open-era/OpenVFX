@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
 
   float body = fillw(dAll, 0.35);
   // Upward light leak peeking gently above the seam line on soft themes, fading cleanly inside the quad.
-  float quadFade = smoothstep(1.0, 0.68, abs(uv.x)) * smoothstep(1.0, 0.6, abs(uv.y));
+  float quadFade = (1.0 - smoothstep(0.68, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.6, 1.0, abs(uv.y)));
   float above = smoothstep(-0.04, 0.06, uv.y) * smoothstep(min(0.92, 0.62 * p_leak + 0.14), 0.0, uv.y) * smoothstep(w * 1.05, w * 0.2, abs(uv.x));
   float softHalo = (1.0 - S) * EDGE * (0.78 * halo(max(dAll, 0.0), min(0.65, h * 3.2 + 0.08)) + 0.45 * p_leak * above) * quadFade;
 
@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   float ang = atan(q.x, max(q.y, 0.001));
   float halfFan = max(0.14, p_fan);
   float fanCoord = ang / halfFan; // -1..1 across the fan
-  float inFan = smoothstep(1.06, 0.88, abs(fanCoord));
+  float inFan = (1.0 - smoothstep(0.88, 1.06, abs(fanCoord)));
 
   // Partition the fan into N distinct shafts with subtle per-ray width and length variation.
   float N = max(3.0, floor(p_rays + 0.5));
@@ -124,13 +124,13 @@ vec4 shape(vec2 uv) {
   float dRay = max(dSide, dTip);
 
   // Soft volumetric ray fade along height vs crisp solid comic/pixel light shafts.
-  float softLen = smoothstep(1.0, 0.1, lenT) * smoothstep(0.0, 0.07, lenT + 0.05);
+  float softLen = (1.0 - smoothstep(0.1, 1.0, lenT)) * smoothstep(0.0, 0.07, lenT + 0.05);
   float softShaft = smoothstep(0.03 + 0.065 * lenT, -0.02, dSide) * softLen;
   float softGlow = (1.0 - S) * EDGE * 0.38 * halo(max(dSide, 0.0), 0.08 + 0.1 * lenT) * softLen;
 
   // Soft golden wash filling between shafts near the bright opening mouth (soft themes only).
   float washLen = smoothstep(p_reach * 1.4, 0.0, distAlong);
-  float wash = (1.0 - S) * 0.38 * washLen * washLen * smoothstep(1.02, 0.12, abs(fanCoord)) * p_mouth;
+  float wash = (1.0 - S) * 0.38 * washLen * washLen * (1.0 - smoothstep(0.12, 1.02, abs(fanCoord))) * p_mouth;
 
   // Crisp glowing horizontal chest mouth right at y = baseY where all rays emerge together.
   float mouthW = p_opening * (0.95 + 0.18 * p_reach);
@@ -150,7 +150,7 @@ vec4 shape(vec2 uv) {
 
   // Colour: blazing c1 at the chest mouth and lower shaft spines, rich c0 mid-body, c2 sweeping through outer rays and upper tips.
   float spine = clamp(1.0 - abs(f + sway) / max(shaftW, 0.01), 0.0, 1.0);
-  float nearMouth = smoothstep(0.65, 0.0, lenT);
+  float nearMouth = (1.0 - smoothstep(0.0, 0.65, lenT));
   float outerMix = clamp(smoothstep(0.38, 0.9, lenT) * 0.85 + 0.28 * cellNorm * cellNorm, 0.0, 1.0);
   vec3 col = mix(c0, c2, outerMix);
   float hotMix = clamp(0.54 * nearMouth * nearMouth + 0.36 * spine * nearMouth + 0.65 * mouthFill, 0.0, 1.0);

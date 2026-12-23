@@ -9,7 +9,7 @@ const CLEAR_MASK_SDF_GLSL = `
 float clearMaskSdf(vec2 uv, float hw, float hh) {
   float yNorm = clamp(uv.y / max(hh, 0.05), -1.0, 1.0);
   // Broad forehead/brow shield (+0.14 at top), subtle cheekbone contour, ergonomic tapered chin (-0.18 at bottom).
-  float wAtY = hw * (0.94 + 0.14 * yNorm - 0.06 * yNorm * yNorm - 0.04 * smoothstep(-0.15, -0.95, yNorm));
+  float wAtY = hw * (0.94 + 0.14 * yNorm - 0.06 * yNorm * yNorm - 0.04 * (1.0 - smoothstep(-0.95, -0.15, yNorm)));
   vec2 q = abs(vec2(uv.x / max(wAtY, 0.05), uv.y / max(hh, 0.05))) + vec2(0.0001);
   // Slightly squarer brow arch (higher exponent on top) and smoother rounded chin (lower exponent on bottom).
   float pExp = mix(2.15, 2.85, smoothstep(-0.2, 0.65, yNorm));
@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
 
   // Clear acrylic Fresnel rim tint: nearly invisible in the clean middle, gentle edge sheen near the rim (soft themes only).
   float distFromRim = max(-dInner, 0.0);
-  float fresnel = smoothstep(0.28, 0.0, distFromRim) * inWindow;
+  float fresnel = (1.0 - smoothstep(0.0, 0.28, distFromRim)) * inWindow;
   float softGlassA = (1.0 - flatStep) * inWindow * (0.06 + 0.34 * fresnel);
 
   float glareA = mix(glareField * mix(0.62, 0.88, sweepOn), step(0.42, glareField), flatStep) * inWindow;
@@ -224,7 +224,7 @@ vec4 shape(vec2 uv) {
   a *= step(0.02, alive);
 
   // Colour painting: rich c0 breath fog cloud, generous c1 damp outer mist & rim border, warm c2 dense exhale core.
-  float outerBand = smoothstep(0.42, -0.04, fogField) * (0.52 + 0.48 * nGrain);
+  float outerBand = (1.0 - smoothstep(-0.04, 0.42, fogField)) * (0.52 + 0.48 * nGrain);
   float coreHot = smoothstep(0.24, 0.76, fogField + 0.2 * breath - 0.16 * dMouth);
   vec3 col = mix(c0 * 0.94, c1, clamp(max(rimMask * 0.85, outerBand * 0.64), 0.0, 1.0));
   col = mix(col, c2, clamp(coreHot * (0.44 + 0.28 * breath), 0.0, 0.8));

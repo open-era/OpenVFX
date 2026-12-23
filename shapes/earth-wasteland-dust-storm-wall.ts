@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
   float yn = clamp((uv.y - baseY) / span, 0.0, 1.2);
 
   // Shadowed churning underside: inside the open curl overhang + swirling lower billow cavities
-  float underLip = smoothstep(0.32, -0.02, dHollow) * 0.62;
+  float underLip = (1.0 - smoothstep(-0.02, 0.32, dHollow)) * 0.62;
   float lowCavity = (1.0 - smoothstep(0.08, 0.54, yn + (fold - 0.5) * 0.4)) * 0.85;
   float darkRoll = clamp(max(underLip, lowCavity) + (0.5 - fold) * 0.34, 0.0, 1.0);
 

@@ -34,15 +34,15 @@ export const tolledBronzeBell = defineShape({
   float lit = 1.0 - smoothstep(-0.7, 0.8, x);
   vec3 col = mix(c1, c0, 0.52 + 0.48 * lit);
   // Vertical sheen down the left of the body, stronger when struck.
-  float sheen = exp(-pow((x + 0.17) / 0.14, 2.0)) * smoothstep(-0.42, 0.56, y);
+  float sheen = exp(-pow(abs((x + 0.17) / 0.14), 2.0)) * smoothstep(-0.42, 0.56, y);
   float strike = clamp(p_glint, 0.0, 1.6);
   col = mix(col, c2, clamp(0.5 * sheen * (0.5 + 0.75 * strike), 0.0, 0.9));
   // Two cast bands around the waist.
-  float band = smoothstep(0.024, 0.007, abs(y + 0.06)) + smoothstep(0.024, 0.007, abs(y - 0.26));
+  float band = (1.0 - smoothstep(0.007, 0.024, abs(y + 0.06))) + (1.0 - smoothstep(0.007, 0.024, abs(y - 0.26)));
   col = mix(col, c1, 0.38 * clamp(band, 0.0, 1.0));
   // Darker toward the mouth, with a bright lip edge.
   col = mix(col, c1, 0.22 * (1.0 - smoothstep(-0.46, 0.3, y)));
-  col = mix(col, c2, 0.45 * smoothstep(0.018, 0.0, abs(y + 0.395)) * step(abs(x), 0.74));
+  col = mix(col, c2, 0.45 * (1.0 - smoothstep(0.0, 0.018, abs(y + 0.395))) * step(abs(x), 0.74));
   // Struck flash across the body.
   float flash = smoothstep(0.12, 0.72, strike) * (1.0 - smoothstep(0.05, 0.7, length(vec2(x * 0.9, y - 0.06))));
   col = mix(col, c2, 0.4 * flash);

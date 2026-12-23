@@ -21,7 +21,7 @@ export const pleatedLeaf = defineShape({
     float endStick = max(max(abs(side + 0.014) - 0.017, r - (0.98 - p_depth)), 0.04 - r);
     float d = min(paper, min(stave, endStick));
     float facing = step(0.5, face);
-    float pool = exp(-pow(abs(a - p_ray) / p_pool, 2.0));
+    float pool = exp(-pow(abs(abs(a - p_ray) / p_pool), 2.0));
     if (p_shine > 0.5) {
       float strip = (0.022 + 0.28 * pool) * (1.12 - 0.54 * t);
       float glint = (abs(face - 0.5 + strip * 0.65) - strip) * 2.0 * p_arc * r / p_folds;

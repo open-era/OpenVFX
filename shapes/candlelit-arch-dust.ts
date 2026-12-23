@@ -133,8 +133,8 @@ export const candleHalo = defineShape({
   float r = length(uv);
   if (p_flat > 0.5) {
     float rad = 0.56;
-    vec3 col = mix(c0 * 0.85, c1, smoothstep(0.34, 0.0, rad - r));
-    col = mix(col, c2, smoothstep(0.16, 0.03, r));
+    vec3 col = mix(c0 * 0.85, c1, (1.0 - smoothstep(0.0, 0.34, rad - r)));
+    col = mix(col, c2, (1.0 - smoothstep(0.03, 0.16, r)));
     return vec4(col, fill(r - rad));
   }
   float x = clamp(1.0 - r, 0.0, 1.0);

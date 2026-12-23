@@ -40,7 +40,7 @@ vec4 shape(vec2 uv) {
     float bA = clamp(1.0 - lagA / ltail, 0.0, 1.0) * smoothstep(0.0, 0.22, lagA) * smoothstep(0.0, 0.22, th - lagA + 0.22);
     float bB = clamp(1.0 - lagB / ltail, 0.0, 1.0) * smoothstep(0.0, 0.22, lagB) * smoothstep(0.0, 0.22, th - lagB + 0.22);
     // The far half of the ring is dimmer than the near half.
-    float depth = mix(0.6, 1.0, smoothstep(0.8, -0.8, sin(phi)));
+    float depth = mix(0.6, 1.0, (1.0 - smoothstep(-0.8, 0.8, sin(phi))));
     float b = max(bA, bB) * alive * depth;
     float hw = 0.5 * p_width * (0.2 + 0.8 * b);
     float d = abs(dd) - hw;

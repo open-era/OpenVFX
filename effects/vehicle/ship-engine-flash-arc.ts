@@ -65,8 +65,6 @@ function nozzleThroat(aspect: number, segs = 18): CustomSolid {
 type Params = 'reach' | 'bend' | 'thickness' | 'ringRadius' | 'sparks' | 'sparkSpeed' | 'smoke' | 'engineSize';
 
 const DURATION = 0.9;
-const ENG_H = 1.0;
-const ENG_INSET = ENG_H * (2 - Math.sqrt(3));
 
 /** Shared builder for the full and reduced-motion plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -84,7 +82,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Expanding shock ring and a quieter inner echo, tilted around the nozzle axis (+x).
   const ringQuad = ringRadius * 1.16 * k;
   fx.shape(ring, {
-    name: 'ring', at: 0.02, dur: 0.44, facing: [1, 0, 0.4], pos: [0.16, ENG_H, -ENG_INSET],
+    name: 'ring', at: 0.02, dur: 0.44, facing: [1, 0, 0.4], pos: [0.16, 0, 0],
     size: [ringQuad, ringQuad],
     color: 'accent', color2: 'core', glow: soft ? 0.9 : 0.45,
     alpha: flat ? 1 : keys([0, 1], [0.25, 0.95], [0.82, 0], [1, 0]),
@@ -95,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(ring, {
-    name: 'ring', at: 0.1, dur: 0.36, facing: [1, 0, 0.28], pos: [0.06, ENG_H + lie * 0.3, -ENG_INSET],
+    name: 'ring', at: 0.1, dur: 0.36, facing: [1, 0, 0.28], pos: [0.06, lie * 0.3, 0],
     size: [ringQuad * 0.72, ringQuad * 0.72],
     color: 'primary', color2: 'accent', glow: soft ? 0.7 : 0.35,
     alpha: flat ? 1 : keys([0, 1], [0.3, 0.8], [0.8, 0], [1, 0]),
@@ -119,7 +117,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   ];
   const engMesh = {
     name: 'engine', fallback: 'none' as const, at: 0, dur: 0.7,
-    pos: [-0.7 * ew, ENG_INSET, ENG_H] as Vec3, rot: 0, tilt: -tilt * 0.12, variation: 0,
+    pos: [-0.7 * ew, 0, 0] as Vec3, rot: 0, tilt: -tilt * 0.12, variation: 0,
     size: (u: number) => ew * engineShrink(u),
     alpha: engineAlpha, rim: 0.5, emissive: soft ? 0.05 : 0.02,
   };
@@ -130,7 +128,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 3. Ignition flash at the mouth: hot star body, soft halo on soft themes, and a point light.
   fx.shape(burst, {
-    name: 'flash', at: 0, dur: 0.22, pos: [0.04, ENG_H, 0.06 - ENG_INSET], rot: spin,
+    name: 'flash', at: 0, dur: 0.22, pos: [0.04, 0, 0.06], rot: spin,
     size: [u => (0.62 + 0.55 * ease.outExpo(u)) * k, u => (0.50 + 0.44 * ease.outExpo(u)) * k],
     color: 'accent', color2: 'core', glow: soft ? 0.95 : 0.65,
     alpha: keys([0, 1], [0.45, 1], [0.92, 0], [1, 0]),
@@ -138,14 +136,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'flash', at: 0, dur: 0.2, pos: [0.03, ENG_H, -ENG_INSET], size: [1.34 * k, 1.08 * k],
+      name: 'flash', at: 0, dur: 0.2, pos: [0.03, 0, 0], size: [1.34 * k, 1.08 * k],
       color: 'primary', color2: 'core', glow: 0.9,
       alpha: keys([0, 1], [0.35, 0.7], [1, 0]),
       p: { radius: 0.95, power: 2.1 },
     });
   }
   fx.light({
-    name: 'flash', at: 0.01, dur: 0.34, pos: [0.06, ENG_H], color: 'primary', radius: 3.3 * k,
+    name: 'flash', at: 0.01, dur: 0.34, pos: [0.06, 0], color: 'primary', radius: 3.3 * k,
     intensity: keys([0, 0], [0.06, 1.9 * k], [0.3, 0.6 * k], [1, 0]),
   });
 
@@ -158,7 +156,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const open = 0.2 + 0.8 * ease.outCubic(Math.min(1, u / 0.62));
     const r = reach * grow * open + extra(u);
     const zBow = r * 0.22 * Math.cos((s - 0.5) * Math.PI) + zOff;
-    return [Math.cos(ang) * r, ENG_H + lie + Math.sin(ang) * r, zBow - ENG_INSET];
+    return [Math.cos(ang) * r, lie + Math.sin(ang) * r, zBow];
   };
   const arcHead = keys([0, 0.38], [0.12, 1], [1, 1]);
   const arcAlpha = soft ? keys([0, 0.92], [0.3, 1], [0.78, 0.62], [0.95, 0], [1, 0]) : 1;
@@ -189,8 +187,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkN = Math.max(2, Math.round(sparks * fx.intensity));
   fx.sprites({
     name: 'sparks', sprite: 'spark', at: 0.01, emit: 0.05, count: sparkN,
-    from: { shape: 'disc', r: 0.11 * engineSize, at: [0.03, ENG_H] },
-    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.5) - ENG_INSET,
+    from: { shape: 'disc', r: 0.11 * engineSize, at: [0.03, 0] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.5),
     dir: tilt * 0.4, spread: 1.15, speed: [0.42 * sparkSpeed * motion, sparkSpeed * motion],
     drag: 3.2, gravity: 2.4, life: [0.22, 0.46],
     size: [0.042 * k, 0.082 * k], aspect: [2.4, 4.2], rot: 'velocity',
@@ -201,8 +199,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const emberN = Math.max(2, Math.round(sparks * 0.55 * fx.intensity));
   fx.sprites({
     name: 'embers', sprite: 'mote', at: 0.03, emit: 0.06, count: emberN,
-    from: { shape: 'disc', r: 0.12 * engineSize, at: [0.02, ENG_H] },
-    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.4) - ENG_INSET,
+    from: { shape: 'disc', r: 0.12 * engineSize, at: [0.02, 0] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.4),
     dir: tilt * 0.3, spread: 1.6, speed: [0.6, 2.4 * motion], drag: 1.6,
     gravity: -1.1, life: [0.38, 0.62],
     size: [0.045 * k, 0.09 * k], sizeOver: keys([0, 0.2], [0.55, 1], [1, 0]),
@@ -214,8 +212,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const smokeN = Math.max(2, Math.round(smoke * fx.intensity));
   fx.sprites({
     name: 'smoke', sprite: 'puff', at: 0.02, emit: 0.12, count: smokeN,
-    from: { shape: 'disc', r: 0.09 * engineSize, at: [0.04, ENG_H] },
-    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.22 + pt.u * 1.25) - ENG_INSET,
+    from: { shape: 'disc', r: 0.09 * engineSize, at: [0.04, 0] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.22 + pt.u * 1.25),
     dir: tilt * 0.4, spread: 1.25, speed: [2.2 * motion, 5.0 * motion], drag: 1.1,
     gravity: -0.5, life: [0.3, 0.5],
     size: [0.11 * k, 0.23 * k], sizeOver: keys([0, 0.3], [0.45, 1], [1, 1.5]),
@@ -241,7 +239,7 @@ export default defineEffect({
   events: ['dash', 'charge.release'],
   timing: 'once',
   duration: DURATION,
-  center: [0.22, ENG_H],
+  center: [0.22, 0],
   extent: 2.05,
   extentMax: 3.0,
   kind: 'rings',

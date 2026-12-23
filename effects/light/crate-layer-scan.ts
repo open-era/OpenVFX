@@ -3,10 +3,9 @@ import type { Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 import { freightCase } from '../../shapes/crate-layer-scan.ts';
 
-/** tan(15°): keeps the 3D crate aligned with the upright scan bands under the 30° flat host camera. */
-const TAN15 = 0.2679491924311227;
 const CRATE_HALF = 0.61 / Math.SQRT2;
 const CRATE_HEIGHT = 0.82;
+const CRATE_HALF_H = CRATE_HEIGHT * 0.5;
 
 /** Builds a solid 3D wooden cargo crate pre-rotated by yaw (inner box, posts, rims and 8 diagonal X-battens; 252 triangles). */
 function crateGeometry(brace: number, yaw: number): { kind: 'custom'; positions: number[]; indices: number[] } {
@@ -59,20 +58,21 @@ function crateGeometry(brace: number, yaw: number): { kind: 'custom'; positions:
     emit([v[3]!, v[0]!, v[4]!, v[7]!], [-px, -py, -pz]);
   };
   const c = CRATE_HALF;
-  const h = CRATE_HEIGHT;
+  const h0 = -CRATE_HALF_H;
+  const h1 = CRATE_HALF_H;
   const rail = 0.025 + brace * 0.52;
   const out = 0.02 + brace * 0.14;
   // Recessed inner crate box.
-  addBox(-c, c, -c, c, 0, h);
+  addBox(-c, c, -c, c, h0, h1);
   // Corner posts and top/bottom edge rails scaling with brace for reinforced variants.
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
       const x0 = sx < 0 ? -c - out : c - rail + out;
       const y0 = sy < 0 ? -c - out : c - rail + out;
-      addBox(x0, x0 + rail, y0, y0 + rail, 0, h + out * 0.5);
+      addBox(x0, x0 + rail, y0, y0 + rail, h0, h1 + out * 0.5);
     }
   }
-  for (const z0 of [0, h - rail + out * 0.5]) {
+  for (const z0 of [h0, h1 - rail + out * 0.5]) {
     addBox(-c - out, c + out, -c - out, -c + rail - out, z0, z0 + rail);
     addBox(-c - out, c + out, c - rail + out, c + out, z0, z0 + rail);
     addBox(-c - out, -c + rail - out, -c - out, c + out, z0, z0 + rail);
@@ -81,10 +81,10 @@ function crateGeometry(brace: number, yaw: number): { kind: 'custom'; positions:
   // Crossed diagonal X-battens across all four vertical faces.
   const hw = brace * 0.48;
   const faces: [Vec3, Vec3, Vec3, Vec3, Vec3][] = [
-    [[-c, -c, 0], [c, -c, 0], [c, -c, h], [-c, -c, h], [0, -1, 0]],
-    [[c, c, 0], [-c, c, 0], [-c, c, h], [c, c, h], [0, 1, 0]],
-    [[c, -c, 0], [c, c, 0], [c, c, h], [c, -c, h], [1, 0, 0]],
-    [[-c, c, 0], [-c, -c, 0], [-c, -c, h], [-c, c, h], [-1, 0, 0]],
+    [[-c, -c, h0], [c, -c, h0], [c, -c, h1], [-c, -c, h1], [0, -1, 0]],
+    [[c, c, h0], [-c, c, h0], [-c, c, h1], [c, c, h1], [0, 1, 0]],
+    [[c, -c, h0], [c, c, h0], [c, c, h1], [c, -c, h1], [1, 0, 0]],
+    [[-c, c, h0], [-c, -c, h0], [-c, -c, h1], [-c, c, h1], [-1, 0, 0]],
   ];
   for (const [bl, br, tr, tl, n] of faces) {
     addDiag(bl, tr, n, hw, out * 0.85);
@@ -114,7 +114,7 @@ export default defineEffect({
     zh: ['分层扫描货箱', '木箱逐层扫描', '货物安检', '箱子扫描光束'],
   },
   events: ['ui.confirm'],
-  timing: 'once', duration: 1.8, extent: 1.8, center: [0, 0.74], extentMax: 2.4,
+  timing: 'once', duration: 1.8, extent: 1.8, extentMax: 2.4,
   kind: 'sweep', objects: ['crate'],
   params: {
     radius: { default: 1.8, min: 1.25, max: 2.4, about: 'Half-size of the inspection field in game units.' },
@@ -140,9 +140,8 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     const size = (u: number) => reach * ease.outCubic(clamp01(u / 0.12)) * ease.smooth(clamp01((0.94 - u) / 0.15));
     const ribFade = (u: number) => (flat ? (u < 0.92 ? 1 : 0) : ease.smooth(clamp01((0.94 - u) / 0.15)));
-    const zOff = (u: number) => -0.41 * TAN15 * size(u);
-    const bandTop = 0.78;
-    const bandBot = 0.04;
+    const bandTop = 0.78 - CRATE_HALF_H;
+    const bandBot = 0.04 - CRATE_HALF_H;
     // Dwell briefly at each plane, then move to the next without jumping.
     const progress = (u: number) => {
       const t = clamp01((u * dur - start) / sweep);
@@ -152,8 +151,8 @@ export default defineEffect({
     const sliceGeo = crateGeometry(brace, yaw);
     const panelGeo = (() => {
       const c = CRATE_HALF * 0.74;
-      const z0 = CRATE_HEIGHT * 0.14;
-      const z1 = CRATE_HEIGHT * 0.86;
+      const z0 = CRATE_HEIGHT * 0.14 - CRATE_HALF_H;
+      const z1 = CRATE_HEIGHT * 0.86 - CRATE_HALF_H;
       const cs = Math.cos(yaw), sn = Math.sin(yaw);
       const r = (x: number, y: number, z: number): Vec3 => [x * cs - y * sn, x * sn + y * cs, z];
       const corners = [
@@ -173,7 +172,7 @@ export default defineEffect({
 
     // 1. Solid 3D wooden crate with raised frame rails and diagonal X-battens; Canvas 2D keeps freightCase.
     fx.mesh({
-      name: 'crate', dur, pos: [0, 0.41 * TAN15 * reach, 0], size, rot: 0, variation: 0,
+      name: 'crate', dur, pos: [0, 0, 0], size, rot: 0, variation: 0,
       geometry: sliceGeo, color: 'primary', color2: 'secondary', color3: 'accent',
       rim: flat ? 0.15 : 0.36, emissive: flat ? 0.06 : 0.14,
       fallback: {
@@ -186,7 +185,7 @@ export default defineEffect({
     });
     // Recessed secondary panel core gives both 3D and GL2 a strong two-tone framed crate.
     fx.mesh({
-      name: 'crate', dur, pos: [0, 0.41 * TAN15 * reach, 0], size, rot: 0, variation: 0,
+      name: 'crate', dur, pos: [0, 0, 0], size, rot: 0, variation: 0,
       geometry: panelGeo, color: 'secondary', color2: 'primary', color3: 'accent',
       rim: flat ? 0.1 : 0.25, emissive: flat ? 0.04 : 0.08,
       fallback: 'none',
@@ -201,7 +200,7 @@ export default defineEffect({
       const sliceH = bandTop - (bandTop - bandBot) * frac;
       fx.ribbon({
         name: 'slices', dur: ribDur, segments: 16,
-        path: (s, u) => squareRing(s, sliceHalf * size(ribU(u)), sliceH * size(ribU(u)), zOff(ribU(u)), yaw),
+        path: (s, u) => squareRing(s, sliceHalf * size(ribU(u)), sliceH * size(ribU(u)), 0, yaw),
         width: (u) => {
           const fu = ribU(u);
           const lit = clamp01((progress(fu) - frac + 0.04) / 0.05);
@@ -222,7 +221,7 @@ export default defineEffect({
         name: 'slices', dur: ribDur, segments: 8,
         path: (s, u) => {
           const fu = ribU(u);
-          return [side * gaugeX * size(fu), (bandTop - (bandTop - bandBot) * clamp01(progress(fu)) * s) * size(fu), zOff(fu)];
+          return [side * gaugeX * size(fu), (bandTop - (bandTop - bandBot) * clamp01(progress(fu)) * s) * size(fu), 0];
         },
         width: (u) => 0.042 * size(ribU(u)) * (u > 0.95 ? 0 : 1),
         taper: () => 1,
@@ -236,7 +235,7 @@ export default defineEffect({
     const readerHalf = CRATE_HALF + overhang * 0.72 + 0.025;
     fx.ribbon({
       name: 'reader', dur: ribDur, segments: 16,
-      path: (s, u) => squareRing(s, readerHalf * size(ribU(u)), readerY(ribU(u)), zOff(ribU(u)), yaw),
+      path: (s, u) => squareRing(s, readerHalf * size(ribU(u)), readerY(ribU(u)), 0, yaw),
       width: (u) => width * 1.15 * size(ribU(u)) * (u > 0.95 ? 0 : 1),
       taper: () => 1,
       alpha: (u) => (flat ? (u < 0.95 ? 1 : 0) : ribFade(ribU(u))),
@@ -246,7 +245,7 @@ export default defineEffect({
     for (const corner of [0, 0.5]) {
       fx.shape(burst, {
         name: 'reader', dur, facing: 'camera', rot: 0,
-        pos: (u) => squareRing(corner, readerHalf * size(u), readerY(u), zOff(u), yaw),
+        pos: (u) => squareRing(corner, readerHalf * size(u), readerY(u), 0, yaw),
         size: (u) => (0.095 + width * 0.9) * size(u),
         color: 'core', color2: 'accent', glow: fx.reduced ? 0.12 : 0.72,
         p: { spikes: 4, sharp: 2.2, inner: 0.34, jitter: 0 },

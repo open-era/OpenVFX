@@ -45,7 +45,7 @@ vec4 shape(vec2 uv) {
   float d = min(dStar, dCore);
   float body = fillw(d, 0.45);
   // Soft radial corona faded strictly to zero before the quad border.
-  float border = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float corona = EDGE * p_bloom * border * max(0.72 * halo(max(d, 0.0), 0.2), 0.62 * halo(r, 0.9));
   float a = max(body, corona);
   float coreMix = smoothstep(R * 0.46, 0.0, r);
@@ -78,12 +78,12 @@ export const lensStreak = defineShape({
   float xEnv = pow(clamp(1.0 - ax / 0.92, 0.0, 1.0), 1.85);
   float halfH = max(p_thick * p_pulse * xEnv, PIXEL * 0.55 * step(ax, 0.68));
   float d = ay - halfH;
-  float body = fillw(d, 0.32) * smoothstep(0.94, 0.78, ax);
-  float border = smoothstep(0.98, 0.74, ax) * smoothstep(0.98, 0.55, ay);
+  float body = fillw(d, 0.32) * (1.0 - smoothstep(0.78, 0.94, ax));
+  float border = (1.0 - smoothstep(0.74, 0.98, ax)) * (1.0 - smoothstep(0.55, 0.98, ay));
   float glowA = EDGE * p_bloom * border * 0.78 * halo(max(d, 0.0), 0.5) * pow(clamp(1.0 - ax / 0.94, 0.0, 1.0), 1.25);
   float a = max(body, glowA);
   // Hot white core at the source, transitioning cleanly through primary into secondary along the anamorphic wings.
-  float coreMix = smoothstep(0.42, 0.0, ax) * smoothstep(max(halfH * 0.85, 0.06), 0.0, ay);
+  float coreMix = (1.0 - smoothstep(0.0, 0.42, ax)) * smoothstep(max(halfH * 0.85, 0.06), 0.0, ay);
   vec3 col = mix(c0, c2, smoothstep(0.14, 0.68, ax) * 0.88);
   col = mix(col, c1, coreMix * 0.86);
   // Thin optical filament has no heavy cartoon ink outline so it never turns dark in toon.
@@ -106,7 +106,7 @@ export const lensHalo = defineShape({
   float r = length(uv);
   float d = r - p_radius;
   float line = stroke(d, p_width * 0.5);
-  float border = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * p_bloom * border * 0.65 * halo(abs(d), p_width * 2.4 + 0.04);
   float a = max(line, glowA);
   vec3 col = mix(c0, c1, smoothstep(p_radius - p_width, p_radius + p_width, r) * 0.38);

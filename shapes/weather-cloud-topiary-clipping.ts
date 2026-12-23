@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
 
   // Three-tone cumulus volume shading: c1 shaded underside, c0 main cloud body, c2 sunlit crown & fresh-cut rim.
   float puffTex = fbm(uv * 3.6 + vec2(1.4, -0.7));
-  float shadeRaw = smoothstep(0.02, -0.34, uv.y + 0.11 * (puffTex - 0.5));
+  float shadeRaw = (1.0 - smoothstep(-0.34, 0.02, uv.y + 0.11 * (puffTex - 0.5)));
   float lightRaw = smoothstep(-0.08, 0.26, uv.y + 0.14 * (puffTex - 0.45));
   float underMask = mix(shadeRaw, step(0.46, shadeRaw), flatMode);
   float crownMask = mix(lightRaw * 0.72, step(0.52, lightRaw) * 0.80, flatMode);
@@ -127,7 +127,7 @@ vec3 evalHalf(vec2 p, float side) {
   float dxBlade = max(-0.08 - p.x, p.x - 0.74);
   float dBlade = max(dxBlade, dyBlade);
   // Crisp cutting-edge bevel along the inner y = 0 side of each blade.
-  float isBevel = smoothstep(0.075, 0.018, abs(p.y));
+  float isBevel = (1.0 - smoothstep(0.018, 0.075, abs(p.y)));
 
   // Tang neck + plump sculpted garden-shear handle: x in [-0.74, -0.06].
   float hx = clamp((-p.x - 0.06) / 0.68, 0.0, 1.0);
@@ -173,7 +173,7 @@ vec4 shape(vec2 uv) {
   // Upper half on top.
   float upBladeA = fillw(up.x, 0.28);
   vec3 upBladeCol = mix(mix(c2, c1, 0.55), c0, mix(up.z * 0.78, step(0.45, up.z) * 0.82, flatMode));
-  float glintBand = smoothstep(0.24, 0.0, abs(pUpper.x - 0.34)) * glintAmt * 0.7;
+  float glintBand = (1.0 - smoothstep(0.0, 0.24, abs(pUpper.x - 0.34))) * glintAmt * 0.7;
   upBladeCol = mix(upBladeCol, c0, clamp(glintBand, 0.0, 1.0));
   upBladeCol = shearInk(upBladeCol, up.x);
   outCol = shearOver(vec4(upBladeCol, upBladeA), outCol);
@@ -187,7 +187,7 @@ vec4 shape(vec2 uv) {
   // Central pivot rivet.
   float dBolt = length(uv) - 0.082;
   float boltA = fillw(dBolt, 0.28);
-  vec3 boltCol = shearInk(mix(c1, c0, smoothstep(0.06, 0.01, length(uv))), dBolt);
+  vec3 boltCol = shearInk(mix(c1, c0, (1.0 - smoothstep(0.01, 0.06, length(uv)))), dBolt);
   outCol = shearOver(vec4(boltCol, boltA), outCol);
 
   // Crisp 4-point metallic snap star right at the blade crossing on click.

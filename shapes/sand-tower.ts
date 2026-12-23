@@ -68,7 +68,7 @@ export const sandColumn = defineShape({
   vec3 col = mix(c1, c0, shade);
   col = mix(col, c2, smoothstep(0.66, 0.93, s2 * 0.55 + s1 * 0.40 + s3 * 0.22 + 0.14 * depth));
   col = mix(col, c2, 0.22 * depth * depth * (0.35 + 0.65 * s1));
-  col = mix(col, c1, 0.46 * smoothstep(0.55, 0.0, depth));
+  col = mix(col, c1, 0.46 * (1.0 - smoothstep(0.0, 0.55, depth)));
   float duv = d / SIZE.y;
   return vec4(inked(col, duv * 2.4), fillw(duv, 0.09));
 }`,
@@ -159,7 +159,7 @@ export const sandCanopy = defineShape({
   vec3 col = mix(c1, c0, shade);
   col = mix(col, c2, smoothstep(0.64, 0.92, s2 * 0.58 + s1 * 0.42 + s3 * 0.20 + 0.14 * depth));
   col = mix(col, c2, 0.22 * depth * depth * (0.35 + 0.65 * s1));
-  col = mix(col, c1, 0.46 * smoothstep(0.55, 0.0, depth));
+  col = mix(col, c1, 0.46 * (1.0 - smoothstep(0.0, 0.55, depth)));
   col = mix(col, c2, 0.35 * smoothstep(0.84, 1.0, arcQ));
   float duv = d / SIZE.y;
   return vec4(inked(col, duv * 2.4), fillw(duv, 0.09));

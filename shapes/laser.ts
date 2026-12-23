@@ -44,7 +44,7 @@ export const laserBeam = defineShape({
   float cyc = U + p_scroll;
   float pxU = PIXEL * SIZE.y;
   // Smooth fade before the quad border so soft glows never clip against the quad edge.
-  float edgeMask = smoothstep(1.0, 0.85, abs(uv.x)) * smoothstep(1.0, 0.78, abs(uv.y));
+  float edgeMask = (1.0 - smoothstep(0.85, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.78, 1.0, abs(uv.y)));
   // Subtle taper at the moving head only while the beam is extending outward.
   float tipTaper = reach < 0.999 ? mix(1.0, 0.62, smoothstep(0.72, 1.0, along / max(len * reach, 0.05))) : 1.0;
 

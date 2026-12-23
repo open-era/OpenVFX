@@ -126,7 +126,7 @@ vec4 shape(vec2 uv) {
     vec3 m = c1;
     m = mix(m, c2, aWhisk * 0.9);
     m = mix(m, c1, max(aEar, aBridge));
-    float heartCore = aHeart * (0.55 + 0.45 * smoothstep(0.105, 0.0, length(q - (front ? vec2(0.0, -0.20) : vec2(0.22, 0.02)))));
+    float heartCore = aHeart * (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.105, length(q - (front ? vec2(0.0, -0.20) : vec2(0.22, 0.02))))));
     m = mix(m, c0, max(max(aEye, max(aFore, aNose)), heartCore));
     return vec4(m, aM * cov);
   }
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(c1, c0, grad);
   float blotch = smoothstep(0.50, 0.80, nB * 0.55 + nA * 0.55);
   col = mix(col, c2, blotch * 0.62);
-  float tipGlow = smoothstep(0.42, 0.10, length(q - tip));
+  float tipGlow = (1.0 - smoothstep(0.10, 0.42, length(q - tip)));
   col = mix(col, c2, tipGlow * 0.85);
   return vec4(inked(col, d * 1.1), cov);
 }`,

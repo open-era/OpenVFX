@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   float flatOn = step(0.10, openK);
   float bodySolid = fillw(dUv, 0.24) * flatOn;
 
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
   float aSoft = clamp(max(max(bodySoft, haloSoft), sliverA) * smoothstep(0.01, 0.12, openK), 0.0, 1.0) * edgeGuard;
   float aSolid = clamp(max(bodySolid, sliverA * flatOn), 0.0, 1.0) * edgeGuard;
   float a = mix(aSoft, aSolid, S);
@@ -185,7 +185,7 @@ vec4 shape(vec2 uv) {
   }
 
   float dUv = dMist / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
   float env = smoothstep(0.05, 0.24, openK);
   float n = fbm(vec2((w.x - sx) * 2.6 - drift * 2.0 + p_phase * 7.1, (w.y - baseY) * 3.4));
 

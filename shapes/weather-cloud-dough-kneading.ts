@@ -127,7 +127,7 @@ vec4 shape(vec2 uv) {
 
   // Sculptural shading: bright sunlit accent top domes, warm primary mid-billows, soft secondary underside & fold dimples.
   float topLight = smoothstep(-0.06, 0.34, q.y) * smoothstep(-0.32, -0.03, d);
-  float underShade = smoothstep(0.05, -0.36, q.y);
+  float underShade = (1.0 - smoothstep(-0.36, 0.05, q.y));
   float rimSheen = smoothstep(-0.12, -0.015, d) * smoothstep(-0.22, 0.28, q.y);
 
   vec3 col = mix(c0, c1, clamp(underShade * 0.62 + dimple * 0.52 + crease * 0.45, 0.0, 0.85));
@@ -205,7 +205,7 @@ vec4 shape(vec2 uv) {
   float cuffMask = fillw(dCuff, max(0.14, PIXEL * 1.3));
 
   // Heavy flour coating across the fingertips and palm heel, with gentle knuckle shading so fingers stay crisp.
-  float flourTip = smoothstep(0.08, -0.14, r.y);
+  float flourTip = (1.0 - smoothstep(-0.14, 0.08, r.y));
   float knuckleShade = (1.0 - smoothstep(0.0, 0.05, abs(r.y + 0.07))) * handMask;
   float cuffEdge = 1.0 - smoothstep(0.0, 0.04, abs(r.y - 0.19));
 

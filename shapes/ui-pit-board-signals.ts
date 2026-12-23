@@ -148,7 +148,7 @@ vec4 shape(vec2 uv) {
   vec3 faceCol = mix(oldCol, newCol, flipped) * tiltLight;
 
   // Bright specular glint across the edge right at 90 deg mid-flip + brief snap flash on lock-in!
-  float edgeFlash = pow(1.0 - abs(cAng), 4.0) * 0.75;
+  float edgeFlash = pow(abs(1.0 - abs(cAng)), 4.0) * 0.75;
   float flashAmt = clamp(edgeFlash + p_flash * 0.45, 0.0, 1.0);
   faceCol = mix(faceCol, mix(c0, c2, 0.45) * 1.38, flashAmt * 0.68);
 

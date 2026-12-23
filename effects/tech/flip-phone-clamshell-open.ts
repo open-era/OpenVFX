@@ -3,7 +3,6 @@ import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { clamshellBase, clamshellLid } from '../../shapes/tech-flip-phone-clamshell-open.ts';
 
-const BASE_SHIFT = 0.74;
 const PHONE_DEPTH = 0.56;
 
 const BASE_OUTLINE: readonly [number, number][] = [
@@ -72,10 +71,10 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
   const LATCH_TIME = LATCH_U * TOTAL_DUR;
   const LOCK_TIME = LOCK_U * TOTAL_DUR;
 
-  // Hinge pin coordinates in world space (left side of horizontal lower handset base, resting flush on z = 0).
+  // Hinge pin coordinates in world space (left side of horizontal lower handset base).
   const baseQuadW = 1.44 * phoneScale;
   const baseQuadH = 1.28 * phoneScale;
-  const basePosY = 0.28 * baseQuadH;
+  const basePosY = -0.38 * phoneScale;
   const hingeX = -0.5 * baseQuadW;
   const hingeY = basePosY + 0.04 * baseQuadH;
   const frontZ = PHONE_DEPTH * 0.5 * baseQuadH;
@@ -378,7 +377,7 @@ export default defineEffect({
   duration: 1.35,
   extent: 2.35,
   extentMax: 4.8,
-  center: [0, 0.35 + BASE_SHIFT],
+  center: [0, 0.35],
   kind: 'peel',
   objects: ['handsetBase', 'clamshellLid'],
   elemental: false,

@@ -20,7 +20,7 @@ export const baobab = defineShape({
 vec4 shape(vec2 uv) {
   vec2 p = vec2(uv.x / p_width, uv.y);
   float ty = clamp((p.y + 1.0) / 1.1, 0.0, 1.0);
-  float w = 0.08 + (0.12 + 0.2 * p_bulge) * exp(-pow((ty - 0.3) / 0.34, 2.0));
+  float w = 0.08 + (0.12 + 0.2 * p_bulge) * exp(-pow(abs((ty - 0.3) / 0.34), 2.0));
   float dTrunk = max(abs(p.x) - w, max(-0.9 - p.y, p.y - 0.12));
   float dBranch = 10.0;
   float dCrown = 10.0;
@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   float face = clamp(0.55 - p.x / max(w, 0.05) * 0.45, 0.0, 1.0);
   vec3 wood = mix(c1, c0, p_lit * face);
   // A thin rim of light on the sunward edge.
-  float rim = smoothstep(0.1, 0.0, p.x + w) * p_lit;
+  float rim = (1.0 - smoothstep(0.0, 0.1, p.x + w)) * p_lit;
   wood = mix(wood, c0, rim);
   vec3 rgb = mix(wood, c2, step(dCrown, dWood));
   // Darken the crown a little on its right, away from the sun.

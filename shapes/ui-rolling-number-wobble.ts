@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
   vec3 drum = mix(c1, c0, 0.14 + 0.18 * (0.5 + 0.5 * cy));
   float cyl = 0.72 + 0.28 * cos(cy * 1.35);
   drum *= cyl;
-  float topGloss = exp(-pow((cy - 0.62) / 0.22, 2.0));
+  float topGloss = exp(-pow(abs((cy - 0.62) / 0.22), 2.0));
   drum = mix(drum, c2, 0.20 * topGloss);
   float seam = smoothstep(0.86, 1.0, abs(cx));
   drum = mix(drum, c1 * 0.40, seam * 0.75);

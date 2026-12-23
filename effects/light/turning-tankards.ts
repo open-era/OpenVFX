@@ -4,9 +4,6 @@ import { turningTankard } from '../../shapes/turning-tankard.ts';
 
 type Dial = 'size' | 'spacing' | 'depth' | 'flutes' | 'grip' | 'polish' | 'gleam' | 'turns';
 
-const TANKARD_HEIGHT = 1.15;
-const TANKARD_INSET = TANKARD_HEIGHT * (2 - Math.sqrt(3));
-
 /** Build a closed cylindrical ring stack around z with optional vertical flutes. */
 function ringStack(
   rings: readonly [number, number, number][],
@@ -108,6 +105,7 @@ function build(fx: Fx<Dial>) {
     const dir = i === 0 ? -1 : 1;
     const px = dir * scale * spacing;
     const py = -dir * 0.21 * scale;
+    const away = py * (2 - Math.sqrt(3));
     const radius = scale * (i === 0 ? 0.84 : 1);
     const initial = start + dir * 1.4 + i * offset;
     const angle = (u: number) => initial + dir * (fx.reduced
@@ -116,7 +114,7 @@ function build(fx: Fx<Dial>) {
     const p = { angle, depth, flutes: fluteCount, grip, polish, gleam };
     const meshBase = {
       name: 'cups', fallback: 'none' as const,
-      pos: [px, TANKARD_INSET, TANKARD_HEIGHT + py] as [number, number, number],
+      pos: [px, away, py] as [number, number, number],
       rot: (u: number) => -angle(u), tilt: 0, variation: 0,
       size: radius, close, rim: 0.55, emissive,
     };
@@ -128,7 +126,7 @@ function build(fx: Fx<Dial>) {
     fx.mesh({ ...meshBase, geometry: lipGeo, color: 'accent', color2: 'secondary', color3: 'core' });
     const frame = {
       size: radius, close, facing: 'camera' as const,
-      pos: [px, TANKARD_HEIGHT + py, -TANKARD_INSET] as [number, number, number],
+      pos: [px, py, -away] as [number, number, number],
     };
     fx.shape(turningTankard, {
       ...frame, name: 'reflections',
@@ -152,7 +150,7 @@ export default defineEffect({
     zh: ['旋转的金属器皿反光', '金属酒杯转动', '旋转杯口闪光'],
   },
   kind: 'glints', objects: ['cups'], events: ['ui.target'],
-  timing: 'loop', duration: 4, release: 0.48, center: [0, TANKARD_HEIGHT], extent: 1.95, extentMax: 2.65,
+  timing: 'loop', duration: 4, release: 0.48, extent: 1.95, extentMax: 2.65,
   params: {
     size: { default: 1.12, min: 0.78, max: 1.38, about: 'Half-size of the near cup and its handle in world units.' },
     spacing: { default: 0.79, min: 0.68, max: 0.95, about: 'Distance of each axis from the centre in cup units.' },

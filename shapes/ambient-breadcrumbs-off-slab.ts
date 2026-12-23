@@ -39,7 +39,7 @@ export const stoneSlab = defineShape({
   float n2 = vnoise(q * vec2(19.0, 13.0) + vec2(1.3, p_grain * 1.7));
   float n3 = vnoise(q * vec2(5.0, 3.0) + vec2(p_grain * 0.7, 9.2));
   // Top: lit face, barely speckled, with a paler rim along its near edge.
-  float rim = smoothstep(0.42, 0.0, tv);
+  float rim = (1.0 - smoothstep(0.0, 0.42, tv));
   vec3 top = mix(c0, c2, 0.06 + 0.14 * n2 + 0.16 * rim);
   top *= 0.88 + 0.2 * n1;
   // Front: deep face with strata seams and a pale lip under the top edge.

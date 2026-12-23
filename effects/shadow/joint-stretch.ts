@@ -97,6 +97,11 @@ export default defineEffect({
       colors: ['#c9d2da', '#2b3440', '#ffb03a'], speed: 0.82,
       params: { vessel: 1, radius: 0.35, rise: 0.62, reach: 0.64, depth: 0.2, travel: 0.3, separation: 0, drift: 0.16 },
     },
+    risingBeam: {
+      about: 'One unbroken bar-shaped fitting lifts straight up while a single narrow shadow lengthens across the floor beneath it.',
+      colors: ['#d6ecff', '#2f3a5c', '#ffd166'], speed: 0.86,
+      params: { vessel: 0, radius: 0.23, rise: 0.62, reach: 0.64, depth: 0.17, travel: 0.42, separation: 0, drift: 0 },
+    },
   },
   build(fx) { lift(fx, false); },
   reduced(fx) { lift(fx, true); },

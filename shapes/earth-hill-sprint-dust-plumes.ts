@@ -41,7 +41,7 @@ vec4 shape(vec2 uv) {
 
   // Trainer stamp depression near the left foot of the slope (x = -0.38 * sc).
   float stampX = -0.38 * sc;
-  float dip = clamp(p_stamp, 0.0, 1.0) * 0.08 * sc * exp(-pow((uv.x - stampX) / max(0.15 * sc, 0.04), 2.0));
+  float dip = clamp(p_stamp, 0.0, 1.0) * 0.08 * sc * exp(-pow(abs((uv.x - stampX) / max(0.15 * sc, 0.04)), 2.0));
   float ridgeY = slopeY + 0.12 * sc - dip + 0.022 * sc * sin(uv.x * 11.0 + 0.5);
   float baseY = -0.56 * sc + 0.018 * sc * sin(uv.x * 6.0);
 

@@ -147,7 +147,7 @@ vec4 shape(vec2 uv) {
   float valley = 1.0 - smoothstep(0.0, max(0.032, 1.0 * px), abs(secondD - d));
   float upperValley = valley * smoothstep(0.18, 0.65, hNorm) * 0.55;
   // Extra fracture stress across the crumbling top edge while rem < 0.98.
-  float crumbleCrack = (1.0 - smoothstep(0.0, 0.32 * H, topDist)) * smoothstep(0.99, 0.84, rem);
+  float crumbleCrack = (1.0 - smoothstep(0.0, 0.32 * H, topDist)) * (1.0 - smoothstep(0.84, 0.99, rem));
   float crevice = clamp((fLine * 0.8 + hLedge * 0.45 + upperValley) * clamp(crackAmt, 0.0, 1.5) + crumbleCrack * 0.72, 0.0, 1.0);
   stone = mix(stone, c1 * 0.32, crevice * 0.82);
 

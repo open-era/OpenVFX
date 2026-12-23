@@ -33,7 +33,7 @@ export default defineEffect({
     zh: ['彩色火花沿宝石表面游走', '钻石切面闪光', '宝石流光', '宝石闪烁'],
   },
   events: ['pickup.gem', 'reward.big'],
-  timing: 'once', duration: 3, extent: 1.58, extentMax: 2.42, center: [0, 1],
+  timing: 'once', duration: 3, extent: 1.58, extentMax: 2.42,
   kind: 'pathpulse', objects: ['gem'], elemental: true,
   params: {
     radius: { default: 1.25, min: 0.85, max: 1.65, about: 'Half-size of the cut and its spark routes in units.' },

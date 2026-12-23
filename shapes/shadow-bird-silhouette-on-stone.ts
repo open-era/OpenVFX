@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
   // Crisp sunlit upper-side rock chamfer and broad shaded lower-opposite rock bevel.
   float sunBevel = rimFactor * smoothstep(0.08, 0.68, lightFace);
   float shadeBevel = rimFactor * smoothstep(-0.04, 0.66, -lightFace);
-  float buttressShade = smoothstep(0.08, -0.08, dButtress) * 0.48;
+  float buttressShade = (1.0 - smoothstep(-0.08, 0.08, dButtress)) * 0.48;
 
   // Natural layered stone strata and fine chiseled rock grain (wrapped for GPU hash stability).
   vec2 nCoord = fract((q * 2.4 + vec2(p_seed * 1.7, p_seed * 0.9)) * 0.25) * 4.0;

@@ -80,7 +80,7 @@ export const summonCard = defineShape({
   vec3 col = mix(backRgb, faceRgb, isFront);
 
   // Hot glowing edge along the upward dissolve line.
-  float burn = smoothstep(0.14, 0.0, abs(dCut)) * dissolving * (1.0 - step(0.99, p_dissolve));
+  float burn = (1.0 - smoothstep(0.0, 0.14, abs(dCut))) * dissolving * (1.0 - step(0.99, p_dissolve));
   col = mix(col, c2, burn * 0.9);
 
   float cov = clamp(max(bodyA, glowA), 0.0, 1.0);

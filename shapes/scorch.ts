@@ -37,7 +37,7 @@ export const scorchRing = defineShape({
   float keepCenter = clamp(1.0 - max(0.0, p_hole - 0.7) * 4.0, 0.0, 1.0);
   float innerSoot = EDGE * 0.22 * keepCenter * fill(dOuter) * smoothstep(0.1, max(innerR, 0.12), r);
   // Hot glowing ember rim hugging the inner blast lip right after ignition, cooling quickly to dark char.
-  float lip = smoothstep(0.14, 0.0, abs(dInner)) * 0.85 + smoothstep(0.1, 0.0, abs(dOuter)) * 0.45;
+  float lip = (1.0 - smoothstep(0.0, 0.14, abs(dInner))) * 0.85 + (1.0 - smoothstep(0.0, 0.1, abs(dOuter))) * 0.45;
   float heatGlow = p_heat * clamp(lip, 0.0, 1.0);
   float bloom = EDGE * p_heat * 0.32 * halo(max(dRing, 0.0), 0.14) * (1.0 - smoothstep(0.88, 1.0, r));
 

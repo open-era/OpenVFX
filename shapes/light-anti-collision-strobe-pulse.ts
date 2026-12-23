@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
   float dCloud = max(dLobes * 0.36, dBaseCut * 0.88);
 
   // Smooth continuous internal billow puff shading (keep coordinates small without wrapping across the cloud).
-  float crease = smoothstep(0.18, -0.08, c2d) * smoothstep(-0.28, 0.08 * th, p.y);
+  float crease = (1.0 - smoothstep(-0.08, 0.18, c2d)) * smoothstep(-0.28, 0.08 * th, p.y);
   float seedOff = fract(PLAY * 7.3) * 11.0;
   vec2 nP = vec2(p.x * 2.4 + seedOff, p.y * 2.6 + seedOff * 0.7);
   float puff = 0.65 * vnoise(nP) + 0.35 * crease;
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
 
   float body = fillw(dCloud, 0.32);
   float glowA = EDGE > 0.2 ? EDGE * 0.40 * lit * scatter * halo(max(dCloud, 0.0), 0.22) * rev : 0.0;
-  float guard = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   vec3 finalRgb = body > 0.01 ? inked(litCloud, dCloud * 1.15) : mix(c1, c2, coreScatter);
   return vec4(finalRgb, max(body, glowA) * guard);
 }`,
@@ -101,7 +101,7 @@ export const strobeUndersideBloom = defineShape({
   float r = length(q);
   float spread = (0.32 + 0.68 * fl) * rev;
   float rn = r / max(spread, 0.08);
-  float guard = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
 
   if (EDGE <= 0.2) {
     // Flat / pixel themes: clean upward-domed underside glow crescents hugging the cloud belly (never a hanging hoop!).
@@ -123,7 +123,7 @@ export const strobeUndersideBloom = defineShape({
   float dome = pow(clamp(1.0 - rn, 0.0, 1.0), powK) * (0.35 + 0.65 * belowSoft);
   float hotCore = exp(-pow(rn / 0.36, 2.0));
   // Subtle wispy cloud scattering ring spreading outward inside the cloud base.
-  float ringWisp = exp(-pow((rn - 0.62) / 0.22, 2.0)) * 0.30 * belowSoft;
+  float ringWisp = exp(-pow(abs((rn - 0.62) / 0.22), 2.0)) * 0.30 * belowSoft;
 
   // c0: core (hot white strobe heart), c1: accent (warm inner scatter), c2: primary (wide diffused outer bloom).
   vec3 col = mix(c2, c1, smoothstep(0.0, 0.68, dome));
@@ -174,7 +174,7 @@ export const beaconStrobePoint = defineShape({
   float sa = max(strobeFill, strobeHalo);
   float pa = max(portFill, portHalo);
   vec3 col = mix(strobeCol, portCol, clamp(pa / max(sa + pa, 1e-4), 0.0, 1.0));
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(col, clamp(max(sa, pa), 0.0, 1.0) * guard);
 }`,
 });

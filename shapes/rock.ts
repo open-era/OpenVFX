@@ -49,7 +49,7 @@ export const boulder = defineShape({
 
   // Chisel fracture line (c1) with a crisp caught-light bevel lip (c2).
   float wv = sin(q.x * 5.0 + q.y * 3.2 + sd * 4.1) + 0.45 * cos(q.y * 5.8 - q.x * 2.8 + sd * 1.9);
-  float inside = smoothstep(-0.02, -0.12, d);
+  float inside = (1.0 - smoothstep(-0.12, -0.02, d));
   float crack = (1.0 - smoothstep(0.045, 0.135, abs(wv))) * p_cracks * inside;
   float lip = (1.0 - smoothstep(0.03, 0.095, abs(wv - 0.16))) * p_cracks * inside;
   col = mix(col, c1, crack * 0.85);

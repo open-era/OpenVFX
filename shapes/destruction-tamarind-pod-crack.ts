@@ -98,8 +98,8 @@ export const pulpCore = defineShape({
   float cover = max(solidCov, bloomCov);
 
   // Wet glossy specular highlight crest across the upper half of each plump pulp bulge.
-  float gloss = smoothstep(0.01, 0.13, ly) * smoothstep(-0.02, -0.11, dPulp) * pulpCov;
-  float seedShadow = smoothstep(0.08, -0.14, ly) * pulpCov;
+  float gloss = smoothstep(0.01, 0.13, ly) * (1.0 - smoothstep(-0.11, -0.02, dPulp)) * pulpCov;
+  float seedShadow = (1.0 - smoothstep(-0.14, 0.08, ly)) * pulpCov;
   vec3 pulpRgb = mix(c0, c1, seedShadow * 0.35);
   pulpRgb = mix(pulpRgb, c2, clamp(gloss * 0.88, 0.0, 1.0));
   float strandPick = clamp(strandCov * (1.0 - pulpCov * 0.9), 0.0, 1.0);

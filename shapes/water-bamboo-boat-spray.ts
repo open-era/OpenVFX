@@ -112,7 +112,7 @@ vec4 shape(vec2 uv) {
   float rippleWarp = 0.035 * sin(q.x * 13.0 - p_surge * 6.2831853 + p_phase * 5.0);
   float dTrough = (length(tr) - 0.88 + rippleWarp) * 0.22;
   float troughA = fill(dTrough) * edgeGuard;
-  float troughGrad = smoothstep(0.92, 0.12, length(tr));
+  float troughGrad = (1.0 - smoothstep(0.12, 0.92, length(tr)));
   vec3 troughRgb = mix(c2, c0, 0.32 + 0.45 * troughGrad);
 
   // 2. Forward-curling bow-wave crest peaking ahead of the slicing prow (wx > 0.5).

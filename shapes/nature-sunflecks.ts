@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
       // The coin's size: its own, shimmering quickly, shrinking toward the edge of the patch and as the effect closes.
       float shimmer = 1.0 + p_flutter * 0.2 * sin(6.2831853 * (5.0 * U + h5 * 3.0)) + p_flutter * 0.1 * sin(6.2831853 * (8.0 * U + h2));
       float m = length(c / SIZE) * 1.4;
-      float r = min(p_radius * (0.65 + 0.5 * h2) * shimmer, 0.3 * cell) * smoothstep(1.05, 0.9, m) * step(live, 0.82) * p_open;
+      float r = min(p_radius * (0.65 + 0.5 * h2) * shimmer, 0.3 * cell) * (1.0 - smoothstep(0.9, 1.05, m)) * step(live, 0.82) * p_open;
       // Thinning at a trunk: a coin narrows as its middle nears a trunk's middle, to a line, and spreads again.
       vec3 tn = trunkNear(c.x);
       float dc = abs(c.x - tn.y);

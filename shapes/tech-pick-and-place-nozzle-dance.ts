@@ -160,13 +160,13 @@ export const smtNozzleHead = defineShape({
   // Cylindrical machined-steel shading across x: cool metallic c0 -> bright specular highlight strip c2!
   float localW = p.y > 0.28 ? 0.36 : p.y > -0.14 ? shW : tipW;
   float nx = clamp(p.x / max(localW, 0.05), -1.0, 1.0);
-  float sheenSoft = exp(-pow((nx + 0.28) / 0.32, 2.0));
+  float sheenSoft = exp(-pow(abs((nx + 0.28) / 0.32), 2.0));
   float sheenStep = step(-0.52, nx) * (1.0 - step(-0.08, nx));
   float sheen = mix(sheenSoft, sheenStep, cel);
 
   // Crisp LED status ring around the chuck collar (y around 0.44) + wet flux coating near the needle tip.
   float ledBand = step(0.39, p.y) * (1.0 - step(0.49, p.y)) * step(abs(p.x), 0.38);
-  float wetZone = smoothstep(-0.56, -0.82, p.y) * clamp(p_wetTip, 0.0, 1.0);
+  float wetZone = (1.0 - smoothstep(-0.82, -0.56, p.y)) * clamp(p_wetTip, 0.0, 1.0);
 
   vec3 col = mix(c0, c1, 0.45 + 0.35 * (1.0 - abs(nx)));
   col = mix(col, c2, clamp(sheen * 0.65 + ledBand * 0.85, 0.0, 0.92));

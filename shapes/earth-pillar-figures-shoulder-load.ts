@@ -185,12 +185,12 @@ export const bearerEyes = defineShape({
   // Sliding lamplight glint band traversing across both eyes seamlessly on each cycle.
   float phase = fract(U * cyc + 0.2);
   float sweepCenter = mix(-1.45, 1.45, smoothstep(0.1, 0.9, phase));
-  float glintBand = exp(-pow((eNorm.x - sweepCenter) * 2.4 + eNorm.y * 0.65, 2.0));
+  float glintBand = exp(-pow(abs((eNorm.x - sweepCenter) * 2.4 + eNorm.y * 0.65), 2.0));
   float glintEnv = sin(clamp((phase - 0.06) / 0.88, 0.0, 1.0) * 3.14159265);
   float glint = glintBand * glintEnv;
 
   // Dazzling 4-point star catch-light flare peaking as the lamplight glint crosses each eye center.
-  float flarePeak = exp(-pow(sweepCenter * 1.45, 2.0)) * glintEnv;
+  float flarePeak = exp(-pow(abs(sweepCenter * 1.45), 2.0)) * glintEnv;
   float starRad = length(eLocal) / max(0.11 * es, 0.02);
   float crossH = exp(-abs(eLocal.y) / max(0.012 * es, 0.004)) * exp(-abs(eLocal.x) / max(0.19 * es, 0.02));
   float crossV = exp(-abs(eLocal.x) / max(0.012 * es, 0.004)) * exp(-abs(eLocal.y) / max(0.12 * es, 0.02));

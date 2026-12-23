@@ -35,9 +35,9 @@ export const stallBeaconRing = defineShape({
   float segCenterA = p_angle + (segId + 0.5) * 6.2831853 / n;
   float relF = atan(sin(segCenterA - p_faultAngle), cos(segCenterA - p_faultAngle));
   float diffF = abs(relF);
-  float hotLip = smoothstep(0.52, 0.08, diffF) * p_stall;
+  float hotLip = (1.0 - smoothstep(0.08, 0.52, diffF)) * p_stall;
   // Dead/stalled dropout spans ~110 degrees behind the jam lip so the broken ring reads immediately at every size
-  float inDeadArc = smoothstep(1.95, 0.42, diffF) * smoothstep(0.25, -0.15, relF);
+  float inDeadArc = (1.0 - smoothstep(0.42, 1.95, diffF)) * (1.0 - smoothstep(-0.15, 0.25, relF));
   float dropout = clamp(inDeadArc * (1.0 - hotLip) * p_stall, 0.0, 1.0);
 
   // Healthy segments stay full-bodied; stalled segments collapse cleanly to a thin recessed bar (or drop out at peak stall)

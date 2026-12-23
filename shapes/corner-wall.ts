@@ -62,9 +62,9 @@ vec4 shape(vec2 uv) {
   float d = min(dMain, dPersp);
 
   // Colour shading: deeper secondary along outer spans, primary toward the corner, accent on the inner seam.
-  float nearCorner = smoothstep(1.25, 0.06, cornerDist);
-  float onPersp = smoothstep(0.05, -0.02, dPersp) * smoothstep(-0.02, 0.03, dMain);
-  float innerRim = smoothstep(0.05, -0.01, abs(dMain)) * nearCorner * 0.55;
+  float nearCorner = (1.0 - smoothstep(0.06, 1.25, cornerDist));
+  float onPersp = (1.0 - smoothstep(-0.02, 0.05, dPersp)) * smoothstep(-0.02, 0.03, dMain);
+  float innerRim = (1.0 - smoothstep(-0.01, 0.05, abs(dMain))) * nearCorner * 0.55;
   vec3 col = mix(c0, c1, nearCorner * 0.75);
   col = mix(col, c2, clamp(onPersp * 0.92 + innerRim, 0.0, 1.0));
 

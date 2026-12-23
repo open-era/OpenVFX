@@ -23,9 +23,9 @@ export const fanBambooStalk = defineShape({
 
   // Natural bamboo taper from base to tip, plus three crisp raised node joints along the culm.
   float taper = 1.0 - 0.14 * (0.5 + 0.5 * y);
-  float n1 = exp(-pow((y + 0.52) * 15.0, 2.0));
-  float n2 = exp(-pow((y + 0.02) * 15.0, 2.0));
-  float n3 = exp(-pow((y - 0.48) * 15.0, 2.0));
+  float n1 = exp(-pow(abs((y + 0.52) * 15.0), 2.0));
+  float n2 = exp(-pow(abs((y + 0.02) * 15.0), 2.0));
+  float n3 = exp(-pow(abs((y - 0.48) * 15.0), 2.0));
   float node = clamp(n1 + n2 + n3, 0.0, 1.0);
 
   // Above the traveling blade cleft, the stalk narrows rapidly as outer strips peel away;
@@ -44,7 +44,7 @@ export const fanBambooStalk = defineShape({
   float grain = 0.5 + 0.5 * sin(uv.x / max(hw, 0.05) * 7.5);
   float seamW = max(hw * 0.30, 0.5 * px);
   float seam = (1.0 - smoothstep(seamW * 0.4, seamW * 1.35, abs(uv.x))) * smoothstep(p_splitY - 0.26, p_splitY + 0.08, y);
-  float biteGlow = exp(-pow((y - p_splitY) * 5.2, 2.0)) * (1.0 - smoothstep(0.0, hw * 1.2, abs(uv.x)));
+  float biteGlow = exp(-pow(abs((y - p_splitY) * 5.2), 2.0)) * (1.0 - smoothstep(0.0, hw * 1.2, abs(uv.x)));
 
   vec3 col = mix(c0, c1, clamp(rimShade * 0.62 + node * 0.78 + grain * 0.12, 0.0, 1.0));
   col = mix(col, c2, clamp(seam * 0.72 + biteGlow * 0.9, 0.0, 1.0));
@@ -98,7 +98,7 @@ export const fanSplittingBlade = defineShape({
   float spineFrac = smoothstep(botEdge + span * 0.38, topEdge - span * 0.06, p.y);
   float bevelDist = abs(p.y - (botEdge + 0.04));
   float edgeLine = 1.0 - smoothstep(0.0, 0.09, bevelDist);
-  float glintBand = exp(-pow((p.x - p_glint) * 4.2, 2.0)) * (0.5 + 0.5 * edgeLine);
+  float glintBand = exp(-pow(abs((p.x - p_glint) * 4.2), 2.0)) * (0.5 + 0.5 * edgeLine);
   float tipFlash = exp(-length((p - tip) * vec2(3.2, 4.5)));
 
   vec3 col = mix(c0, c1, spineFrac * 0.75);

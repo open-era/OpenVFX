@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
     float rb = clamp(p_redden * (0.10 + 0.95 * rh), 0.0, 1.2);
     float flame = 1.0 - smoothstep(0.0, 1.0, length((lp - vec2(0.0, 1.02)) / vec2(0.27, 0.42)));
     float pleat = abs(fract(lp.x * 3.4 + 0.5) - 0.5);
-    float rib = smoothstep(0.16, 0.0, abs(h)) + smoothstep(0.16, 0.0, abs(abs(h) - 0.58));
+    float rib = (1.0 - smoothstep(0.0, 0.16, abs(h))) + (1.0 - smoothstep(0.0, 0.16, abs(abs(h) - 0.58)));
     vec3 paper = mix(c0, c1, 0.25 + 0.42 * smoothstep(0.25, 1.0, abs(h)) + 0.22 * smoothstep(0.10, 0.42, pleat));
     paper = mix(paper, c1, clamp(0.28 * rib + 0.34 * rb, 0.0, 0.6));
     paper = mix(paper, c2, 0.88 * flame);
@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
     float aSoft = halo(dist, rad) * 0.55 * (0.75 + 0.25 * q);
     float ringD = abs(dist - 0.98) - 0.085;
     float aFlat = fillw(ringD * r, max(r * 0.5, 0.012));
-    vec3 hcSoft = mix(c1, c2, smoothstep(1.3, 0.0, dist) * 0.45);
+    vec3 hcSoft = mix(c1, c2, (1.0 - smoothstep(0.0, 1.3, dist)) * 0.45);
     hcSoft = mix(hcSoft, c0, clamp(rb * 0.6, 0.0, 0.85));
     vec3 hcFlat = mix(c1, c0, clamp(rb * 0.85, 0.0, 1.0));
     hcFlat = mix(hcFlat, c2, 0.30 * smoothstep(0.45, 0.98, dist));

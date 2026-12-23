@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: velvety diffused softbox window panes with feathered sash bar penumbra & warm bloom.
-  float edgeMask = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float feather = mix(0.016, 0.11, p_softness) * p_scale;
   float winMask = smoothstep(feather, -feather * 0.6, dWin);
 
@@ -152,8 +152,8 @@ export const windowLightShafts = defineShape({
   float xSkew = (uv.x - uv.y * p_slant * 0.65 - 0.04 * p_drift * cyc) / max(fan, 0.2);
 
   // Longitudinal fade: bright near window top, tapering cleanly before top & bottom quad borders.
-  float vEnv = smoothstep(0.0, 0.22, y01) * smoothstep(1.0, 0.3, y01);
-  float hEnv = smoothstep(0.84, 0.56, abs(xSkew));
+  float vEnv = smoothstep(0.0, 0.22, y01) * (1.0 - smoothstep(0.3, 1.0, y01));
+  float hEnv = (1.0 - smoothstep(0.56, 0.84, abs(xSkew)));
 
   // Parallel shafts separated by sash mullion shadows.
   float shaftCoord = (xSkew * 0.5 + 0.5) * nShafts;
@@ -176,7 +176,7 @@ export const windowLightShafts = defineShape({
   }
 
   // Soft themes: rich atmospheric volumetric shafts fading smoothly before every quad border.
-  float edgeMask = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float softEdge = mix(0.12, 0.42, p_softness);
   float shaftA = smoothstep(beamHalf + softEdge, max(beamHalf - softEdge, 0.0), f);
   float breathe = 0.88 + 0.12 * cos(p_phase * 6.2831853 * 1.0 + shaftCoord * 1.5);

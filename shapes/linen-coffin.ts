@@ -34,7 +34,7 @@ export const goldenCoffin = defineShape({
   // Shaded gold: lid lit from the upper left, front wall deep below.
   float lidLight = clamp(0.46 - 0.24 * (uv.x + 0.2) + 1.05 * (uv.y - yb), 0.0, 1.0);
   vec3 lid = mix(c0, c1, smoothstep(0.48, 0.96, lidLight) * 0.9);
-  lid = mix(lid, c2, smoothstep(0.30, 0.0, lidLight) * 0.38);
+  lid = mix(lid, c2, (1.0 - smoothstep(0.0, 0.30, lidLight)) * 0.38);
   float wallLight = clamp((uv.y - (yb - dep)) / dep, 0.0, 1.0);
   vec3 front = mix(c2, c0, 0.18 + 0.82 * smoothstep(0.05, 0.92, wallLight));
   vec3 rgb = mix(front, lid, topMask);
@@ -146,7 +146,7 @@ export const linenSheet = defineShape({
   rgb = mix(rgb, c1, smoothstep(0.80, 0.97, fold) * 0.9);
 
   // Draped: the hanging front sits in the lid's shadow; airborne: gentle belly shade.
-  float hang = (1.0 - lf) * smoothstep(0.60, 0.30, v);
+  float hang = (1.0 - lf) * (1.0 - smoothstep(0.30, 0.60, v));
   float belly = lf * (1.0 - smoothstep(0.0, 0.85, abs(v - 0.5)));
   rgb = mix(rgb, c2, hang * 0.42 + belly * 0.12);
 

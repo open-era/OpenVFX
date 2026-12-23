@@ -59,8 +59,8 @@ vec4 shape(vec2 uv) {
   // Two distinct ripple waves evaluated at cellCenter so entire hexagon tiles light up cell by cell.
   float band1 = max(p_band, 0.04);
   float band2 = band1 * 0.88;
-  float r1 = exp(-pow((cellR - p_wave1) / band1, 2.0)) * p_w1;
-  float r2 = exp(-pow((cellR - p_wave2) / band2, 2.0)) * p_w2;
+  float r1 = exp(-pow(abs((cellR - p_wave1) / band1), 2.0)) * p_w1;
+  float r2 = exp(-pow(abs((cellR - p_wave2) / band2), 2.0)) * p_w2;
 
   // Keep the patch strictly inside the quad with generous border margin so nothing ever clips the quad edges.
   float patchMask = (1.0 - smoothstep(0.56, 0.74, cellR)) * (1.0 - smoothstep(0.75, 0.89, length(uv)));

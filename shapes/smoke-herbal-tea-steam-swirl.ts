@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, mix(glintMix, step(0.35, glazeCov) * clamp(0.62 + 0.32 * gAmt, 0.0, 0.96), flatStyle));
 
   float cov = fillw(dMug, 0.55);
-  float edgeFade = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float glowA = EDGE * 0.26 * p_bloom * gAmt * halo(max(dMug, 0.0), 0.14) * edgeFade;
   float a = max(cov, glowA);
   vec3 outRgb = mix(c2, inked(rgb, dMug), smoothstep(0.0, 0.35, cov));
@@ -131,7 +131,7 @@ export const teaWindowSheen = defineShape({
   float wSub = wMain * 0.48;
   float gBoost = clamp(0.55 + 0.45 * p_glint, 0.35, 1.35);
 
-  float endFade = smoothstep(0.96, 0.32, abs(uv.y)) * smoothstep(0.96, 0.46, abs(uv.x));
+  float endFade = (1.0 - smoothstep(0.32, 0.96, abs(uv.y))) * (1.0 - smoothstep(0.46, 0.96, abs(uv.x)));
   float c1Beam = (1.0 - smoothstep(-wMain * 0.15, wMain * 0.92, abs(p.x + 0.06))) * 0.46;
   float c2Beam = (1.0 - smoothstep(-wSub * 0.15, wSub * 0.95, abs(p.x - wMain * 1.45))) * 0.30;
   float softA = clamp((c1Beam + c2Beam) * gBoost, 0.0, 0.92) * endFade * p_bloom;

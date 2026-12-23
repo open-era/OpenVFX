@@ -69,14 +69,14 @@ export const comicBalloon = defineShape({
   }
 
   // Two-tone comic burst: bold c1 outer spikes, bright c0 inner balloon with warm c0 halftone dots, hot c2 centre.
-  float inCore = smoothstep(0.008, -0.012, dInner);
+  float inCore = (1.0 - smoothstep(-0.012, 0.008, dInner));
   vec3 innerCol = mix(c0, c0 * 0.72, dots);
-  innerCol = mix(innerCol, c2, 0.42 * smoothstep(0.58, 0.08, r));
+  innerCol = mix(innerCol, c2, 0.42 * (1.0 - smoothstep(0.08, 0.58, r)));
   vec3 fillCol = mix(c1, innerCol, inCore);
   vec3 mainCol = inked(fillCol, dOuter * 0.95);
   // Subtle comic line on the inner burst border in crisp flat themes.
   if (EDGE < 0.2 && PIXEL <= 0.0) {
-    float innerEdge = smoothstep(0.018, 0.004, abs(dInner));
+    float innerEdge = (1.0 - smoothstep(0.004, 0.018, abs(dInner)));
     mainCol = mix(mainCol, INK, innerEdge * 0.32);
   }
   vec3 shadowCol = mix(INK, c1 * 0.28, 0.35);

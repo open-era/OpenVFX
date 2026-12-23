@@ -52,7 +52,7 @@ RiftSample riftSdf(vec2 uv) {
   float jagL = (riftJag(q.y, 5.5, sd + 5.1, t1) * 0.72 + riftJag(q.y, 11.0, sd + 11.3, -t1) * 0.35) * p_jag;
   float jagR = (riftJag(q.y, 5.5, sd + 19.7, -t1) * 0.72 + riftJag(q.y, 11.0, sd + 27.9, t1) * 0.35) * p_jag;
   float sideJag = mix(jagL, jagR, smoothstep(-0.04, 0.04, xRel));
-  float jagMask = smoothstep(1.0, 0.45, yn) * clamp(p_open, 0.0, 1.0);
+  float jagMask = (1.0 - smoothstep(0.45, 1.0, yn)) * clamp(p_open, 0.0, 1.0);
   float halfW = max(0.0, eye + sideJag * 0.14 * jagMask);
 
   float dx = abs(xRel) - halfW;
@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
 
   // Deep void darkness in the core, rich coloured swirl bands mid-void, brightening slightly near the torn lip.
   vec3 voidDark = c2 * mix(0.2, 0.24, S);
-  float swirlMask = smoothstep(0.12, 0.78, rr) * smoothstep(1.06, 0.56, rr);
+  float swirlMask = smoothstep(0.12, 0.78, rr) * (1.0 - smoothstep(0.56, 1.06, rr));
   float band = smoothstep(0.32, 0.85, spiral) * (0.55 + 0.45 * n) * swirlMask;
   vec3 col = mix(voidDark, c1, clamp(band * mix(0.76, 0.72, S) + smoothstep(0.25, 0.95, rr) * mix(0.22, 0.16, S), 0.0, 0.88));
   float nearLip = 1.0 - smoothstep(-0.1, -0.005, s.d);
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
 
   RiftSample s = riftSdf(uv);
   // Uneven rim thickness that thickens at hot crackle knots and tapers cleanly toward the sharp tips.
-  float tipMask = 0.58 + 0.42 * smoothstep(1.05, 0.42, s.yn);
+  float tipMask = 0.58 + 0.42 * (1.0 - smoothstep(0.42, 1.05, s.yn));
   float rw = max(p_rim * (0.72 + 0.48 * s.flick) * tipMask, S * 0.85 * PIXEL);
   float dRim = abs(s.d) - rw * 0.5;
 

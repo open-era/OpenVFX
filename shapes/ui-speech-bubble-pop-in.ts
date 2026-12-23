@@ -176,7 +176,7 @@ vec4 shape(vec2 uv) {
   float d = sminBubble(dBody, dTail, 0.095);
 
   vec2 nq = q / max(vec2(hw, hh), vec2(0.01));
-  float shadowBand = smoothstep(0.05, -0.76, nq.y - 0.14 * nq.x * nq.x);
+  float shadowBand = (1.0 - smoothstep(-0.76, 0.05, nq.y - 0.14 * nq.x * nq.x));
   vec2 gq = (q - vec2(-hw * 0.38, hh * 0.46)) * rot2(-0.34);
   float dGloss = length(vec2(gq.x / max(hw * 0.24, 0.02), gq.y / max(hh * 0.12, 0.02))) - 1.0;
   float dRim = abs(d + 0.032) - 0.026;
@@ -265,7 +265,7 @@ export const speechDots = defineShape({
 
   vec2 n = localP / max(chosenR, 0.01);
   float glint = fillw(length(n - vec2(-0.30, 0.30)) - 0.28, 0.24) * p_gloss;
-  float shade = smoothstep(0.15, -0.75, n.y);
+  float shade = (1.0 - smoothstep(-0.75, 0.15, n.y));
 
   if (p_solid > 0.5) {
     float cov = fillw(d, 0.22);

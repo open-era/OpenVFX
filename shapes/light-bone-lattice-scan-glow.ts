@@ -48,10 +48,10 @@ vec4 shape(vec2 uv) {
   float scanPos = fract(U * p_sweeps + p_phase);
   float behind = fract(scanPos - gx);
   float inWake = smoothstep(p_tail, 0.0, behind) * smoothstep(0.0, 0.02, behind);
-  float atBar = smoothstep(0.09, 0.0, min(abs(gx - scanPos), 1.0 - abs(gx - scanPos)));
+  float atBar = (1.0 - smoothstep(0.0, 0.09, min(abs(gx - scanPos), 1.0 - abs(gx - scanPos))));
   float lit = clamp(max(atBar, inWake * 0.75), 0.0, 1.0);
 
-  float isBracket = smoothstep(0.01, -0.01, dBracket);
+  float isBracket = (1.0 - smoothstep(-0.01, 0.01, dBracket));
   vec3 baseCol = mix(c1, c0, isBracket);
   vec3 col = mix(baseCol, c2, lit * 0.92);
 
@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   float scanPos = fract(U * p_sweeps + p_phase);
   float behind = fract(scanPos - clamp(g.x, 0.0, 0.9999));
   float wake = smoothstep(max(p_tail, 0.05), 0.0, behind);
-  float atBar = smoothstep(0.08, 0.0, min(abs(g.x - scanPos), 1.0 - abs(g.x - scanPos)));
+  float atBar = (1.0 - smoothstep(0.0, 0.08, min(abs(g.x - scanPos), 1.0 - abs(g.x - scanPos))));
   float excite = clamp(max(atBar, wake), 0.0, 1.0);
   float exciteLook = EDGE < 0.2 ? smoothstep(0.22, 0.62, excite) : excite;
 
@@ -178,7 +178,7 @@ vec4 shape(vec2 uv) {
   float scanPos = fract(U * p_sweeps + p_phase);
   float behind = fract(scanPos - nodeGx);
   float wake = smoothstep(max(p_tail, 0.05), 0.0, behind);
-  float atBar = smoothstep(0.09, 0.0, min(abs(nodeGx - scanPos), 1.0 - abs(nodeGx - scanPos)));
+  float atBar = (1.0 - smoothstep(0.0, 0.09, min(abs(nodeGx - scanPos), 1.0 - abs(nodeGx - scanPos))));
   float excite = clamp(max(atBar, wake), 0.0, 1.0);
 
   float r = max((0.026 + 0.026 * excite) * flatW * p_nodeSize * op, 0.76 * px);

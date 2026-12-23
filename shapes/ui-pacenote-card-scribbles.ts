@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   vec3 paperCol = c0 * paperShade;
 
   // Outer card rim bevel
-  float rim = exp(-pow(abs(dCard) / mix(0.042, 0.024, cel), 2.0));
+  float rim = exp(-pow(abs(abs(dCard) / mix(0.042, 0.024, cel)), 2.0));
 
   // c0 = secondary (paper body), c1 = primary (ruled lines & rim bevel), c2 = accent (header band, margin rule & stage tab)
   vec3 col = mix(paperCol, c1, clamp(hRules * 0.52 + rim * 0.45, 0.0, 0.85));

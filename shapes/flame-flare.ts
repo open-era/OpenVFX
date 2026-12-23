@@ -124,14 +124,14 @@ vec4 shape(vec2 uv) {
   float softBlend = clamp(EDGE * 1.4, 0.0, 1.0);
   float tipMix = smoothstep(0.34, 0.88, hNorm);
   float rimMix = smoothstep(-0.16 * max(sp, 0.1), -0.02, d);
-  float coreBand = mix(step(dCore, 0.0), smoothstep(0.05, -0.07, dCore), softBlend);
+  float coreBand = mix(step(dCore, 0.0), (1.0 - smoothstep(-0.07, 0.05, dCore)), softBlend);
   float outerBand = mix(step(0.4, max(tipMix, rimMix * 0.85)), clamp(max(tipMix * 0.92, rimMix * 0.74), 0.0, 1.0), softBlend);
 
   vec3 rgb = mix(c0, c2, outerBand);
   rgb = mix(rgb, c1, coreBand);
 
   // Soft outer glow fades smoothly before the quad border so it never clips at uv = ±1.
-  float borderFade = smoothstep(1.0, 0.78, max(abs(uv.x), abs(uv.y)));
+  float borderFade = (1.0 - smoothstep(0.78, 1.0, max(abs(uv.x), abs(uv.y))));
   float softHalo = smoothstep(0.18, 0.42, EDGE) * 0.48 * p_bloom * halo(max(d, 0.0), 0.2) * borderFade;
   float a = max(bodyMask, softHalo);
   return vec4(inked(rgb, d), a);

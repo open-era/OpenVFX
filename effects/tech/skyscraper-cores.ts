@@ -39,7 +39,7 @@ export default defineEffect({
   },
   events: ['charge.gather'],
   timing: 'loop', duration: 4, release: 0.6,
-  extent: 3.5, center: [0, 2.66], extentMax: 5.2,
+  extent: 3.5, extentMax: 5.2,
   kind: 'glow', objects: ['towers', 'windows'], elemental: true,
   params: {
     span: { default: 3.5, min: 2.25, max: 4.4, about: 'Half-width of the district in effect units.' },
@@ -65,8 +65,7 @@ export default defineEffect({
     const size = span * Math.sqrt(fx.intensity);
     const n = Math.round(count);
     const flat = fx.look.solid > 0;
-    const baseY = 0.76 * size * height;
-    const skyInset = baseY * (2 - Math.sqrt(3));
+    const streetY = 0.76 * size * height;
     const rowZ = [0.68, 0, -0.68] as const;
     const close = { size: keys([0, 1], [0.18, 0.94], [0.7, 0], [1, 0]) };
     const plan = fx.rand.range(1, 45);
@@ -89,18 +88,18 @@ export default defineEffect({
       const hWorld = Math.max(0.2, hUnit * 0.8 * size * height);
       const dWorld = Math.max(0.55, hw * 1.35);
       const zFront = rowZ[i % 3]!;
-      const y0 = -skyInset - zFront + 0.04;
+      const y0 = -zFront + 0.04;
       fx.mesh({
-        name: 'towers', pos: [0, skyInset, baseY], rot: 0, tilt: 0, variation: 0,
+        name: 'towers', pos: [0, 0, 0], rot: 0, tilt: 0, variation: 0,
         size: 1, close, color: 'secondary', color2: 'secondary', color3: 'primary',
         rim: 0.42, emissive: flat ? 0.02 : 0.06,
-        geometry: towerBox(xCenter - hw, xCenter + hw, y0, y0 + dWorld, -baseY, hWorld - baseY), fallback: 'none',
+        geometry: towerBox(xCenter - hw, xCenter + hw, y0, y0 + dWorld, -streetY, hWorld - streetY), fallback: 'none',
       });
     }
     // Split the lit facades, windows, and pulsing reactor cores onto the three matching depth rows.
     for (let g = 0; g < 3; g++) {
       const zFront = rowZ[g]!;
-      const frame = { pos: [0, baseY, zFront] as const, facing: 'upright' as const, size: [size, size * height] as const, close };
+      const frame = { pos: [0, 0, zFront] as const, facing: 'upright' as const, size: [size, size * height] as const, close };
       fx.shape(reactorDistrict, { ...frame, name: 'towers', color: 'secondary', color2: 'primary', color3: 'accent',
         glow: 0, p: { ...p, pass: 0, group: g, painted: fx.recoloured('towers') ? 1 : 0 } });
       fx.shape(reactorDistrict, { ...frame, name: 'windows', color: 'accent', color2: 'primary', color3: 'secondary',

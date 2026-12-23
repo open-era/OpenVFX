@@ -77,7 +77,7 @@ export const downwashWaves = defineShape({
 
   // Leading outer crest catches c1, main gust body is c0, trailing air wake is c2.
   float lead = smoothstep(-0.3, 0.42, f / max(p_width * 0.85, 0.08));
-  float trail = smoothstep(0.42, -0.32, f / max(p_width * 0.85, 0.08));
+  float trail = (1.0 - smoothstep(-0.32, 0.42, f / max(p_width * 0.85, 0.08)));
   vec3 col = mix(c0, c1, lead * 0.68);
   col = mix(col, c2, trail * 0.62 * (1.0 - lead));
   col = mix(c2, col, clamp(max(coreCov, softHalo) / max(cov, 0.0001), 0.0, 1.0));

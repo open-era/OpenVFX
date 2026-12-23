@@ -25,7 +25,7 @@ vec4 shape(vec2 uv) {
 
   // Ancient tall wooden guardian head: broad arched root brow, braided cheeks, long tapered root-beard chin.
   float dBrow = sdCap(q, vec2(0.0, 0.06), vec2(0.0, 0.32), mix(0.40, 0.34, smoothstep(0.06, 0.32, q.y)));
-  float dCheek = sdCap(q, vec2(0.26, 0.14), vec2(0.18, -0.26), mix(0.18, 0.12, smoothstep(0.14, -0.26, q.y)));
+  float dCheek = sdCap(q, vec2(0.26, 0.14), vec2(0.18, -0.26), mix(0.18, 0.12, (1.0 - smoothstep(-0.26, 0.14, q.y))));
   float dJaw = sdCap(q, vec2(0.0, -0.58), vec2(0.0, -0.04), mix(0.075, 0.28, smoothstep(-0.58, -0.04, q.y)));
 
   // Gnarled crown root crests rising gently from the top of the head (kept comfortably inside r <= 0.72).

@@ -104,6 +104,7 @@ export default defineEffect({
     charm: { about: 'A short jade fringe and a bright single stroke for a luck charm.', colors: ['#20cfa6', '#14768d', '#ffc552'], params: { cord: 1.15, length: 0.91, count: 7, spread: 0.34, swing: 0.75, width: 0.24, linger: 0.32 }, parts: { afterglow: { off: true } } },
     goldenLantern: { about: 'A smaller gold lantern with a few golden tassel streaks and a single bright trail.', colors: ['#ffd700', '#ff9d2e', '#fff2a8'], speed: 0.82, params: { cord: 1.35, length: 1.05, count: 9, spread: 0.3, swing: 0.78, lag: 0.12, linger: 0.37, width: 0.22 }, parts: { afterglow: { off: true } } },
     silverSleeve: { about: 'A wide fast silver ribbon sweeps a long pale light trail like a spinning sleeve.', colors: ['#8c9cb0', '#c9d8e8', '#f2f8ff'], speed: 1.24, glow: 1.15, params: { cord: 1.55, length: 1.5, swing: 1.08, spread: 0.48, count: 15, lag: 0.13, linger: 0.4, width: 0.24 } },
+    glacierFringe: { about: 'Many thin ice-blue strands flicker as they trail a fast spinning arc.', colors: ['#7fe6ff', '#3f66ff', '#f4ffff'], speed: 1.12, glow: 1.5, params: { cord: 1.34, length: 1.38, swing: 1.04, spread: 0.46, count: 17, lag: 0.11, linger: 0.34, width: 0.16 } },
   },
   build: weave(false), reduced: weave(true),
 });

@@ -16,7 +16,7 @@ export const foamMelt = defineShape({
   // Stained outer rim through to the bright molten middle.
   vec3 col = mix(c1, c0, smoothstep(R, R * 0.2 + 0.001, r));
   // Warm sheen along the melted channel where the wire passed.
-  float sheen = smoothstep(0.34, 0.0, abs(uv.y + 0.09 * sin(uv.x * 3.6 + p_phase)));
+  float sheen = (1.0 - smoothstep(0.0, 0.34, abs(uv.y + 0.09 * sin(uv.x * 3.6 + p_phase))));
   col = mix(col, c2, sheen * p_heat * body * 0.75);
   // Froth bubbles: up to four little rings with a pale glint.
   float bubb = 0.0;

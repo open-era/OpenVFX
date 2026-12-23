@@ -104,6 +104,7 @@ export default defineEffect({
   id: 'liquid.miniature-worlds',
   title: 'Doorway shrink pull',
   category: 'liquid',
+  objects: ['door'],
   use: 'Shrink a room into a doorway: the doorway keeps its outline while the room behind it is pulled down, like a draining liquid, to a stamp-sized lit window. Place it at the foot of the door.',
   find: {
     en: ['shrink pull', 'doorway shrink', 'miniature room', 'tiny world', 'shrink ray', 'room contracts', 'scale transition'],
@@ -115,7 +116,7 @@ export default defineEffect({
   extent: 2.8,
   extentMax: 4.7,
   center: [0, 1.34],
-  kind: 'deform',
+  kind: 'vortex',
   params: {
     doorWidth: { default: 2, min: 1.2, max: 3.2, about: 'Width of the doorway in units.' },
     doorHeight: { default: 3.4, min: 2, max: 5, about: 'Height of the doorway in units.' },
@@ -133,6 +134,7 @@ export default defineEffect({
     syrup: { about: 'A thick amber syrup pull: heavily rippling walls drawn in slowly, ending in a speck of a window.', colors: ['#ffb43c', '#7a3d00', '#ffe08a', '#fff6d6'], speed: 0.75, params: { wobble: 1, pull: 3.5, ratio: 0.06, beads: 36 } },
     dewdrop: { about: 'A small, quick shrink into a dewdrop window, in cool water colours.', colors: ['#6fd3ff', '#1c5fa8', '#c8f2ff', '#ffffff'], scale: 0.6, speed: 1.4, params: { layers: 2, wobble: 0.8, hold: 0.3 } },
     void: { about: 'A violet void pulling the room in through a tall, thin door with many receding walls.', colors: ['#8a4dff', '#2a0b66', '#ff6bd6', '#f3e8ff'], params: { doorWidth: 1.4, doorHeight: 4.6, layers: 6, casing: 0.14 } },
+    unfold: { about: 'The tiny lit window opens outward and the room grows forward toward the viewer to fill the doorway, as a selected room expands.', reverse: true, params: { ratio: 0.07, wobble: 0.25, layers: 5, items: 12 } },
   },
   source: 'miniature-worlds/doorway-shrink-pull',
   build(fx) {

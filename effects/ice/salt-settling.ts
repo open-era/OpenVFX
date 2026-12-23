@@ -32,12 +32,9 @@ function seedFromState(state: number): number {
   return undoMul(h ^ 0x9e3779b9, 0x85ebca6b);
 }
 
-// 3D-first: each ice block is a bevelled solid prism standing on the floor with its crystal vein raised
-// proud through the mass, while the original painted blocks ride upright in front as their lit faces.
-// The play's centre is lifted with them so the flat 2D framing stays exactly where it was; in flat hosts
-// the solids' squashed silhouettes sit wholly inside the painted opaque bodies, leaving the 2D sheet unchanged.
-const LIFT = 1.2;
-const ICE_H = 0.6;
+// 3D-first: each ice block is a bevelled solid prism with its crystal vein raised proud through the mass,
+// while the original painted blocks ride upright in front as their lit faces. In flat hosts the solids'
+// squashed silhouettes sit wholly inside the painted opaque bodies, leaving the 2D sheet unchanged.
 const ICE_DEPTH = 0.9;
 const ICE_SOLID = {
   kind: 'extrude' as const,
@@ -72,7 +69,7 @@ export default defineEffect({
     zh: ['盐粒落在冰块上', '冰面撒盐', '盐晶沉积', '粗盐颗粒', '除冰盐'],
   },
   events: ['hit.light'],
-  timing: 'once', duration: 2.25, center: [0, 0.43 + LIFT], extent: 1.95, extentMax: 2.75,
+  timing: 'once', duration: 2.25, center: [0, 0.43], extent: 1.95, extentMax: 2.75,
   kind: 'grains', objects: ['ice', 'facets'], elemental: true,
   params: {
     radius: { default: 1, min: 0.7, max: 1.28, about: 'Scale of the ice blocks and the surfaces that catch salt.' },
@@ -128,7 +125,6 @@ export default defineEffect({
       const elapsed = Math.min(fall, t);
       return drop * motion + (0.5 * lift - 7 * gravity) * elapsed * elapsed;
     };
-    // Placed a lift above the floor; the play's centre carries the same lift so the 2D framings match.
     const blocks = [
       { x: -0.91 * companion * radius, y: -0.18 * radius, r: radius },
       { x: 0.91 * radius, y: -0.36 * radius, r: radius * companion },
@@ -138,32 +134,31 @@ export default defineEffect({
       const vein = fx.rand.range(-0.34, 0.23);
       const yaw = index === 0 ? 0.12 : -0.16;
       index += 1;
-      const y = y0 + LIFT;
-      const away = 2 * (y - 0.2 * r);
+      const baseZ = y0 - 0.2 * r;
+      const away = (2 - Math.sqrt(3)) * baseZ;
       const front = -away + 0.5 * r;
       const pos = (u: number): [number, number, number] => {
         const t = u * duration;
         const dy0 = y0 + offset(t);
-        const dy = dy0 + LIFT;
         return [
           x + 0.5 * wind * Math.min(t, fall) ** 2,
-          floor && y0 + drop * motion >= floor.y ? Math.max(floor.y, dy0) + LIFT : dy,
+          floor && y0 + drop * motion >= floor.y ? Math.max(floor.y, dy0) : dy0,
           front,
         ];
       };
       const size = (u: number) => r * (0.85 + 0.15 * smooth(u * 22)) * exit(u * duration);
-      // A dropped block's solid sets down with it: it rises out of the floor as the painted block lands, so the
+      // A dropped block's solid sets down with it: it rises as the painted block lands, so the
       // solid never races past its landing while the painted face stops there.
       const solidSize = (u: number) => size(u) * (drop > 0 ? smooth((u * duration - fall + 0.02) / 0.08) : 1);
-      // Solid ice block standing on the floor, with depth across the scene.
+      // Solid ice block with depth across the scene.
       fx.mesh({
-        name: 'ice', geometry: ICE_SOLID, size: solidSize, pos: [x, away, 0], dur: duration, variation: 0,
+        name: 'ice', geometry: ICE_SOLID, size: solidSize, pos: [x, away, baseZ], dur: duration, variation: 0,
         rot: yaw, gravity: 0, drag: 0, speed: 0, lift: 0,
         color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.08, fallback: 'none',
       });
       // Raised crystal seam through the block.
       fx.mesh({
-        name: 'facets', geometry: veinSolid(vein), size: solidSize, pos: [x, away, 0], dur: duration, variation: 0,
+        name: 'facets', geometry: veinSolid(vein), size: solidSize, pos: [x, away, baseZ], dur: duration, variation: 0,
         rot: yaw, gravity: 0, drag: 0, speed: 0, lift: 0,
         color: 'core', color2: 'primary', color3: 'accent', rim: 1.0, emissive: 0.34, fallback: 'none',
       });
@@ -194,7 +189,7 @@ export default defineEffect({
           const a = rng.range(-0.5, 0.5) * coverage;
           const b = rng.range(-0.5, 0.5) * coverage;
           const s = grainWidth * rng.range(0.65, 1.28);
-          const top = block.y + LIFT + offset(fall) + block.r * (0.39 + 0.35 * (a - b)) + s * 0.58;
+          const top = block.y + offset(fall) + block.r * (0.39 + 0.35 * (a - b)) + s * 0.58;
           const travel = height * motion * rng.range(0.76, 1.04);
           const vx = rng.range(-0.29, 0.29) * motion + drift;
           const x = block.x + 0.5 * wind * fall * fall + block.r * (0.7 * a + 1.06 * b);
@@ -214,7 +209,7 @@ export default defineEffect({
             g.x += g.vx * dt;
             g.y += g.vy * dt;
             g.angle += g.spin * dt;
-            const floorY = io.floor ? io.floor.y + LIFT : 0;
+            const floorY = io.floor ? io.floor.y : 0;
             const floorHit = io.floor && floorY > g.top ? io.floor : null;
             const surface = floorHit ? floorY : g.top;
             if (g.y <= surface && g.vy < 0) {
@@ -234,7 +229,7 @@ export default defineEffect({
           const size = g.s * smooth((t - g.at) / 0.067) * (1 - smooth((t - 1.7 - 0.09 * (i % 4) / 3) / 0.2));
           if (size > 0) {
             const landed = g.hops > 0 || g.resting;
-            const floorY = io.floor ? io.floor.y + LIFT : null;
+            const floorY = io.floor ? io.floor.y : null;
             pen.mark({ x: g.x + size * 0.22, y: (landed ? Math.max(g.top, floorY ?? g.top) : g.y) - size * 0.37,
               size: size * 1.12, aspect: landed ? 0.57 : 0.88, sprite: landed ? 'diamond' : 'square',
               color: 'secondary', rot: landed ? 0 : g.angle, glow: 0 });

@@ -29,7 +29,7 @@ float boardRaise(vec2 q) {
   float hole = holeSdf(q);
   float edgeIn = min(${PANEL_X} - abs(q.x), ${PANEL_Y} - abs(q.y));
   float solid = min(hole, edgeIn - frameW());
-  return smoothstep(0.055, -0.035, solid);
+  return (1.0 - smoothstep(-0.035, 0.055, solid));
 }
 vec4 shape(vec2 uv) {
   vec2 q = uv;
@@ -91,9 +91,9 @@ vec4 shape(vec2 uv) {
     col *= 1.0 - 0.15 * (1.0 - rise) * (0.5 + 0.5 * settle);
     col = mix(col, mix(c2, c0, 0.42), 0.30 * roll * (0.45 + 0.55 * smoothstep(0.3, 0.8, streak)));
     // dark contact band right at the front lip makes the thick roll read
-    float lip = smoothstep(0.035, 0.0, abs(p_front + wav + bulge - q.x - 0.022));
+    float lip = (1.0 - smoothstep(0.0, 0.035, abs(p_front + wav + bulge - q.x - 0.022)));
     col *= 1.0 - 0.26 * lip;
-    float edgeDark = smoothstep(0.0, -0.04, mudD);
+    float edgeDark = (1.0 - smoothstep(-0.04, 0.0, mudD));
     col *= 1.0 - 0.16 * edgeDark;
     return vec4(inked(col, mudD * 2.4), fillw(mudD, 0.035));
   }
@@ -186,7 +186,7 @@ vec4 shape(vec2 uv) {
   float groove = abs(sdRound(q - vec2(0.0, cy), vec2(bx - 0.13, 0.45), 0.09)) - 0.012;
   blade = mix(blade, c2, 0.34 * fillw(groove, 0.04));
   // mud smeared along the bottom lip
-  float smear = smoothstep(0.26, 0.0, gy) * p_press;
+  float smear = (1.0 - smoothstep(0.0, 0.26, gy)) * p_press;
   float drips = vnoise(vec2(q.x * 7.5 + p_seed * 5.0, q.y * 12.0));
   blade = mix(blade, mix(c1, c2, 0.45), 0.55 * smear * smoothstep(0.3, 0.75, drips));
   // ferrule and grip

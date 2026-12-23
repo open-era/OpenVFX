@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   // Hammered tin metallic shading + directional top-left highlight.
   float hammer = vnoise(uv * 20.0 + floor(PLAY * 53.0) * 0.41);
   float litTop = clamp(0.55 + 0.42 * (uv.y - uv.x * 0.35), 0.0, 1.0);
-  float potSpec = exp(-pow((bp.x + 0.10) / 0.12, 2.0)) * fillw(dPot, 0.16);
+  float potSpec = exp(-pow(abs((bp.x + 0.10) / 0.12), 2.0)) * fillw(dPot, 0.16);
   vec3 metal = mix(c0 * 0.64, mix(c0, c1, 0.40), clamp(litTop + (1.0 - S) * 0.12 * hammer, 0.0, 1.0));
   metal = mix(metal, mix(c1, c2, 0.58), potSpec * 0.52);
 
@@ -161,7 +161,7 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical chased-brass metallic shading.
   float cyl = clamp(0.60 - 0.55 * (uv.x / max(halfW, 0.1)), 0.0, 1.0);
-  float specStripe = exp(-pow((uv.x + halfW * 0.38) / max(halfW * 0.24, 0.05), 2.0));
+  float specStripe = exp(-pow(abs((uv.x + halfW * 0.38) / max(halfW * 0.24, 0.05)), 2.0));
   vec3 brass = mix(c0 * 0.62, mix(c0, c1, 0.42), clamp(cyl, 0.0, 1.0));
   brass = mix(brass, mix(c1, c2, 0.62), specStripe * 0.55);
 

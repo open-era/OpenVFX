@@ -46,7 +46,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
   const chunk = fx.look.chunk;
 
   // Handset anchors at the bottom; telescoping whip emerges seamlessly from inside its top metallic ferrule.
-  const handsetY = 0.68;
+  const handsetY = -0.82;
   const handsetQuad = 1.06 * hScale;
   // In walkieHandset, collar top sits at y = +0.62 in uv units; tuck whip base slightly inside collar for zero gap.
   const baseY = handsetY + handsetQuad * 0.55;
@@ -301,9 +301,9 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   kind: 'rings',
-  center: [0, 1.85],
+  center: [0, 0.35],
   extent: 2.2,
-  // At whipLength 3.0 with handsetScale 1.35 and waveSpread 1.75, tip + squelch waves stay inside 4.2 around center [0, 1.85].
+  // At whipLength 3.0 with handsetScale 1.35 and waveSpread 1.75, tip + squelch waves stay inside 4.2 around center [0, 0.35].
   extentMax: 4.3,
   elemental: true,
   params: {

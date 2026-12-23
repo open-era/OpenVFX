@@ -42,10 +42,10 @@ export const glazeSheen = defineShape({
   // Persistent curved liquid specular crescent near upper-left/right so the settled shield always reads glossy.
   vec2 cresUv = vec2(uv.x * dir, uv.y) / max(rad, 0.08);
   float dCres = abs(length(cresUv - vec2(0.08, -0.06)) - 0.66) - (0.075 + 0.025 * clamp(p_gloss, 0.2, 1.8));
-  float cresArc = smoothstep(0.04, -0.04, dCres) * smoothstep(-0.15, 0.55, cresUv.y - cresUv.x * 0.55);
+  float cresArc = (1.0 - smoothstep(-0.04, 0.04, dCres)) * smoothstep(-0.15, 0.55, cresUv.y - cresUv.x * 0.55);
   // Secondary soft bounce crescent on opposite rim.
   float dBounce = abs(length(cresUv + vec2(0.06, -0.04)) - 0.74) - 0.045;
-  float bounceArc = smoothstep(0.04, -0.04, dBounce) * smoothstep(0.05, 0.65, -cresUv.y + cresUv.x * 0.55);
+  float bounceArc = (1.0 - smoothstep(-0.04, 0.04, dBounce)) * smoothstep(0.05, 0.65, -cresUv.y + cresUv.x * 0.55);
 
   float wetHighlight = clamp(
     (cresArc * 0.85 + bounceArc * 0.45 + sweepBand * 0.95) * (0.52 + 0.48 * clamp(p_gloss, 0.2, 1.8)),
@@ -116,7 +116,7 @@ export const creamDollop = defineShape({
   float curlMask = fillw(curlSpiral, 0.05) * (1.0 - smearU * 0.85);
 
   // Glossy wet crescent on upper-left of the fresh dollop.
-  float spec = smoothstep(0.22, 0.0, length(q - vec2(-0.12 * baseR * dir, 0.14 * baseR))) * (1.0 - smearU * 0.75);
+  float spec = (1.0 - smoothstep(0.0, 0.22, length(q - vec2(-0.12 * baseR * dir, 0.14 * baseR)))) * (1.0 - smearU * 0.75);
 
   vec3 col = mix(c1, c0, 0.45 + 0.45 * smoothstep(baseR, 0.04, r));
   col = mix(col, c2, clamp(0.62 * curlMask + 0.45 * smoothstep(0.55, 1.0, r / max(baseR, 0.1)), 0.0, 1.0));

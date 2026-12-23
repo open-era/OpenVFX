@@ -32,7 +32,7 @@ export const pleatedSilk = defineShape({
       float facing = smoothstep(-0.08, 0.75, sin(f + 0.32)) * smoothstep(-0.92, -0.25, ridge);
       vec3 dye = mix(c0, c1, tone);
       dye = mix(dye, c2, 0.84 * facing);
-      float shade = 1.0 - 0.48 * pow(1.0 - crest, 6.0);
+      float shade = 1.0 - 0.48 * pow(abs(1.0 - crest), 6.0);
       dye *= shade * (0.97 + 0.05 * y) * (1.0 - bag * 0.35 * pinch);
       return vec4(inked(dye, d), fillw(d, 0.15));
     }

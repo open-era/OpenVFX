@@ -43,7 +43,7 @@ export const aircraftNosePod = defineShape({
   // Aircraft fuselage shading with a crisp upper cockpit windscreen band (accent) and nose trim seam.
   float inNose = fill(dNose / sz.y);
   vec3 cowling = mix(mix(c0, INK, 0.28), c0, 0.42 + 0.58 * clamp(0.5 + 0.5 * qN.y, 0.0, 1.0));
-  float windShield = smoothstep(0.22, 0.04, abs(qN.y - 0.36)) * smoothstep(0.68, 0.22, abs(qN.x)) * inNose;
+  float windShield = (1.0 - smoothstep(0.04, 0.22, abs(qN.y - 0.36))) * (1.0 - smoothstep(0.22, 0.68, abs(qN.x))) * inNose;
   float wingEdge = smoothstep(wingH * 0.85, 0.0, abs(p.y - (wingY + wingH * 0.45))) * (1.0 - inNose * 0.6);
   cowling = mix(cowling, c1, max(windShield * 0.82, wingEdge * 0.45));
 

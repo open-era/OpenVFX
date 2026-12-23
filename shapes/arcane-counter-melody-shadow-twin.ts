@@ -77,10 +77,10 @@ export const counterLyre = defineShape({
 
   // Open harp cavity mask for harmonic string glow
   float cavityW = 0.30 + 0.10 * sin(strSpan * 3.14159);
-  float cavityMask = smoothstep(cavityW + 0.05, cavityW - 0.08, ax) * smoothstep(-0.30, -0.18, q.y) * smoothstep(0.45, 0.34, q.y);
+  float cavityMask = smoothstep(cavityW + 0.05, cavityW - 0.08, ax) * smoothstep(-0.30, -0.18, q.y) * (1.0 - smoothstep(0.34, 0.45, q.y));
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.62, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.62, 0.96, length(uv)));
 
   vec3 col = vec3(0.0);
   float a = 0.0;
@@ -88,7 +88,7 @@ export const counterLyre = defineShape({
   if (p_mode < 0.5) {
     // ---- MODE 0: LUMINOUS LYRE (c0=primary, c1=core, c2=accent) ----
     float frameFill = smoothstep(aa, -aa, frameD);
-    float innerHighlight = smoothstep(-0.008, -0.042, frameD);
+    float innerHighlight = (1.0 - smoothstep(-0.042, -0.008, frameD));
     float stringW = mix(0.014 + 0.006 * humAmt, 0.022 + 0.004 * humAmt, S);
     float strFill = smoothstep(stringW + aa, stringW - aa, strD) * inStrY;
     float strGlow = exp(-strD * strD / (0.0022 * (0.7 + 0.55 * humAmt))) * inStrY * (1.0 - S) * 0.72;
@@ -97,7 +97,7 @@ export const counterLyre = defineShape({
       max(smoothstep(aa, -aa, pegD), smoothstep(aa, -aa, finialD + 0.014))
     );
     float bridgeFill = smoothstep(aa, -aa, bridgeD);
-    float holeDark = smoothstep(0.068, 0.045, rosetteR);
+    float holeDark = (1.0 - smoothstep(0.045, 0.068, rosetteR));
 
     float cavityGlow = cavityMask * (0.16 + 0.24 * humAmt) * (1.0 - S) * edgeFade;
     float outerHalo = exp(-max(frameD, 0.0) * 7.8) * (0.34 + 0.16 * humAmt) * (1.0 - S) * edgeFade;
@@ -137,7 +137,7 @@ export const counterLyre = defineShape({
 
     // Richly tinted secondary ink body so recolours and secondary colour lists read strongly on dark and light!
     float shadeFactor = mix(0.92, 0.62, inkMix);
-    float innerBevel = smoothstep(-0.010, -0.052, frameD);
+    float innerBevel = (1.0 - smoothstep(-0.052, -0.010, frameD));
     vec3 inkBody = c0 * mix(min(1.0, shadeFactor + 0.16), shadeFactor, innerBevel);
 
     if (S > 0.5) {

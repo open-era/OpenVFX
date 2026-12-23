@@ -233,7 +233,7 @@ vec4 shape(vec2 uv) {
       // Smooth spherical latex lighting: brighter upper-left crown, gentle underside bounce rim.
       float lightD = length(p - vec2(-0.32, 0.36));
       float shade = clamp(1.08 - 0.36 * lightD, 0.66, 1.12);
-      float rimBounce = smoothstep(0.62, 0.98, length(p)) * smoothstep(0.2, -0.7, p.y) * 0.14;
+      float rimBounce = smoothstep(0.62, 0.98, length(p)) * (1.0 - smoothstep(-0.7, 0.2, p.y)) * 0.14;
       vec3 col = baseCol * (shade + rimBounce);
       acc = balloonOver(vec4(col, a), acc);
     }

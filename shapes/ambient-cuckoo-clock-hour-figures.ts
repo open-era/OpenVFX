@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
   float coneSoft = smoothstep(coneW, coneW * 0.16, abs(uv.x)) * inConeY * smoothstep(-0.22, -0.14, uv.y);
 
   // Horizontal wood plank grooves across the chalet wall.
-  float plankLine = smoothstep(0.014, 0.002, abs(fract(uv.y * 10.0) - 0.5) * 0.08);
+  float plankLine = (1.0 - smoothstep(0.002, 0.014, abs(fract(uv.y * 10.0) - 0.5) * 0.08));
 
   // Soft-theme richly shaded wooden chalet with crisp contrast on both dark and light backdrops.
   float mWall = fillw(dBackWall, 0.12);
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
   float wallBeam = coneSoft * mWall * (1.0 - mDoors) * clamp(0.18 + 0.18 * p_lamp, 0.12, 0.46);
   bodyRgb = mix(bodyRgb, mix(c1, c2, 0.45), wallBeam);
   // Bright illuminated wooden floorboards directly under the lamp so dark stretching shadows pop sharply.
-  float stageLit = smoothstep(0.62, 0.0, abs(uv.x)) * clamp(0.50 + 0.38 * p_lamp, 0.35, 1.0);
+  float stageLit = (1.0 - smoothstep(0.0, 0.62, abs(uv.x))) * clamp(0.50 + 0.38 * p_lamp, 0.35, 1.0);
   vec3 deckRgb = mix(mix(c0 * 0.65, c1 * 0.82, 0.72), c1, stageLit);
   bodyRgb = mix(bodyRgb, deckRgb, mDeck);
   bodyRgb = mix(bodyRgb, c2 * 0.88, mApron * 0.95);
@@ -214,7 +214,7 @@ vec4 shape(vec2 uv) {
     float fx = mix(-span, span, prog);
 
     // Gate cleanly right inside the left and right doorways so figures never pop outside the jambs.
-    float doorGate = smoothstep(0.0, 0.055, prog) * smoothstep(1.0, 0.945, prog);
+    float doorGate = smoothstep(0.0, 0.055, prog) * (1.0 - smoothstep(0.945, 1.0, prog));
     float flatDoor = step(0.015, prog) * step(prog, 0.985);
     float vis = isOn * mix(doorGate, flatDoor, S);
 
@@ -264,7 +264,7 @@ vec4 shape(vec2 uv) {
     vec3 faceBright = clamp(max(c1, mix(c0, c2, 0.5) * 1.18 + c1 * 0.28), 0.0, 1.0);
     vec3 softFaceRgb = mix(c1, faceBright, 0.72);
     vec3 softHatRgb = mix(hatRgb, max(hatRgb, c1), 0.25);
-    float underLamp = smoothstep(0.38, 0.0, abs(fx));
+    float underLamp = (1.0 - smoothstep(0.0, 0.38, abs(fx)));
 
     float mHead = mix(fillw(dHead, 0.09), fill(dHead), S);
     float mHat = mix(fillw(dHat, 0.09), fill(dHat), S);
@@ -334,7 +334,7 @@ vec4 shape(vec2 uv) {
   // Soft-theme high-contrast carved pendulum rod + metallic bob with crisp contour for light and dark backdrops.
   float rodCore = fillw(ckSegSd(uv, pivot, bobPos) - rodW * 0.48, 0.08);
   vec3 rodRgb = mix(c0 * 0.45, mix(c1, c2, 0.45), rodCore * 0.82);
-  float sheen = smoothstep(0.098, -0.02, length(uv - (bobPos + vec2(-0.026, 0.032))));
+  float sheen = (1.0 - smoothstep(-0.02, 0.098, length(uv - (bobPos + vec2(-0.026, 0.032)))));
   vec3 bobRgb = mix(c1 * 0.85, c2, 0.22 + 0.68 * sheen);
   vec3 softRgb = mix(rodRgb, bobRgb, fillw(dBob, 0.10));
   float softContour = smoothstep(-0.020, 0.004, dAll) * 0.68;

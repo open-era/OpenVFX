@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
   float specA = max(fillw(dSpecL, 0.16), fillw(dSpecR, 0.15) * 0.62) * clamp(0.75 + 0.35 * p_glint, 0.45, 1.25);
 
   // Soft outer glass rim halo on glowing themes, safely guarded from the quad edge.
-  float edgeGuard = smoothstep(0.97, 0.85, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.85, 0.97, max(abs(uv.x), abs(uv.y))));
   float outerHalo = (1.0 - S) * EDGE * 0.24 * clamp(p_glint, 0.25, 2.0) * halo(max(dJar, 0.0), 0.10) * edgeGuard;
 
   float a = max(max(waterA, max(wallA, glassBodyA)), outerHalo);
@@ -142,7 +142,7 @@ vec4 shape(vec2 uv) {
   float dKnot = sdRoundRect(p, vec2(0.0, -0.005), vec2(0.056, shaftH * 1.24), 0.026);
 
   float dAll = min(min(dShaft, dTip), min(dEraser, dKnot));
-  float mask = fillw(dAll, 0.16) * smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float mask = fillw(dAll, 0.16) * (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Hexagonal wooden shaft bevel shading: crisp top highlight, rich c0 mid body, shaded c2 underside.
   float vNorm = clamp(p.y / shaftH, -1.0, 1.0);
@@ -164,7 +164,7 @@ vec4 shape(vec2 uv) {
     col = mix(c1, c0, 0.22);
   }
 
-  float edgeGuard = smoothstep(0.97, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.86, 0.97, max(abs(uv.x), abs(uv.y))));
   float haloA = (1.0 - S) * EDGE * 0.2 * clamp(p_glint, 0.25, 2.0) * halo(max(dAll, 0.0), 0.06) * edgeGuard;
   float a = max(mask, haloA);
 
@@ -227,7 +227,7 @@ vec4 shape(vec2 uv) {
   float dCore = len * cos(localA * 0.85) - G * 0.36;
   float d = min(dCrystal, dCore);
 
-  float mask = fillw(d, 0.16) * smoothstep(0.98, 0.88, len) * on;
+  float mask = fillw(d, 0.16) * (1.0 - smoothstep(0.88, 0.98, len)) * on;
 
   // Internal flat crystal plane subdivision: crisp left/right bevel planes + central seed table facet.
   float inTable = step(len * cos(localA * 0.85), G * 0.38);
@@ -260,7 +260,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(baseFace, c1, clamp(windowCatch * 0.92 + ridgeLine * 0.42, 0.0, 0.95));
 
   // Subtle restrained crystal rim glow on soft themes so facets stay sharp and readable.
-  float edgeGuard = smoothstep(0.97, 0.84, len);
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, len));
   float glowA = (1.0 - S) * EDGE * (0.26 + 0.22 * clamp(p_glint, 0.25, 2.0)) * halo(max(d, 0.0), 0.11) * edgeGuard * on;
   float a = max(mask, glowA);
 

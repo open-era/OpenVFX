@@ -28,7 +28,7 @@ vec4 shape(vec2 uv) {
 
   // Rounded metal body: c0 is the deep shade, c1 the lit metal: highlight left of centre, shade at the right edge.
   vec3 metal = mix(c0, c1, clamp(0.10 + 0.80 * pow(lit, 1.25) * (0.45 + 0.55 * round), 0.0, 1.0));
-  float sheen = exp(-pow((nx + 0.36) / 0.17, 2.0));
+  float sheen = exp(-pow(abs((nx + 0.36) / 0.17), 2.0));
   metal = mix(metal, c1, 0.42 * sheen);
 
   // Recessed accent collars.

@@ -174,7 +174,7 @@ vec4 shape(vec2 uv) {
   // Specular catchlight on the knuckle and along the lamp-facing edge of the cutter flag.
   float isKnuckle = step(dKnuckle, dBody + 0.005);
   float isFlag = step(dFlag, min(dBoom, dRiser) + 0.005);
-  float edgeGlint = smoothstep(0.06, -0.02, dot(uv - tip, nrm)) * isFlag;
+  float edgeGlint = (1.0 - smoothstep(-0.02, 0.06, dot(uv - tip, nrm))) * isFlag;
   vec3 col = mix(c0, c1, max(isKnuckle * 0.88, isFlag * 0.45));
   col = mix(col, c2, edgeGlint * 0.78);
   vec3 inkedCol = inked(col, dAll * inkScale);

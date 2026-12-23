@@ -50,7 +50,7 @@ float bladeProfile(float sn, float tipBoost) {
   // Convex sine rise from hilt (0.22 -> 1.0 over first 14%), no concave neck.
   float hilt = mix(0.24, 1.0, sin(clamp(sn / 0.14, 0.0, 1.0) * 1.5707963));
   // Gentle forward swell approaching the tip, then sleek convex ogive point to 0 at sn = 1.
-  float swell = 1.0 + exp(-pow((sn - 0.68) / 0.18, 2.0)) * 0.16 * (0.35 + 0.65 * tipBoost);
+  float swell = 1.0 + exp(-pow(abs((sn - 0.68) / 0.18), 2.0)) * 0.16 * (0.35 + 0.65 * tipBoost);
   return hilt * swell * bladeTipTaper(sn);
 }
 `;

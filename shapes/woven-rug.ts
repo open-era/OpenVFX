@@ -92,11 +92,11 @@ vec4 shape(vec2 uv) {
     // Cylindrical falloff toward both tangents.
     lit *= 0.36 + 0.64 * pow(sq, 0.5);
     // A crisp rim of light just inside the right tangent, where a round edge catches the key light.
-    float rimR = exp(-pow((q - 0.84) / 0.09, 2.0));
+    float rimR = exp(-pow(abs((q - 0.84) / 0.09), 2.0));
     lit = mix(lit, mix(base, c0, 0.6) * 1.5 + 0.2, rimR * 0.55);
     lit *= 0.52 + 0.48 * smoothstep(-1.0, -0.55, q);
     // Soft gloss across the upper-left shoulder.
-    float spec = exp(-pow((ang - 1.90) / 0.26, 2.0));
+    float spec = exp(-pow(abs((ang - 1.90) / 0.26), 2.0));
     lit = mix(lit, mix(base, c0, 0.5) * 1.25 + 0.18 * c0, spec * 0.62);
     // Dark seams at both tangents and slightly darker wound ends.
     lit *= 1.0 - 0.5 * smoothstep(0.82, 1.0, abs(q));

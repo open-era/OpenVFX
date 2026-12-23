@@ -39,7 +39,7 @@ vec4 shape(vec2 uv) {
 
   // Visceral breathing masonry deformation: jambs bow outward and crown rises on inhale, cinching inward on exhale.
   vec2 p = uv - vec2(0.0, springY);
-  float belly = exp(-pow((p.y + 0.14) * 1.55, 2.0));
+  float belly = exp(-pow(abs((p.y + 0.14) * 1.55), 2.0));
   float ripple = sin(p.y * 5.0 + b * 1.6) * 0.22 * clamp(p_warp, 0.2, 1.4);
   float scaleX = 1.0 + b * amp * (0.82 * belly + 0.3) + b * amp * 0.22 * ripple;
   float scaleY = 1.0 + b * amp * 0.42;
@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
   float faceMix = mix(step(0.54, litVal), litVal, EDGE);
 
   vec3 stoneCol = mix(c1, c0, faceMix);
-  float isKey = smoothstep(0.015, -0.015, dKey - dArch);
+  float isKey = (1.0 - smoothstep(-0.015, 0.015, dKey - dArch));
   stoneCol = mix(stoneCol, c0, isKey * 0.58);
   stoneCol = mix(stoneCol, c2, clamp(isSeam * (0.64 + 0.34 * inhale) + innerRim * (0.3 + 0.32 * inhale), 0.0, 1.0));
 
@@ -158,7 +158,7 @@ vec4 shape(vec2 uv) {
 
   // Match the breathing stone aperture deformation so distortion locks tightly to the archway.
   vec2 p = uv - vec2(0.0, springY);
-  float belly = exp(-pow((p.y + 0.14) * 1.55, 2.0));
+  float belly = exp(-pow(abs((p.y + 0.14) * 1.55), 2.0));
   float scaleX = 1.0 + b * amp * (0.82 * belly + 0.3);
   float scaleY = 1.0 + b * amp * 0.42;
   p = vec2(p.x / max(scaleX, 0.62), (p.y - b * amp * 0.1) / max(scaleY, 0.62));

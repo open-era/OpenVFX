@@ -51,7 +51,7 @@ export const syrupEddy = defineShape({
   float t = clamp(sdist / max(width, 1e-3), 0.0, 1.0);
   vec3 rgb = mix(c0, c1, smoothstep(0.1, 0.95, t));
   // Bright syrup lip down the inner side of each arm.
-  rgb = mix(rgb, c2, smoothstep(0.5, 0.0, t) * p_warm);
+  rgb = mix(rgb, c2, (1.0 - smoothstep(0.0, 0.5, t)) * p_warm);
   // A faint soft halo only in the soft themes.
   float dc = max(d, r - 0.9);
   float glowA = EDGE * 0.24 * halo(max(dc, 0.0), 0.05) * smoothstep(0.03, 0.3, r);

@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float d = min(dHead, dEar);
 
   // Sculptural inner rim light along nose bridge, jaw edge, and inner ear cup (c1), plus glowing brow pedicles (c2).
-  float ridge = smoothstep(0.058, 0.0, abs(q.x - 0.015)) * smoothstep(-0.22, 0.20, q.y) * (1.0 - smoothstep(0.18, 0.26, q.y));
+  float ridge = (1.0 - smoothstep(0.0, 0.058, abs(q.x - 0.015))) * smoothstep(-0.22, 0.20, q.y) * (1.0 - smoothstep(0.18, 0.26, q.y));
   float earCup = (1.0 - smoothstep(-0.01, 0.02, dEar)) * smoothstep(0.24, 0.48, q.x) * 0.72;
   float edgeRim = smoothstep(-0.085, -0.01, d) * smoothstep(-0.40, 0.30, q.y);
   float pedGlow = (1.0 - smoothstep(0.028, 0.095, length(q - vec2(0.14, 0.28)))) * clamp(p_bud, 0.0, 1.5);

@@ -115,20 +115,20 @@ vec4 shape(vec2 uv) {
   outCol = coilOver(vec4(colBack, aBack), outCol);
 
   // Central steel piston rod (c1 with a subtle c2 metallic ridge).
-  float rodSheen = exp(-pow((uv.x + rodW * 0.25) / max(rodW * 0.5, 0.01), 2.0));
+  float rodSheen = exp(-pow(abs((uv.x + rodW * 0.25) / max(rodW * 0.5, 0.01)), 2.0));
   float aRod = fillw(dRod, rodW * 1.5);
   vec3 colRod = inked(mix(c1, c2, 0.28 + 0.36 * rodSheen * (0.5 + 0.5 * p_tension)), dRod * inkScale);
   outCol = coilOver(vec4(colRod, aRod), outCol);
 
   // Top & bottom brass seat collars (c1 body with c0 machined bevel).
-  float capSpec = exp(-pow((uv.x + capW * 0.22) / max(capW * 0.42, 0.01), 2.0));
+  float capSpec = exp(-pow(abs((uv.x + capW * 0.22) / max(capW * 0.42, 0.01)), 2.0));
   float aCaps = fillw(dCaps, capH * 1.6);
   vec3 colCaps = inked(mix(c1, mix(c0, c2, 0.35 * p_tension), 0.35 + 0.45 * capSpec), dCaps * inkScale);
   outCol = coilOver(vec4(colCaps, aCaps), outCol);
 
   // Front gleaming coil loops (c0: primary, with compressed-steel c2 specular band along every coil).
-  float ridgeY = exp(-pow((frontDy - 0.16) / (0.40 + 0.16 * p_tension), 2.0));
-  float specX = 0.42 + 0.58 * exp(-pow((frontNx + 0.22) / 0.56, 2.0));
+  float ridgeY = exp(-pow(abs((frontDy - 0.16) / (0.40 + 0.16 * p_tension)), 2.0));
+  float specX = 0.42 + 0.58 * exp(-pow(abs((frontNx + 0.22) / 0.56), 2.0));
   float sheen = clamp(ridgeY * specX * (0.35 + 0.65 * p_tension), 0.0, 1.0);
   float band = mix(smoothstep(0.42, 0.62, sheen), sheen, EDGE);
   float aFront = fillw(dFront, wireW * 1.4);

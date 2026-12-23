@@ -58,7 +58,7 @@ export const rubberBall = defineShape({
   float curveY = b.y + 0.11 * (1.0 - b.x * b.x) - 0.04;
   float stripeD = abs(curveY) - p_stripe;
   float stripeMask = 1.0 - smoothstep(-0.04, 0.04, stripeD);
-  float bellyShade = smoothstep(0.16, -0.56, b.y - 0.18 * b.x);
+  float bellyShade = (1.0 - smoothstep(-0.56, 0.16, b.y - 0.18 * b.x));
   float secMix = clamp(max(stripeMask * 0.94, bellyShade * 0.74), 0.0, 1.0);
   float secBand = mix(smoothstep(0.32, 0.56, secMix), secMix, EDGE);
   vec3 body = mix(c0, c1, secBand);
@@ -141,7 +141,7 @@ export const impactStarRays = defineShape({
   float bloom = EDGE * 0.45 * halo(max(d, 0.0), p_width * 1.4 + 0.03) * edgeMask;
   float cover = max(aFill, bloom);
 
-  float coreMask = smoothstep(0.55, 0.0, t) * (1.0 - smoothstep(0.0, max(halfW, 0.01), abs(sin(localA)) * r));
+  float coreMask = (1.0 - smoothstep(0.0, 0.55, t)) * (1.0 - smoothstep(0.0, max(halfW, 0.01), abs(sin(localA)) * r));
   vec3 rayCol = mix(mix(c0, c2, smoothstep(0.55, 1.0, t) * 0.45), c1, coreMask * 0.8);
   float inkScale = max(1.0, 0.08 / max(p_width, 1e-4));
   vec3 fillCol = inked(rayCol, d * inkScale);

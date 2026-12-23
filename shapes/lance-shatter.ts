@@ -74,12 +74,12 @@ vec4 shape(vec2 uv) {
 
   float yt = clamp(uv.y / max(htip, 0.012), -1.0, 1.0);
   vec3 colT = mix(c2, c0, 0.60 * smoothstep(-0.10, 0.85, yt));
-  colT = mix(colT, c1, 0.45 * smoothstep(0.05, -0.85, yt));
+  colT = mix(colT, c1, 0.45 * (1.0 - smoothstep(-0.85, 0.05, yt)));
 
   float yn = clamp(uv.y / max(hg, 0.02), -1.0, 1.0);
   vec3 colG = mix(c2, c0, 0.55 * smoothstep(0.10, 0.85, yn));
-  colG = mix(colG, c1, 0.45 * smoothstep(0.05, -0.85, yn));
-  float groove = smoothstep(0.085, 0.015, abs(ax - 0.78));
+  colG = mix(colG, c1, 0.45 * (1.0 - smoothstep(-0.85, 0.05, yn)));
+  float groove = (1.0 - smoothstep(0.015, 0.085, abs(ax - 0.78)));
   colG = mix(colG, c1, groove * 0.45);
   float rim = smoothstep(0.82, 0.97, ax);
   colG = mix(colG, c0, rim * 0.45);

@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
   float a = clamp(max(bodyA, glowA), 0.0, 1.0) * minVis * edgeSafe * smoothstep(0.0, 0.08, th);
 
   vec3 col = mix(c0, c1, clamp(innerGlow * 0.88, 0.0, 1.0));
-  float keySel = smoothstep(0.015, -0.015, dKeys);
+  float keySel = (1.0 - smoothstep(-0.015, 0.015, dKeys));
   col = mix(col, c2, clamp(keySel * 0.92 + innerGlow * smoothstep(0.15, 0.68, m.y) * 0.35, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.12 / max(0.04 * (0.45 + 0.55 * ribThin), 1e-4));
@@ -159,7 +159,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle concentric acoustic ripple bands inside the cloud + warm bell heart (c2) + harmonic rim (c1).
   float distHeart = length(p - corePos);
-  float waveBand = (0.5 + 0.5 * sin(distHeart * 18.0 - sp * 5.0)) * smoothstep(0.45, 0.05, distHeart);
+  float waveBand = (0.5 + 0.5 * sin(distHeart * 18.0 - sp * 5.0)) * (1.0 - smoothstep(0.05, 0.45, distHeart));
   float rimT = smoothstep(-0.16 * max(rScale, 0.05), 0.04, dCloud);
   float heartT = 1.0 - smoothstep(0.0, 0.28 * max(rScale, 0.05), distHeart);
   vec3 col = mix(c0, c1, clamp(rimT * 0.82 + waveBand * 0.28, 0.0, 1.0));

@@ -166,7 +166,7 @@ export const plateRow = defineShape({
     float dirLit = clamp(0.5 + 0.45 * qTop.x * lightSide + 0.25 * qTop.y, 0.0, 1.0);
     float beamSpot = exp(-dot(qWell * vec2(1.05, 1.2), qWell * vec2(1.05, 1.2)) * 1.85) * shimmer;
     float outerRim = smoothstep(0.72, 0.89, rTop) * (1.0 - smoothstep(0.95, 1.02, rTop));
-    float innerLip = exp(-pow((rWell - 1.0) * 6.5, 2.0)) * (0.48 + 0.52 * dirLit);
+    float innerLip = exp(-pow(abs((rWell - 1.0) * 6.5), 2.0)) * (0.48 + 0.52 * dirLit);
     float isBaseOnly = step(1.0, rTop);
 
     vec3 col;
@@ -337,8 +337,8 @@ export const amberBeams = defineShape({
     // Shimmering internal god-ray striations running down the shaft.
     float shift1 = 0.18 * swayAmp * sin(U * 6.2831853 + phase);
     float shift2 = 0.15 * swayAmp * cos(U * 6.2831853 + phase * 1.37);
-    float ray1 = exp(-pow((nx + 0.28 - shift1) * 3.6, 2.0));
-    float ray2 = exp(-pow((nx - 0.26 + shift2) * 4.0, 2.0));
+    float ray1 = exp(-pow(abs((nx + 0.28 - shift1) * 3.6), 2.0));
+    float ray2 = exp(-pow(abs((nx - 0.26 + shift2) * 4.0), 2.0));
     float rayStrength = (0.34 + 0.56 * swayAmp) * (ray1 + 0.85 * ray2);
 
     // Crisp warm rim highlight along both walls of the shaft.

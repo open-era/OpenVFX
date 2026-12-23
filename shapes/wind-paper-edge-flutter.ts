@@ -118,11 +118,11 @@ vec4 shape(vec2 uv) {
 
       // Travelling wave-crest highlight (c1 core) & wave-trough shadow (c2 accent).
       float crest = smoothstep(0.06, 0.55, slope);
-      float trough = smoothstep(-0.04, -0.52, slope);
+      float trough = (1.0 - smoothstep(-0.52, -0.04, slope));
 
       // Curled free-edge lip catchlight & crease band near s -> 1.
       float lipBand = smoothstep(0.76, 0.96, s);
-      float creaseLine = exp(-pow((s - (0.86 - 0.06 * p_curl)) * 18.0, 2.0)) * (0.45 + 0.55 * p_curl);
+      float creaseLine = exp(-pow(abs((s - (0.86 - 0.06 * p_curl)) * 18.0), 2.0)) * (0.45 + 0.55 * p_curl);
 
       vec3 pCol = mix(baseCol, c2, trough * (i == 0 ? 0.62 : 0.52));
       pCol = mix(pCol, c1, clamp(crest * (i == 0 ? 0.68 : 0.30) + creaseLine * (i == 0 ? 0.60 : 0.25), 0.0, 1.0));
@@ -232,7 +232,7 @@ vec4 shape(vec2 uv) {
   float yn = clamp(suv.y / max(h, 0.05), -1.0, 1.0);
 
   // Specular highlight stripe on light-facing side of cylinder/grip.
-  float spec = exp(-pow((xn + 0.28) * 2.8, 2.0));
+  float spec = exp(-pow(abs((xn + 0.28) * 2.8), 2.0));
   // Far-side shading falloff.
   float shade = smoothstep(-0.05, 0.92, xn);
 
@@ -244,11 +244,11 @@ vec4 shape(vec2 uv) {
   float wrapPhase2 = fract(cylAngle * 1.5 - p_spin + yn * 0.18 * rMode + 0.33);
   float wrapDist2 = abs(wrapPhase2 - 0.5);
   float bandStrength = clamp(0.22 + 0.78 * rMode, 0.0, 1.0) * clamp(p_spinVis, 0.15, 1.0);
-  float wrapBand = max(smoothstep(0.10, 0.02, wrapDist), smoothstep(0.06, 0.015, wrapDist2) * 0.6) * bandStrength;
+  float wrapBand = max((1.0 - smoothstep(0.02, 0.10, wrapDist)), (1.0 - smoothstep(0.015, 0.06, wrapDist2)) * 0.6) * bandStrength;
 
   // Fine grip ribs when in pinch-grip mode.
   float ribDist = abs(fract(yn * 5.0 + 0.5) - 0.5);
-  float gripRib = smoothstep(0.18, 0.04, ribDist) * (1.0 - rMode) * step(abs(yn), 0.78) * 0.45;
+  float gripRib = (1.0 - smoothstep(0.04, 0.18, ribDist)) * (1.0 - rMode) * step(abs(yn), 0.78) * 0.45;
 
   // Cylinder top/bottom end-cap rim arcs in rolling cylinder mode.
   float capRim = smoothstep(0.76, 0.93, abs(yn)) * rMode * 0.65;

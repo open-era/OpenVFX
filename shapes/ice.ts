@@ -224,7 +224,7 @@ vec4 shape(vec2 uv) {
     : mix(c0, c1, ((facetTone - 0.45) / 0.55) * clamp(0.54 * fac, 0.18, 0.8));
 
   // Subtle depth shading near the base and cool crystalline highlight rising toward the jagged crystal tips.
-  facetCol = mix(facetCol, c2, 0.24 * smoothstep(-0.32, -0.74, uv.y));
+  facetCol = mix(facetCol, c2, 0.24 * (1.0 - smoothstep(-0.74, -0.32, uv.y)));
   facetCol = mix(facetCol, mix(c0, c1, 0.45), 0.22 * smoothstep(0.15, 0.65, uv.y) * (1.0 - S));
   float edgeProx = clamp(1.0 + d / 0.32, 0.0, 1.0);
 

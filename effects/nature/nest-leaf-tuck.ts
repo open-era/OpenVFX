@@ -15,7 +15,7 @@ export default defineEffect({
     en: ['leaves tucking into nest', 'line a bird nest with leaves', 'foliage slipping under twigs', 'nest building'],
     zh: ['树叶塞进鸟巢', '衔叶筑巢', '树叶编入巢边', '鸟窝铺叶'],
   },
-  events: ['pickup.item'], timing: 'once', duration, extent: 2.12, extentMax: 2.85, center: [0, 1.32],
+  events: ['pickup.item'], timing: 'once', duration, extent: 2.12, extentMax: 2.85,
   kind: 'flock', objects: ['cup', 'weave', 'twigs'], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 8, about: 'Leaves placed along the front lip.' },
@@ -42,8 +42,7 @@ export default defineEffect({
     const close = (u: number) => 1 - smooth((u - 0.78) / 0.16);
     const scale = (u: number) => k * smooth(u / 0.105) * close(u);
     const rim = -0.38;
-    const cy = 1.32 * k;
-    const cupY = cy + rim * k;
+    const cupY = rim * k;
     const back = cupY * (2 - Math.sqrt(3));
     const midZ = -back;
     const ry = radius * 0.62;

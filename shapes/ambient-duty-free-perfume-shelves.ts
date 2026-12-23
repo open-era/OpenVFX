@@ -71,8 +71,8 @@ vec4 shape(vec2 uv) {
   // Subtle vertical mirror panel seams + sliding shopper pass sheen across the mirrored glass.
   float passX = 0.62 * sin(6.2831853 * p_wave * U + p_phase * 6.2831853);
   float diag = q.x * 0.82 + q.y * 0.36;
-  float sheen = exp(-pow((diag - passX) / 0.24, 2.0));
-  float panelSeam = smoothstep(0.018, 0.002, abs(abs(q.x) - 0.36)) * step(dMirror, 0.0);
+  float sheen = exp(-pow(abs((diag - passX) / 0.24), 2.0));
+  float panelSeam = (1.0 - smoothstep(0.002, 0.018, abs(abs(q.x) - 0.36))) * step(dMirror, 0.0);
 
   float mirrorA = fillw(dMirror, 0.22);
   float frameA = fillw(dFrame, 0.16);
@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp vertical glass specular stripe that glides subtly across each bottle as light moves.
   float glintX = -0.030 + 0.046 * sin(6.2831853 * p_wave * U + idx * 1.1);
-  float specStripe = smoothstep(0.022, 0.004, abs(lp.x - glintX)) * step(0.03, lp.y);
+  float specStripe = (1.0 - smoothstep(0.004, 0.022, abs(lp.x - glintX))) * step(0.03, lp.y);
 
   float bodyA = fillw(dBottle, 0.14);
   float edgeGuard = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));

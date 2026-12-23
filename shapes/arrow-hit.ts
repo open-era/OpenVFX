@@ -103,7 +103,7 @@ export const arrowQuiver = defineShape({
   float dMin = min(dA - wA, dB - wB);
   dMin = mix(dMin, min(dMin, dT - wTick), tickOn);
   float inkD = dMin * max(1.0, 0.16 / max(w, 0.001));
-  float border = mix(smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y))), 1.0, p_hard);
+  float border = mix((1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y)))), 1.0, p_hard);
   return vec4(inked(col, inkD), a * border);
 }`,
 });
@@ -155,12 +155,12 @@ vec4 shape(vec2 uv) {
 
   float d = min(dArm - w, dCrease - wCrease);
   float a = max(covArm, covCrease);
-  float apexHot = smoothstep(0.34, 0.04, length(uv - apex));
+  float apexHot = (1.0 - smoothstep(0.04, 0.34, length(uv - apex)));
   vec3 col = mix(c0, c2, apexHot * 0.7);
   col = mix(col, c1, clamp(covCrease * (1.0 - covArm * 0.6), 0.0, 1.0));
 
   float inkD = d * max(1.0, 0.16 / max(w, 0.001));
-  float border = mix(smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y))), 1.0, p_hard);
+  float border = mix((1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y)))), 1.0, p_hard);
   return vec4(inked(col, inkD), a * border);
 }`,
 });

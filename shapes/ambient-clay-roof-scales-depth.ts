@@ -24,14 +24,14 @@ export const clayRoofGround = defineShape({
   float d = max(max(abs(x) - width, front - z), back);
   float grip = halo(abs(z - 0.02 + 0.03 * arc), 0.22 + 0.10 * p_roundness);
   float mott = clamp(0.44 + 0.40 * (grain - 0.5) + 0.30 * p_roundness * (grit - 0.5) + 0.26 * (kiln - 0.5), 0.0, 1.0);
-  float toe = 1.0 - 0.34 * smoothstep(0.26, 0.0, abs(z - (front + 0.18)));
+  float toe = 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.26, abs(z - (front + 0.18))));
   vec3 shade = mix(c2, c1, 0.24 + 0.26 * mott) * (0.27 + 0.24 * mott) * toe;
   shade = mix(shade, c0 * 0.72, 0.20 * smoothstep(0.56, 0.96, grain) * smoothstep(0.08, 0.52, z));
   shade = mix(shade, c2 * 0.40, 0.56 * grip);
   float crisp = fillw(d, 0.9);
   float pen = soft * halo(max(d, 0.0), 0.21);
   float aShade = mix(crisp, clamp(crisp * 0.74 + pen * 0.26, 0.0, 1.0) * (0.86 + 0.10 * (mott - 0.5))
-    * smoothstep(0.62, 0.30, z), soft);
+    * (1.0 - smoothstep(0.30, 0.62, z)), soft);
   // Sun pool: a warm pool on the floor in front of the eave, sliding with the beam, with bright tile-toe crescents.
   float fleck = vnoise(vec2(24.0 * x + p_shift * 5.0 + p_salt, 22.0 * z + p_shift * 4.0));
   float sx = x - p_shift * 0.30;

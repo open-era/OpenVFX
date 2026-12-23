@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
   // The crest along the back brightens as the breath fills the chest.
   float crest = fillw(body + 0.08 + 0.5 * b, 0.26) * smoothstep(-0.20, 0.25, q.y - 0.30 * q.x);
   fur = mix(fur, mix(c0, c2, 0.55), 0.62 * crest * (0.35 + 0.65 * p_air));
-  float belly = smoothstep(0.05, -0.42, q.y) * fillw(body + 0.06, 0.30);
+  float belly = (1.0 - smoothstep(-0.42, 0.05, q.y)) * fillw(body + 0.06, 0.30);
   fur = mix(fur, mix(c1, c0, 0.12), 0.55 * belly);
 
   // Pale saddle and crown patches, sized by the markings parameter.
@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
   fur = mix(fur, mix(c1, c0, 0.15) * 0.85, 0.50 * edgeBand(tail, 0.06) * fillw(body + 0.015, 0.12));
   vec3 tailCol = mix(c1, c0, 0.50);
   tailCol = mix(tailCol, pale, 0.90 * smoothstep(0.60, 0.76, tipT));
-  tailCol = mix(tailCol, shade, 0.35 * smoothstep(0.055, 0.0, abs(tipT - 0.48) - 0.04));
+  tailCol = mix(tailCol, shade, 0.35 * (1.0 - smoothstep(0.0, 0.055, abs(tipT - 0.48) - 0.04)));
   fur = mix(fur, tailCol, fillw(tail + 0.010, 0.10));
 
   return vec4(inked(fur, d * 2.3), fillw(d, 0.12));
@@ -180,7 +180,7 @@ export const pupWarmth = defineShape({
   }
   float d = (r - 0.90) * 0.80;
   vec3 col = mix(c0, c1, 0.28 + 0.22 * smoothstep(-0.9, 0.9, q.y)) * 0.86;
-  col = mix(col, c2, 0.34 * smoothstep(0.85, 0.0, r));
+  col = mix(col, c2, 0.34 * (1.0 - smoothstep(0.0, 0.85, r)));
   col = mix(col, c1, 0.10 * p_air);
   return vec4(inked(col, d * 2.2), fillw(d, 0.20));
 }`,

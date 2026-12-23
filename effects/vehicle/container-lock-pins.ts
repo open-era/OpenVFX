@@ -38,7 +38,6 @@ export default defineEffect({
   duration: 1.65,
   extent: 2.25,
   extentMax: 2.85,
-  center: [0, 1],
   kind: 'glow',
   objects: ['container', 'ribs', 'sockets'],
   params: {
@@ -64,11 +63,9 @@ export default defineEffect({
     const n = Math.round(ribs);
     const pitch = 2 * (span - 0.24) / n;
     const sheen = fx.rand.range(0.22, 0.42);
-    // 3D-first: the container is a solid ribbed-steel box resting on the floor through the effect origin, its
-    // painted panel on the front face. Four solid corner castings wrap its front corners and the sockets, lock
-    // heads, confirmation rays and check sit at successive depths over that face. The 2D view is the front
-    // projection of the same design, and the shift up by GROUND with centre [0, 1] keeps its framing unchanged.
-    const GROUND = 1;
+    // 3D-first: the container is a solid ribbed-steel box centred on the play origin, its painted panel on the
+    // front face. Four solid corner castings wrap its front corners and the sockets, lock heads, confirmation
+    // rays and check sit at successive depths over that face.
     const depth = 0.78 * span;
     const zFace = depth / 2 + 0.012;
     const zBlock = depth / 2 + 0.13;
@@ -82,7 +79,7 @@ export default defineEffect({
 
     // Solid container body: the box the painted panel wraps.
     fx.mesh({
-      name: 'container', size: (u: number) => size(u), pos: [0, 0, GROUND],
+      name: 'container', size: (u: number) => size(u), pos: [0, 0, 0],
       color: 'secondary', color2: 'primary', color3: 'accent', alpha: opacity, variation: 0, rim: 0.32, emissive: 0.04,
       geometry: {
         kind: 'extrude', depth, bevel: 0.025,
@@ -102,7 +99,7 @@ export default defineEffect({
       const bx = sx * span, by = sy * rise;
       const front = depth / 2 + 0.13, back = depth / 2 - 0.22;
       fx.mesh({
-        name: 'sockets', size: (u: number) => size(u), pos: [0, 0, GROUND],
+        name: 'sockets', size: (u: number) => size(u), pos: [0, 0, 0],
         color: 'accent', color2: 'ink', color3: 'core', alpha: opacity, variation: 0, rim: 0.55, emissive: 0.08,
         geometry: boxSolid(bx - s / 2, bx + s / 2, -front, -back, by - s / 2, by + s / 2),
         fallback: 'none',
@@ -112,17 +109,17 @@ export default defineEffect({
     // Solid bands share the same entrance and exit transform, including the corner fittings.
     function band(name: string, color: Paint, x: number, y: number, w: number, h: number, z = zFace) {
       fx.ribbon({ alpha: opacity, name, color, taper: () => 1, segments: 2, glow: 0,
-        path: (s, u) => [(x + (s - 0.5) * w) * size(u), GROUND + y * size(u), z * size(u)], width: u => h * size(u) });
+        path: (s, u) => [(x + (s - 0.5) * w) * size(u), y * size(u), z * size(u)], width: u => h * size(u) });
     }
     band('container', 'ink', 0, 0, bodyW, bodyH);
     band('container', 'secondary', 0, 0, span * 2 + 0.15, rise * 2 + 0.15, zFace + 0.002);
     for (let i = 0; i < n; i++) {
       const x = (i - (n - 1) / 2) * pitch;
       fx.ribbon({ alpha: opacity, name: 'ribs', color: 'primary', taper: () => 1, segments: 2, glow: 0,
-        path: (s, u) => [x * size(u), GROUND + (s - 0.5) * (2 * rise - 0.18) * size(u), (zFace + 0.004) * size(u)],
+        path: (s, u) => [x * size(u), (s - 0.5) * (2 * rise - 0.18) * size(u), (zFace + 0.004) * size(u)],
         width: u => pitch * 0.64 * size(u) });
       fx.ribbon({ alpha: opacity, name: 'ribs', color: 'accent', taper: () => 1, segments: 2, glow: 0,
-        path: (s, u) => [(x - pitch * 0.23) * size(u), GROUND + (s - 0.5) * (2 * rise - 0.18) * size(u), (zFace + 0.006) * size(u)],
+        path: (s, u) => [(x - pitch * 0.23) * size(u), (s - 0.5) * (2 * rise - 0.18) * size(u), (zFace + 0.006) * size(u)],
         width: u => pitch * 0.17 * size(u) });
     }
     for (const side of [-1, 1]) {
@@ -150,7 +147,7 @@ export default defineEffect({
           path: (s, u) => {
             const q = fill(u);
             const t = (2 * (locked ? s * q : q + s * (1 - q)) - 1) * r;
-            return [(x + Math.cos(angle(u)) * t) * size(u), GROUND + (y + Math.sin(angle(u)) * t) * size(u), zPin * size(u)];
+            return [(x + Math.cos(angle(u)) * t) * size(u), (y + Math.sin(angle(u)) * t) * size(u), zPin * size(u)];
           }, width: u => (locked ? fill(u) > 0 : fill(u) < 1) ? r * size(u) * 1.12 : 0 });
       }
       band('pins', 'core', x, y, r * 0.4, r * 0.4, zCore);
@@ -160,7 +157,7 @@ export default defineEffect({
           path: (s, u) => {
             const t = smooth(phase(u));
             const d = r * (1.27 + (pulse - 1.27 + 0.34) * (t + s * (1 - t)));
-            return [(x + d * Math.cos(a)) * size(u), GROUND + (y + d * Math.sin(a)) * size(u), zRay * size(u)];
+            return [(x + d * Math.cos(a)) * size(u), (y + d * Math.sin(a)) * size(u), zRay * size(u)];
           }, width: u => r * 0.24 * size(u) * Math.sin(Math.PI * smooth(phase(u))) });
       }
       fx.sound('hit', { at: seat, volume: 0.24, pitch: 0.85 + i * 0.12 });
@@ -171,7 +168,7 @@ export default defineEffect({
         path: (s, u) => {
           const f = s * smooth((u * 1.65 - finish) / 0.16);
           const t = Math.min(1, f * 3), v = Math.max(0, (f * 3 - 1) / 2);
-          return [(-0.51 + 0.34 * t + 0.7 * v) * size(u), GROUND + (0.01 - 0.34 * t + 0.74 * v) * size(u), (zCheck + (outline ? 0 : 0.002)) * size(u)];
+          return [(-0.51 + 0.34 * t + 0.7 * v) * size(u), (0.01 - 0.34 * t + 0.74 * v) * size(u), (zCheck + (outline ? 0 : 0.002)) * size(u)];
         }, width: u => (outline ? 0.27 : 0.17) * size(u) * smooth((u * 1.65 - finish) / 0.065) });
     }
     fx.signal('locked', finish);

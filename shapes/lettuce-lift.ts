@@ -14,7 +14,7 @@ export const bareSoil = defineShape({
   float bank = smoothstep(0.66, 0.88, r);
   // broken tilled furrow arcs, lighter than full rings
   float arcs = 0.5 + 0.5 * sin(r * 24.0 - 1.2 + 2.2 * sin(2.0 * ang + 0.7 + SEED));
-  arcs *= smoothstep(0.2, 0.5, r) * smoothstep(0.88, 0.62, r);
+  arcs *= smoothstep(0.2, 0.5, r) * (1.0 - smoothstep(0.62, 0.88, r));
   float clod = floor(5.0 * fine) / 5.0;
   vec3 earth = mix(c0, c1, 0.2 + 0.24 * arcs + 0.44 * bank * (0.5 + 0.5 * clod));
   earth = mix(earth, c2, 0.1 + 0.58 * clod * smoothstep(0.24, 0.86, r));

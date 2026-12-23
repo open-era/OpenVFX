@@ -27,9 +27,7 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
   // Keep the stitched front and braid on the near face, pivoting with the wall.
   const belly = fullness * (1 - flatness);
   const depth = 0.036 + 0.59 * belly;
-  const height = layer.size * 0.81;
-  const back = (2 - Math.sqrt(3)) * height;
-  const front = depth * layer.size / 2 - back;
+  const front = depth * layer.size / 2;
   const side = [
     [0.29, 0.37, 0.88, 0.58], [0.31, 0.32, 0.96, 0.55], [0.34, 0.26, 0.98, 0.50],
     [0.41, 0.18, 0.98, 0.32], [0.60, 0.04, 0.98, 0.10], [0.83, -0.10, 0.98, -0.09],
@@ -43,16 +41,16 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
   fx.mesh({
     ...layer, name: 'cloth', geometry: { kind: 'extrude', outline, depth, bevel: Math.min(0.028, depth * 0.35) },
     close: { ...layer.close, alpha: keys([0, 1], [0.14, 0.82], [0.32, 0], [1, 0]) },
-    pos: [0, back, height], tilt: u => -shared.angle(u),
+    pos: [0, 0, 0], tilt: u => -shared.angle(u),
     radius: u => layer.size * (0.81 * Math.sin(shared.angle(u)) + 0.58 * shared.ripple(u)),
     color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0, rim: 0.16, fallback: 'none',
   });
   fx.shape(pouchDew, {
-    ...layer, name: 'cloth', pos: [0, height, front + 0.005], facing: 'upright',
+    ...layer, name: 'cloth', pos: [0, 0, front + 0.005], facing: 'upright',
     color: 'secondary', color2: 'primary', color3: 'accent', p: { ...shared, layer: 0 },
   });
   fx.shape(pouchDew, {
-    ...layer, name: 'drawstring', pos: [0, height, front + cordSize], facing: 'upright',
+    ...layer, name: 'drawstring', pos: [0, 0, front + cordSize], facing: 'upright',
     color: 'accent', color2: 'core', color3: 'accent', p: { ...shared, layer: 1 },
   });
   // The lens, reflected hem and pin light ride one surface point, not separate sprays.
@@ -68,7 +66,7 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
   ] as const) {
     fx.sprites({
       name: 'droplets', sprite: 'disc', color, count, life: layer.dur, dur: layer.dur,
-      from: { shape: 'point', at: [0, height] }, flight: { from3d: { shape: 'sphere', at: [0, height, front], r: 0 } },
+      from: { shape: 'point' }, flight: { from3d: { shape: 'sphere', at: [0, 0, front], r: 0 } },
       depthOffset: p => beadSize * (beads[p.i]?.[2] ?? 1) * 0.42 + 0.014,
       size: beadSize * layer.size, alpha: opacity, alphaOver: 1, glow: 0, close: { size: keys([0, 1], [0.15, 0.7], [0.32, 0]) },
       each(p) {
@@ -106,7 +104,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'loop', duration: 3, release: 0.45,
-  extent: 1.65, extentMax: 1.65, center: [0, 1.3365],
+  extent: 1.65, extentMax: 1.65,
   kind: 'drops', objects: ['cloth', 'drawstring'],
   params: {
     sway: { default: 0.21, min: 0, max: 0.26, about: 'Swing angle in radians, with 0 for a stationary surface.' },

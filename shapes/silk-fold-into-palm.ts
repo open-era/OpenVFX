@@ -30,7 +30,7 @@ vec3 sfCloth(vec2 m, float face, float tilt, float gleam) {
   float hx = sfHeight(mc + vec2(e, 0.0), t) - sfHeight(mc - vec2(e, 0.0), t);
   float hy = sfHeight(mc + vec2(0.0, e), t) - sfHeight(mc - vec2(0.0, e), t);
   float h0 = sfHeight(mc, t);
-  float valley = smoothstep(0.12, -0.18, h0);
+  float valley = (1.0 - smoothstep(-0.18, 0.12, h0));
   vec3 n = normalize(vec3(-hx * 2.9, -hy * 2.9, 1.0));
   vec3 lDir = normalize(vec3(-0.42, 0.56, 0.72));
   vec3 hDir = normalize(lDir + vec3(0.0, 0.0, 2.0));
@@ -206,7 +206,7 @@ vec4 shape(vec2 uv) {
       float mu = ca > 0.0 ? clamp(0.5 + (2.0 * cR - p.x) / (2.0 * span), 0.0, 1.0) : muC;
       float mv = clamp((ym - base) / drop, 0.0, 1.0);
       float gleam = 0.0;
-      if (ca < 0.0) gleam = 0.85 * exp(-pow((q - 0.92) * 7.0, 2.0));
+      if (ca < 0.0) gleam = 0.85 * exp(-pow(abs((q - 0.92) * 7.0), 2.0));
       vec3 colF = sfCloth(vec2(mu, mv), -1.0, abs(ca), gleam);
       if (ca < -0.35) {
         // The stacked layers peeking out along the folded edges of the bundle.

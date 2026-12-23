@@ -59,12 +59,12 @@ export const etchTray = defineShape({
   float hCell = hash21(mod(cellId + 17.0, 31.0));
 
   // Horizontal & vertical copper bus traces plus 45-degree dogleg jumpers.
-  float hLine = smoothstep(0.115, 0.05, abs(cellF.y)) * step(0.28, hCell);
-  float vLine = smoothstep(0.115, 0.05, abs(cellF.x)) * step(0.55, hCell);
-  float diagLine = smoothstep(0.105, 0.045, abs(cellF.x - cellF.y * (hCell > 0.5 ? 1.0 : -1.0))) * step(0.35, fract(hCell * 3.7));
+  float hLine = (1.0 - smoothstep(0.05, 0.115, abs(cellF.y))) * step(0.28, hCell);
+  float vLine = (1.0 - smoothstep(0.05, 0.115, abs(cellF.x))) * step(0.55, hCell);
+  float diagLine = (1.0 - smoothstep(0.045, 0.105, abs(cellF.x - cellF.y * (hCell > 0.5 ? 1.0 : -1.0)))) * step(0.35, fract(hCell * 3.7));
   // Circular copper solder via pads with tiny drilled centres.
   float padR = length(cellF);
-  float viaPad = smoothstep(0.23, 0.16, padR) * smoothstep(0.05, 0.09, padR) * step(0.45, fract(hCell * 5.3));
+  float viaPad = (1.0 - smoothstep(0.16, 0.23, padR)) * smoothstep(0.05, 0.09, padR) * step(0.45, fract(hCell * 5.3));
   float copper = clamp(max(max(hLine, vLine), max(diagLine * 0.9, viaPad)), 0.0, 1.0);
 
   // ---- Smooth continuous sloshing liquid pool rolling left <-> right with zero discontinuity at zero crossing.
@@ -73,7 +73,7 @@ export const etchTray = defineShape({
   float crestX = p_slosh * 0.48 * min(amp, 1.4) + waveRipple;
   float crestDist = abs(uv.x - crestX);
   float crestLine = exp(-pow(crestDist / (0.12 + 0.06 * amp), 2.0) * 2.2);
-  float meniscusEdge = smoothstep(0.065, 0.012, crestDist);
+  float meniscusEdge = (1.0 - smoothstep(0.012, 0.065, crestDist));
 
   // Smooth depth gradient pooling deeper toward the low end (x * p_slosh > 0) and draining thin on the high end.
   float tide = clamp(p_depth * (0.58 + 0.72 * (uv.x * p_slosh) * min(amp, 1.35)) + 0.16 * crestLine, 0.0, 1.0);
@@ -92,10 +92,10 @@ export const etchTray = defineShape({
   submerged = mix(submerged, sheenCol, clamp(meniscusEdge * 0.52 + crestLine * copper * 0.8 + crestLine * 0.22, 0.0, 1.0));
 
   // Bevelled lab tray rim & rail guide tabs on left/right ends.
-  float railTab = smoothstep(0.24, 0.18, abs(uv.y)) * smoothstep(halfW * 0.86, halfW * 0.93, abs(uv.x));
+  float railTab = (1.0 - smoothstep(0.18, 0.24, abs(uv.y))) * smoothstep(halfW * 0.86, halfW * 0.93, abs(uv.x));
   vec3 rimCol = mix(c0 * 0.55, c2, 0.3 + 0.62 * railTab);
 
-  float inside = smoothstep(0.012, -0.012, dInner);
+  float inside = (1.0 - smoothstep(-0.012, 0.012, dInner));
   vec3 bodyRgb = mix(rimCol, submerged, inside);
 
   float inkScale = max(1.0, 0.08 / max(halfH, 1e-4));

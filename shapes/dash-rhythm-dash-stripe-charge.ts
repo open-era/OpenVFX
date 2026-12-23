@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
   float dCenter = sdBoxT(uv, vec2(trackHalfX - 0.04 * sc, max(centerHalf, 0.0005)));
 
   float dAll = min(min(dRails, dStripes), min(dShutter, dCenter));
-  float edgeMask = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering
   float sRails = smoothstep(0.022 + px, -0.008, dRails);
@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
   float sShutter = smoothstep(0.026 + px, -0.008, dShutter) * env;
   float sShutterGlow = exp(-max(dShutter, 0.0) * 9.0) * env * 0.74 * sc;
   float sCenter = smoothstep(0.018 + px, -0.006, dCenter) * 0.55;
-  float deckWash = smoothstep(0.06, -0.06, max(inCorridorX, inCorridorY)) * (0.14 + 0.15 * env) * sc;
+  float deckWash = (1.0 - smoothstep(-0.06, 0.06, max(inCorridorX, inCorridorY))) * (0.14 + 0.15 * env) * sc;
 
   vec3 softCol = c0 * (sRails + sRailGlow * 0.7 + sCenter * 0.75 + deckWash * 0.85)
     + c2 * (sStripes * (0.76 + 0.24 * env) + sStripeGlow * 0.72)
@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
   float dCore = (abs(cp.x) * 0.78 + abs(cp.y) * 1.15) - coreRad;
 
   float dAll = min(min(dChev1, dChev2), dCore);
-  float edgeMask = smoothstep(0.99, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering
   float sChev1 = smoothstep(0.024 + px, -0.01, dChev1);

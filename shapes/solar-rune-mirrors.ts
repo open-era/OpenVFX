@@ -33,7 +33,7 @@ export const solarRune = defineShape({
   // Colour: accent (c1) near the ring to primary (c0) at the ray tips; core (c2) in the hot disc.
   float rn = clamp(r / max(rr, 0.01), 0.0, 1.0);
   vec3 rayCol = mix(c1, c0, smoothstep(0.42, 0.86, rn));
-  vec3 discCol = mix(c1, c2, smoothstep(0.30, 0.04, rn));
+  vec3 discCol = mix(c1, c2, (1.0 - smoothstep(0.04, 0.30, rn)));
   discCol = mix(discCol, mix(c1, c0, 0.55), inSpiral * 0.9);
   float isDisc = step(dDisc, dOuter);
   vec3 col = mix(rayCol, discCol, isDisc);
@@ -61,9 +61,9 @@ export const mirrorSlab = defineShape({
   // Glass face: dark reflective pane with bright diagonal sheen streaks and a corner glint.
   float band = uv.x * 0.8 + uv.y * 0.55;
   float streak = abs(fract(band * 0.75 + 0.2) - 0.5);
-  float sheen = smoothstep(0.11, 0.0, streak) * (1.0 - smoothstep(0.42, 0.6, abs(uv.x)));
-  float sheen2 = smoothstep(0.035, 0.0, abs(fract(band * 0.75 + 0.34) - 0.5)) * (1.0 - smoothstep(0.34, 0.56, abs(uv.x)));
-  float glint = smoothstep(0.08, 0.0, abs(inner + 0.05)) * smoothstep(-0.3, 0.7, uv.y);
+  float sheen = (1.0 - smoothstep(0.0, 0.11, streak)) * (1.0 - smoothstep(0.42, 0.6, abs(uv.x)));
+  float sheen2 = (1.0 - smoothstep(0.0, 0.035, abs(fract(band * 0.75 + 0.34) - 0.5))) * (1.0 - smoothstep(0.34, 0.56, abs(uv.x)));
+  float glint = (1.0 - smoothstep(0.0, 0.08, abs(inner + 0.05))) * smoothstep(-0.3, 0.7, uv.y);
   vec3 frameCol = mix(c1, c2, smoothstep(-0.6, 0.7, uv.y));
   vec3 faceCol = mix(c0, c1, 0.38 + 0.3 * smoothstep(-0.8, 0.8, uv.y));
   faceCol = mix(faceCol, c2, clamp(sheen + sheen2, 0.0, 1.0) * 0.9);

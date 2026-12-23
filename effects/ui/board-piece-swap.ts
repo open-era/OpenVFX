@@ -5,16 +5,13 @@ import { counterSolid, swapCounter, swapSquare, tileSolid } from '../../shapes/b
 const duration = 1.12;
 const unit = (n: number) => Math.max(0, Math.min(1, n));
 
-// 3D-first: the board is a pair of thick solid tile blocks lying on the floor, and the two counters are
+// 3D-first: the board is a pair of thick solid tile blocks centred at the play origin, and the two counters are
 // solid discs that swap squares around them: the diamond leaps up behind the board and the cross sweeps
 // low around its front. The painted swap-square and swap-counter drawings lie flat on top of those solids
 // as their printed faces, keeping the original drawing's silhouette, colours and timing. In a flat 2D host
 // the solids project to thin bars centered inside the opaque painted shapes, which draw over them, so the
-// 2D sheet is unchanged. All 2D screen y values are lifted by LIFT and the effect centre by the same
-// amount, so the 3D play sits above the floor while the 2D framing stays exactly where it was.
-const LIFT = 0.9;
+// 2D sheet is unchanged.
 const K = 1 / Math.sqrt(3);
-const H0 = K * LIFT;
 const DISC_TOP = 0.060;
 const clamp01 = unit;
 const invSmooth = (t: number) => 0.5 - Math.sin(Math.asin(Math.max(-1, Math.min(1, 1 - 2 * clamp01(t)))) / 3);
@@ -52,9 +49,9 @@ function exchange(fx: Fx, calm: boolean) {
     return radius * k * show(u) * hop;
   };
   const heightAt = (side: number, u: number): number => {
-    if (calm || ampY === 0) return H0;
+    if (calm || ampY === 0) return 0;
     const p = clamp01((u * duration - start) / travel);
-    return H0 - side * K * ampY * 4 * p * (1 - p);
+    return -side * K * ampY * 4 * p * (1 - p);
   };
   const polar = (side: number, at: number, dur: number) => {
     const g = (u: number) => (at + u * dur) / duration;
@@ -68,7 +65,7 @@ function exchange(fx: Fx, calm: boolean) {
   for (const side of [-1, 1]) {
     fx.mesh({
       name: side < 0 ? 'leftTile' : 'rightTile', dur: duration, geometry: tileSolid,
-      pos: [side * half, LIFT, H0], size: u => half * show(u),
+      pos: [side * half, 0, 0], size: u => half * show(u),
       rot: 0, tilt: 0, variation: 0, speed: 0, lift: 0, gravity: 0, drag: 0, spin: 0,
       color: 'secondary', color2: side < 0 ? 'primary' : 'accent', color3: 'core',
       rim: 0.4, emissive: 0.04, alpha: 1, fallback: 'none',
@@ -77,7 +74,7 @@ function exchange(fx: Fx, calm: boolean) {
   for (const side of [-1, 1]) {
     fx.shape(swapSquare, {
       name: side < 0 ? 'leftTile' : 'rightTile', space: 'ground', dur: duration,
-      pos: [side * half, LIFT, H0 + 0.004],
+      pos: [side * half, 0, 0.004],
       size: [u => half * show(u), u => half * 0.86 * show(u)],
       color: 'secondary', color2: side < 0 ? 'primary' : 'accent', color3: 'core', glow: 0,
       p: { seat: 0.68 },
@@ -95,21 +92,21 @@ function exchange(fx: Fx, calm: boolean) {
     const pre = polar(side, 0, start);
     fx.mesh({
       name: first ? 'diamond' : 'cross', at: 0, dur: start, geometry: counterSolid,
-      pos: [0, LIFT, H0], radius: pre.r, rot: pre.a, size: pre.s, variation: 0,
+      pos: [0, 0, 0], radius: pre.r, rot: pre.a, size: pre.s, variation: 0,
       speed: 0, lift: 0, gravity: 0, drag: 0, spin: 0, tilt: 0,
       color, color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.06, alpha: 1, fallback: 'none',
     });
     const air = polar(side, start, travel);
     fx.mesh({
       name: first ? 'diamond' : 'cross', at: start, dur: travel, geometry: counterSolid,
-      pos: [0, LIFT, H0], radius: air.r, rot: air.a, size: air.s, variation: 0,
+      pos: [0, 0, 0], radius: air.r, rot: air.a, size: air.s, variation: 0,
       speed: 0, lift: liftV, gravity: gravV, drag: 0, spin: 0, tilt: 0,
       color, color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.06, alpha: 1, fallback: 'none',
     });
     const post = polar(side, land, duration - land);
     fx.mesh({
       name: first ? 'diamond' : 'cross', at: land, dur: duration - land, geometry: counterSolid,
-      pos: [0, LIFT, H0], radius: post.r, rot: post.a, size: post.s, variation: 0,
+      pos: [0, 0, 0], radius: post.r, rot: post.a, size: post.s, variation: 0,
       speed: 0, lift: 0, gravity: 0, drag: 0, spin: 0, tilt: 0,
       color, color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.06, alpha: 1, fallback: 'none',
     });
@@ -122,7 +119,7 @@ function exchange(fx: Fx, calm: boolean) {
     const ribbonPath = (s: number): [number, number, number] => {
       const [x, y] = pathAt(side, s);
       const p = invSmooth(s);
-      return [x, y + LIFT, H0 - side * K * ampY * 4 * p * (1 - p) + 0.02];
+      return [x, y, -side * K * ampY * 4 * p * (1 - p) + 0.02];
     };
     fx.ribbon({
       name: first ? 'upperArc' : 'lowerArc', space: 'ground', dur: duration,
@@ -136,7 +133,7 @@ function exchange(fx: Fx, calm: boolean) {
       pos: (u: number): [number, number, number] => {
         const [x, y] = posAt(side, u);
         const S = scaleAt(side, u);
-        return [x, y + LIFT, heightAt(side, u) + DISC_TOP * S + 0.004];
+        return [x, y, heightAt(side, u) + DISC_TOP * S + 0.004];
       },
       size: u => scaleAt(side, u),
       color, color2: 'secondary', color3: 'core', glow: 0,
@@ -149,7 +146,7 @@ function exchange(fx: Fx, calm: boolean) {
     if (!calm) {
       fx.sprites({
         name: 'ticks', at: land, sprite: 'spark', count: clicks * fx.intensity,
-        from: { shape: 'arc', r: radius * k * 0.85, at: [-side * half, LIFT], a0: 0.35, a1: 2.79 },
+        from: { shape: 'arc', r: radius * k * 0.85, at: [-side * half, 0], a0: 0.35, a1: 2.79 },
         life: [0.13, 0.23], gravity: 4, speed: [1.2, 2.3], drag: 4,
         size: [0.035, 0.059], aspect: [1.6, 2.4], sizeOver: u => 1 - u * u,
         depthOffset: p => (p.r[3] - 0.5) * 0.16 * p.u,
@@ -171,7 +168,7 @@ export default defineEffect({
     zh: ['两枚棋子交换位置', '棋盘换位', '相邻棋子互换', '交换棋子'],
   },
   events: ['ui.confirm', 'ui.select'],
-  timing: 'once', duration, extent: 1.64, extentMax: 2.05, center: [0, LIFT],
+  timing: 'once', duration, extent: 1.64, extentMax: 2.05,
   kind: 'orbit', objects: ['leftTile', 'rightTile', 'diamond', 'cross'],
   params: {
     spacing: { default: 1.46, min: 1.28, max: 1.9, about: 'Distance between the centres of the two board squares.' },

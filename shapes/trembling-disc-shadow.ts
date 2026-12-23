@@ -67,11 +67,11 @@ export const discBody = defineShape({
   vec3 rgb = mix(c1, c0, smoothstep(0.12, 0.86, lit));
   // Recessed inner web and its groove ring.
   float well = r - p_radius * p_groove;
-  rgb = mix(rgb, c1, smoothstep(0.014, -0.014, well) * 0.42);
+  rgb = mix(rgb, c1, (1.0 - smoothstep(-0.014, 0.014, well)) * 0.42);
   rgb = mix(rgb, c0, stroke(r - p_radius * p_groove, 0.014) * 0.6 * p_shine);
   // Centre boss: raised medallion with a small accent hub.
   float hub = r - p_radius * p_boss;
-  rgb = mix(rgb, c1, smoothstep(0.02, -0.02, hub) * 0.8);
+  rgb = mix(rgb, c1, (1.0 - smoothstep(-0.02, 0.02, hub)) * 0.8);
   rgb = mix(rgb, c2, smoothstep(p_radius * p_boss * 0.62, p_radius * p_boss * 0.56, r) * (0.42 + 0.45 * lit));
   // Beveled rim: accent high-light on the lit side, shaded lip at the very edge.
   float rim = smoothstep(p_radius * (1.0 - p_rim), p_radius * (1.0 - p_rim * 0.3), r);

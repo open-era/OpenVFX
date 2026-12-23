@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   // ---- Soft-theme glowing steel mast & warm-up lamp halo ----
   float haloD = length(vec2((uv.x - 0.16) * 0.82, uv.y - 0.56));
   float lampHalo = exp(-haloD * haloD * 9.5) * lit * (0.48 + 0.45 * glowAmt)
-                 * smoothstep(0.96, 0.68, max(abs(uv.x), abs(uv.y)));
+                 * (1.0 - smoothstep(0.68, 0.96, max(abs(uv.x), abs(uv.y))));
 
   vec3 mastColSoft = c0 * (0.72 + 0.34 * ty * (0.4 + 0.6 * lit));
   vec3 colSoft = mastColSoft;
@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, outSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.86, max(abs(uv.x), abs(uv.y)));
+  a *= (1.0 - smoothstep(0.86, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,
@@ -142,7 +142,7 @@ vec4 shape(vec2 uv) {
 
   // Cone half-width widens diagonally across the piste snow.
   float coneHalf = mix(0.09, min(0.68, 0.56 * sp), down);
-  float inConeY = smoothstep(0.84, 0.74, uv.y) * smoothstep(-0.78, -0.46, uv.y);
+  float inConeY = (1.0 - smoothstep(0.74, 0.84, uv.y)) * smoothstep(-0.78, -0.46, uv.y);
 
   // Broad snow-piste light pool laid diagonally across the lower slope.
   vec2 poolC = vec2(-0.18 + p_tilt * 1.35, -0.60);
@@ -152,15 +152,15 @@ vec4 shape(vec2 uv) {
 
   // Groomed ski-piste corduroy ridge shimmer running diagonally down the snow pool.
   float corduroy = 0.5 + 0.5 * sin(uv.x * 18.0 - uv.y * 16.0);
-  float ridgeGlint = smoothstep(0.52, 0.90, corduroy) * smoothstep(1.0, 0.36, poolLen);
+  float ridgeGlint = smoothstep(0.52, 0.90, corduroy) * (1.0 - smoothstep(0.36, 1.0, poolLen));
 
   // ---- Soft-theme volumetric angled floodlight beam + glowing corduroy piste pool ----
-  float edgeBound = smoothstep(0.96, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeBound = (1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y))));
 
   float coreRay = smoothstep(coneHalf * 0.46 + aa, coneHalf * 0.14, dx) * inConeY * (1.0 - 0.30 * down);
   float mainCone = smoothstep(coneHalf * 0.90 + aa, coneHalf * 0.40, dx) * inConeY * (1.0 - 0.22 * down);
   float outerCone = smoothstep(coneHalf * 1.18 + aa, coneHalf * 0.68, dx) * inConeY * (0.76 - 0.18 * down);
-  float snowPoolSoft = smoothstep(1.04, 0.30, poolLen) * (0.76 + 0.24 * corduroy);
+  float snowPoolSoft = (1.0 - smoothstep(0.30, 1.04, poolLen)) * (0.76 + 0.24 * corduroy);
 
   float beamStr = lit * (0.68 + 0.32 * glowAmt);
   float mainOnly = mainCone * (1.0 - 0.72 * coreRay);
@@ -207,7 +207,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.86, max(abs(uv.x), abs(uv.y)));
+  a *= (1.0 - smoothstep(0.86, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,

@@ -17,7 +17,6 @@ export default defineEffect({
   events: ['ui.confirm'],
   timing: 'once',
   duration,
-  center: [0, 2.05],
   extent: 2.5,
   extentMax: 3.1,
   kind: 'sweep',
@@ -40,17 +39,16 @@ export default defineEffect({
     const { height, span, divisions, weight, cloudSize, pointer, interval } = fx.p as Record<
       'height' | 'span' | 'divisions' | 'weight' | 'cloudSize' | 'pointer' | 'interval', number>;
     const x = -span * 0.59;
-    const lift = 2.05;
     const stroke = weight * Math.sqrt(fx.intensity);
     const steps = 6 * Math.round(divisions);
     const end = (u: number) => reach((0.94 - u) / 0.23);
     const depthSlots = [0.76, -0.82, 0.44];
-    fx.ribbon({ name: 'mast', dur: duration, segments: 2, path: s => [x, lift + (2 * s - 1) * height, 0],
+    fx.ribbon({ name: 'mast', dur: duration, segments: 2, path: s => [x, (2 * s - 1) * height, 0],
       taper: square, head: u => reach(u / 0.29), tail: u => 1 - end(u), width: u => stroke * 1.45 * end(u),
       color: ['secondary', 'primary', 'accent'], glow: 0.22 });
     for (let i = 0; i <= steps; i++) {
       const fraction = i / steps;
-      const y = lift + (2 * fraction - 1) * height;
+      const y = (2 * fraction - 1) * height;
       const major = i % Math.round(divisions) === 0;
       const length = (major ? 0.48 : 0.22) * height / 2.05;
       const show = (u: number) => reach((u - 0.14 * fraction) / 0.12) * reach((0.82 + 0.1 * fraction - u) / 0.18);
@@ -62,7 +60,7 @@ export default defineEffect({
       const cz = depthSlots[i]! * span * 0.28 + fx.rand.range(-0.08, 0.08);
       const dx = anchor - x;
       const reach3 = Math.hypot(dx, cz) || 1;
-      const y = lift + (i - 1) * height * 2 / 3;
+      const y = (i - 1) * height * 2 / 3;
       const radius = cloudSize * fx.rand.range(0.9, 1.04);
       const lean = fx.rand.range(-0.18, 0.18);
       const start = (0.24 + interval * i) / duration;

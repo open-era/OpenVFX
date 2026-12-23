@@ -2,13 +2,19 @@ import { bump, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/inde
 import type { Fx, Paint } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { feverCrown, hexSigil, shimmerVeil } from '../../shapes/debuff-fever-heat-shimmer-hex.ts';
+import { heatBlur, shockLens } from '../../shapes/lens.ts';
+import { haze, ripple } from '../../shapes/warp.ts';
 
 type Params =
-  | 'shimmerHeight'
+  | 'strength'
+  | 'scale'
+  | 'speed'
+  | 'rise'
+  | 'regionShape'
+  | 'ringMode'
+  | 'chromaticSplit'
+  | 'blur'
   | 'veilTint'
-  | 'veilWidth'
-  | 'rippleRate'
-  | 'warpAmp'
   | 'embers'
   | 'ashFlakes'
   | 'glints';
@@ -32,11 +38,17 @@ function coolDown(e: number): number {
 
 /** Shared builder for full motion and reduced motion (`calm`). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const H = fx.p.shimmerHeight;
-  const W = fx.p.veilWidth;
+  const strength = fx.p.strength;
+  const W = fx.p.scale;
+  const rate = Math.round(fx.p.speed);
+  const rise = fx.p.rise;
+  const H = 0.8 + 0.55 * rise;
+  const region = fx.p.regionShape;
+  const ring = fx.p.ringMode;
+  const chroma = fx.p.chromaticSplit;
+  const blur = fx.p.blur;
   const tint = fx.p.veilTint;
-  const rate = Math.round(fx.p.rippleRate);
-  const warp = (calm ? 0.25 : 1) * fx.p.warpAmp;
+  const warp = (calm ? 0.25 : 1) * (0.14 * strength);
   const n = fx.intensity;
   const k = Math.sqrt(n);
 
@@ -53,6 +65,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const crownQuad = 0.94 * W;
   const sigilQuad = 1.18 * W;
 
+  const blurSize = 0.86 + 0.4 * blur;
+  const blurAlpha = Math.min(1.45, 0.58 + 1.2 * blur);
+  const blurPower = 2.2 - 1.15 * blur;
+
   const breath = (u: number): number => 0.5 - 0.5 * Math.cos(u * TAU * rate);
   const tintAt = (u: number): number => tint * (0.82 + 0.28 * breath(u));
 
@@ -64,6 +80,67 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ashPaint: Paint = 'secondary';
   const glintPaint: Paint = 'accent';
 
+  // ---- 0. Screen-space refraction warp layers (drawn when host supplies scene image, skipped in reduced motion)
+  if (!calm) {
+    fx.post(haze, {
+      name: 'shimmerVeil',
+      anchored: true,
+      fallback: 'none',
+      p: {
+        width: W * 1.12,
+        height: H * 1.05,
+        lift: 0.06 * H,
+        amount: 0.08 * strength * Math.min(1.4, k) * (1 - 0.35 * region),
+        grain: Math.max(0.24, 0.42 * W),
+        rise: 0.55 * rate * (0.25 + rise),
+      },
+      alpha: (u) => (u < 0.08 ? ease.out(u / 0.08) : 1),
+      close: { alpha: coolDown },
+    });
+    if (region > 0.08 || ring > 0.08) {
+      fx.post(ripple, {
+        name: 'shimmerVeil',
+        anchored: true,
+        fallback: 'none',
+        p: {
+          radius: (u) => (ring > 0.15 ? W * (0.2 + 0.85 * ((u * rate) % 1)) : W * (0.34 + 0.08 * Math.sin(u * TAU * rate))),
+          width: ring > 0.15 ? 0.42 * W : 0.72 * W,
+          strength: 0.14 * strength * Math.min(1.4, k) * Math.max(region, ring),
+        },
+        close: { alpha: coolDown },
+      });
+    }
+    if (blur > 0.02) {
+      fx.post(heatBlur, {
+        name: 'shimmerVeil',
+        anchored: true,
+        fallback: 'none',
+        p: {
+          width: W * 1.15,
+          height: H * 1.08,
+          grain: Math.max(0.26, 0.38 * W),
+          rise: 0.55 * rate * (0.25 + rise),
+          strength: 0.095 * blur * Math.min(1.4, k),
+        },
+        close: { alpha: coolDown },
+      });
+    }
+    if (chroma > 0.02) {
+      fx.post(shockLens, {
+        name: 'shimmerVeil',
+        anchored: true,
+        fallback: 'none',
+        p: {
+          start: 0.22 * W,
+          end: 0.92 * W,
+          width: 0.52 * W,
+          strength: 0.11 * chroma * Math.min(1.4, k),
+        },
+        close: { alpha: coolDown },
+      });
+    }
+  }
+
   // ---- 1. Warm shimmering copper air haze pool rising behind the silhouette (`shimmerVeil`, soft themes only)
   if (soft) {
     fx.shape(glow, {
@@ -72,35 +149,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: OPEN,
       pos: [0, veilY],
       size: [
-        (u) => W * (0.55 + 0.58 * ease.outCubic(u)),
-        (u) => H * (0.62 + 0.58 * ease.outCubic(u)),
+        (u) => W * blurSize * (0.55 + 0.58 * ease.outCubic(u)),
+        (u) => H * blurSize * (0.62 + 0.58 * ease.outCubic(u)),
       ],
       color: 'secondary',
       color2: 'primary',
       glow: 0.88,
-      alpha: (u) => (u < 1 ? 0.34 * Math.min(tint, 1.25) * ease.out(u) : 0),
-      p: { power: 1.7 },
+      alpha: (u) => (u < 1 ? 0.34 * Math.min(tint, 1.25) * blurAlpha * ease.out(u) : 0),
+      p: { power: blurPower },
     });
     fx.shape(glow, {
       name: 'shimmerVeil',
       at: OPEN,
       pos: [0, veilY],
       size: [
-        (u) => W * (1.1 + 0.12 * breath(u)),
-        (u) => H * (1.18 + 0.12 * breath(u)),
+        (u) => W * blurSize * (1.1 + 0.12 * breath(u)),
+        (u) => H * blurSize * (1.18 + 0.12 * breath(u)),
       ],
       color: 'secondary',
       color2: 'primary',
       glow: 0.88,
-      alpha: (u) => (0.26 + 0.12 * breath(u)) * Math.min(tint, 1.25),
-      p: { power: 1.7 },
+      alpha: (u) => Math.min(0.68, (0.26 + 0.12 * breath(u)) * Math.min(tint, 1.25) * blurAlpha),
+      p: { power: blurPower },
       close: { size: coolDown, alpha: coolDown },
     });
   }
 
   // ---- 2. Ground-plane fever hex brand ring under the afflicted figure's feet (`hexSigil`)
   const sigilWidth = Math.max(0.135 * Math.min(chunk, 1.35), pix ? 0.155 : 0);
-  const sigilBase = { radius: 0.68, width: sigilWidth, rate, bloom: 0.9 };
+  const sigilBase = { radius: 0.68, width: sigilWidth, rate, bloom: 0.9, ring, chroma, blur };
   fx.shape(hexSigil, {
     name: 'hexSigil',
     loop: false,
@@ -135,17 +212,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : { size: coolDown, alpha: coolDown },
   });
 
-  // ---- 3. Twin rising heat-shimmer veil ribbons curling along the figure's outline (`shimmerVeil`)
+  // ---- 3. Multi-mode shimmer refraction veil (`shimmerVeil`: curtains, lens bulge, droplet cluster, ripple rings)
   const bandW = Math.max(0.15 * Math.min(chunk, 1.32), pix ? 0.17 : 0);
-  const veilBase = { warp, rate, bandW, bloom: 0.95 };
+  const veilBase = { warp, rate, bandW, bloom: 0.95, rise, region, ring, chroma, blur };
+  const roundOpen = region > 0.2 || ring > 0.2;
   fx.shape(shimmerVeil, {
     name: 'shimmerVeil',
     loop: false,
     dur: OPEN,
     pos: [0, veilY],
     size: [
-      (u) => veilW * (0.62 + 0.38 * ease.outCubic(u)),
-      (u) => veilH * (0.35 + 0.65 * ease.outCubic(u)),
+      (u) => veilW * (roundOpen ? 0.48 + 0.52 * ease.outCubic(u) : 0.62 + 0.38 * ease.outCubic(u)),
+      (u) => veilH * (roundOpen ? 0.48 + 0.52 * ease.outCubic(u) : 0.35 + 0.65 * ease.outCubic(u)),
     ],
     color: 'primary',
     color2: 'secondary',
@@ -194,7 +272,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 4. Wobbling scorched heat-mirage crown halo hovering above the shoulders (`feverCrown`)
   const crownW = Math.max(0.145 * Math.min(chunk, 1.32), pix ? 0.165 : 0);
-  const crownBase = { radius: 0.6, width: crownW, warp, rate, bloom: 0.95 };
+  const crownBase = { radius: 0.6, width: crownW, warp, rate, bloom: 0.95, ring, chroma, blur };
   fx.shape(feverCrown, {
     name: 'feverCrown',
     loop: false,
@@ -231,7 +309,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 5. Rising copper fever sparks curling upward off the shoulders (`embers`)
   if (fx.p.embers > 0) {
-    // Initial fever kindle burst on hex onset.
     fx.sprites({
       name: 'embers',
       loop: false,
@@ -255,7 +332,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: emberPaint,
       glow: 1,
     });
-    // Sustained rising fever sparks (max life 1 s divides PERIOD = 2 s).
     fx.sprites({
       name: 'embers',
       sprite: 'spark',
@@ -277,7 +353,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: 1,
       close: shrinkOut,
     });
-    // Crisp final ember sigh on stop() — finishes cleanly well before RELEASE ends.
     fx.sprites({
       name: 'embers',
       when: 'stop',
@@ -365,7 +440,7 @@ export default defineEffect({
   category: 'debuff',
   kind: 'shimmer',
   objects: [],
-  use: 'A character is afflicted with a sustained fever heat-haze curse: place centred on the hexed figure while shimmering thermal ribbons, a scorched crown halo and a ground hex ring hold until cleansed.',
+  use: 'A sustained refraction shimmer effect: defaults to a fever heat-haze curse with thermal ribbons, crown halo and hex ring, and widens into heat haze, mirage, convex lens bulge, concentric ripple wave and droplet lens distortion.',
   find: {
     en: [
       'fever heat shimmer hex',
@@ -376,10 +451,11 @@ export default defineEffect({
       'fever debuff',
       'scorched halo',
       'thermal shimmer aura',
-      'burn curse',
-      'copper heat veil',
+      'lens bulge refraction',
+      'ripple wave distortion',
+      'droplet lens shimmer',
     ],
-    zh: ['高热虚影诅咒', '热浪折射减益', '炽热诅咒', '灼烧光环', '海市蜃楼咒印', '余烬面纱'],
+    zh: ['高热虚影诅咒', '热浪折射减益', '炽热诅咒', '灼烧光环', '海市蜃楼咒印', '透镜折射扭曲', '水滴透镜波纹'],
   },
   events: ['debuff.burn', 'debuff.curse', 'debuff.confuse'],
   timing: 'sustained',
@@ -390,36 +466,61 @@ export default defineEffect({
   center: [0, 0.08],
   extentMax: 3.7,
   elemental: true,
+  needs: ['scene-image'],
   params: {
-    shimmerHeight: {
-      default: 1.35,
-      min: 0.8,
-      max: 1.95,
-      about: 'Vertical climb height of the heat-shimmer veil curling up from the hexed shoulders, in units.',
+    strength: {
+      default: 1,
+      min: 0.2,
+      max: 2,
+      about: 'Refraction and mirage bend strength across the shimmer veil, crown halo and scene warp.',
+    },
+    scale: {
+      default: 1.05,
+      min: 0.65,
+      max: 1.5,
+      about: 'Spatial scale and breadth of the refraction region, silhouette veil, crown halo and hex ring, in units.',
+    },
+    speed: {
+      default: 2,
+      min: 1,
+      max: 4,
+      about: 'Shimmer wave and ripple cycles per 2 s loop; rounded to a whole number for seamless wrapping.',
+    },
+    rise: {
+      default: 1,
+      min: 0,
+      max: 1.8,
+      about: 'Upward thermal drift and vertical reach of the shimmer: 0 holds a compact centred lens, higher values climb taller.',
+    },
+    regionShape: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Refraction region profile: 0 for rising silhouette curtains, 0.5 for a convex lens bulge, 1 for a droplet lens cluster.',
+    },
+    ringMode: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Concentric ripple-wave ring mode: 0 for smooth refraction veil, 1 for expanding concentric ripple rings.',
+    },
+    chromaticSplit: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Prismatic dispersion splitting refracted edges across colour roles and scene channels: 0 for unified edges, 1 for wide split.',
+    },
+    blur: {
+      default: 0.35,
+      min: 0,
+      max: 1,
+      about: 'Optical defocus and haze softness across the refraction veil and scene blur: 0 for crisp glass, 1 for heavy mist blur.',
     },
     veilTint: {
       default: 0.78,
       min: 0.25,
       max: 1.25,
-      about: 'Richness and thickness of the copper-tinted air haze along the silhouette outline and hex ring.',
-    },
-    veilWidth: {
-      default: 1.05,
-      min: 0.65,
-      max: 1.5,
-      about: 'Horizontal breadth of the shimmering silhouette outline, crown halo and ground hex ring, in units.',
-    },
-    rippleRate: {
-      default: 2,
-      min: 1,
-      max: 4,
-      about: 'Upward heat-shimmer wave cycles per 2 s loop; rounded to a whole number so the loop wraps cleanly.',
-    },
-    warpAmp: {
-      default: 0.14,
-      min: 0.03,
-      max: 0.28,
-      about: 'Sideways thermal mirage bend amplitude rippling through the rising veil ribbons and crown halo.',
+      about: 'Richness and thickness of the tinted air haze along the refraction veil and hex ring.',
     },
     embers: {
       default: 16,
@@ -444,40 +545,40 @@ export default defineEffect({
     copperFever: {
       about: 'Classic pale-copper heat-haze curse curling steadily up the figure with glowing torchlight glints.',
       colors: ['#ff8c42', '#7a3319', '#ffe082'],
-      params: { shimmerHeight: 1.48, veilTint: 0.96, warpAmp: 0.18, embers: 20 },
+      params: { rise: 1.24, veilTint: 0.96, strength: 1.28, embers: 20 },
     },
     desertMirage: {
-      about: 'A blistering midday kiln-heat hex with violent sideways shimmer ripples, towering veil and dense sparks.',
+      about: 'A blistering midday kiln-heat mirage with violent sideways shimmer ripples, blurred haze, towering veil and dense sparks.',
       colors: ['#ffb82e', '#9e3c10', '#fff4a3'],
-      params: { shimmerHeight: 1.72, rippleRate: 4, warpAmp: 0.26, embers: 32, glints: 24 },
+      params: { rise: 1.65, speed: 4, strength: 1.85, blur: 0.65, chromaticSplit: 0.35, embers: 32, glints: 24 },
       speed: 1.2,
     },
     sicklyMiasma: {
-      about: 'A venomous swamp-fever hex shimmering in toxic green-gold waves with heavy falling ash and slow swell.',
+      about: 'A venomous swamp-fever hex shimmering in toxic green-gold waves with heavy falling ash and soft haze blur.',
       colors: ['#9be838', '#24522e', '#d9ff70'],
-      params: { veilTint: 1.05, ashFlakes: 24, embers: 8, warpAmp: 0.2 },
+      params: { veilTint: 1.05, ashFlakes: 24, embers: 8, strength: 1.42, blur: 0.6 },
       speed: 0.8,
     },
     frostbiteBurn: {
-      about: 'A paradoxical cold-burn chill hex with icy-violet refraction waves, bright glints and zero falling ash.',
+      about: 'A paradoxical cold-burn chill hex with icy-violet prismatic refraction waves, bright glints and zero falling ash.',
       colors: ['#63d8ff', '#382a7a', '#d6f7ff'],
-      params: { shimmerHeight: 1.2, veilTint: 0.68, ashFlakes: 0, glints: 20 },
+      params: { rise: 0.73, veilTint: 0.68, chromaticSplit: 0.45, ashFlakes: 0, glints: 20 },
       parts: { ashFlakes: { off: true } },
     },
     lowSimmer: {
       about: 'A subtle low-grade fever curse with a compact silhouette haze, slow single-wave pulse and light sparks.',
-      params: { shimmerHeight: 0.92, veilWidth: 0.78, rippleRate: 1, veilTint: 0.45, embers: 8, ashFlakes: 6, glints: 6 },
+      params: { rise: 0.22, scale: 0.78, speed: 1, veilTint: 0.45, embers: 8, ashFlakes: 6, glints: 6 },
       volume: 0.65,
     },
     metalHeatDistortion: {
       about: 'Tight, rapid brass-tinted heat-shimmer distortion waves rippling around hot metal with sharp specular glints.',
       colors: ['#d9a55b', '#755336', '#fff0c4'],
       params: {
-        shimmerHeight: 1.12,
-        veilWidth: 0.92,
+        rise: 0.58,
+        scale: 0.92,
         veilTint: 0.82,
-        rippleRate: 3,
-        warpAmp: 0.21,
+        speed: 3,
+        strength: 1.5,
         embers: 0,
         ashFlakes: 0,
         glints: 14,
@@ -495,11 +596,12 @@ export default defineEffect({
       about: 'Tall, slow-rising silver-amber thermal shimmer waves drifting upward off a cooling hot metal surface.',
       colors: ['#a4b2c0', '#695b4e', '#f7dba0'],
       params: {
-        shimmerHeight: 1.82,
-        veilWidth: 1.42,
+        rise: 1.8,
+        scale: 1.42,
         veilTint: 0.48,
-        rippleRate: 1,
-        warpAmp: 0.15,
+        speed: 1,
+        strength: 1.07,
+        blur: 0.55,
         embers: 0,
         ashFlakes: 0,
         glints: 0,
@@ -518,11 +620,12 @@ export default defineEffect({
       about: 'Turquoise heat ripples drift up through deep blue water with scattered glints of light.',
       colors: ['#179fc4', '#10477b', '#86fce4'],
       params: {
-        shimmerHeight: 1.76,
-        veilWidth: 1.28,
+        rise: 1.72,
+        scale: 1.28,
         veilTint: 0.48,
-        rippleRate: 1,
-        warpAmp: 0.155,
+        speed: 1,
+        strength: 1.1,
+        chromaticSplit: 0.3,
         embers: 0,
         ashFlakes: 0,
         glints: 5,
@@ -531,6 +634,78 @@ export default defineEffect({
       speed: 0.68,
       glow: 0.52,
       volume: 0,
+    },
+    lensBulge: {
+      about: 'A curved convex refraction lens bulge with prismatic caustic rim and clean optical magnification.',
+      colors: ['#8ef2ff', '#2b6cb0', '#ffffff'],
+      params: {
+        regionShape: 0.5,
+        ringMode: 0,
+        rise: 0,
+        scale: 1.15,
+        strength: 1.35,
+        speed: 1,
+        chromaticSplit: 0.75,
+        blur: 0.2,
+        veilTint: 0.9,
+        embers: 0,
+        ashFlakes: 0,
+        glints: 8,
+      },
+      parts: {
+        hexSigil: { off: true },
+        feverCrown: { off: true },
+        embers: { off: true },
+        ashFlakes: { off: true },
+      },
+    },
+    rippleWave: {
+      about: 'Expanding concentric refraction ripple rings radiating across a circular distortion field.',
+      colors: ['#74e8ff', '#1b5f8c', '#e6fbff'],
+      params: {
+        regionShape: 0.5,
+        ringMode: 1,
+        rise: 0,
+        scale: 1.25,
+        strength: 1.4,
+        speed: 3,
+        chromaticSplit: 0.55,
+        blur: 0.15,
+        veilTint: 0.92,
+        embers: 0,
+        ashFlakes: 0,
+        glints: 6,
+      },
+      parts: {
+        hexSigil: { off: true },
+        feverCrown: { off: true },
+        embers: { off: true },
+        ashFlakes: { off: true },
+      },
+    },
+    dropletLens: {
+      about: 'A cluster of glossy refractive water-droplet lenses with sharp specular crescents and crisp prism edges.',
+      colors: ['#b5f7ff', '#2d7ea8', '#ffffff'],
+      params: {
+        regionShape: 1,
+        ringMode: 0,
+        rise: 0,
+        scale: 1.1,
+        strength: 1.15,
+        speed: 1,
+        chromaticSplit: 0.65,
+        blur: 0.05,
+        veilTint: 0.95,
+        embers: 0,
+        ashFlakes: 0,
+        glints: 10,
+      },
+      parts: {
+        hexSigil: { off: true },
+        feverCrown: { off: true },
+        embers: { off: true },
+        ashFlakes: { off: true },
+      },
     },
   },
   build(fx) {

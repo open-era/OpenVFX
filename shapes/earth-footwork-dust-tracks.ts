@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
   if (outerMask < 0.002 && EDGE < 0.2) return vec4(0.0);
 
   float footMask = fillw(dFoot, 0.38) * outerMask;
-  float backBias = smoothstep(0.35, -0.45, ru.x);
+  float backBias = (1.0 - smoothstep(-0.45, 0.35, ru.x));
   float crestD = abs(dFoot - ridgeW * 0.45) - ridgeW * 0.32;
   float crestMask = fillw(crestD, 0.32) * outerMask * (0.35 + 0.65 * backBias);
 
@@ -208,7 +208,7 @@ vec4 shape(vec2 uv) {
   float grain = (vnoise(vec2(ang * 3.5, r * 4.8) + p_phase * 13.1) - 0.5) * 0.08;
 
   // Forward crescent fan spanning +/-120 degrees around +x, tapering cleanly toward the rear.
-  float arcWeight = smoothstep(2.4, 0.5, abs(ang));
+  float arcWeight = (1.0 - smoothstep(0.5, 2.4, abs(ang)));
   float localW = w * (0.25 + 0.75 * arcWeight);
   float dRing = abs(r - (p_reach + grain * 0.6)) - localW * 0.5;
 

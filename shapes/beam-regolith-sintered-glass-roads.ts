@@ -41,7 +41,7 @@ const float TAU = 6.2831853;
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.94, 0.74, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.74, 0.94, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   float ang = atan(uv.y, uv.x);
   float craterRim = 0.036 * sin(ang * 5.0 + 0.6) + 0.018 * cos(ang * 9.0 - 1.1);
   float dPlain = length(vec2(uv.x / (0.76 * persp), (uv.y + 0.03) / 0.66)) - (0.94 + craterRim);
-  float plainSoft = smoothstep(0.10, -0.05, dPlain);
+  float plainSoft = (1.0 - smoothstep(-0.05, 0.10, dPlain));
   float plainFlat = step(0.0, -dPlain);
 
   // Perspective-tapered sintered glass highway lane running inside roadHalfX = 0.54 * persp / spotPersp.
@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   float dRoadX = abs(uv.x) - roadHalfX;
   float dRoadY = max(uv.y - roadTop, -0.54 - uv.y);
   float dRoad = length(max(vec2(dRoadX, dRoadY), vec2(0.0))) + min(max(dRoadX, dRoadY), 0.0) - 0.015;
-  float roadSoft = smoothstep(0.035, -0.02, dRoad);
+  float roadSoft = (1.0 - smoothstep(-0.02, 0.035, dRoad));
   float roadFlat = step(0.0, -dRoad) * step(0.05, openAmt);
 
   // Continuous zigzag laser raster track fused into the glass surface!
@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
   float behindDist = (spotX - uv.x) * dirSign;
   float trailLen = 0.58 + 0.28 * coreAmt;
   float inTrail = smoothstep(-0.04, 0.05, behindDist) * smoothstep(trailLen, 0.0, behindDist);
-  float frontStrip = exp(-pow((uv.y - spotY) / (0.062 + 0.032 * coreAmt), 2.0));
+  float frontStrip = exp(-pow(abs((uv.y - spotY) / (0.062 + 0.032 * coreAmt)), 2.0));
   float beamTouch = smoothstep(0.55, 1.0, openAmt);
   float hotTrail = inTrail * frontStrip * beamTouch;
 
@@ -107,10 +107,10 @@ vec4 shape(vec2 uv) {
   float hotBand = clamp(spotHeat * 1.18 + hotTrail * 0.94 + coolDecay * 0.62, 0.0, 1.0);
 
   // Lunar regolith dust craters & micro-grit outside the sintered glass highway.
-  float crater1 = smoothstep(0.14, 0.07, length(uv - vec2(-0.68, 0.36)));
-  float crater2 = smoothstep(0.12, 0.06, length(uv - vec2(0.66, 0.40)));
+  float crater1 = (1.0 - smoothstep(0.07, 0.14, length(uv - vec2(-0.68, 0.36))));
+  float crater2 = (1.0 - smoothstep(0.06, 0.12, length(uv - vec2(0.66, 0.40))));
   float grit = 0.5 + 0.5 * sin(uv.x * 32.0 + sin(uv.y * 28.0)) * cos(uv.y * 30.0 - uv.x * 16.0);
-  float kerbGlow = smoothstep(0.045, 0.0, abs(abs(uv.x) - roadHalfX)) * step(uv.y, roadTop) * step(-0.54, uv.y);
+  float kerbGlow = (1.0 - smoothstep(0.0, 0.045, abs(abs(uv.x) - roadHalfX))) * step(uv.y, roadTop) * step(-0.54, uv.y);
 
   // Colour roles:
   // c0 = secondary (loose dusty lunar regolith plain, craters & cooled glass shadows),
@@ -159,7 +159,7 @@ const float TAU = 6.2831853;
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -183,8 +183,8 @@ vec4 shape(vec2 uv) {
   float coreW = (0.022 + 0.018 * coreAmt) * pulse;
   float sheathW = (0.068 + 0.048 * coreAmt) * pulse;
 
-  float coreSoft = exp(-pow(dRay / max(coreW, 0.012), 2.0));
-  float sheathSoft = exp(-pow(dRay / max(sheathW, 0.03), 2.0)) * 0.75;
+  float coreSoft = exp(-pow(abs(dRay / max(coreW, 0.012)), 2.0));
+  float sheathSoft = exp(-pow(abs(dRay / max(sheathW, 0.03)), 2.0)) * 0.75;
   float coreFlat = step(dRay, coreW * 1.15);
   float sheathFlat = step(dRay, sheathW * 0.78);
 
@@ -240,7 +240,7 @@ const float TAU = 6.2831853;
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -275,8 +275,8 @@ vec4 shape(vec2 uv) {
   // c0 = secondary (armoured colony gantry pod housing),
   // c1 = primary (emitter optics glow & visor rail),
   // c2 = accent (active laser aperture flare & cooling status vents).
-  vec3 podCol = mix(c0, mix(c0, INK, 0.45), smoothstep(0.35, -0.35, uv.y) * 0.45 + finMask * 0.35);
-  float visorMask = mix(step(0.0, -dVisor), smoothstep(0.03, -0.02, dVisor), softMode);
+  vec3 podCol = mix(c0, mix(c0, INK, 0.45), (1.0 - smoothstep(-0.35, 0.35, uv.y)) * 0.45 + finMask * 0.35);
+  float visorMask = mix(step(0.0, -dVisor), (1.0 - smoothstep(-0.02, 0.03, dVisor)), softMode);
   podCol = mix(podCol, c1, visorMask * 0.90);
 
   vec3 lensCol = mix(c1, c2, 0.65 + 0.25 * (0.5 + 0.5 * sin(phase * 2.0)));

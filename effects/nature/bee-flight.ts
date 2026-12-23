@@ -387,6 +387,14 @@ export default defineEffect({
       params: { beeSize: 1.5, wingSpan: 1.35, trailLength: 0.2, trailWidth: 0.1, flightSpan: 0.75, flightHeight: 0.25, bob: 0, dashes: 0, pollen: 38 },
       parts: { trailDashes: { off: true }, beeWings: { speed: 3.5 }, pollen: { size: 1.6, glow: 1.5 } },
     },
+    scarf: {
+      about: 'A broad crimson silk scarf ripples along a figure eight, leaving long fading loops behind it with no insect or pollen.',
+      colors: ['#d6263f', '#6a1028', '#ff8f5e', '#ffe8c2'],
+      speed: 0.88,
+      glow: 0.75,
+      params: { trailLength: 0.92, trailWidth: 0.42, flightSpan: 1.7, flightHeight: 0.88, bob: 0.32, dashes: 0, pollen: 0 },
+      parts: { beeBody: { off: true }, beeWings: { off: true }, light: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

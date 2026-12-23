@@ -27,7 +27,7 @@ export const rollingPumpkin = defineShape({
     vec3 skin = mix(c1 * 0.72, c0, lit);
     skin = mix(skin, c1 * 0.34, crease * 0.80);
     skin = mix(skin, c2, 0.14 * smoothstep(0.55, 1.0, ridge) * p_ribs);
-    skin = mix(skin, c1 * 0.82, 0.42 * smoothstep(0.05, -0.62, q.y));
+    skin = mix(skin, c1 * 0.82, 0.42 * (1.0 - smoothstep(-0.62, 0.05, q.y)));
     skin *= 0.84 + 0.16 * smoothstep(-0.70, 0.12, q.y);
     // Glossy shoulder highlight and a low bounce rim.
     float gleam = length(vec2((q.x + 0.30) * 1.35, (q.y - 0.30) * 2.65)) - 0.24;

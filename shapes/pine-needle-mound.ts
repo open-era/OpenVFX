@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
         rgb = mix(rgb, ncol, coat);
       }
     }
-    float rim = smoothstep(0.18, 0.0, abs(dBody)) * smoothstep(0.48, 0.88, lv) * (0.45 + 0.5 * p_shine);
+    float rim = (1.0 - smoothstep(0.0, 0.18, abs(dBody))) * smoothstep(0.48, 0.88, lv) * (0.45 + 0.5 * p_shine);
     rgb = mix(rgb, c2, rim);
     return vec4(inked(rgb, dBody), fillw(dBody, 0.14));
   }

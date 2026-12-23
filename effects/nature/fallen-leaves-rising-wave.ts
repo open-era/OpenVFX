@@ -38,6 +38,13 @@ export default defineEffect({
     cabbageToss: { about: 'A quick low broom stroke flicks a heap of broad pale-green cabbage leaves up and forward.',
       colors: ['#7fae3c', '#3f6b1f', '#c6de7e', '#f2f6d8'],
       params: { count: 14, span: 3.1, height: 1.95, leafSize: 0.44, crossing: 0.52, curl: 0.3, tumble: 3.1 }, speed: 1.15 },
+    hoveringDrop: {
+      about: 'Leaves hang high in the air and then drop one after another to the ground, as suspended leaves released in sequence.',
+      reverse: true, speed: 0.55,
+      colors: ['#e9c46a', '#b07d3a', '#f5e7b8', '#fffdf0'],
+      params: { count: 8, span: 2.7, height: 3.45, leafSize: 0.44, crossing: 0.96, curl: 0.14, tumble: 2.4 },
+      parts: { gust: { off: true }, flecks: { off: true } },
+    },
   },
   build(fx) {
     const { count, span, height, leafSize, crossing, curl, tumble } = fx.p as Record<

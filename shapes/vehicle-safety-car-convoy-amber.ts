@@ -38,15 +38,15 @@ vec4 shape(vec2 uv) {
 
   // Stationary wet-tarmac specular grooves & convoy-roof catch-bands illuminated as the beam sweeps over.
   float roadBand = 0.5 + 0.5 * sin(uv.y * 16.0 + 0.8 * sin(uv.x * 5.5));
-  float puddle = smoothstep(0.50, 0.90, roadBand) * smoothstep(0.24, 0.44, r) * smoothstep(0.92, 0.68, r);
-  float roofCatch = smoothstep(0.55, 0.92, 0.5 + 0.5 * cos(r * 19.0 - 1.8)) * smoothstep(0.42, 0.62, r) * smoothstep(0.92, 0.72, r);
+  float puddle = smoothstep(0.50, 0.90, roadBand) * smoothstep(0.24, 0.44, r) * (1.0 - smoothstep(0.68, 0.92, r));
+  float roofCatch = smoothstep(0.55, 0.92, 0.5 + 0.5 * cos(r * 19.0 - 1.8)) * smoothstep(0.42, 0.62, r) * (1.0 - smoothstep(0.72, 0.92, r));
 
   // ---- Soft-theme volumetric asymmetric sweep + wet tarmac sheen ----
   float radIn = smoothstep(0.10, 0.20, r);
   // Smooth volumetric falloff outward from the quartz dome so beams read as real searchlight cones, not fan blades.
-  float radFade = smoothstep(0.95, 0.22, r);
+  float radFade = (1.0 - smoothstep(0.22, 0.95, r));
   float radCore = pow(radFade, 1.25);
-  float radTrail = pow(smoothstep(0.95, 0.28, r), 1.45);
+  float radTrail = pow((1.0 - smoothstep(0.28, 0.95, r)), 1.45);
 
   // Razor-sharp hard leading light edge (+0.18*bw .. +0.56*bw) in accent (c2).
   float leadSoft = smoothstep(0.58 * bw + angPx, 0.42 * bw, d) * smoothstep(0.10 * bw - angPx, 0.26 * bw, d);
@@ -54,13 +54,13 @@ vec4 shape(vec2 uv) {
   float mainSoft = smoothstep(0.42 * bw + angPx, 0.18 * bw, d) * smoothstep(-0.56 * bw - angPx, -0.22 * bw, d);
   // Asymmetric trailing persistence skirt (-1.34*bw .. -0.20*bw) + wet-tarmac mid-outer reflection sheen in secondary (c1).
   float trailSoft = smoothstep(-0.14 * bw + angPx, -0.44 * bw, d) * smoothstep(-1.36 * bw - angPx, -0.74 * bw, d);
-  float midSheen = smoothstep(0.32, 0.56, r) * smoothstep(0.94, 0.62, r)
+  float midSheen = smoothstep(0.32, 0.56, r) * (1.0 - smoothstep(0.62, 0.94, r))
     * smoothstep(0.88 * bw + angPx, 0.36 * bw, abs(d + 0.28 * bw));
   float secSoft = clamp(trailSoft * 0.96 + midSheen * 0.72, 0.0, 1.0);
 
   // Glossy wet-tarmac puddle & convoy-roof glint streaks inside the passing beam.
   float beamMask = smoothstep(0.64 * bw + angPx, 0.28 * bw, d) * smoothstep(-1.28 * bw - angPx, -0.56 * bw, d);
-  float glintSoft = wetAmt * (puddle * 0.85 + roofCatch * 0.68) * beamMask * radIn * smoothstep(0.94, 0.66, r);
+  float glintSoft = wetAmt * (puddle * 0.85 + roofCatch * 0.68) * beamMask * radIn * (1.0 - smoothstep(0.66, 0.94, r));
 
   // Ambient tarmac glow pool around the lead car roof mount (fades cleanly to 0 before edge).
   float poolSoft = exp(-r * r * 5.2) * 0.42 * (0.55 + 0.45 * glowAmt);
@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
   float aSoft = clamp(
     (mainSoft * radCore * 0.92 + leadSoft * radCore * 1.0 + secSoft * radTrail * 0.84) * radIn
     + glintSoft * 0.80
-    + poolSoft * smoothstep(0.95, 0.50, r),
+    + poolSoft * (1.0 - smoothstep(0.50, 0.95, r)),
     0.0, 1.0
   );
   colSoft = colSoft / max(aSoft, 0.16);
@@ -115,7 +115,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.84, r);
+  a *= (1.0 - smoothstep(0.84, 0.96, r));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,
@@ -178,9 +178,9 @@ vec4 shape(vec2 uv) {
   float collarSeam = (1.0 - smoothstep(0.022, 0.042, abs(r - 0.61))) * inCollar;
 
   // ---- Soft-theme quartz dome ----
-  float haloAmt = exp(-max(r - 0.55, 0.0) * 6.0) * 0.62 * glowAmt * smoothstep(0.96, 0.74, r);
+  float haloAmt = exp(-max(r - 0.55, 0.0) * 6.0) * 0.62 * glowAmt * (1.0 - smoothstep(0.74, 0.96, r));
   float domeGrad = 0.68 + 0.32 * (1.0 - r / 0.62);
-  vec3 collarCol = mix(c1 * 0.82, c1 * 1.18, smoothstep(0.84, 0.63, r));
+  vec3 collarCol = mix(c1 * 0.82, c1 * 1.18, (1.0 - smoothstep(0.63, 0.84, r)));
   collarCol = mix(collarCol, c2, bolt * 0.78);
 
   vec3 domeCol = c0 * (domeGrad * (0.88 + 0.25 * glowAmt));

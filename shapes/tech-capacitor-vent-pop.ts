@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   sleeveCol = mix(sleeveCol, c2, tickMask * inStripe * 0.85);
 
   // Glossy workbench lamp reflection running down the left side of the bulging cylinder.
-  float gloss = exp(-pow((nx + 0.44) / 0.24, 2.0)) * smoothstep(0.06, 0.25, v) * (1.0 - smoothstep(0.86, 0.98, v));
+  float gloss = exp(-pow(abs((nx + 0.44) / 0.24), 2.0)) * smoothstep(0.06, 0.25, v) * (1.0 - smoothstep(0.86, 0.98, v));
   float glossBand = mix(smoothstep(0.45, 0.65, gloss), gloss, EDGE);
   sleeveCol = mix(sleeveCol, c2, glossBand * (0.72 + 0.22 * swell));
 

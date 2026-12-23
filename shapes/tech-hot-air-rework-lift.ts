@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float barrelT = clamp((yTop - uv.y) / max(yTop - yBot, 0.01), 0.0, 1.0);
   float specX = flatMask > 0.5
     ? step(abs(uv.x + 0.16 * s), 0.075 * s)
-    : smoothstep(0.26, 0.04, abs(uv.x + 0.16 * s));
+    : (1.0 - smoothstep(0.04, 0.26, abs(uv.x + 0.16 * s)));
   float groove = step(abs(uv.y - (yMid + 0.13 * s)), 0.036 * s);
   vec3 hiCol = flatMask > 0.5 ? c0 : c2;
   vec3 metalCol = mix(c1, hiCol, specX * (flatMask > 0.5 ? 0.85 : 0.45));
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
 
   float hw = mix(wTop, wBot, hT);
   float xFrac = clamp(abs(q.x) / max(hw, 0.01), 0.0, 1.0);
-  float edgeMask = smoothstep(0.95, 0.72, abs(uv.y)) * smoothstep(0.95, 0.74, abs(uv.x));
+  float edgeMask = (1.0 - smoothstep(0.72, 0.95, abs(uv.y))) * (1.0 - smoothstep(0.74, 0.95, abs(uv.x)));
 
   // Bowed downward gust arcs (curved with xFrac^2 so flat themes read as flowing air gusts, not ladder rungs).
   float bowT = hT - 0.16 * xFrac * xFrac;

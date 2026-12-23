@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   // Gentle organic dappled meadow contour bands across the carpet (wraps seamlessly over scrollX * 4.0).
   float meadowBand = 0.5 + 0.5 * sin(scrollX * 4.0 * tau * 0.5 + sin(p.y * 9.0) * 1.1);
   float meadowStep = mix(meadowBand, step(0.42, meadowBand), cel);
-  float depthGrad = smoothstep(0.0, -0.80, dx);
+  float depthGrad = (1.0 - smoothstep(-0.80, 0.0, dx));
 
   // Subtle elevated turf step shadow cast onto the bare stone just ahead of the seam.
   float lipShadow = smoothstep(0.0, 0.015, dx) * (1.0 - smoothstep(0.02, 0.10, dx));
@@ -126,7 +126,7 @@ vec4 shape(vec2 uv) {
   // Front cross-section cliff face: stratified stone ahead, root-laced verdant turf cap behind, crisp bright seam cut!
   float cliffStrata = step(0.0, sin((p.y + 0.5) * 44.0));
   vec3 stoneSkirt = mix(c1 * 0.50, c1 * 0.38, cliffStrata * 0.55);
-  vec3 turfSkirt = mix(c0 * 0.64, c0 * 0.38, smoothstep(-0.43, -0.56, p.y));
+  vec3 turfSkirt = mix(c0 * 0.64, c0 * 0.38, (1.0 - smoothstep(-0.56, -0.43, p.y)));
   float frontSeamX = 0.05 - 0.14 * (-0.42) + surgeA * sin(p_phase * tau) + 0.045 * sin(-0.42 * 6.0 - p_phase * tau);
   float frontCut = mix(fillw(abs(p.x - frontSeamX) - seamHW * 1.05, 0.28), step(abs(p.x - frontSeamX), seamHW * 1.05), hard);
   float frontGreen = mix(1.0 - smoothstep(-0.02, 0.02, p.x - frontSeamX), step(p.x, frontSeamX), cel);

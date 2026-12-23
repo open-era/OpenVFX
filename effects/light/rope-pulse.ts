@@ -10,7 +10,6 @@ function send(fx: Fx<Params>, calm: boolean) {
   const k = Math.sqrt(fx.intensity);
   const half = span / 2;
   const box = half + 0.45;
-  const lift = 0.5 * sag + thickness * 0.55;
   const life = fade(0.1, 0.15);
   const land = duration * (0.1 + travel);
   const shine = fade(0.11, 0.15);
@@ -24,7 +23,7 @@ function send(fx: Fx<Params>, calm: boolean) {
   const ropeFrame = (s: number) => {
     const x = 2 * s - 1;
     const cx = k * half * x;
-    const cy = k * (sag * (x * x - 0.5) + lift);
+    const cy = k * sag * (x * x - 0.5);
     const tx = half;
     const ty = 2 * sag * x;
     const tl = Math.hypot(tx, ty) || 1;
@@ -39,11 +38,11 @@ function send(fx: Fx<Params>, calm: boolean) {
   const ropeAlpha = fx.look.solid ? 1 : life;
   const cordW = k * thickness;
 
-  // Solid bevelled core stays above the floor in 3D (concave extrude silhouette in WebGL2, twistedCord in Canvas2D/lite)
+  // Solid bevelled core centred on its original play point (concave extrude silhouette in WebGL2, twistedCord in Canvas2D/lite)
   // while helical plies and end wraps braid around it in space.
   fx.mesh({
     name: 'rope', dur: duration * 0.96, size: k, count: 1, variation: 0,
-    geometry: ropeCore(half, sag, thickness, lift),
+    geometry: ropeCore(half, sag, thickness, 0),
     alpha: ropeAlpha,
     erode: fx.look.solid ? u => 1 - life(u) : 0,
     color: 'secondary', color2: 'primary', color3: 'accent',
@@ -51,7 +50,7 @@ function send(fx: Fx<Params>, calm: boolean) {
     fallback: {
       shape: twistedCord,
       spec: {
-        dur: duration * 0.96, pos: [0, lift * k], size: box * k,
+        dur: duration * 0.96, size: box * k,
         alpha: ropeAlpha,
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: {

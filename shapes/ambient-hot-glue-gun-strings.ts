@@ -34,7 +34,7 @@ export const glueNozzleTip = defineShape({
   // Metallic lamp sheen stripe along the upper slope of the tapered barrel.
   float ridgeY = mix(0.11, 0.04, t);
   float dRidge = abs(uv.y - ridgeY) - mix(0.045, 0.022, t);
-  float ridgeMask = fillw(dRidge, 0.15) * smoothstep(-0.66, -0.42, uv.x) * smoothstep(0.18, 0.02, uv.x);
+  float ridgeMask = fillw(dRidge, 0.15) * smoothstep(-0.66, -0.42, uv.x) * (1.0 - smoothstep(0.02, 0.18, uv.x));
   vec3 nozzleCol = mix(c0, c2, ridgeMask * clamp(0.45 + 0.35 * p_sheen, 0.35, 0.85));
   // Subtle collar seam line between hex flange and tapered cone.
   float dSeam = abs(uv.x + 0.45) - 0.02;

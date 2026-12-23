@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   vec3 col = c0;
   col = mix(col, c1, 0.35 * smoothstep(thick, 0.0, abs(uv.y)));
   if (dFletch < dShaft && dFletch < dHead) col = mix(c2, c0, 0.25);
-  if (dHead <= dShaft + 0.01) col = mix(c1, c0, smoothstep(0.86, 0.28, uv.x) * 0.28);
+  if (dHead <= dShaft + 0.01) col = mix(c1, c0, (1.0 - smoothstep(0.28, 0.86, uv.x)) * 0.28);
 
   col = inked(col, dAll);
 

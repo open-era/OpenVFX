@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   float dBulb = length(vec2((p.x - 0.255) * 0.85, (p.y - 0.75) * 1.3));
   float edgeFade = 1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y)));
   float postOutline = softOn * 0.26 * halo(max(dMetal, 0.0), 0.045);
-  float bulbHalo = softOn * (0.28 + 0.58 * lv) * halo(max(dBulb - 0.08, 0.0), 0.20 + 0.10 * lv) * smoothstep(0.87, 0.75, p.y);
+  float bulbHalo = softOn * (0.28 + 0.58 * lv) * halo(max(dBulb - 0.08, 0.0), 0.20 + 0.10 * lv) * (1.0 - smoothstep(0.75, 0.87, p.y));
   float haloA = max(postOutline, bulbHalo) * edgeFade * vis;
   float alpha = max(bodyA, haloA);
   vec3 haloCol = mix(metalCol, mix(c1, c2, coreMix * 0.65), clamp(bulbHalo / max(haloA, 1e-4), 0.0, 1.0));
@@ -157,7 +157,7 @@ export const streetLampCone = defineShape({
   // brightening restores c0 (primary) and a glowing c2 (core) inner shaft descending from the bulb.
   float dimWarm = clamp(wm * (1.0 - 0.72 * smoothstep(0.15, 0.95, lv)), 0.0, 1.0);
   float warmShare = clamp(0.24 + 0.72 * dimWarm + 0.18 * t * wm, 0.14, 0.96);
-  float midBand = mix(step(xNorm, 0.64), smoothstep(0.88, 0.20, xNorm), softOn);
+  float midBand = mix(step(xNorm, 0.64), (1.0 - smoothstep(0.20, 0.88, xNorm)), softOn);
   float coreBand = mix(step(xNorm, 0.16 + 0.24 * lv) * step(t, 0.34 + 0.44 * lv), pow(1.0 - xNorm, 2.5) * (1.0 - 0.50 * t), softOn);
   vec3 outerCol = mix(c0, c1, warmShare);
   vec3 midCol = mix(c1, c0, clamp(midBand * (0.22 + 0.78 * lv) * (1.0 - 0.55 * dimWarm), 0.0, 1.0));
@@ -233,7 +233,7 @@ export const streetLampHalos = defineShape({
       float r = length(q);
       float outerR = mix(0.50, 0.84, smoothstep(0.08, 1.0, lv)) * (0.90 + 0.14 * wm);
       float innerR = outerR * mix(0.36, 0.54, lv);
-      float hoodCut = mix(step(loc.y, 0.28), smoothstep(0.52, 0.04, loc.y), softOn);
+      float hoodCut = mix(step(loc.y, 0.28), (1.0 - smoothstep(0.04, 0.52, loc.y)), softOn);
       float dOuter = max(r - outerR, loc.y - 0.28);
 
       float ax = min(abs(loc.x), abs(loc.y + 0.04));
@@ -245,8 +245,8 @@ export const streetLampHalos = defineShape({
 
       float dimWarm = clamp(wm * (1.0 - 0.70 * smoothstep(0.15, 0.95, lv)), 0.0, 1.0);
       float rNorm = clamp(r / max(outerR, 0.01), 0.0, 1.0);
-      float midRing = mix(step(rNorm, 0.62), smoothstep(0.92, 0.22, rNorm), softOn);
-      float hotSpot = mix(step(rNorm, 0.24 + 0.16 * lv), smoothstep(0.48, 0.04, rNorm), softOn);
+      float midRing = mix(step(rNorm, 0.62), (1.0 - smoothstep(0.22, 0.92, rNorm)), softOn);
+      float hotSpot = mix(step(rNorm, 0.24 + 0.16 * lv), (1.0 - smoothstep(0.04, 0.48, rNorm)), softOn);
       vec3 col = mix(c1, c0, midRing * (1.0 - 0.58 * dimWarm));
       float coreAmt = clamp(hotSpot * (0.26 + 0.70 * smoothstep(0.26, 0.96, lv)) * (1.0 - 0.40 * dimWarm) + glint * 0.42 * softOn, 0.0, 1.0);
       col = mix(col, c2, coreAmt);

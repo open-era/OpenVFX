@@ -24,7 +24,7 @@ vec2 shSp(float t) {
   return vec2(mix(-0.58, 0.60, t), shY(t));
 }
 float shR(float t) {
-  return 0.052 + 0.158 * exp(-pow((t - 0.58) / 0.27, 2.0));
+  return 0.052 + 0.158 * exp(-pow(abs((t - 0.58) / 0.27), 2.0));
 }
 float shSeg(vec2 p, vec2 a, vec2 b, float ra, float rb) {
   vec2 ba = b - a;
@@ -67,12 +67,12 @@ vec4 shape(vec2 uv) {
   float dEye = length(q - eye) - 0.048;
   float dGlint = length(q - eye - vec2(0.016, 0.018)) - 0.018;
   // Colours.
-  float groove = smoothstep(0.62, 0.94, abs(fract(t * 7.5 + 0.2) - 0.5) * 2.0) * smoothstep(0.62, 0.24, t);
+  float groove = smoothstep(0.62, 0.94, abs(fract(t * 7.5 + 0.2) - 0.5) * 2.0) * (1.0 - smoothstep(0.24, 0.62, t));
   vec3 bodyCol = mix(c0, c1, groove * 0.58);
   float top = (q.y - yc) / max(rr, 0.04);
-  float sheen = smoothstep(0.12, 0.50, top) * smoothstep(0.92, 0.62, top);
+  float sheen = smoothstep(0.12, 0.50, top) * (1.0 - smoothstep(0.62, 0.92, top));
   bodyCol = mix(bodyCol, c2, sheen * 0.72);
-  float belly = smoothstep(-0.25, -0.85, top);
+  float belly = (1.0 - smoothstep(-0.85, -0.25, top));
   bodyCol = mix(bodyCol, c1, belly * 0.62);
   vec3 col = bodyCol;
   float d = dBody;

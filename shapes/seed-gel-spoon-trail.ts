@@ -112,9 +112,9 @@ export const gelPool = defineShape({
   // Deep translucent gel: middle and outer wall fall into the deeper shade, leaving a luminous ring.
   float mixAmt = clamp(0.42 + rimDepth * 0.75 + hollow * 0.55, 0.0, 0.94) * mix(1.0, 0.70, flatMode);
   vec3 col = mix(c0, c1, mixAmt);
-  float ring = exp(-pow((rn - 0.52) / 0.22, 2.0));
+  float ring = exp(-pow(abs((rn - 0.52) / 0.22), 2.0));
   col = mix(col, c0, clamp(ring * 0.35 * (1.0 - 0.35 * deep), 0.0, 0.5));
-  float sheen = exp(-pow((rn - 0.36) / 0.20, 2.0))
+  float sheen = exp(-pow(abs((rn - 0.36) / 0.20), 2.0))
     * smoothstep(-0.2, 0.9, dot(normalize(uv + vec2(1e-4)), normalize(vec2(-0.55, 0.83))));
   col = mix(col, c2, clamp((crestS * 0.40 + sheen * 0.30) * clamp(p_gloss * 0.82, 0.2, 1.4), 0.0, 0.75));
   float sp1 = 1.0 - smoothstep(0.0, 0.105, length((uv - vec2(-0.36 * rim, 0.40 * rim)) * vec2(1.0, 1.8)));
@@ -154,7 +154,7 @@ export const gelHeap = defineShape({
   float up = clamp((q.y + 0.66) / 1.4, 0.0, 1.0);
   vec3 col = mix(c1, c0, clamp(0.24 + 0.76 * up, 0.0, 1.0));
   col = mix(col, c1, smoothstep(0.62, 1.0, rn) * 0.45);
-  float top = exp(-pow((q.y - 0.34) / 0.30, 2.0));
+  float top = exp(-pow(abs((q.y - 0.34) / 0.30), 2.0));
   col = mix(col, c0 * 1.08, clamp(top * 0.42, 0.0, 0.5));
   float sheen = 1.0 - smoothstep(0.0, 0.145, length((uv - vec2(-0.27, 0.03)) * vec2(1.0, 0.72)));
   float sp2 = 1.0 - smoothstep(0.0, 0.060, length(uv - vec2(0.31, 0.24)));

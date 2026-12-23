@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.86, max(abs(uv.x), abs(uv.y)));
+  a *= (1.0 - smoothstep(0.86, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,
@@ -153,7 +153,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.86, r);
+  a *= (1.0 - smoothstep(0.86, 0.96, r));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,

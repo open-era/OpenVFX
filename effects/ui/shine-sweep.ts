@@ -269,6 +269,17 @@ export default defineEffect({
       },
       params: { width: 1.9, height: 2.1, period: 1.1, sweepTime: 0.72, angle: 0.1, bandWidth: 0.58, echo: 1, sparkles: 0 },
     },
+    nacre: {
+      about: 'A pearlescent nacre shimmer: magenta, violet and teal bands sweep across a wide frameless shell-like surface with tiny floating glints.',
+      colors: ['#d1147e', '#f4fff8', '#3a3df0', '#0fb8a0'], glow: 1.4,
+      parts: {
+        frame: { off: true },
+        band: { colors: { primary: '#d1147e', core: '#f4fff8', accent: '#3a3df0' } },
+        echo: { colors: { accent: '#0fb8a0', core: '#fff0c0', secondary: '#e6459c' } },
+        sparkles: { size: 2.4 },
+      },
+      params: { width: 3.0, height: 1.9, period: 1.3, sweepTime: 0.72, angle: 0.46, bandWidth: 0.65, echo: 1, sparkles: 12 },
+    },
   },
   build(fx) {
     make(fx, false);

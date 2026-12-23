@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
     float rr = length(aux.xy) / 0.195;
     float streak = 0.5 + 0.5 * cos(ang * 2.0 + p_rotor + aux.z * 1.7);
     col = mix(c1, c2, 0.1 + 0.62 * streak * streak);
-    col *= 0.72 + 0.28 * smoothstep(1.0, 0.45, rr);
+    col *= 0.72 + 0.28 * (1.0 - smoothstep(0.45, 1.0, rr));
   } else {
     vec3 L = normalize(toObj(V3(0.42, 0.72, 0.55)));
     vec3 V = normalize(toObj(V3(0.0, 0.0, 1.0)));

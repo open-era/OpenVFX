@@ -107,7 +107,7 @@ export const sunShaft = defineShape({
   params: { rays: 3, gap: 0.55 },
   thin: '',
   glsl: `vec4 shape(vec2 uv) {
-  float along = smoothstep(1.0, 0.45, abs(uv.x));
+  float along = (1.0 - smoothstep(0.45, 1.0, abs(uv.x)));
   float across = 1.0 - abs(uv.y);
   float body = across * across * (3.0 - 2.0 * across);
   float streak = 0.55 + 0.45 * vnoise(vec2(uv.y * 5.0 + PLAY * 13.0, uv.x * 0.6 + 3.0));

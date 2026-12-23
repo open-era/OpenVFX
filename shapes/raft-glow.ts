@@ -50,16 +50,16 @@ export const raftGlow = defineShape({
     float grain = 0.5 + 0.5 * sin(q.x * 4.7 + rowId * 1.9 + sin(q.y * 21.0 + rowId * 3.1) * 0.9);
     float tone = 0.5 + 0.5 * sin(rowId * 4.13 + 0.6);
     float bd = min(fract(row), 1.0 - fract(row)) * sp;
-    float seam = smoothstep(0.026, 0.004, bd);
+    float seam = (1.0 - smoothstep(0.004, 0.026, bd));
     vec3 body = mix(c0, c1, 0.16 + 0.12 * grain + 0.06 * tone) * 0.58;
     body *= 1.0 - 0.55 * seam;
     // Rope lashings across the logs.
     float rx = abs(abs(q.x) - 0.5 * p_len);
-    float rope = smoothstep(0.052, 0.032, rx);
+    float rope = (1.0 - smoothstep(0.032, 0.052, rx));
     body = mix(body, c0 * 0.42, rope * 0.75);
-    body += c1 * 0.1 * smoothstep(0.012, 0.0, abs(rx - 0.052));
+    body += c1 * 0.1 * (1.0 - smoothstep(0.0, 0.012, abs(rx - 0.052)));
     // Warm light spilling inward from the glowing rim.
-    float spill = smoothstep(0.13, 0.0, -d);
+    float spill = (1.0 - smoothstep(0.0, 0.13, -d));
     body += c2 * spill * 0.26 * gain;
     // Fill just past the seams between touching logs so no crack shows the background through the deck.
     return vec4(inked(body, d), fill(d + 0.014));
@@ -70,7 +70,7 @@ export const raftGlow = defineShape({
     float lum = 0.82 + 0.3 * hot;
     if (EDGE > 0.2) {
       float line = stroke(d, p_thick * 1.15);
-      float inner = halo(max(-d, 0.0), p_haloR * 0.5) * smoothstep(0.015, 0.0, d);
+      float inner = halo(max(-d, 0.0), p_haloR * 0.5) * (1.0 - smoothstep(0.0, 0.015, d));
       float bloom = halo(max(d, 0.0), p_haloR) * 0.36 + inner * 0.2;
       float a = max(line * lum, bloom * lum * 0.8) * gain;
       return vec4(col, clamp(a, 0.0, 1.0));
@@ -109,10 +109,10 @@ export const raftUpright = defineShape({
   float rad = p_round * 0.62;
   vec2 a = abs(uv) - (h - rad);
   float d = length(max(a, 0.0)) + min(max(a.x, a.y), 0.0) - rad;
-  vec3 body = mix(c0, c1, 0.2 + 0.18 * smoothstep(0.6, -0.6, uv.x)) * 0.62;
+  vec3 body = mix(c0, c1, 0.2 + 0.18 * (1.0 - smoothstep(-0.6, 0.6, uv.x))) * 0.62;
   if (EDGE > 0.2) {
     float line = stroke(d, p_thick);
-    float inner = halo(max(-d, 0.0), p_haloR * 0.5) * smoothstep(0.02, 0.0, d);
+    float inner = halo(max(-d, 0.0), p_haloR * 0.5) * (1.0 - smoothstep(0.0, 0.02, d));
     float bloom = halo(max(d, 0.0), p_haloR) * 0.36 + inner * 0.2;
     float glowA = clamp(max(line * 0.95, bloom * 0.75) * p_gain, 0.0, 1.0);
     vec3 col = mix(body, c2, clamp(glowA * 1.1, 0.0, 1.0));

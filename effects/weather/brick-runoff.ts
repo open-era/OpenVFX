@@ -88,6 +88,11 @@ export default defineEffect({
       colors: ['#e0b862', '#6a4720', '#c39a52', '#fff0c8'],
       params: { masonry: 0, count: 17, runStreak: 1.55, soak: 1.34, rate: 100, dropSize: 0.023, fallSpeed: 1.1 },
     },
+    mudWall: {
+      about: 'Steady rain darkens a continuous earthen plaster wall in long vertical damp trails, with no brick grid.',
+      colors: ['#a5805a', '#6b5138', '#a8825d', '#ece0ca'],
+      params: { masonry: 0, count: 8, runStreak: 1.22, soak: 1.36, rate: 40, dropSize: 0.013, fallSpeed: 0.85 },
+    },
     deckRail: {
       about: 'Thin rainwater streams run along a narrow wet steel deck rail while drops fall from its edge.',
       colors: ['#647d8c', '#0e1d26', '#e8f8ff', '#f7fdff'],

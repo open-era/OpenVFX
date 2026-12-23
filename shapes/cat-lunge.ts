@@ -83,7 +83,7 @@ vec4 shape(vec2 uv) {
   float rim = (1.0 - smoothstep(0.0, 0.14, -d)) * smoothstep(-0.35, 0.35, q.y);
   body = mix(body, c2, 0.72 * rim);
   float eye = catOval(q, Hc + vec2(0.105, 0.045), vec2(0.052, 0.030));
-  body = mix(body, c2, smoothstep(0.012, -0.006, eye) * 0.95);
+  body = mix(body, c2, (1.0 - smoothstep(-0.006, 0.012, eye)) * 0.95);
   // Erode from the tail forward, with a bright noisy edge.
   float outT = clamp(p_out, 0.0, 1.0);
   float cutX = mix(-1.55, 1.32, outT);

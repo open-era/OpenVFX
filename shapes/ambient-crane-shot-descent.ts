@@ -207,7 +207,7 @@ vec4 shape(vec2 uv) {
   float diff = abs(ang + 1.15);
   float coneSpread = 0.36 + 0.1 * clamp(p_strength, 0.2, 2.0);
   float inAngle = smoothstep(coneSpread, coneSpread * 0.25, diff);
-  float falloff = smoothstep(1.18, 0.12, dist) * smoothstep(0.02, 0.1, dist);
+  float falloff = (1.0 - smoothstep(0.12, 1.18, dist)) * smoothstep(0.02, 0.1, dist);
 
   // Soft-theme volumetric spotlight cone + warm lens core.
   float coneA = inAngle * falloff * clamp(0.36 + 0.3 * p_strength, 0.22, 0.78);

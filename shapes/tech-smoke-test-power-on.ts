@@ -55,7 +55,7 @@ export const breadboardRails = defineShape({
 
   // Copper rail body in c0 -> energised wake current in c1 -> plated solder pads & wake crest in c2.
   vec3 col = mix(c0, c1, clamp(powered * 0.45 + wakeFront * 0.85, 0.0, 1.0));
-  float padSel = smoothstep(0.018, -0.015, dPad);
+  float padSel = (1.0 - smoothstep(-0.015, 0.018, dPad));
   col = mix(col, c2, clamp(padSel * (0.55 + 0.45 * powered) + wakeFront * 0.35, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.11 / max(w, 1e-4));
@@ -117,7 +117,7 @@ export const toggleLever = defineShape({
     float tipHot = smoothstep(0.55, 1.0, h) * smoothstep(batR, 0.0, length(pa - ba * h));
     col = mix(c0, c2, clamp(tipHot * 0.95, 0.0, 1.0));
   }
-  float onLed = smoothstep(0.015, -0.015, dLed);
+  float onLed = (1.0 - smoothstep(-0.015, 0.015, dLed));
   if (onLed > 0.01 || ledGlow > bodyA) {
     float ledCore = smoothstep(ledR * 0.95, 0.0, distLed) * clamp(p_led, 0.0, 1.25);
     vec3 ledCol = mix(c0, c2, clamp(0.25 + ledCore * 0.85, 0.0, 1.0));

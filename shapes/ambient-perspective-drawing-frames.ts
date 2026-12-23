@@ -122,7 +122,7 @@ export const perspectiveThreadGrid = defineShape({
   float vxIdx = clamp(floor((uv.x + halfIn) / cell + 0.5), 1.0, n);
   float vxBase = -halfIn + vxIdx * cell;
   float vNormPos = vxBase / halfIn;
-  float vGust = draftTime * exp(-pow((vNormPos - draftFront) * 2.0, 2.0));
+  float vGust = draftTime * exp(-pow(abs((vNormPos - draftFront) * 2.0), 2.0));
   float vBow = 0.038 * p_sag * p_draft * vGust * envY;
   float vTremble = 0.036 * motionScale * vGust * sin(U * humFreq + vxIdx * 1.47 + SEED * 6.283) * envY;
   float dv = abs(uv.x - (vxBase + vBow + vTremble)) - drawW;
@@ -133,7 +133,7 @@ export const perspectiveThreadGrid = defineShape({
   float hyIdx = clamp(floor((uv.y + halfIn) / cell + 0.5), 1.0, n);
   float hyBase = -halfIn + hyIdx * cell;
   float hNormPos = hyBase / halfIn;
-  float hGust = draftTime * exp(-pow((xNorm - draftFront) * 1.85 + hNormPos * 0.35, 2.0));
+  float hGust = draftTime * exp(-pow(abs((xNorm - draftFront) * 1.85 + hNormPos * 0.35), 2.0));
   float hSag = -0.105 * p_sag * envX * (1.0 - 0.28 * hGust);
   float hTremble = 0.036 * motionScale * hGust * sin(U * humFreq + hyIdx * 2.13 + SEED * 6.283) * envX;
   float dh = abs(uv.y - (hyBase + hSag + hTremble)) - drawW;
@@ -147,7 +147,7 @@ export const perspectiveThreadGrid = defineShape({
 
   // Lamplight catches the threads along a soft diagonal sheen that shifts gently across the breath.
   float lampPhase = 0.22 * sin(U * 6.2831853);
-  float lampBand = exp(-pow(((uv.x * 0.65 - uv.y * 0.76) - lampPhase) * 1.55, 2.0));
+  float lampBand = exp(-pow(abs(((uv.x * 0.65 - uv.y * 0.76) - lampPhase) * 1.55), 2.0));
   float gustAmt = max(vGust, hGust);
   float humBright = clamp(gustAmt * (0.72 + 0.35 * p_tension) * (1.0 - p_calm * 0.6), 0.0, 1.0);
   float lampBoost = clamp(lampBand * 0.72 * p_lamp, 0.0, 1.0);
@@ -200,7 +200,7 @@ export const perspectiveLampVeil = defineShape({
   float softTheme = smoothstep(0.15, 0.35, EDGE);
 
   // Soft themes: warm translucent diagonal studio lamp shaft + delicate companion ray.
-  float softShaft = exp(-pow(diag / max(bandW * 0.85, 0.05), 2.0)) * 0.42 + exp(-pow((diag - bandW * 0.78) / max(bandW * 0.3, 0.04), 2.0)) * 0.22;
+  float softShaft = exp(-pow(abs(diag / max(bandW * 0.85, 0.05)), 2.0)) * 0.42 + exp(-pow(abs((diag - bandW * 0.78) / max(bandW * 0.3, 0.04)), 2.0)) * 0.22;
   float softA = clamp(softShaft * p_strength, 0.0, 0.56) * inside * live;
 
   // Flat themes: sleek short diagonal catch-glints tucked cleanly into the sunlit upper-left corner

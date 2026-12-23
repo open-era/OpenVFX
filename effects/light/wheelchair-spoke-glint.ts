@@ -383,6 +383,21 @@ export default defineEffect<WheelParams>({
       intensity: 1.2,
       glow: 1.3,
     },
+    openPulleyShadow: {
+      about: 'Turning bands of dark open-pulley spoke shade sweep round without any rim, sunbeam, glint, spark or glow.',
+      colors: ['#4b5567', '#4b5567', '#4b5567', '#4b5567'],
+      params: { spokeCount: 8, flashRate: 1, wheelRadius: 1.55, discBlur: 0.95, glintRate: 4, rimSparks: 0, sunAngle: 0.48 },
+      parts: {
+        sunbeam: { off: true },
+        wheel: { off: true },
+        glintArc: { off: true },
+        flares: { off: true },
+        sparks: { off: true },
+        spokes: { opacity: 1 },
+      },
+      speed: 0.6,
+      glow: 0,
+    },
   },
   build(fx) {
     buildWheelGlint(fx, false);

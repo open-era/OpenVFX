@@ -28,7 +28,7 @@ export const hotPipe = defineShape({
   vec3 col = mix(c1, c0, smoothstep(0.1, 0.5, temp));
   col = mix(col, c2, smoothstep(0.62, 0.95, temp));
   // The underside of the hot cylinder keeps the deep second colour of the metal.
-  float under = smoothstep(0.58, 0.16, lit);
+  float under = (1.0 - smoothstep(0.16, 0.58, lit));
   col = mix(col, c1 * 0.9, under * 0.72);
   col *= 0.62 + 0.5 * lit;
   col += c2 * 0.32 * pow(lit, 5.0) * hot * (1.0 - p_front);

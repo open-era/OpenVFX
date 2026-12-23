@@ -31,7 +31,7 @@ export const stencilPlate = defineShape({
 
   // Brushed horizontal metal grain & moving overhead workshop sheen tracking near the blade.
   float brush = 0.5 + 0.5 * sin(uv.y * 55.0 + uv.x * 3.0);
-  float sheenBand = exp(-pow((uv.x - bladeX * 0.85) / (0.22 + 0.14 * p_sheen), 2.0));
+  float sheenBand = exp(-pow(abs((uv.x - bladeX * 0.85) / (0.22 + 0.14 * p_sheen)), 2.0));
 
   // Neat 2-row grid of square laser-cut stencil apertures inside [-0.62..0.62, -0.22..0.14].
   float cols = max(3.0, floor(p_cols + 0.5));
@@ -57,9 +57,9 @@ export const stencilPlate = defineShape({
     return vec4(inked(col, dPlate), plate);
   }
 
-  float quadSafe = smoothstep(0.99, 0.82, abs(uv.x)) * smoothstep(0.99, 0.78, abs(uv.y));
-  float plateA = smoothstep(0.06, -0.03, dPlate);
-  float topBevel = exp(-pow((uv.y - 0.25) / 0.05, 2.0)) * plateA;
+  float quadSafe = (1.0 - smoothstep(0.82, 0.99, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.99, abs(uv.y)));
+  float plateA = (1.0 - smoothstep(-0.03, 0.06, dPlate));
+  float topBevel = exp(-pow(abs((uv.y - 0.25) / 0.05), 2.0)) * plateA;
   vec3 foil = mix(c0, c2, clamp(sheenBand * 0.42 * p_sheen + topBevel * 0.55 + brush * 0.08, 0.0, 1.0));
   vec3 holeCol = mix(c2 * 0.9, c1, packedAmt);
   vec3 col = mix(foil, holeCol, holeMask * 0.92);
@@ -135,7 +135,7 @@ export const squeegeeRidge = defineShape({
   float dSmear = length(max(sq, vec2(0.0))) + min(max(sq.x, sq.y), 0.0) - 0.015;
 
   // Glossy specular sheen band hugging the top-front curve of the rolling paste bead (dulls as blade lifts).
-  float sheenArc = exp(-pow(length(pq - vec2(dir * 0.24, 0.38)) / (0.34 + 0.2 * p_sheen), 2.0))
+  float sheenArc = exp(-pow(abs(length(pq - vec2(dir * 0.24, 0.38)) / (0.34 + 0.2 * p_sheen)), 2.0))
     * (1.0 - 0.75 * lift) * clamp(p_sheen * 0.85, 0.25, 1.4);
   // Crisp highlight along the squeegee's contact edge & metal holder.
   float edgeGlint = exp(-pow(length(bp - vec2(dir * 0.04, 0.04)) / 0.08, 2.0)) * (1.0 - 0.6 * lift);
@@ -156,11 +156,11 @@ export const squeegeeRidge = defineShape({
     return vec4(inked(col, allD), a);
   }
 
-  float quadSafe = smoothstep(0.99, 0.82, abs(uv.x)) * smoothstep(0.99, 0.78, abs(uv.y));
-  float smearA = smoothstep(0.05, -0.02, dSmear) * (0.52 - 0.15 * lift);
-  float beadA = smoothstep(0.045, -0.025, dBead) * 0.94;
-  float toolA = smoothstep(0.035, -0.02, dTool) * 0.96;
-  float holderA = smoothstep(0.03, -0.02, dHolder);
+  float quadSafe = (1.0 - smoothstep(0.82, 0.99, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.99, abs(uv.y)));
+  float smearA = (1.0 - smoothstep(-0.02, 0.05, dSmear)) * (0.52 - 0.15 * lift);
+  float beadA = (1.0 - smoothstep(-0.025, 0.045, dBead)) * 0.94;
+  float toolA = (1.0 - smoothstep(-0.02, 0.035, dTool)) * 0.96;
+  float holderA = (1.0 - smoothstep(-0.02, 0.03, dHolder));
 
   vec3 col = mix(c0, c1, 0.22);
   float a = smearA;

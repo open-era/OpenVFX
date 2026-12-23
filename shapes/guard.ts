@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   float front = clamp((g.signedOff + halfW) / max(2.0 * halfW, 0.001), 0.0, 1.0);
   // Subtle geometric energy ribs across the plate face so it reads as a hard defensive wall/pane.
   float rib = 0.5 + 0.5 * cos(g.t * 15.70796);
-  float stress = exp(-pow((g.t - p_ripple) * 4.5, 2.0));
+  float stress = exp(-pow(abs((g.t - p_ripple) * 4.5), 2.0));
 
   // On soft themes the inner pane is semi-translucent energy with a blazing front edge and crisp back edge;
   // on flat/pixel themes the whole curved plate stays solid so dithering never pokes holes in it.

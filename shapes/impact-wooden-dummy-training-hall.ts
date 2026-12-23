@@ -60,7 +60,7 @@ export const camphorGrainFlush = defineShape({
   float vein = smoothstep(veinBias, min(veinBias + 0.36, 0.98), fibre);
 
   // Subtle horizontal wooden-dummy mortise collar bands above and below the strike zone.
-  float collar = 1.0 - 0.24 * (exp(-pow((q.y - 0.36) * 22.0, 2.0)) + exp(-pow((q.y + 0.36) * 22.0, 2.0)));
+  float collar = 1.0 - 0.24 * (exp(-pow(abs((q.y - 0.36) * 22.0), 2.0)) + exp(-pow(abs((q.y + 0.36) * 22.0), 2.0)));
 
   // Three-role timber colour ramp: c2 seasoned body, c0 warm luminous grain veins, c1 hot contact core.
   float veinLit = clamp((vein * 0.78 + heart * 0.32) * cyl * collar, 0.0, 1.0);
@@ -79,7 +79,7 @@ export const camphorGrainFlush = defineShape({
   }
 
   // Soft themes: glowing grain lit from within plus an unclipped warm outer halo.
-  float edgeGuard = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
   float bodyA = fill(dOuter) * mix(0.42, 1.0, veinLit * 0.78 + heart * 0.4) * p_fade;
   float haloR = 0.12 + 0.08 * clamp(glowAmt, 0.4, 1.8);
   float haloA = EDGE * 0.52 * clamp(glowAmt * 0.72, 0.35, 1.2) * halo(max(dOuter, 0.0), haloR) * p_fade * edgeGuard;
@@ -113,7 +113,7 @@ export const palmSealRipple = defineShape({
   float coreR = length(palmQ);
   float coreD = coreR - p_core;
 
-  float edgeGuard = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float ringVis = EDGE < 0.2
     ? fill(ringD) * step(0.75 * px, halfW)

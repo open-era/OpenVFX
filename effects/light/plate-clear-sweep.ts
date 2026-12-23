@@ -12,7 +12,6 @@ function polish(fx: Builder, calm: boolean) {
   const finish = enter + travel;
   const body = keys([0, calm ? 0.86 : 0.5], [0.09, 1], [0.76, 1], [0.84, 0.86], [0.95, 0]);
   const span = (u: number) => size * body(u);
-  const yCenter = 0.91 * tilt * size;
   const phase = (u: number) => Math.max(0, Math.min(1, (u * life - enter) / travel));
   const front = (u: number) => {
     const t = phase(u);
@@ -20,25 +19,25 @@ function polish(fx: Builder, calm: boolean) {
   };
   // Stepped ceramic backing slabs give the upright plate real rim thickness and a tapered rear foot in 3D.
   fx.shape(glazedPlate, {
-    name: 'plate', dur: life, facing: 'upright', pos: [0, yCenter, -0.14 * size],
+    name: 'plate', dur: life, facing: 'upright', pos: [0, 0, -0.14 * size],
     size: (u) => span(u) * 0.95, color: 'secondary', color2: 'secondary', color3: 'primary',
     glow: 0, p: { tilt, rim },
   });
   fx.shape(glazedPlate, {
-    name: 'plate', dur: life, facing: 'upright', pos: [0, yCenter, -0.07 * size],
+    name: 'plate', dur: life, facing: 'upright', pos: [0, 0, -0.07 * size],
     size: (u) => span(u) * 0.99, color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0, p: { tilt, rim },
   });
   fx.shape(glazedPlate, {
-    name: 'plate', dur: life, facing: 'upright', pos: [0, yCenter, 0], size: span, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'plate', dur: life, facing: 'upright', pos: [0, 0, 0], size: span, color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0, p: { tilt, rim },
   });
   fx.shape(plateResidue, {
-    name: 'spots', dur: life, facing: 'upright', pos: [0, yCenter, 0.018 * size], size: span, color: 'secondary', color2: 'accent', color3: 'accent',
+    name: 'spots', dur: life, facing: 'upright', pos: [0, 0, 0.018 * size], size: span, color: 'secondary', color2: 'accent', color3: 'accent',
     glow: 0, p: { tilt, rim, slope, spots, front: calm ? -1.1 : front, clear: calm ? phase : 0 },
   });
   fx.shape(plateSweep, {
-    name: 'band', dur: life, facing: 'upright', pos: [0, yCenter, 0.036 * size], size: span, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'band', dur: life, facing: 'upright', pos: [0, 0, 0.036 * size], size: span, color: 'primary', color2: 'accent', color3: 'core',
     glow: calm ? 0 : 0.34,
     alpha: calm ? keys([0, 0], [0.16, 0], [0.36, 0.8], [0.59, 0]) : 1,
     p: { tilt, slope, front: calm ? 0.15 : front, breadth },
@@ -52,7 +51,7 @@ function polish(fx: Builder, calm: boolean) {
     const reach = calm ? 0.15 : fx.rand.range(0.18, 0.27);
     const glintZ = 0.06 * size + (i % 2 ? 0.015 : 0.035) * size;
     fx.shape(polishStar, {
-      name: 'glints', at: start, dur: 0.31, facing: 'upright', pos: [0, yCenter, glintZ] as Vec3,
+      name: 'glints', at: start, dur: 0.31, facing: 'upright', pos: [0, 0, glintZ] as Vec3,
       size: u => span((start + u * 0.31) / life),
       p: { cx: x, cy: y * tilt, reach: keys([0, 0], [0.32, reach], [0.55, reach * 0.78], [1, 0]) },
       color: 'accent', color2: 'core', glow: 0.42,
@@ -72,7 +71,7 @@ export default defineEffect({
     zh: ['亮光扫过盘子', '擦净餐盘', '洗碗闪光', '去除污渍'],
   },
   events: ['ui.confirm'],
-  timing: 'once', duration: 1.4, center: [0, 1.13], extent: 1.75, extentMax: 2.35,
+  timing: 'once', duration: 1.4, extent: 1.75, extentMax: 2.35,
   kind: 'sweep', objects: ['plate'],
   params: {
     radius: { default: 1.55, min: 0.92, max: 2.08, about: 'Size of the dish and the sweep across it.' },

@@ -8,9 +8,8 @@ type Pt = readonly [number, number];
 // the same height in the 2D projection while the shelving unit stands true in space.
 const FLOOR = Math.sqrt(0.75);
 const RISE = 1 / FLOOR;
-// Depth of the boards and the away position every mesh layer shares, in effect units.
+// Depth of the boards in effect units.
 const SHELF_DEPTH = 0.9;
-const AWAY = SHELF_DEPTH / 2;
 const BOOK_DEPTH = 0.22;
 // Height of the board's top strip, and of the thin rail uniting the two book clusters into one outline.
 const BOARD_TOP = 0.076;
@@ -22,10 +21,6 @@ const GLINT_SETBACK = 0.05;
 // Soft fringe of the glint halo, in row spacings.
 const GLINT_FRINGE = 0.11;
 const HALO_GROW = 0.056;
-// The unit stands this far above its floor origin in space; 2D keeps the original design rows, and the
-// declared centre places both views' framing where the original sheet had them.
-const STAND = 1.75;
-const CENTER_Y = STAND + 0.5 * AWAY;
 
 /** Board cross-section: face, chamfered top strip, flat top. Local [right, up] in quad units. */
 function boardOutline(pSpan: number, pGap: number, lip: number): Pt[] {
@@ -102,7 +97,7 @@ export default defineEffect({
   },
   events: [],
   timing: 'loop', duration: 4, release: 0.65,
-  extent: 2, extentMax: 3.2, center: [0, CENTER_Y],
+  extent: 2, extentMax: 3.2,
   kind: 'glow', objects: ['shelves', 'books'],
   params: {
     rows: { default: 3, min: 1, max: 4, about: 'Number of horizontal shelves sharing the pulse.' },
@@ -135,16 +130,15 @@ export default defineEffect({
       heights.push(rowHeights);
     }
     const board = boardOutline(pSpan, pGap, lip);
-    const projectedShift = STAND + 0.5 * AWAY;
     for (let r = 0; r < count; r += 1) {
       const baseY = gap * (r - 0.5 * (count - 1) - 0.32);
-      const rowH = RISE * (baseY + STAND);
+      const rowH = RISE * baseY;
       const side = r % 2 < 0.5 ? 1 : -1;
       // 1. The shelf board itself: an extruded plank with real depth along the away axis.
       fx.mesh({
         name: 'shelves', dur: 4,
         geometry: { kind: 'extrude', outline: board, depth: SHELF_DEPTH / frame },
-        size: frame, pos: [0, AWAY, rowH - 0.5 * RISE * lip * gap],
+        size: frame, pos: [0, 0, rowH - 0.5 * RISE * lip * gap],
         color: 'secondary', color2: 'primary', color3: 'accent',
         rim: 0.7, emissive: soft ? 0.14 : 0.06,
         fallback: 'none', close: { size: close },
@@ -153,16 +147,15 @@ export default defineEffect({
       fx.mesh({
         name: 'books', dur: 4,
         geometry: { kind: 'extrude', outline: rowBooks(r, heights[r]!, pSpan, pGap), depth: BOOK_DEPTH / frame },
-        size: frame, pos: [0, AWAY, rowH],
+        size: frame, pos: [0, 0, rowH],
         color: 'secondary', color2: 'primary', color3: 'accent',
         rim: 0.8, emissive: soft ? 0.18 : 0.08,
         fallback: 'none', close: { size: close },
       });
       // 3. The breathing wash lies across the board's top surface in space. Its quad uses facing floor so the
       //    row's normalized height becomes depth in the scene while its 2D vertical stays the projected row.
-      const top3D = RISE * (baseY + BOARD_TOP * gap + STAND) + LIFT_OFF;
-      const projected = baseY + projectedShift;
-      const diff = top3D - projected;
+      const top3D = RISE * (baseY + BOARD_TOP * gap) + LIFT_OFF;
+      const diff = top3D - baseY;
       const washLo = 0.012 * gap;
       const washHi = (0.03 + reach) * gap;
       const washSy = 1.05 * Math.max(Math.abs(washLo - diff), Math.abs(washHi - diff));

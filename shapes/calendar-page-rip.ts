@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, 0.09 * p_fold * crease2);
   col = mix(col, c1, 0.15 * smoothstep(0.18, 0.74, abs(uv.x)));
   // torn fibre fringe along the ragged top edge
-  float fringe = smoothstep(0.105, 0.0, yTop - uv.y);
+  float fringe = (1.0 - smoothstep(0.0, 0.105, yTop - uv.y));
   float rag = hash21(vec2(floor(uv.x * 46.0), 3.0 + PLAY * 17.0));
   col = mix(col, c1, 0.58 * fringe * (0.35 + 0.65 * rag));
   col = mix(col, c2, 0.62 * fringe * smoothstep(0.35, 1.0, rag));
@@ -175,7 +175,7 @@ vec4 shape(vec2 uv) {
   float lift = smoothstep(-0.47, 0.32, uv.y);
   vec3 col = mix(c1, c0, 0.35 + 0.65 * lift);
   col = mix(col, c2, 0.40 * stroke(d + 0.036, 0.018));
-  col = mix(col, c1, 0.35 * smoothstep(0.05, 0.0, abs(d + 0.03)) * (1.0 - lift));
+  col = mix(col, c1, 0.35 * (1.0 - smoothstep(0.0, 0.05, abs(d + 0.03))) * (1.0 - lift));
   return vec4(inked(col, d * 2.1), fill(d));
 }`,
 });

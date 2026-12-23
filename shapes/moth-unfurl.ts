@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
   float a2 = bodySeg(p, vec2(0.14, 0.47), vec2(0.25, 0.54));
   float dAnt = min(a1, a2) - 0.019;
   vec3 bodyCol = mix(c2, c0, smoothstep(0.0, 0.10, -dBody));
-  bodyCol = mix(bodyCol, c1, smoothstep(0.075, 0.0, p.x) * smoothstep(0.05, 0.18, p.y) * 0.7);
+  bodyCol = mix(bodyCol, c1, (1.0 - smoothstep(0.0, 0.075, p.x)) * smoothstep(0.05, 0.18, p.y) * 0.7);
   vec3 antCol = mix(c0, c2, 0.25);
   float aBody = fill(dBody);
   float aAnt = fill(dAnt);

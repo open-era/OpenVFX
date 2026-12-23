@@ -206,7 +206,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1 * 0.58, clamp(gap * 0.92, 0.0, 0.9));
   // Some stones are wetter than others, breaking up the highlight rows.
   float wetStone = step(0.28, h1) * (0.55 + 0.45 * h3);
-  float sheen = smoothstep(0.42, 0.95, dot(N, L)) * smoothstep(0.92, 0.35, rr);
+  float sheen = smoothstep(0.42, 0.95, dot(N, L)) * (1.0 - smoothstep(0.35, 0.92, rr));
   col = mix(col, c2, clamp(sheen * wetStone * (0.22 + 0.40 * p_wet), 0.0, 0.68));
   float spec = pow(max(dot(N, H), 0.0), 20.0) * wetStone * (0.22 + 0.58 * p_wet) * (1.0 - gap);
   col = mix(col, c2, clamp(spec, 0.0, 0.8));

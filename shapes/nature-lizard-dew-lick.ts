@@ -181,7 +181,7 @@ vec4 shape(vec2 uv) {
   float dLegs = min(dHindNear, dFrontNear);
   float cNear = fillw(dLegs * q, 0.16);
   vec3 legCol = mix(c1, c0, 0.55);
-  legCol = mix(legCol, c2, 0.38 * smoothstep(0.071, 0.045, p.y));
+  legCol = mix(legCol, c2, 0.38 * (1.0 - smoothstep(0.045, 0.071, p.y)));
   col = mix(col, legCol, cNear); cov = max(cov, cNear);
 
   float dAll = min(min(min(dTail, min(dHindFar, dFrontFar)), min(dBody, dNeck)),

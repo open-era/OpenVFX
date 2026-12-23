@@ -17,7 +17,7 @@ export const pipeLining = defineShape({
   glsl: `vec4 shape(vec2 uv) {${sector}
   float d = r - 0.962;
   float lit = 0.5 + 0.5 * key;
-  float beam = pow(lit, 4.0);
+  float beam = pow(abs(lit), 4.0);
   float shine = pow(abs(cos(a - p_lamp - 0.72 * p_advance)), 18.0);
   float wall = smoothstep(0.15, 0.57, r);
   float groove = min(abs(r - 0.271), abs(r - 0.512));

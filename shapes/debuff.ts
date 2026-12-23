@@ -33,7 +33,7 @@ export const downArrow = defineShape({
 
   // Heavy top-to-tip shading: keeps c0 (bad) dominant so neon stays deep crimson rather than turning neon-pink,
   // with a darkened outer bevel and deeper weight at the tip when pressed in.
-  float grad = smoothstep(0.68, -0.74, uv.y);
+  float grad = (1.0 - smoothstep(-0.74, 0.68, uv.y));
   float rim = smoothstep(-0.24, -0.02, d);
   float ridge = 1.0 - smoothstep(0.0, 0.14, abs(d + 0.14));
   vec3 base = mix(c0, c1, 0.14 + grad * 0.16);

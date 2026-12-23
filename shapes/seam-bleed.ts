@@ -58,7 +58,7 @@ export const paperSlab = defineShape({
   col *= 1.0 - 0.22 * (1.0 - smoothstep(-0.18, -0.02, d));
   // Faint printed halftone on the paper.
   vec2 g = fract(uv * vec2(12.0, 12.0) + vec2(0.25, 0.25)) - 0.5;
-  float dotM = smoothstep(0.24, 0.15, length(g));
+  float dotM = (1.0 - smoothstep(0.15, 0.24, length(g)));
   col = mix(col, c1, 0.25 * dotM * (0.4 + 0.6 * tone));
   return vec4(inked(col, d * 1.5), fill(d));
 }`,
@@ -92,7 +92,7 @@ export const seamBleed = defineShape({
   float n2 = fbm(vec2(q.x * 5.2 - seed, sy * 4.6 + 8.2));
   float fib = fbm(vec2(q.x * 12.0 + seed, sy * 2.0 + 3.0));
   float lobe = 0.5 + 0.95 * fbm(vec2(q.x * 1.9 - seed * 0.4, 2.2));
-  float pool = exp(-pow((q.x - p_x0) / 0.46, 2.0));
+  float pool = exp(-pow(abs((q.x - p_x0) / 0.46), 2.0));
   float finger = max(0.0, fbm(vec2(q.x * 4.1 + 2.7, sy * 6.8 + seed)) - 0.52) * 2.6;
   float fillK = clamp(p_fill, 0.0, 1.0);
   float wBand = (0.012 + fillK * (0.112 * (0.45 + 0.75 * p_wick) * lobe + 0.17 * pool * (0.5 + 0.5 * p_wick))) * (1.0 - 0.88 * dryK);

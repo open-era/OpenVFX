@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
 
   // Warm diagonal kitchen-window morning light pane slanting gently across the upper-left of the squared paper.
   vec2 winP = rot2(-0.42) * (uv - vec2(-0.18, 0.14));
-  float paneA = smoothstep(0.54, 0.12, abs(winP.x)) * smoothstep(0.62, 0.14, abs(winP.y));
+  float paneA = (1.0 - smoothstep(0.12, 0.54, abs(winP.x))) * (1.0 - smoothstep(0.14, 0.62, abs(winP.y)));
   // Subtle window mullion cross separating sunlit kitchen window panes on the squared paper.
   float mullion = smoothstep(0.025, 0.085, abs(winP.x - 0.02)) * smoothstep(0.025, 0.085, abs(winP.y + 0.02));
   float sunWash = paneA * (0.42 + 0.58 * mullion) * clamp(p_warmth, 0.2, 2.0) * 0.44;
@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
   float rim = stroke(dCard, max(0.018, PIXEL * 0.7)) * 0.85;
   col = mix(col, mix(c1, c2, 0.35), rim * (1.0 - step(0.1, dCard)));
   float glowA = EDGE > 0.2 ? EDGE * 0.25 * halo(max(dCard, 0.0), 0.12) * rev : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(inked(col, dCard), max(body, glowA) * guard);
 }`,
 });
@@ -82,15 +82,15 @@ export const monitorTraceCurve = defineShape({
 float pulseWave(float xn, float beats, float amp) {
   float ph = fract(xn * beats);
   // Soft P-wave bump
-  float pWave = 0.14 * exp(-pow((ph - 0.26) / 0.065, 2.0));
+  float pWave = 0.14 * exp(-pow(abs((ph - 0.26) / 0.065), 2.0));
   // Subtle Q dip
-  float qDip = -0.10 * exp(-pow((ph - 0.40) / 0.025, 2.0));
+  float qDip = -0.10 * exp(-pow(abs((ph - 0.40) / 0.025), 2.0));
   // Clean calm primary rise & crest (R-peak)
-  float rPeak = 0.62 * exp(-pow((ph - 0.46) / 0.032, 2.0));
+  float rPeak = 0.62 * exp(-pow(abs((ph - 0.46) / 0.032), 2.0));
   // Gentle S dip
-  float sDip = -0.22 * exp(-pow((ph - 0.53) / 0.030, 2.0));
+  float sDip = -0.22 * exp(-pow(abs((ph - 0.53) / 0.030), 2.0));
   // Soft lingering T-wave recovery swell
-  float tWave = 0.22 * exp(-pow((ph - 0.70) / 0.085, 2.0));
+  float tWave = 0.22 * exp(-pow(abs((ph - 0.70) / 0.085), 2.0));
   return (pWave + qDip + rPeak + sDip + tWave) * amp * 0.56;
 }
 vec4 shape(vec2 uv) {
@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   // Seamless cyclic age behind the sweeping arm: 0 right at the arm, growing toward 1 behind it.
   float age = fract(p_sweepPos - xn);
   // Leave a narrow blank erase gap just ahead of the sweep arm (age > 0.86) like a real monitor sweep!
-  float fresh = smoothstep(0.86, 0.04, age) * step(age, 0.92);
+  float fresh = (1.0 - smoothstep(0.04, 0.86, age)) * step(age, 0.92);
   float hotHead = exp(-pow(age / 0.09, 2.0)) * step(age, 0.92);
 
   // Trace thickness scales by p_traceW and tapers gently as the line softens into the paper (clean shrink in flat themes!).
@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
   float armA = max(max(armStroke, capFill) * (EDGE <= 0.2 ? 1.0 : 0.90), armGlow);
   vec3 col = mix(armCol, traceCol, clamp(traceA / max(traceA + armA, 1e-4), 0.0, 1.0));
   float a = clamp(max(traceA, armA), 0.0, 1.0);
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(col, a * guard);
 }`,
 });
@@ -168,14 +168,14 @@ export const kitchenWindowRays = defineShape({
   // Warm kitchen-window halo & slanted morning rays streaming from upper-left BEHIND the graticule card.
   vec2 p = rot2(-0.46) * (uv - vec2(-0.18, 0.22));
   float breathe = 0.88 + 0.12 * clamp(p_breath, 0.0, 1.0);
-  float env = smoothstep(0.84, 0.16, abs(p.y)) * smoothstep(0.84, 0.16, abs(p.x));
+  float env = (1.0 - smoothstep(0.16, 0.84, abs(p.y))) * (1.0 - smoothstep(0.16, 0.84, abs(p.x)));
 
   // Broad warm morning window-pane shafts separated by a delicate sash bar.
   float ray1 = 1.0 - smoothstep(0.0, 0.26 * rev * breathe, abs(p.x + 0.22));
   float ray2 = 1.0 - smoothstep(0.0, 0.26 * rev * breathe, abs(p.x - 0.20));
   float shafts = max(ray1, ray2) * env;
 
-  float guard = smoothstep(0.97, 0.82, abs(uv.x)) * smoothstep(0.97, 0.82, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.82, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.97, abs(uv.y)));
 
   if (EDGE <= 0.2) {
     // Flat / pixel themes: tidy graphic kitchen-window light wedge peeking cleanly behind the upper-left card rim.
@@ -221,7 +221,7 @@ export const traceBeadGlint = defineShape({
   col = mix(col, c0, max(dotFill, 1.0 - smoothstep(0.0, 0.34, rad)));
 
   float haloA = EDGE > 0.2 ? EDGE * 0.65 * halo(max(dAll, 0.0), 0.22 * s) * s : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   vec3 finalRgb = fillA > 0.01 ? inked(col, dAll * 1.8) : c1;
   return vec4(finalRgb, max(fillA, haloA) * guard);
 }`,

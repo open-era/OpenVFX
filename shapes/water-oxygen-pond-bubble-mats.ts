@@ -33,9 +33,9 @@ export const pondBasin = defineShape({
   float ripple = smoothstep(0.62, 0.94, 0.5 + 0.5 * sin(r * 20.0 - ph + w3 * 0.6));
 
   // Depth gradient: deeper shaded c0 in the middle, brighter sunlit water edge
-  float depthFade = smoothstep(0.76, 0.12, r);
+  float depthFade = (1.0 - smoothstep(0.12, 0.76, r));
   float aa = mix(max(0.016, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   vec3 waterCol = c0 * mix(0.96, 0.58, depthFade);
   waterCol = mix(waterCol, c1, clamp(caustic * 0.68 + smoothstep(0.56, 0.74, r) * 0.35, 0.0, 0.9));
@@ -90,18 +90,18 @@ export const foamSkin = defineShape({
   vec2 cellUv = q * (3.4 + 0.4 * lay) + vec2(lay * 1.37, -lay * 0.91);
   vec2 cellF = fract(cellUv) - 0.5;
   float cellR = length(cellF);
-  float bubbleRim = smoothstep(0.46, 0.27, cellR) * smoothstep(0.13, 0.27, cellR);
-  float bubbleCore = smoothstep(0.24, 0.06, cellR);
+  float bubbleRim = (1.0 - smoothstep(0.27, 0.46, cellR)) * smoothstep(0.13, 0.27, cellR);
+  float bubbleCore = (1.0 - smoothstep(0.06, 0.24, cellR));
   float outerLip = smoothstep(0.11 + 0.06 * th, 0.0, abs(skinD));
 
   // Gliding sunlight glint band catching this skin at its own depth phase
   float glPhase = p_glint * 6.2831853;
   float sweepX = sin(glPhase) * 0.62;
-  float glintBand = exp(-pow((q.x * 0.82 + q.y * 0.55 - sweepX) / (0.18 + 0.07 * th), 2.0)) * (0.62 + 0.45 * sh);
+  float glintBand = exp(-pow(abs((q.x * 0.82 + q.y * 0.55 - sweepX) / (0.18 + 0.07 * th)), 2.0)) * (0.62 + 0.45 * sh);
   float topCrescent = smoothstep(-0.35, 0.48, q.y) * 0.42;
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // Rich foam skin shading: c0 pale foam, c1 bubble-hollow depth, c2 sunlit iridescent crest & glint band
   vec3 skinCol = mix(c1, c0, 0.44 + 0.44 * bubbleRim + 0.22 * topCrescent);

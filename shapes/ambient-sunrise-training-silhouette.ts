@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
 
   vec3 skyCol = mix(c0, c2, 0.45);
   vec3 sunCol = mix(c2, mix(c2, c0, 0.35), clamp((p.y - horizonY) / max(sunR * 1.5, 0.2), 0.0, 1.0));
-  float dewRim = smoothstep(0.055, 0.0, abs(p.y - (horizonY + 0.01 + grassWave))) * aLawn;
+  float dewRim = (1.0 - smoothstep(0.0, 0.055, abs(p.y - (horizonY + 0.01 + grassWave)))) * aLawn;
   vec3 lawnCol = mix(c1 * 0.42, c0 * 0.96, dewRim * clamp(0.75 * p_rimGlow, 0.45, 1.0));
 
   vec3 rgb = skyCol;
@@ -187,7 +187,7 @@ vec4 shape(vec2 uv) {
   // Tiny caught dew beads gleaming strictly along the upper curved back contour in c2 (core).
   float dDewSpine = sdSeg(p, midBack, shoulder);
   float upperBack = step(midBack.y - 0.02, p.y);
-  float beadRow = smoothstep(0.024, 0.006, abs(dDewSpine - 0.088)) * step(0.66, fract((p.x * 8.0 + p.y * 8.0))) * upperBack;
+  float beadRow = (1.0 - smoothstep(0.006, 0.024, abs(dDewSpine - 0.088))) * step(0.66, fract((p.x * 8.0 + p.y * 8.0))) * upperBack;
   silRgb = mix(silRgb, c2, beadRow * aFill * 0.85 * (0.4 + 0.6 * f));
 
   // Crisp scaled ink outline in toon so the dawn rim light shines clearly inside the silhouette edge.

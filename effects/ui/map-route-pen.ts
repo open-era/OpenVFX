@@ -12,7 +12,6 @@ function chartBuilder(calm: boolean) {
     const k = size * Math.sqrt(fx.intensity);
     const curl = fx.rand.range(-0.15, 0.15);
     const arrival = (0.32 + drawTime) / duration;
-    const floorLift = (0.75 + fold) * 1.65 * k;
     const page = (u: number) => k * ease.outCubic(clamp01(u / 0.12)) * (1 - ease.inOut(clamp01((u - 0.765) / 0.165)));
     const progress = (u: number) => clamp01((duration * u - 0.32) / drawTime);
     const head = (u: number) => calm ? 1 : 0.4 * progress(u) + 0.6 * ease.inOut(progress(u));
@@ -26,7 +25,7 @@ function chartBuilder(calm: boolean) {
       const lx = 2.61 * s - 1.5;
       const ly = -0.39 + 0.78 * s + bend * wave + curl * Math.sin(Math.PI * s);
       const lz = 0.135 + fold * 0.55 + fold * 0.45 * (2 * ridgeAt(lx) - 1) + 0.04 * Math.sin(Math.PI * s);
-      return [page(u) * lx, floorLift + page(u) * ly, page(u) * lz];
+      return [page(u) * lx, page(u) * ly, page(u) * lz];
     };
     const pen = (u: number) => page(u) * penSize * ease.outCubic(clamp01((u - 0.06) / 0.062))
       * (1 - ease.inOut(clamp01((u - arrival) / 0.095)));
@@ -34,12 +33,12 @@ function chartBuilder(calm: boolean) {
 
     const mapMesh = buildFoldedChartExtrude(fold);
     fx.mesh({
-      name: 'map', geometry: mapMesh, pos: [0, 0, floorLift], size: page,
+      name: 'map', geometry: mapMesh, pos: [0, 0, 0], size: page,
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.35, emissive: 0.08,
       fallback: 'none',
     });
     fx.shape(foldedChart, {
-      name: 'map', pos: u => [0, floorLift, page(u) * 0.088], facing: 'upright',
+      name: 'map', pos: u => [0, 0, page(u) * 0.088], facing: 'upright',
       size: [u => page(u) * 2.35, u => page(u) * 1.65],
       color: 'primary', color2: 'secondary', color3: 'accent', p: { fold, grid: Math.round(grid) }, glow: 0,
     });
@@ -94,7 +93,7 @@ export default defineEffect({
     zh: ['钢笔在地图上画线', '手绘旅行路线', '地图路线绘制', '规划航线', '藏宝图路径', '标记目的地'],
   },
   events: ['ui.confirm', 'ui.select'], kind: 'trace', objects: ['map', 'pen'],
-  timing: 'once', duration, center: [0, 1.44], extent: 2.45, extentMax: 3.35,
+  timing: 'once', duration, extent: 2.45, extentMax: 3.35,
   params: {
     size: { default: 1, min: 0.7, max: 1.25, about: 'Scale of the unfolded map and its annotations.' },
     fold: { default: 0.12, min: 0.03, max: 0.19, about: 'Depth of the accordion folds at the edges of the chart.' },

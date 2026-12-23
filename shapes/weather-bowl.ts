@@ -19,7 +19,7 @@ export const bowlShell = defineShape({
   float line = min(wall, lip * 0.8);
   float d = (line - p_width * 0.5) / SIZE.y;
   float inkD = d * max(1.0, 0.12 / max(p_width / SIZE.y, 1e-4));
-  vec3 col = mix(c0, c1, smoothstep(0.02, -0.02, lip - wall));
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.02, 0.02, lip - wall)));
   return vec4(inked(col, inkD), fill(d));
 }`,
 });

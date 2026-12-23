@@ -40,7 +40,7 @@ export const timberBeam = defineShape({
   wood = mix(wood, mix(c2, c1, 0.35), rim * 0.5);
 
   // Sawn end grain: growth rings on the cut ends of the timber.
-  float cap = smoothstep(0.17, 0.06, hx - abs(pt.x));
+  float cap = (1.0 - smoothstep(0.06, 0.17, hx - abs(pt.x)));
   vec2 ec = vec2((abs(pt.x) - (hx - 0.12)) * 0.55, pt.y - ky * 0.4);
   float er = length(ec);
   float ering = 0.5 + 0.5 * sin(er * 26.0 + 1.2 * sin(er * 7.0 + ph));

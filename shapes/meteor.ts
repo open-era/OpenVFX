@@ -18,7 +18,7 @@ export const meteorTarget = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeFade = smoothstep(0.98, 0.85, r);
+  float edgeFade = (1.0 - smoothstep(0.85, 0.98, r));
   float w = max(p_width, PIXEL * 1.15);
 
   // Outer warning ring (not inked by inked() so thin lines stay coloured, with c2 rim accent for light-bg contrast).
@@ -67,7 +67,7 @@ export const meteorRock = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeFade = smoothstep(0.98, 0.80, r);
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, r));
   float s = fract(PLAY * 13.37) * 19.0;
 
   // Tumble the rock geometry while keeping the bow shock oriented along -y (direction of travel).
@@ -83,7 +83,7 @@ export const meteorRock = defineShape({
   // Charred rocky crust derived from c2, textured with cratered fbm and glowing molten fissures.
   float tex = fbm(ruv * 4.5 + vec2(s + 1.7, s * 0.6));
   float fissureField = fbm(ruv * 5.6 + vec2(s * 0.8 + 4.3, s * 1.1));
-  float crack = smoothstep(0.14, 0.02, abs(fissureField - 0.5)) * clamp(p_cracks, 0.0, 1.5);
+  float crack = (1.0 - smoothstep(0.02, 0.14, abs(fissureField - 0.5))) * clamp(p_cracks, 0.0, 1.5);
   vec3 crust = c2 * (0.28 + 0.36 * tex);
 
   // Front-facing heat along -y: hottest on the nose and lower flanks.
@@ -98,7 +98,7 @@ export const meteorRock = defineShape({
   float shockBand = fillw(abs(d - 0.055) - 0.058, 0.32) * shockArc * p_heat;
   float shockHalo = EDGE * 0.9 * halo(max(d, 0.0), 0.28) * (0.35 + 0.65 * shockArc) * p_heat;
   float shockA = clamp(max(shockBand * 0.92, shockHalo), 0.0, 1.0);
-  vec3 shockCol = mix(c0, c1, clamp(shockArc * 0.8 * smoothstep(0.24, 0.0, max(d, 0.0)), 0.0, 1.0));
+  vec3 shockCol = mix(c0, c1, clamp(shockArc * 0.8 * (1.0 - smoothstep(0.0, 0.24, max(d, 0.0))), 0.0, 1.0));
 
   // Composite rock over shock halo so the crisp inked boulder silhouette reads clearly in every theme.
   float a = clamp(bodyA + shockA * (1.0 - bodyA), 0.0, 1.0) * edgeFade;
@@ -125,7 +125,7 @@ export const meteorCrater = defineShape({
   float R = p_radius * clamp(p_shrink, 0.0, 1.0);
   if (R <= 0.004) return vec4(0.0);
   float r = length(uv);
-  float edgeFade = smoothstep(0.98, 0.84, r);
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, r));
   float s = fract(PLAY * 17.13) * 23.0;
 
   float a = atan(uv.y, uv.x);
@@ -147,12 +147,12 @@ export const meteorCrater = defineShape({
   // Bold jagged radial magma cracks branching outward from the molten pit toward the crater rim.
   float warp = (vnoise(uv * 5.8 + vec2(s + 5.7, s)) - 0.5) * 0.65;
   float spoke = abs(sin((a + warp + s * 0.2) * max(3.0, p_cracks) * 0.5));
-  float crackReach = smoothstep(0.96, 0.22, rn);
-  float crackMask = smoothstep(0.28, 0.04, spoke) * crackReach;
+  float crackReach = (1.0 - smoothstep(0.22, 0.96, rn));
+  float crackMask = (1.0 - smoothstep(0.04, 0.28, spoke)) * crackReach;
 
   // Inner molten ring + centre pool + radiating cracks, staying vivid while cooling with p_heat.
-  float corePool = smoothstep(0.62, 0.08, rn);
-  float rimGlow = smoothstep(0.24, 0.0, abs(rn - 0.72)) * 0.45;
+  float corePool = (1.0 - smoothstep(0.08, 0.62, rn));
+  float rimGlow = (1.0 - smoothstep(0.0, 0.24, abs(rn - 0.72))) * 0.45;
   float glowAmt = clamp((corePool * 1.05 + crackMask * 1.05 + rimGlow) * p_heat, 0.0, 1.6);
   col = mix(col, c0, clamp(glowAmt * 0.95, 0.0, 1.0));
   col = mix(col, c1, clamp(pow(max(glowAmt - 0.38, 0.0), 1.3) * 0.95, 0.0, 1.0));

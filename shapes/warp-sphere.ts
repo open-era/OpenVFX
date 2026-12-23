@@ -55,7 +55,7 @@ export const warpSphere = defineShape({
 
   float body = fill(d);
   // Keep halo tightly bounded well inside uv = +-1 so the quad border stays 0% brightness.
-  float edgeGuard = smoothstep(0.96, 0.72, r);
+  float edgeGuard = (1.0 - smoothstep(0.72, 0.96, r));
   float glowA = EDGE * 0.62 * halo(max(d, 0.0), 0.18) * (1.0 - p_peel * 0.85) * edgeGuard;
   float alpha = max(max(body, glowA), glintA * edgeGuard);
   if (alpha <= 0.003) return vec4(0.0);
@@ -65,7 +65,7 @@ export const warpSphere = defineShape({
   float band = 0.5 + 0.5 * sin(ang * 3.0 + radialT * 5.0 - U * 8.0 + PLAY * 6.2831853);
   vec3 col = mix(c1, c0, smoothstep(0.12, 0.72, radialT) * (0.65 + 0.35 * p_peel));
   col = mix(col, c2, smoothstep(0.55, 1.0, radialT) * (0.55 + 0.35 * band));
-  col = mix(col, c1, clamp(glintA * 0.85 + (1.0 - p_peel) * smoothstep(0.55, 0.0, radialT) * 0.65, 0.0, 1.0));
+  col = mix(col, c1, clamp(glintA * 0.85 + (1.0 - p_peel) * (1.0 - smoothstep(0.0, 0.55, radialT)) * 0.65, 0.0, 1.0));
 
   vec3 finalRgb = mix(col, inked(col, d), body);
   return vec4(finalRgb, alpha);

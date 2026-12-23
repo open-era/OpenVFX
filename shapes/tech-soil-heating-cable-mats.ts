@@ -34,7 +34,7 @@ export const regolithBed = defineShape({
   float rollX = -0.70 + 1.40 * clamp(p_roll, 0.0, 1.0);
   float laid = smoothstep(rollX + 0.035, rollX - 0.055, uv.x);
   // Bright freshly-energized wake pulse trailing right behind the rolling drum.
-  float wakeBand = exp(-pow((uv.x - (rollX - 0.08)) / 0.13, 2.0)) * step(uv.x, rollX + 0.02) * smoothstep(0.02, 0.12, p_roll);
+  float wakeBand = exp(-pow(abs((uv.x - (rollX - 0.08)) / 0.13), 2.0)) * step(uv.x, rollX + 0.02) * smoothstep(0.02, 0.12, p_roll);
 
   // Darkened raked soil ground (pure c0 hue, slightly deeper so the glowing cables pop boldly).
   float furrows = 0.5 + 0.5 * sin(uv.y * 52.0 + sin(uv.x * 8.0) * 0.5);
@@ -149,7 +149,7 @@ export const loomDrum = defineShape({
   float barHalo = isSoft * 0.72 * halo(max(dBar, 0.0), 0.095 + 0.04 * p_glowW);
 
   // Rotating wound-cable ribbing across the cylinder and moving tread lugs on the crawler tracks.
-  float cylShade = sqrt(max(0.0, 1.0 - pow(clamp(uv.x / 0.36, -1.0, 1.0), 2.0)));
+  float cylShade = sqrt(max(0.0, 1.0 - pow(abs(clamp(uv.x / 0.36, -1.0, 1.0)), 2.0)));
   float coils = 0.5 + 0.5 * sin(uv.y * 36.0);
   float rollRib = 0.5 + 0.5 * sin(uv.x * 22.0 - p_spin * 20.0);
   vec3 drumCol = mix(c0 * 0.65, c1, 0.38 + 0.45 * coils * cylShade + 0.17 * rollRib);

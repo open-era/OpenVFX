@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
     float dn = vCutout(q, nx, topY + 0.015, 0.052, 0.145);
     float cut = mix(-9.0, -dn, live);
     dCarved = max(dCarved, cut);
-    oldNotchMask = max(oldNotchMask, live * smoothstep(0.048, 0.0, abs(dn)) * step(q.y, topY + 0.02));
+    oldNotchMask = max(oldNotchMask, live * (1.0 - smoothstep(0.0, 0.048, abs(dn))) * step(q.y, topY + 0.02));
   }
 
   // Carve the NEW fresh tally notch at x = +0.36, deepening dynamically with p_bite * p_depth!
@@ -71,12 +71,12 @@ vec4 shape(vec2 uv) {
   // Fine lengthwise hazel wood grain lines.
   float grain = vnoise(vec2(q.x * 4.5 + SEED * 11.0, q.y * 22.0)) * 0.22 - 0.11;
   // Barked darker underside along the lower third of the split stick.
-  float barkMask = smoothstep(-0.04, -0.19, q.y + 0.022 * sin(q.x * 6.0));
+  float barkMask = (1.0 - smoothstep(-0.19, -0.04, q.y + 0.022 * sin(q.x * 6.0)));
   // Split face warm bevel highlight along the upper plane.
   float upperBevel = smoothstep(0.115, 0.265, q.y);
 
   // Fresh notch wall catches the lamp strongly (p_shine) then dulls gently to cream (c0)!
-  float nearFresh = smoothstep(0.095, 0.0, abs(dFresh)) * step(q.y, topY + 0.03) * step(0.04, bite);
+  float nearFresh = (1.0 - smoothstep(0.0, 0.095, abs(dFresh))) * step(q.y, topY + 0.03) * step(0.04, bite);
   float shineVal = nearFresh * clamp(p_shine, 0.0, 1.8);
   float shineBand = mix(shineVal, step(0.28, shineVal), hard);
 
@@ -135,11 +135,11 @@ vec4 shape(vec2 uv) {
   float a = max(bodyA, softHalo);
   if (a < 0.002) return vec4(0.0);
 
-  float isHandle = smoothstep(0.02, -0.02, dHandle - min(dBlade, dBolster));
-  float isBolster = smoothstep(0.02, -0.02, dBolster - dBlade);
+  float isHandle = (1.0 - smoothstep(-0.02, 0.02, dHandle - min(dBlade, dBolster)));
+  float isBolster = (1.0 - smoothstep(-0.02, 0.02, dBolster - dBlade));
   float keenEdge = smoothstep(-0.02, -halfBladeH, q.y - bladeCenterY) * (1.0 - isHandle);
   float glintPos = mix(-0.1, -0.75, clamp(p_glint, 0.0, 1.0));
-  float glintSpot = exp(-pow((q.x - glintPos) / 0.18, 2.0)) * (1.0 - isHandle);
+  float glintSpot = exp(-pow(abs((q.x - glintPos) / 0.18), 2.0)) * (1.0 - isHandle);
 
   vec3 bladeCol = mix(c0, c2, clamp(0.28 + 0.55 * keenEdge + 0.72 * glintSpot, 0.0, 1.0));
   vec3 handleCol = mix(c1, c0, smoothstep(-0.14, 0.18, q.y) * 0.32);
@@ -178,8 +178,8 @@ export const notchLampGlint = defineShape({
   float alpha = max(bodyA, softHalo);
   if (alpha < 0.002) return vec4(0.0);
 
-  float isCore = smoothstep(0.06, -0.04, coreD);
-  vec3 col = mix(c2, mix(c0, c1, isCore), smoothstep(0.06, -0.02, min(rayH, rayV)));
+  float isCore = (1.0 - smoothstep(-0.04, 0.06, coreD));
+  vec3 col = mix(c2, mix(c0, c1, isCore), (1.0 - smoothstep(-0.02, 0.06, min(rayH, rayV))));
   float inkD = dStar * 1.45;
   vec3 finalRgb = mix(c0, inked(col, inkD), bodyA / max(alpha, 1e-4));
   return vec4(finalRgb, alpha);

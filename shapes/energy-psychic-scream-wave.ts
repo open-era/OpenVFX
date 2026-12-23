@@ -42,7 +42,7 @@ export const psychicThroatSeam = defineShape({
   float a = max(bodyA, softHalo);
 
   // Inner slit hot c0 (core), crescent ring c1 (accent), outer pressure border c2 (secondary).
-  float slitHot = smoothstep(0.14, -0.015, lens) * (0.78 + 0.22 * sin(p_pulse * 18.0));
+  float slitHot = (1.0 - smoothstep(-0.015, 0.14, lens)) * (0.78 + 0.22 * sin(p_pulse * 18.0));
   float lipSel = step(dLip, lens);
   vec3 baseCol = mix(c2, c1, clamp(0.42 + 0.48 * lipSel + 0.18 * op, 0.0, 1.0));
   vec3 col = mix(baseCol, c0, clamp(slitHot * (0.68 + 0.32 * clamp(p_glow, 0.3, 1.4)), 0.0, 1.0));
@@ -172,7 +172,7 @@ export const psychicWaveRings = defineShape({
     float localT = (p_progress - startP) / spanP;
     if (localT > 0.0 && localT < 1.0) {
       // Smooth outward acceleration so rings visibly peel ahead of the cone and separate cleanly.
-      float e = 1.0 - pow(1.0 - localT, 2.0);
+      float e = 1.0 - pow(abs(1.0 - localT), 2.0);
       float ringR = mix(0.20, maxR - fi * 0.055 * sp, e);
       // Rings peel wider off the rim of the cone as they travel forward!
       float ringAng = min(1.06, halfAng * (1.02 + 0.36 * e));
@@ -182,7 +182,7 @@ export const psychicWaveRings = defineShape({
       float lifeW = sin(3.14159265 * pow(localT, 0.78));
       // Clean crisp cutoff so flat/pixel themes never leave 1-pixel hairlines or stray dots.
       float angT = clamp(ang / max(ringAng, 0.05), 0.0, 1.0);
-      float tipTaper = smoothstep(1.0, 0.58, angT);
+      float tipTaper = (1.0 - smoothstep(0.58, 1.0, angT));
       float w = baseW * (1.08 - 0.08 * fi) * lifeW * (0.28 + 0.72 * tipTaper);
       float minW = max(EDGE < 0.2 ? 0.0075 : 0.0025, PIXEL * 0.65);
       if (w > minW) {

@@ -66,11 +66,11 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), mAll);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float floorA = smoothstep(0.12, -0.06, r - outerR) * 0.52;
-  float bootA = smoothstep(0.07, -0.035, bootD) * 0.92;
-  float ringA = smoothstep(0.08, -0.015, dRing) * settleFade * 0.72;
-  float hexA = smoothstep(0.065, -0.015, dOuter) * (0.3 + 0.7 * hexTick) * (0.38 + 0.34 * hexGlow) * (0.55 + 0.45 * pulse);
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float floorA = (1.0 - smoothstep(-0.06, 0.12, r - outerR)) * 0.52;
+  float bootA = (1.0 - smoothstep(-0.035, 0.07, bootD)) * 0.92;
+  float ringA = (1.0 - smoothstep(-0.015, 0.08, dRing)) * settleFade * 0.72;
+  float hexA = (1.0 - smoothstep(-0.015, 0.065, dOuter)) * (0.3 + 0.7 * hexTick) * (0.38 + 0.34 * hexGlow) * (0.55 + 0.45 * pulse);
 
   vec3 col = mix(c1, c0 * (0.85 + 0.24 * quilt), clamp(bootA, 0.0, 1.0));
   col = mix(col, c2, clamp(hexA * 1.15 + ringA * 0.78, 0.0, 1.0));
@@ -125,9 +125,9 @@ export const muffledHushArc = defineShape({
     return vec4(inked(col, inkD), mAll);
   }
 
-  float quadSafe = smoothstep(0.98, 0.74, abs(uv.x)) * smoothstep(0.98, 0.74, abs(uv.y));
-  float a1 = smoothstep(0.1, -0.02, d1) * arch * (0.38 + 0.24 * g) * (0.62 + 0.38 * pulse);
-  float a2 = smoothstep(0.08, -0.015, d2) * arch * (0.35 + 0.65 * fineGlyph) * (0.3 + 0.22 * g) * (0.52 + 0.48 * pulse);
+  float quadSafe = (1.0 - smoothstep(0.74, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.74, 0.98, abs(uv.y)));
+  float a1 = (1.0 - smoothstep(-0.02, 0.1, d1)) * arch * (0.38 + 0.24 * g) * (0.62 + 0.38 * pulse);
+  float a2 = (1.0 - smoothstep(-0.015, 0.08, d2)) * arch * (0.35 + 0.65 * fineGlyph) * (0.3 + 0.22 * g) * (0.52 + 0.48 * pulse);
   float a = clamp(max(a1, a2) * quadSafe, 0.0, 0.85);
   vec3 col = mix(c2, c1, clamp(a1 / max(a1 + a2, 0.001), 0.0, 1.0));
   col = mix(col, c0, clamp(a2 * 1.2 + fineGlyph * 0.32, 0.0, 1.0));

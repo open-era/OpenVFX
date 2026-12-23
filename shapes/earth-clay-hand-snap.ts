@@ -81,22 +81,22 @@ vec4 shape(vec2 uv) {
   float flatMode = step(EDGE, 0.2);
 
   // Curled right fingers and lower-right side sit in deeper c1 shade.
-  float backMask = smoothstep(0.035, -0.02, dBack - dFront);
+  float backMask = (1.0 - smoothstep(-0.02, 0.035, dBack - dFront));
   float shade = clamp(dot(q - vec2(-0.22, 0.25), vec2(0.68, -0.72)) * 0.72 + 0.34, 0.0, 1.0);
   shade = max(shade, backMask * 0.82);
 
   // Sculpted separation creases between thumb, snapped middle finger, curled fingers and wrist cuff.
-  float thumbCrease = smoothstep(0.045, 0.0, abs(dThumb - 0.015)) * smoothstep(0.05, -0.02, dPalm);
-  float midCrease = smoothstep(0.045, 0.0, abs(dMiddle - 0.015)) * smoothstep(0.05, -0.02, dPalm) * s;
-  float knuckleCrease = smoothstep(0.038, 0.0, abs(dRing - dPinky)) * smoothstep(0.02, -0.04, dBack);
-  float cuffRing = smoothstep(0.036, 0.0, abs(q.y + 0.56 - q.x * 0.15)) * smoothstep(0.04, -0.02, dWrist);
+  float thumbCrease = (1.0 - smoothstep(0.0, 0.045, abs(dThumb - 0.015))) * (1.0 - smoothstep(-0.02, 0.05, dPalm));
+  float midCrease = (1.0 - smoothstep(0.0, 0.045, abs(dMiddle - 0.015))) * (1.0 - smoothstep(-0.02, 0.05, dPalm)) * s;
+  float knuckleCrease = (1.0 - smoothstep(0.0, 0.038, abs(dRing - dPinky))) * (1.0 - smoothstep(-0.04, 0.02, dBack));
+  float cuffRing = (1.0 - smoothstep(0.0, 0.036, abs(q.y + 0.56 - q.x * 0.15))) * (1.0 - smoothstep(-0.02, 0.04, dWrist));
 
   // Dry clay fracture lines across the palm that widen when the fingers snap.
   float n1 = vnoise(q * 6.2 + vec2(fract(PLAY * 13.7) * 5.0, 2.1));
   float n2 = vnoise(q * 10.5 + vec2(3.4, fract(PLAY * 9.3) * 5.0));
   float crackLine = smoothstep(0.052 + 0.028 * p_crack, 0.012, abs(n1 - 0.5));
-  float crackSub = smoothstep(0.042, 0.01, abs(n2 - 0.5)) * 0.55;
-  float cracks = max(crackLine, crackSub) * smoothstep(-0.02, -0.08, dAll) * p_crack;
+  float crackSub = (1.0 - smoothstep(0.01, 0.042, abs(n2 - 0.5))) * 0.55;
+  float cracks = max(crackLine, crackSub) * (1.0 - smoothstep(-0.08, -0.02, dAll)) * p_crack;
 
   float darkMix = clamp(
     shade * 0.62 + thumbCrease * 0.58 + midCrease * 0.55 + knuckleCrease * 0.5 + cuffRing * 0.48 + cracks * 0.78,
@@ -107,7 +107,7 @@ vec4 shape(vec2 uv) {
 
   // Warm sunlit clay rim along left-top edges and chalky dust highlight at the snapping pinch zone.
   float rim = smoothstep(-0.16, -0.01, dAll) * clamp(dot(q - vec2(0.08, -0.1), vec2(-0.72, 0.70)) * 0.92 + 0.42, 0.0, 1.0);
-  float tipDust = smoothstep(0.46, 0.06, length(q - vec2(-0.06, 0.48))) * (0.42 + 0.58 * p_dust);
+  float tipDust = (1.0 - smoothstep(0.06, 0.46, length(q - vec2(-0.06, 0.48)))) * (0.42 + 0.58 * p_dust);
   float lightMix = clamp(rim * 0.7 + tipDust * 0.74, 0.0, 0.88);
   lightMix = mix(lightMix, step(0.42, lightMix) * 0.85, flatMode);
 

@@ -106,6 +106,11 @@ export default defineEffect({
       colors: ['#fbd35a', '#63401a', '#dda220', '#fff5c8'],
       params: { trees: 3, height: .28, length: 1.08, travel: .48, rise: .7, sunSize: .27, slope: -.02, ridge: 0 },
     },
+    fieldSweep: {
+      about: 'A stand of pines sends moving shadows sweeping across wide open green fields.',
+      colors: ['#ffe27a', '#2c4433', '#96c94e', '#fffbe6'],
+      params: { trees: 5, height: .36, length: 1.2, travel: .68, rise: .6, sunSize: .23, slope: .04, ridge: 0 },
+    },
   },
   build(fx) { sunrise(fx, false); },
   reduced(fx) { sunrise(fx, true); },

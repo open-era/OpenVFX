@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
         float icy = (p_height * ak * 0.5 - p_horizon) * fk;
         float ih = p_height * ak * 0.5 * fk;
         float yw = p_horizon + p.y / max(fk, 1e-3);
-        float flare = smoothstep(0.26, 0.03, yw) * 0.05 * fk;
+        float flare = (1.0 - smoothstep(0.03, 0.26, yw)) * 0.05 * fk;
         float dOut = sdRect(p - vec2(0.0, ocy), vec2(ow + flare, oh));
         float dIn = sdRect(p - vec2(0.0, icy), vec2(iw, ih));
         float dBand = max(dOut, -dIn);
@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
         float t = clamp(dIn / max(bw, 1e-3), 0.0, 1.0);
         float pulse = doorPulse(zk);
         vec3 body = mix(c1 * 1.0, c0 * 0.84, smoothstep(0.02, 0.64, t));
-        body = mix(body, c1, 0.55 * smoothstep(0.26, 0.0, t));
+        body = mix(body, c1, 0.55 * (1.0 - smoothstep(0.0, 0.26, t)));
         float detail = clamp((bw - 2.4 * PIXEL * SIZE.x) / max(bw, 1e-3), 0.0, 1.0);
         float gW = max(0.009 * fk, 0.5 * PIXEL * SIZE.x);
         float gd = abs(dIn - bw * 0.56) - gW;

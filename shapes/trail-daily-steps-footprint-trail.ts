@@ -29,7 +29,7 @@ export const sunriseHedgeWash = defineShape({
   float rays = 0.5 + 0.5 * cos(ang * 10.0 - p_sweep * 1.4);
   float rayHalo = pow(rays, 2.2) * smoothstep(sunR * 2.5, sunR * 0.9, r) * smoothstep(sunR * 0.7, sunR * 1.15, r);
 
-  float edgeGuard = smoothstep(0.97, 0.82, abs(uv.x)) * smoothstep(0.97, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.97, abs(uv.y)));
 
   if (EDGE <= 0.2) {
     // Flat / pixel themes: crisp graphic rising sun disc + clean short sun-crest halo above the hedge line.
@@ -95,7 +95,7 @@ export const dewMeadowField = defineShape({
 
   float body = fillw(d, 0.34);
   float glowA = EDGE > 0.2 ? EDGE * 0.24 * litField * halo(max(d, 0.0), 0.13) * rev : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(inked(col, d), max(body, glowA) * guard);
 }`,
 });
@@ -138,7 +138,7 @@ vec4 shape(vec2 uv) {
   float catchAmt = clamp(p_catchLight, 0.0, 1.0);
 
   // Deep pressed dark oval interior (tinted with c0 so recolours preserve hue while reading unmistakably as a dark print!).
-  float depthGrad = smoothstep(0.0, -0.18, dPrint);
+  float depthGrad = (1.0 - smoothstep(-0.18, 0.0, dPrint));
   vec3 hollowCol = mix(c0 * 0.42, c0 * 0.20, depthGrad);
   // Subtle wet sheen along the sun-facing inner wall of the pressed oval.
   hollowCol = mix(hollowCol, c1 * 0.85, sunFace * catchAmt * 0.28 * (1.0 - depthGrad));
@@ -152,7 +152,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(hollowCol, rimCol, clamp(rimFill * 1.15, 0.0, 1.0));
   float a = max(max(body, rimFill * pr), glowA);
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   vec3 finalRgb = body > 0.01 ? inked(col, dPrint * 1.1) : rimCol;
   return vec4(finalRgb, a * guard);
 }`,
@@ -187,7 +187,7 @@ export const dewSparkleStar = defineShape({
   col = mix(col, c0, max(coreFill, 1.0 - smoothstep(0.0, 0.36, rad)));
 
   float haloA = EDGE > 0.2 ? EDGE * 0.60 * halo(max(dStar, 0.0), 0.20 * s) * s : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   vec3 finalRgb = starFill > 0.01 ? inked(col, dStar * 1.9) : mix(c1, c2, 0.45);
   return vec4(finalRgb, max(starFill, haloA) * guard);
 }`,

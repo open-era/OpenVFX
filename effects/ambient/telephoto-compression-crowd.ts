@@ -304,6 +304,8 @@ export default defineEffect({
   id: 'ambient.telephoto-compression-crowd',
   title: 'Telephoto Compression Crowd',
   category: 'ambient',
+  kind: 'fog',
+  objects: ['farRows', 'midRows', 'nearRows', 'curb'],
   source: 'telephoto-compression-crowd/telephoto-tram-queue-stack',
   use: 'Stacked rows of commuter silhouettes in coats and umbrellas seen through a long lens, with distant rows softening into a pale atmospheric wash; place it at a street or tram-stop backdrop and stop it when the scene cuts away.',
   find: {

@@ -53,7 +53,7 @@ export const cycCloth = defineShape({
   // Cloth fold depth: keep c0 (studio chroma green) rich and dominant while shading fold troughs with c1.
   float fold = sin(v * 9.5 - wavePhase + sin(uv.x * 3.8) * 0.55);
   float vertRib = sin(uv.x * 7.2 + sin(v * 4.0 - wavePhase) * 0.6);
-  float shadowFalloff = smoothstep(1.06, 0.14, v);
+  float shadowFalloff = (1.0 - smoothstep(0.14, 1.06, v));
   float foldShade = 0.80 + 0.16 * fold + 0.08 * vertRib - 0.14 * v;
   float trough = clamp(0.08 + 0.24 * (0.5 - 0.5 * fold) + 0.12 * (0.5 - 0.5 * vertRib) + 0.16 * v, 0.0, 0.48);
 
@@ -109,9 +109,9 @@ vec4 shape(vec2 uv) {
   float a = max(cov, glowA);
 
   // Bright rig-light lens faces on the underside of each lamp pod.
-  float lensL = smoothstep(0.16, 0.04, length(uv - vec2(-0.48, -0.24)));
-  float lensC = smoothstep(0.18, 0.04, length(uv - vec2(0.0, -0.26)));
-  float lensR = smoothstep(0.16, 0.04, length(uv - vec2(0.48, -0.24)));
+  float lensL = (1.0 - smoothstep(0.04, 0.16, length(uv - vec2(-0.48, -0.24))));
+  float lensC = (1.0 - smoothstep(0.04, 0.18, length(uv - vec2(0.0, -0.26))));
+  float lensR = (1.0 - smoothstep(0.04, 0.16, length(uv - vec2(0.48, -0.24))));
   float lens = clamp(max(max(lensL, lensC), lensR) * (0.78 + 0.22 * p_pulse), 0.0, 1.0);
 
   float isLamp = step(lamps, bar + 0.01);

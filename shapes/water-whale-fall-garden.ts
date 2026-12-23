@@ -39,7 +39,7 @@ vec2 whaleRibEval(vec2 uv, vec2 cen, vec2 rad, float wScale) {
   float s = (ca - 0.24) / (2.86 - 0.24);
   vec2 onArc = whaleRibPos(s, cen, rad);
   // Delicate pointed bone tip at s = 0, thickening organically toward the vertebral root flare at s = 1.
-  float halfW = (mix(0.032, 0.082, pow(s, 0.78)) + 0.014 * pow(s, 4.0)) * wScale;
+  float halfW = (mix(0.032, 0.082, pow(s, 0.78)) + 0.014 * pow(abs(s), 4.0)) * wScale;
   halfW = max(halfW, 0.85 * PIXEL);
   float dist = length(uv - onArc) - halfW;
   return vec2(dist, s);
@@ -152,7 +152,7 @@ vec4 shape(vec2 uv) {
 
   // Travelling wave crest pulsing down the curve, settling into a smooth even bioluminescent sheen once fully awake.
   float settled = smoothstep(0.82, 1.0, p_wake);
-  float wave = exp(-pow((s - p_crest) / 0.14, 2.0)) * p_pulse;
+  float wave = exp(-pow(abs((s - p_crest) / 0.14), 2.0)) * p_pulse;
   float edgeFade = 1.0 - smoothstep(0.84, 0.99, length(uv));
 
   // Soft-theme glowing bioluminescent sheen along the awakened arch.
@@ -226,7 +226,7 @@ vec4 shape(vec2 uv) {
       float wakeAt = speckS * 0.78;
       float lit = smoothstep(wakeAt - 0.04, wakeAt + 0.1, p_wake);
       if (lit > 0.001) {
-        float fresh = exp(-pow((p_wake - (wakeAt + 0.06)) / 0.12, 2.0));
+        float fresh = exp(-pow(abs((p_wake - (wakeAt + 0.06)) / 0.12), 2.0));
         float beat = 0.8 + 0.2 * sin(6.2831853 * (U * 2.0 + idx * 0.17 + p_phase));
         float grow = (0.76 + 0.44 * fresh + 0.22 * p_pulse) * lit * mix(1.0, rev, S);
 
@@ -297,7 +297,7 @@ vec4 shape(vec2 uv) {
   float siltA = smoothstep(edgeR + 0.14, 0.14, r) * clamp(0.28 + 0.22 * p_tint, 0.2, 0.6);
   vec4 softCol = vec4(c0, siltA);
   softCol = whaleOver(vec4(c1, clamp(matMask * (0.42 + 0.32 * p_pulse), 0.0, 0.78)), softCol);
-  softCol = whaleOver(vec4(c2, clamp(smoothstep(0.66, 0.0, r) * p_wake * (0.24 + 0.2 * p_pulse), 0.0, 0.62)), softCol);
+  softCol = whaleOver(vec4(c2, clamp((1.0 - smoothstep(0.0, 0.66, r)) * p_wake * (0.24 + 0.2 * p_pulse), 0.0, 0.62)), softCol);
   softCol.a *= rev;
 
   // Flat-theme low sleek seafloor silt bank covered with vivid bioluminescent microbial mat colonies (c1 accent).

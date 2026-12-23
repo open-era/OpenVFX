@@ -84,7 +84,7 @@ vec3 platePaint(vec2 P, vec2 C, float R, float power, float fl) {
   float bd = stroke(abs(rr - 0.90) * R, 0.028);
   paint = mix(paint, c2, bd * 0.9);
   // warm glint on the side facing the candle
-  float glint = smoothstep(0.55, 0.95, toward) * smoothstep(0.80, 0.96, rr) * smoothstep(1.0, 0.94, rr);
+  float glint = smoothstep(0.55, 0.95, toward) * smoothstep(0.80, 0.96, rr) * (1.0 - smoothstep(0.94, 1.0, rr));
   paint = mix(paint, c2, glint * (0.35 + 0.45 * power));
   return paint;
 }
@@ -170,7 +170,7 @@ vec3 metalPaint(vec2 q, float X, float power, float fl) {
   float lit = clamp(0.55 - 0.55 * across * sign(X) + 0.36 * dirL.y, 0.0, 1.0) * (0.76 + 0.24 * power);
   if (fl > 0.5) lit = 0.26 + 0.40 * step(0.36, lit) + 0.34 * step(0.64, lit);
   vec3 paint = mix(c0, c1, smoothstep(0.38, 0.96, lit));
-  float glint = smoothstep(0.68, 0.94, lit) * smoothstep(0.85, 0.18, abs(across));
+  float glint = smoothstep(0.68, 0.94, lit) * (1.0 - smoothstep(0.18, 0.85, abs(across)));
   paint = mix(paint, c2, glint * 0.65);
   return paint;
 }
@@ -290,8 +290,8 @@ export const dinnerLamplight = defineShape({
   float r = length(uv);
   float shimmer = 0.90 + 0.10 * sin(r * 9.0 - U * 50.2655 + vnoise(uv * 2.4 + U * 12.566) * 2.4);
   float a = pow(clamp(1.0 - r, 0.0, 1.0), 2.6) * p_strength * (0.42 + 0.58 * p_power) * 0.78 * shimmer;
-  vec3 paint = mix(c2, c0, smoothstep(0.9, 0.2, r));
-  paint = mix(paint, c1, smoothstep(0.5, 0.05, r));
+  vec3 paint = mix(c2, c0, (1.0 - smoothstep(0.2, 0.9, r)));
+  paint = mix(paint, c1, (1.0 - smoothstep(0.05, 0.5, r)));
   return vec4(paint, clamp(a, 0.0, 1.0));
 }`,
 });
@@ -327,7 +327,7 @@ vec4 shape(vec2 uv) {
   vec2 hc = vec2(p_lean * 0.2, 0.02);
   float hr = length((uv - hc) * vec2(1.0, 0.92));
   float aH = fl > 0.5 ? 0.0 : halo(max(hr, 0.0), 0.95) * (0.26 + 0.40 * p_power);
-  vec3 haloCol = mix(c2, c0, smoothstep(0.72, 0.12, hr));
+  vec3 haloCol = mix(c2, c0, (1.0 - smoothstep(0.12, 0.72, hr)));
   float a = max(body, aH);
   vec3 col = mix(haloCol, paint, body);
   if (fl > 0.5) return vec4(inked(paint, dOut), body);
@@ -414,7 +414,7 @@ vec4 shape(vec2 uv) {
   float hl = fillw(abs(uv.x - hx) - 0.055, 0.10) * (0.5 + 0.5 * smoothstep(-0.9, 0.7, uv.y));
   paint = mix(paint, c2, hl * (0.30 + 0.40 * p_power));
   // feet shadow
-  paint = mix(paint, c1, smoothstep(-0.70, -0.95, uv.y) * 0.45);
+  paint = mix(paint, c1, (1.0 - smoothstep(-0.95, -0.70, uv.y)) * 0.45);
   return vec4(inked(paint, d), fill(d));
 }`,
 });

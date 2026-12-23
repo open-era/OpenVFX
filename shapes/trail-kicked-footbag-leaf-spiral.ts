@@ -24,9 +24,9 @@ export const footbag = defineShape({
   vec3 panel = mix(c1, base, 0.45 + 0.55 * facing);
   vec3 col = mix(panel, c2, seam * 0.95);
   // Small stitched caps where the gores meet at the two poles.
-  float pole = max(smoothstep(0.2, 0.05, length(q - vec2(0.86, 0.0))), smoothstep(0.2, 0.05, length(q + vec2(0.86, 0.0))));
+  float pole = max((1.0 - smoothstep(0.05, 0.2, length(q - vec2(0.86, 0.0)))), (1.0 - smoothstep(0.05, 0.2, length(q + vec2(0.86, 0.0)))));
   col = mix(col, c2, pole * 0.85);
-  float glint = smoothstep(0.3, 0.02, length(uv - vec2(-0.36, 0.38) * R));
+  float glint = (1.0 - smoothstep(0.02, 0.3, length(uv - vec2(-0.36, 0.38) * R)));
   col = mix(col, c2, glint * p_glint);
   col = mix(col, c1 * 0.72, (1.0 - facing) * 0.4);
   return vec4(inked(col, d), fill(d));

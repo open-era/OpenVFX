@@ -22,7 +22,7 @@ vec4 shape(vec2 uv) {
   if (p_scale <= 0.02) return vec4(0.0);
 
   vec2 p = (uv - vec2(0.0, -p_recoil * 0.14)) / max(p_scale, 0.02);
-  float edgeMargin = smoothstep(1.0, 0.85, abs(uv.x)) * smoothstep(1.0, 0.85, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.85, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.85, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Heavy cart bumper plate on the right (+x) and upper/lower clevis fork plates around the eye at (-0.18, 0).
@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   float haloA = EDGE * 0.42 * halo(max(dJaw, 0.0), 0.16) * edgeMargin;
 
   // Machined metallic bevel shading across the clevis steel.
-  float bevel = smoothstep(0.32, -0.22, p.y) * 0.32;
+  float bevel = (1.0 - smoothstep(-0.22, 0.32, p.y)) * 0.32;
   float edgeLip = smoothstep(-0.08, 0.0, dJaw) * 0.52;
   float boltA = fill(length(p - vec2(0.50, 0.18)) - 0.055);
   float boltB = fill(length(p - vec2(0.50, -0.18)) - 0.055);
@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
   vec2 pivot = vec2(-0.66, 0.0);
   vec2 p = (rot2(p_angle) * (uv / max(p_scale, 0.02) - pivot)) + pivot;
 
-  float edgeMargin = smoothstep(1.0, 0.85, abs(uv.x)) * smoothstep(1.0, 0.85, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.85, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.85, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Tapered steel tow-bar shaft from left hinge (-0.72) to towing eye collar (+0.16).
@@ -126,7 +126,7 @@ vec4 shape(vec2 uv) {
   if (p_scale <= 0.02) return vec4(0.0);
 
   vec2 p = uv / max(p_scale, 0.02);
-  float edgeMargin = smoothstep(1.0, 0.85, abs(uv.x)) * smoothstep(1.0, 0.85, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.85, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.85, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Heavy cylindrical pin shaft, wide flanged lock collar, and rounded top T-handle loop.
@@ -139,7 +139,7 @@ vec4 shape(vec2 uv) {
   float haloA = EDGE * (0.48 + 0.38 * p_gleam) * halo(max(dPin, 0.0), 0.20) * edgeMargin;
 
   // High-vis handle in c0 (accent), collar flange in c2 (primary), machined shaft streak in c1 (core).
-  float shaftStreak = exp(-pow((p.x + 0.025) * 14.0, 2.0)) * 0.55;
+  float shaftStreak = exp(-pow(abs((p.x + 0.025) * 14.0), 2.0)) * 0.55;
   float isCollar = step(dCollar, min(dShaft, dHandle) + 0.005);
   float isShaft = step(dShaft, min(dCollar, dHandle) + 0.005);
   vec3 col = c0;

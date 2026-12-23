@@ -67,9 +67,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const filmCloseScale = flat ? (e: number) => (closeFilm(e) < 0.22 ? 0 : closeFilm(e)) : closeFilm;
   const closeSpin = (e: number): number => 1 + spinTurns * (RELEASE / PERIOD) * e * 0.6;
   const bagScale = 1.18 * S * k;
-  const topDeckZ = 0.214 * platR;
-  const bagCenterY = topDeckZ + 0.59 * bagScale;
-  const deckY = 0.14 * platR;
+  const baseZ = 0.14 * S - (0.214 * platR + 0.59 * bagScale);
+  const topDeckZ = baseZ + 0.214 * platR;
+  const bagCenterY = 0.14 * S;
+  const deckY = baseZ + 0.14 * platR;
   const spoolX = Math.max(platR * 0.85, 0.96 * S) + 0.34 * S;
   const spoolY = (u: number): number => bagCenterY + stroke * S * Math.sin(u * TAU);
   const suitcaseRot = (u: number): number => TAU * spinTurns * u;
@@ -89,11 +90,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
     return [lx * ca + ly * sa, lx * sa - ly * ca];
   };
 
-  // ---- 1. Solid rotating brushed-steel turntable platter seated flush on the floor (z = 0) with 8 spinning lugs.
+  // ---- 1. Solid rotating brushed-steel turntable platter seated beneath the suitcase with 8 spinning lugs.
   fx.mesh({
     name: 'turntable',
     geometry: turntablePlatter,
-    pos: [0, 0, 0],
+    pos: [0, 0, baseZ],
     size: () => platR,
     rot: suitcaseRot,
     variation: 0,
@@ -123,7 +124,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'turntable',
     geometry: 'ring3',
-    pos: [0, 0, 0.12 * platR],
+    pos: [0, 0, baseZ + 0.12 * platR],
     size: () => platR,
     rot: suitcaseRot,
     variation: 0,
@@ -139,7 +140,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'turntable',
     geometry: turntableLug,
     count: 8,
-    pos: [0, 0, 0.195 * platR],
+    pos: [0, 0, baseZ + 0.195 * platR],
     radius: () => 0.76 * platR,
     size: () => platR,
     rot: suitcaseRot,
@@ -280,8 +281,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     close: filmRibbonClose,
   });
 
-  // ---- 5. Vertical cling-film dispenser roll riding its solid steel side carriage mast (base on floor z = 0).
-  const mastHeight = Math.max(1.75, (bagCenterY + 0.65 * S + 0.28 * S) / S);
+  // ---- 5. Vertical cling-film dispenser roll riding its solid steel side carriage mast.
+  const mastHeight = Math.max(1.75, (bagCenterY - baseZ + 0.65 * S + 0.28 * S) / S);
   fx.mesh({
     name: 'filmSpool',
     geometry: {
@@ -296,7 +297,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         [0, mastHeight + 0.03],
       ],
     },
-    pos: [spoolX + 0.05 * S, 0.14 * S, 0],
+    pos: [spoolX + 0.05 * S, 0.14 * S, baseZ],
     size: () => S,
     variation: 0,
     color: own('filmSpool') ? 'primary' : 'secondary',
@@ -428,7 +429,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.12,
   extent: 2.15,
-  center: [0.35, 0.74],
+  center: [0.35, -0.05],
   extentMax: 4.1,
   elemental: true,
   source: 'shrink-wrap-luggage/cling-film-turntable-spin',

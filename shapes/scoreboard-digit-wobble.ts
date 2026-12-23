@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
   float lampX = (ci - 0.5 * (spanN - 1.0)) * pitchW;
   float dLamp = sdRound(w - vec2(lampX, lampY), vec2(0.07, 0.036), 0.03);
   float posN = (ci + 0.5) / spanN;
-  float chase = step(0.0, p_sweep) * exp(-pow((posN - p_sweep) / 0.28, 2.0));
+  float chase = step(0.0, p_sweep) * exp(-pow(abs((posN - p_sweep) / 0.28), 2.0));
   float lampLit = 0.26 + 0.74 * chase;
   float lampMask = fillw(dLamp, 0.07) * fillw(dOut - 0.015, 0.12);
   col = mix(col, mix(c2 * 0.35, mix(c2, c1, 0.3), lampLit), lampMask);
@@ -82,9 +82,9 @@ vec4 shape(vec2 uv) {
   face = mix(face, c2, 0.8 * lip);
   float pinD = min(length(q - vec2(-W * 0.84, 0.0)), length(q - vec2(W * 0.84, 0.0))) - 0.055;
   face = mix(face, c2, 0.95 * fillw(pinD, 0.09) * fillw(d, 0.15));
-  float edgeOn = smoothstep(0.5, 0.13, s);
+  float edgeOn = (1.0 - smoothstep(0.13, 0.5, s));
   face = mix(face, c2, 0.85 * edgeOn * fillw(d, 0.16));
-  float sheen = exp(-pow((q.x * 0.7 + q.y * 0.35 + wob * 0.9) / 0.28, 2.0)) * min(1.0, abs(wob));
+  float sheen = exp(-pow(abs((q.x * 0.7 + q.y * 0.35 + wob * 0.9) / 0.28), 2.0)) * min(1.0, abs(wob));
   face = mix(face, c2, 0.42 * sheen * fillw(d, 0.18) * (1.0 - rim));
   float body = fillw(d, 0.22);
   float spill = EDGE * (0.5 * edgeOn + 0.5 * min(1.0, abs(wob))) * halo(max(d, 0.0), 0.10) * fillw(d + 0.015, 0.12);

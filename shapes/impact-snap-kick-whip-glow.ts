@@ -38,7 +38,7 @@ export const snapCrack = defineShape({
   float ringA = fill(dRing * 2.4) * ringLive * mix(clamp(sc * 0.9, 0.0, 1.0), 1.0, hard);
 
   float bodyA = max(starA, ringA);
-  vec3 starRgb = mix(c0, c1, clamp(starCore * 0.85 + smoothstep(0.45, 0.0, r) * 0.5, 0.0, 0.95));
+  vec3 starRgb = mix(c0, c1, clamp(starCore * 0.85 + (1.0 - smoothstep(0.0, 0.45, r)) * 0.5, 0.0, 0.95));
   vec3 ringRgb = mix(c2, c1, 0.48);
   vec3 bodyRgb = starA >= ringA ? starRgb : ringRgb;
   float dMin = min(dStar, dRing);
@@ -76,7 +76,7 @@ export const airCrackWave = defineShape({
   vec2 p = uv + vec2(0.28, 0.0);
   float r = length(p);
   float ang = atan(p.y, p.x);
-  float cone = smoothstep(1.15, 0.38, abs(ang));
+  float cone = (1.0 - smoothstep(0.38, 1.15, abs(ang)));
 
   float w1 = max(PIXEL * 0.95, p_width * (1.0 + 0.6 * hard) * cone * mix(1.0, clamp(str, 0.0, 1.0), hard));
   float w2 = max(PIXEL * 0.8, p_width * (0.68 + 0.45 * hard) * cone * mix(1.0, clamp(str, 0.0, 1.0), hard));
@@ -131,15 +131,15 @@ vec4 shape(vec2 uv) {
   float yN = clamp(p.y / max(b.y, 0.01), -1.0, 1.0);
   float topEdge = smoothstep(0.25, 0.85, yN);
   // Subtle tatami mat panel seams along x.
-  float seams = smoothstep(0.03, 0.006, abs(fract((p.x + 1.5) * 1.15) - 0.5)) * 0.5;
+  float seams = (1.0 - smoothstep(0.006, 0.03, abs(fract((p.x + 1.5) * 1.15) - 0.5))) * 0.5;
   // Stance pivot pressure mark where the standing foot anchors the kick.
-  float pivotMark = exp(-pow((p.x - p_pivotX) * 4.2, 2.0)) * smoothstep(-0.3, 0.8, yN);
+  float pivotMark = exp(-pow(abs((p.x - p_pivotX) * 4.2), 2.0)) * smoothstep(-0.3, 0.8, yN);
 
   vec3 matRgb = c0 * mix(0.54, 0.88, topEdge);
   matRgb = mix(matRgb, c1, clamp(seams * 0.42 + pivotMark * 0.65 + smoothstep(0.72, 0.96, yN) * 0.26, 0.0, 0.78));
 
   // Reflected light pool sweeping across the mat directly beneath the glowing whip arc.
-  float pool = exp(-pow((p.x - p_glowX) * 1.45, 2.0)) * clamp(p_glowAmt, 0.0, 1.4);
+  float pool = exp(-pow(abs((p.x - p_glowX) * 1.45), 2.0)) * clamp(p_glowAmt, 0.0, 1.4);
   matRgb = mix(matRgb, c2, clamp(pool * (0.38 + 0.52 * topEdge), 0.0, 0.82));
 
   vec3 solidRgb = inked(matRgb, d * 1.6);

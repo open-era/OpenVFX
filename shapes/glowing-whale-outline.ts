@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
     float roomy = PIXEL > 0.0 ? step(2.6, 2.38 * w / PIXEL) : 1.0;
     float line = stroke(d, w * 0.42 * (0.8 + 0.5 * shine)) * mix(smoothstep(0.3, 0.75, shine), 1.0, roomy);
     vec3 col = mix(c0, c1, 0.15 + 0.85 * shine);
-    col = mix(col, c2, 0.5 * smoothstep(0.8, 0.98, along) + 0.5 * smoothstep(0.12, 0.0, along));
+    col = mix(col, c2, 0.5 * smoothstep(0.8, 0.98, along) + 0.5 * (1.0 - smoothstep(0.0, 0.12, along)));
     return vec4(col, line * show);
   }
   // Markings: ringed eye, mouth line and three throat pleats.

@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   // Main chunky plastic handset body
   float caseMask = fill(dCase / 1.24);
   float topBevel = smoothstep(0.18, 0.33, p.y);
-  float botBevel = smoothstep(-0.62, -0.77, p.y);
+  float botBevel = (1.0 - smoothstep(-0.77, -0.62, p.y));
   vec3 bodyCol = mix(c0, mix(c0, c2, 0.42), topBevel);
   bodyCol = mix(bodyCol, c0 * 0.58, botBevel * 0.65);
 
@@ -101,9 +101,9 @@ vec4 shape(vec2 uv) {
   vec2 spkP = p - vec2(-0.37, -0.42);
   float inSpk = step(abs(spkP.x), 0.19) * step(abs(spkP.y), 0.145);
   float slotRow = abs(fract((spkP.y + 0.145) * 14.0) - 0.5);
-  float slotMask = smoothstep(0.26, 0.14, slotRow) * inSpk * caseMask;
+  float slotMask = (1.0 - smoothstep(0.14, 0.26, slotRow)) * inSpk * caseMask;
   bodyCol = mix(bodyCol, c1 * 0.44, slotMask * 0.85);
-  float slotRim = smoothstep(0.36, 0.26, slotRow) * step(0.18, slotRow) * inSpk * caseMask;
+  float slotRim = (1.0 - smoothstep(0.26, 0.36, slotRow)) * step(0.18, slotRow) * inSpk * caseMask;
   bodyCol = mix(bodyCol, c1, slotRim * 0.55);
 
   // Subtle moulded trim dial knob at middle-left (x = -0.37, y = -0.18)
@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
 
   // Warm ambient lamp spill lighting the upper-left plastic face around lamp center (-0.37, 0.08)
   float lampDist = length(p - vec2(-0.37, 0.08));
-  float warmWash = smoothstep(0.55, 0.04, lampDist) * clamp(spill * 0.42, 0.0, 0.65) * caseMask;
+  float warmWash = (1.0 - smoothstep(0.04, 0.55, lampDist)) * clamp(spill * 0.42, 0.0, 0.65) * caseMask;
   bodyCol = mix(bodyCol, mix(c1, c2, 0.55), warmWash);
 
   col = rcOver(vec4(bodyCol, caseMask * mix(0.96, 1.0, S)), col);

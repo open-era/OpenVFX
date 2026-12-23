@@ -61,7 +61,7 @@ export const dipHousing = defineShape({
   float spin = floor(p_sweep + 0.5);
   float sweepU = fract(U * spin + p_phase);
   float lampX = mix(-rowHalf, rowHalf, sweepU);
-  float sheen = exp(-pow((q.x - lampX) / 0.34, 2.0)) * smoothstep(-0.1, halfB.y, q.y);
+  float sheen = exp(-pow(abs((q.x - lampX) / 0.34), 2.0)) * smoothstep(-0.1, halfB.y, q.y);
 
   // Two-tone sculpted 3D hardware housing: upper deck in c0, lower casing & shaded bevel in rich c1, lit lip in c2.
   float bevelMask = clamp(covBlock - covInner * 0.96, 0.0, 1.0);

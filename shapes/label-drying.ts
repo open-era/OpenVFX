@@ -23,7 +23,7 @@ export const labelSheet = defineShape({
   // A deep paper tone so bright lettering and gloss read on it in every theme.
   vec3 paper = mix(c1 * 0.56, c0, 0.06 + 0.10 * tooth);
   float edge = smoothstep(-0.11, 0.0, dRect);
-  float crown = smoothstep(0.25, -0.75, q.y / max(p_ch, 0.001)) * 0.07;
+  float crown = (1.0 - smoothstep(-0.75, 0.25, q.y / max(p_ch, 0.001))) * 0.07;
   paper = mix(paper * (1.0 - 0.26 * edge), c0, crown * 0.35);
   // Bold ruled border in c2, a printed footer bar in c2 and a hairline inset rule in c0.
   float band = max(dRect, -(dRect + p_border));
@@ -78,7 +78,7 @@ export const wetLettering = defineShape({
   float inv = 1.0 / sqrt(1.0 + sl * sl);
   float across = (n.x + sl * n.y) * inv;
   float along = (-sl * n.x + n.y) * inv;
-  float taper = sqrt(max(0.0, 1.0 - pow(along / 0.95, 2.0)));
+  float taper = sqrt(max(0.0, 1.0 - pow(abs(along / 0.95), 2.0)));
   float shine = 0.0;
   float shineSolid = 0.0;
   float cnt = clamp(p_streaks, 1.0, 5.0);

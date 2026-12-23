@@ -15,7 +15,7 @@ export const tadpole = defineShape({
   vec3 col = mix(c1, c0, shade);
   // Bright eye near the front top.
   float e = length((uv - vec2(0.32, 0.16)) * vec2(1.04, 1.0)) - p_eye;
-  col = mix(col, c2, smoothstep(0.05, -0.03, e));
+  col = mix(col, c2, (1.0 - smoothstep(-0.03, 0.05, e)));
   return vec4(inked(col, d), fill(d));
 }`,
 });

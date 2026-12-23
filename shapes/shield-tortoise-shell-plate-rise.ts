@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
       float baseA = clamp(max(bodyA * 0.96, outerHalo * 0.62), 0.0, 1.0) * plateEnv * on * inBox;
 
       float topA = fill(dTop);
-      float innerA = smoothstep(0.035, -0.035, dInner);
+      float innerA = (1.0 - smoothstep(-0.035, 0.035, dInner));
       float lowerRim = clamp(bodyA - topA, 0.0, 1.0);
 
       vec3 outerCol = mix(c0 * 0.72, c0 * 1.08, slopeLit);

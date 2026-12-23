@@ -54,7 +54,7 @@ export const rainbowGlintStrip = defineShape({
 
   // Gloss pass: a bright curved highlight stripe near the upper third of the band.
   if (p_gloss > 0.5) {
-    float tip = smoothstep(1.0, 0.62, abs(xN));
+    float tip = (1.0 - smoothstep(0.62, 1.0, abs(xN)));
     if (tip <= 0.001) return vec4(c0, 0.0);
     float gy = dy + halfT * (0.30 + 0.10 * p_shine);
     float gw = halfT * (0.07 + 0.16 * p_shine);
@@ -94,7 +94,7 @@ export const rainbowGlintStrip = defineShape({
     float inkD = dInk * clamp(1.0 + 0.3 * p_halfW / max(halfT, 0.02), 1.0, 10.0);
     return vec4(inked(rgb, inkD), cov);
   }
-  float a = max(cov, EDGE * 0.28 * halo(max(d, 0.0), p_halfW * 0.9 + 0.02) * smoothstep(1.0, 0.5, abs(xN)) * mask);
+  float a = max(cov, EDGE * 0.28 * halo(max(d, 0.0), p_halfW * 0.9 + 0.02) * (1.0 - smoothstep(0.5, 1.0, abs(xN))) * mask);
   return vec4(rgb, clamp(a, 0.0, 1.0));
 }`,
 });
@@ -157,16 +157,16 @@ vec4 shape(vec2 uv) {
   // Soft themes: anamorphic prism streak with a spectral split, twin echoes, a spiked star and a hot core.
   float r = length(q);
   float Ly = 0.15 + 0.20 * sp;
-  float lens = exp(-pow(abs(q.y) / Ly, 2.0)) * exp(-pow(abs(q.x) / 0.84, 2.6));
+  float lens = exp(-pow(abs(abs(q.y) / Ly), 2.0)) * exp(-pow(abs(q.x) / 0.84, 2.6));
   float split = clamp(q.y / (Ly * 1.9) + 0.5, 0.0, 1.0);
   vec3 fan = mix(c2, c1, split);
-  fan = mix(fan, c0, clamp(exp(-pow(q.y / (Ly * 0.24), 2.0)) * (0.55 + 0.35 * sh), 0.0, 1.0));
+  fan = mix(fan, c0, clamp(exp(-pow(abs(q.y / (Ly * 0.24)), 2.0)) * (0.55 + 0.35 * sh), 0.0, 1.0));
   float off = 0.24 + 0.20 * sp;
   float ew = 0.055 + 0.035 * sp;
   float eLen = 0.58 + 0.16 * sp;
-  float echoU = exp(-pow((q.y - off) / ew, 2.0)) * exp(-pow(abs(q.x) / eLen, 2.0));
-  float echoL = exp(-pow((q.y + off) / ew, 2.0)) * exp(-pow(abs(q.x) / eLen, 2.0));
-  float wvec = exp(-pow(abs(q.y) / (Ly * 2.1), 2.0)) * exp(-pow(abs(q.x) / 0.84, 2.0));
+  float echoU = exp(-pow(abs((q.y - off) / ew), 2.0)) * exp(-pow(abs(q.x) / eLen, 2.0));
+  float echoL = exp(-pow(abs((q.y + off) / ew), 2.0)) * exp(-pow(abs(q.x) / eLen, 2.0));
+  float wvec = exp(-pow(abs(abs(q.y) / (Ly * 2.1)), 2.0)) * exp(-pow(abs(q.x) / 0.84, 2.0));
   float wv = 0.030 + 0.012 * sp;
   float wh = 0.028 + 0.012 * sp;
   float vSpike = exp(-pow(abs(q.x) / wv, 1.5)) * pow(max(0.0, 1.0 - abs(q.y) / (0.82 * min(sk, 1.02))), 2.0);
@@ -240,9 +240,9 @@ export const rainbowGlintPool = defineShape({
 
   float pwU = pw * ax;
   float a = exp(-pow(abs(qx) / max(pwU, 0.01), 2.0)) * exp(-pow(abs(uv.y) / 0.52, 2.0));
-  float broad = exp(-pow(abs(uv.y) / 0.16, 2.0)) * smoothstep(1.0, 0.7, abs(xN)) * 0.22;
+  float broad = exp(-pow(abs(uv.y) / 0.16, 2.0)) * (1.0 - smoothstep(0.7, 1.0, abs(xN))) * 0.22;
   float cov = clamp((a * 0.72 + broad) * (0.3 + 0.7 * pool), 0.0, 1.0) * op;
-  cov *= smoothstep(1.16, 1.02, abs(xN));
+  cov *= (1.0 - smoothstep(1.02, 1.16, abs(xN)));
   rgb = mix(rgb, c1, clamp(a * 0.45, 0.0, 1.0));
   return vec4(rgb, cov);
 }`,

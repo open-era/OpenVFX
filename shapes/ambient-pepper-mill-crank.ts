@@ -47,8 +47,8 @@ vec4 shape(vec2 uv) {
   float edgeGuard = (1.0 - smoothstep(0.66, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.68, 0.96, abs(uv.y)));
 
   // Soft dual window-pane sunbeams in soft themes.
-  float beamA = exp(-pow((slant + 0.14) * 3.2, 2.0));
-  float beamB = exp(-pow((slant - 0.24) * 4.4, 2.0)) * 0.68;
+  float beamA = exp(-pow(abs((slant + 0.14) * 3.2), 2.0));
+  float beamB = exp(-pow(abs((slant - 0.24) * 4.4), 2.0)) * 0.68;
   float vertFade = smoothstep(-0.88, -0.20, uv.y) * (1.0 - smoothstep(0.35, 0.92, uv.y));
   float softVal = (beamA + beamB) * vertFade * edgeGuard;
 
@@ -127,12 +127,12 @@ vec4 shape(vec2 uv) {
   float grainWave = sin(q.y * 24.0 + sin(q.x * 5.2 + 0.7) * 1.6);
   float darkStreak = smoothstep(0.10, 0.72, grainWave) * clamp(0.45 + 0.42 * gDepth, 0.2, 1.0);
   float isTopFace = smoothstep(-0.02, 0.08, q.y);
-  float bevelLip = smoothstep(0.065, 0.0, abs(q.y - 0.04));
+  float bevelLip = (1.0 - smoothstep(0.0, 0.065, abs(q.y - 0.04)));
 
   // Passing light sweep synced with the turned walnut pepper mill above it!
   float sweepX = motion > 0.5 ? sin(U * sweeps * TURN) * 0.76 : 0.12;
-  float lightSpot = exp(-pow((q.x - sweepX) * 2.3, 2.0)) * isTopFace * clamp(0.42 + 0.42 * sh, 0.2, 1.0);
-  float millShadow = exp(-pow(q.x * 3.4, 2.0)) * smoothstep(-0.04, 0.32, q.y) * 0.45;
+  float lightSpot = exp(-pow(abs((q.x - sweepX) * 2.3), 2.0)) * isTopFace * clamp(0.42 + 0.42 * sh, 0.2, 1.0);
+  float millShadow = exp(-pow(abs(q.x * 3.4), 2.0)) * smoothstep(-0.04, 0.32, q.y) * 0.45;
 
   vec3 col = mix(c0, c1, clamp(0.22 + 0.52 * isTopFace - 0.34 * darkStreak - millShadow * 0.38, 0.0, 0.90));
   col = mix(col, c2, clamp(lightSpot * 0.84 + bevelLip * 0.42, 0.0, 0.95));
@@ -177,11 +177,11 @@ float pmBox(vec2 p, vec2 b, float r) {
 
 // Smooth classic lathe-turned pepper mill half-width profile for y in [-0.72, +0.62].
 float millRadiusAt(float y) {
-  float foot = 0.31 * exp(-pow((y + 0.66) * 8.0, 2.0));
-  float belly = 0.28 * exp(-pow((y + 0.30) * 3.4, 2.0));
-  float waist = -0.105 * exp(-pow((y - 0.14) * 5.2, 2.0));
-  float head = 0.255 * exp(-pow((y - 0.44) * 5.6, 2.0));
-  float taper = smoothstep(0.64, 0.54, y);
+  float foot = 0.31 * exp(-pow(abs((y + 0.66) * 8.0), 2.0));
+  float belly = 0.28 * exp(-pow(abs((y + 0.30) * 3.4), 2.0));
+  float waist = -0.105 * exp(-pow(abs((y - 0.14) * 5.2), 2.0));
+  float head = 0.255 * exp(-pow(abs((y - 0.44) * 5.6), 2.0));
+  float taper = (1.0 - smoothstep(0.54, 0.64, y));
   return clamp((0.15 + foot + belly + waist + head) * taper, 0.04, 0.42);
 }
 
@@ -225,8 +225,8 @@ vec4 shape(vec2 uv) {
   float darkBand = smoothstep(-0.15, 0.55, woodWave);
   float figureLight = 1.0 - darkBand;
 
-  float neckGroove = smoothstep(0.032, 0.005, abs(q.y - 0.26)) * step(dBody, 0.01);
-  float baseGroove = smoothstep(0.028, 0.005, abs(q.y + 0.56)) * step(dBody, 0.01);
+  float neckGroove = (1.0 - smoothstep(0.005, 0.032, abs(q.y - 0.26))) * step(dBody, 0.01);
+  float baseGroove = (1.0 - smoothstep(0.005, 0.028, abs(q.y + 0.56))) * step(dBody, 0.01);
 
   // ---- Slow glossy light sweep crossing the lacquer (brightens and dims the figure of the wood with it!)
   float sweepCenter = motion > 0.5 ? sin(U * sweeps * TURN) * 0.88 : 0.18;
@@ -236,7 +236,7 @@ vec4 shape(vec2 uv) {
   float woodLuma = clamp(0.28 + 0.52 * nz + 0.45 * sweepWide * (0.55 + 0.45 * sh), 0.15, 1.0);
 
   float brassMask = max(fillw(dFinial * open, 0.14), max(fillw(dCrankArm * open, 0.14), fillw(dCrankKnob * open, 0.14)));
-  float capGlint = brassMask * exp(-pow((q.x - sweepCenter * 0.35) * 4.0, 2.0)) * (0.55 + 0.45 * sh);
+  float capGlint = brassMask * exp(-pow(abs((q.x - sweepCenter * 0.35) * 4.0), 2.0)) * (0.55 + 0.45 * sh);
 
   float grainBlend = clamp(figureLight * woodLuma * mix(1.0, 0.72, clamp((gDepth - 1.0) * 0.5, 0.0, 0.5)) + (1.0 - clamp(gDepth * 0.75, 0.18, 0.95)) * 0.42, 0.0, 1.0);
   float bandDarken = darkBand * clamp(0.35 + 0.45 * gDepth, 0.2, 0.92);

@@ -130,7 +130,7 @@ vec4 shape(vec2 uv) {
   float dF = dFW / 1.15;
   vec3 fcol = mix(c1, c0, step(0.5, fract(fi * 0.5 + 0.13)));
   fcol = mix(fcol, c2, smoothstep(0.62, 1.0, along) * 0.9);
-  fcol = mix(fcol, c1, smoothstep(0.22, 0.0, along) * 0.55);
+  fcol = mix(fcol, c1, (1.0 - smoothstep(0.0, 0.22, along)) * 0.55);
   return vec4(fcol, fillw(dF, 0.045));
 }`,
 });
@@ -188,7 +188,7 @@ vec4 shape(vec2 uv) {
   float r = length(uv);
   if (EDGE > 0.2) {
     float a = halo(max(r - 0.35, 0.0), 0.65);
-    vec3 col = mix(c1, c0, smoothstep(0.9, 0.2, r) * 0.55);
+    vec3 col = mix(c1, c0, (1.0 - smoothstep(0.2, 0.9, r)) * 0.55);
     return vec4(col, a * a * 0.5);
   }
   float band = step(r, 0.58);

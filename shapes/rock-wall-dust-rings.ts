@@ -34,7 +34,7 @@ export const rockFace = defineShape({
   // Facet shading: a lit face rising through each course, a bright overhang lip and a shaded underside.
   float face = smoothstep(0.1, 0.42, f) * (1.0 - 0.45 * smoothstep(0.72, 1.0, f));
   float cap = smoothstep(0.86, 0.98, f);
-  float under = smoothstep(0.14, 0.0, f);
+  float under = (1.0 - smoothstep(0.0, 0.14, f));
   float lit = 0.16 + 0.28 * tone + 0.2 * tone2 + 0.26 * (cf - 0.5) + 0.34 * face + 0.18 * cap - 0.3 * under;
   float grain = 0.14 * (vnoise(uv * 12.0 + p_split * 4.0) - 0.5) + 0.08 * (vnoise(uv * 28.0) - 0.5);
   lit = clamp(lit + grain, 0.0, 1.0);
@@ -43,9 +43,9 @@ export const rockFace = defineShape({
   rock = mix(rock, c2, smoothstep(0.82, 0.98, f) * 0.58);
 
   // Dark fissures: mostly at the fault between blocks, with a few ledge shadows.
-  float cfault = smoothstep(0.085, 0.0, min(cf, 1.0 - cf) + 0.025 * (vnoise(uv * 17.0) - 0.5))
+  float cfault = (1.0 - smoothstep(0.0, 0.085, min(cf, 1.0 - cf) + 0.025 * (vnoise(uv * 17.0) - 0.5)))
     * step(0.42, hash21(vec2(col + 1.1, floor(q * 0.4) + 6.3)));
-  float ledge = smoothstep(0.1, 0.0, f + 0.02 * (vnoise(uv * 19.0 + 4.0) - 0.5)) * step(0.5, tone);
+  float ledge = (1.0 - smoothstep(0.0, 0.1, f + 0.02 * (vnoise(uv * 19.0 + 4.0) - 0.5))) * step(0.5, tone);
   rock = mix(rock, c1 * 0.34, max(cfault * 0.7, ledge * 0.6));
 
   // Light catches the upper face; the foot falls into shade.

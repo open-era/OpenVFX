@@ -47,7 +47,7 @@ export const sesamePressCake = defineShape({
   float rippleMask = pow(crest, 2.0) * behindFront * env * rimFade * clamp(0.72 + 0.45 * p_force, 0.45, 1.4);
 
   // Wooden press rim colours: shaded wood (c0) with bright iron hoop & stave highlights (c2).
-  vec3 rimCol = mix(c0, c1, 0.18 + 0.16 * smoothstep(0.54, -0.54, uv.y));
+  vec3 rimCol = mix(c0, c1, 0.18 + 0.16 * (1.0 - smoothstep(-0.54, 0.54, uv.y)));
   rimCol = mix(rimCol, c0 * 0.60, stave * 0.55);
   rimCol = mix(rimCol, c2, hoopMask * 0.92);
 

@@ -23,7 +23,7 @@ export const snowTrailBank = defineShape({
   // Keep snowbank well inside [-0.72, 0.72] horizontally and vertically so halos and ink never clip the quad edge.
   float halfW = 0.70;
   float nx = clamp(uv.x / halfW, -1.0, 1.0);
-  float endTaper = smoothstep(1.0, 0.72, abs(uv.x / halfW));
+  float endTaper = (1.0 - smoothstep(0.72, 1.0, abs(uv.x / halfW)));
 
   // Exact linear slope matching pole bases plus gentle sculpted snow-drift roll.
   float driftRoll = 0.055 * cos(nx * 3.14159) + 0.02 * cos(nx * 6.28318);
@@ -131,7 +131,7 @@ export const markerPole = defineShape({
   }
 
   float glintPower = clamp(gl * br, 0.0, 1.8);
-  float sheenDiag = exp(-pow((uv.x * 0.78 - (uv.y - 0.40) * 0.65 + (0.5 - gl) * 0.18) * 6.0, 2.0));
+  float sheenDiag = exp(-pow(abs((uv.x * 0.78 - (uv.y - 0.40) * 0.65 + (0.5 - gl) * 0.18) * 6.0), 2.0));
   vec3 litCap = mix(matteCap, mix(c2, c0, 0.82), clamp(glintPower * 0.52 + sheenDiag * glintPower * 0.58, 0.0, 1.0));
   litCap = mix(litCap, c1, capSeam * 0.55);
 
@@ -145,8 +145,8 @@ export const markerPole = defineShape({
   float ax = abs(sg.x) / starScale;
   float ay = abs(sg.y) / starScale;
   float starCross = max(
-    exp(-ay * 6.5) * smoothstep(1.38, 0.0, ax),
-    exp(-ax * 6.5) * smoothstep(1.38, 0.0, ay)
+    exp(-ay * 6.5) * (1.0 - smoothstep(0.0, 1.38, ax)),
+    exp(-ax * 6.5) * (1.0 - smoothstep(0.0, 1.38, ay))
   );
   float starCore = exp(-(ax * ax + ay * ay) * 3.4);
   float starMask = clamp((starCross * 0.95 + starCore * 0.90) * smoothstep(0.04, 0.22, gl), 0.0, 1.0);

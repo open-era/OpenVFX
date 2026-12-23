@@ -15,8 +15,6 @@ type Params =
   | 'shardCount';
 
 const DURATION = 1.42;
-const HUB = 1.94;
-const BACK = HUB * (2 - Math.sqrt(3));
 
 /**
  * Computes the jerky, stalling second-hand angle and instantaneous stall-pulse flash across u in 0..1.
@@ -102,7 +100,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1;
   };
   // Shift the watch quad up by +0.10*watchQuad so its round dial (at uv.y = -0.10) is 100% concentric with (0, 0)!
-  const watchPos = (u: number): Vec3 => [0, HUB + 0.10 * watchQuad * bodySize(u), -BACK + 0.106 * watchQuad * bodySize(u)];
+  const watchPos = (u: number): Vec3 => [0, 0.10 * watchQuad * bodySize(u), 0.106 * watchQuad * bodySize(u)];
   const bodyAlpha = flat ? 1 : keys([0, 0], [0.09, 1], [0.73, 1], [0.87, 0]);
 
   const sealSize = (u: number): number => {
@@ -129,7 +127,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // =========================================================================
 
   fx.shape(stasisSeal, {
-    name: 'stasisSeal', dur: DURATION, facing: 'upright', pos: [0, HUB, -BACK - S * 0.18],
+    name: 'stasisSeal', dur: DURATION, facing: 'upright', pos: [0, 0, -S * 0.18],
     size: (u) => sealQuad * sealSize(u),
     alpha: sealAlpha,
     color: 'accent', color2: 'primary', color3: 'core', glow: soft ? 0.5 * Math.min(pulseAmp, 1.6) : 0,
@@ -158,7 +156,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const lockTwist = (secAng - secStart) * 0.65;
       const a = a0 + lockTwist + s * (1.25 + 0.35 * jerk);
       const rad = arcR * (0.86 + 0.22 * s + 0.08 * pulse * Math.min(pulseAmp, 1.4));
-      return [Math.cos(a) * rad, HUB + Math.sin(a) * rad, -BACK + S * (0.24 * Math.sin(a + s) + 0.08 * pulse)];
+      return [Math.cos(a) * rad, Math.sin(a) * rad, S * (0.24 * Math.sin(a + s) + 0.08 * pulse)];
     };
     const arcW = S * (0.065 + 0.035 * Math.min(pulseAmp, 1.8));
     fx.ribbon({
@@ -191,7 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return [0.554 * Math.cos(a), 0.554 * Math.sin(a)];
   });
   fx.mesh({
-    name: 'watch', dur: DURATION, pos: [0, BACK, HUB],
+    name: 'watch', dur: DURATION, pos: [0, 0, 0],
     geometry: { kind: 'extrude', outline: caseOutline, depth: 0.2, bevel: 0.036 },
     size: u => watchQuad * bodySize(u), alpha: bodyAlpha,
     color: 'secondary', color2: 'primary', color3: 'core', rim: 0.32, fallback: 'none',
@@ -232,7 +230,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       if (flat) {
         fx.shape(solidRing, {
           name: 'freezePulse', at: startAt, dur: ringDur, size: ringSize,
-          facing: 'upright', pos: u => [0, HUB, -BACK + S * (0.15 + 0.18 * u)],
+          facing: 'upright', pos: u => [0, 0, S * (0.15 + 0.18 * u)],
           color: i % 2 === 0 ? 'accent' : 'primary', color2: 'core', glow: 0,
           p: {
             radius: ramp(0.18, 0.88, ease.outCubic),
@@ -242,7 +240,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       } else {
         fx.shape(ring, {
           name: 'freezePulse', at: startAt, dur: ringDur, size: ringSize,
-          facing: 'upright', pos: u => [0, HUB, -BACK + S * (0.15 + 0.18 * u)],
+          facing: 'upright', pos: u => [0, 0, S * (0.15 + 0.18 * u)],
           color: i % 2 === 0 ? 'accent' : 'primary', color2: 'core',
           glow: 0.82 * Math.min(pulseAmp, 1.6),
           alpha: keys([0, 0], [0.14, 0.78 * Math.min(pulseAmp, 1.4)], [0.92, 0]),
@@ -259,8 +257,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (fx.p.glintCount > 0) {
     fx.sprites({
       name: 'glints', at: 0.16, sprite: 'spark', count: fx.p.glintCount * k, emit: 0.56, life: [0.28, 0.44],
-      from: { shape: 'ring', at: [0, HUB], r: S * (0.58 + 0.24 * reach) },
-      depthOffset: p => -BACK + S * (0.15 + 0.45 * (p.r[3] - 0.5)),
+      from: { shape: 'ring', r: S * (0.58 + 0.24 * reach) },
+      depthOffset: p => S * (0.15 + 0.45 * (p.r[3] - 0.5)),
       dir: Math.PI / 2, spread: calm ? 0.4 : 1.6, speed: [0.35 * S, 0.95 * S], gravity: -0.95, drag: 0.5,
       size: [0.068 * Math.sqrt(S), 0.125 * Math.sqrt(S)], aspect: [1.1, 1.8],
       sizeOver: partSizeOver, alphaOver: partAlphaOver,
@@ -271,8 +269,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (fx.p.shardCount > 0) {
     fx.sprites({
       name: 'shards', at: 0.22, sprite: 'shard', count: fx.p.shardCount * k, emit: 0.48, life: [0.34, 0.50],
-      from: { shape: 'disc', at: [0, HUB], r: S * 0.55 },
-      depthOffset: p => -BACK + S * (0.14 + 0.58 * p.u * p.r[3]),
+      from: { shape: 'disc', r: S * 0.55 },
+      depthOffset: p => S * (0.14 + 0.58 * p.u * p.r[3]),
       dir: Math.PI / 2, spread: calm ? 0.5 : 1.55, speed: [0.85 * S, 1.85 * S], gravity: 4.2, drag: 0.65,
       size: [0.056 * Math.sqrt(S), 0.098 * Math.sqrt(S)],
       sizeOver: partSizeOver, alphaOver: partAlphaOver,
@@ -285,7 +283,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // =========================================================================
 
   fx.light({
-    name: 'light', dur: DURATION * 0.92, color: 'accent', pos: [0, HUB],
+    name: 'light', dur: DURATION * 0.92, color: 'accent',
     intensity: (u) => {
       const { pulse } = stallKinematics(u, secStart, jerkRad, tries, calm);
       return (0.28 + 0.75 * pulse) * Math.min(pulseAmp, 1.6) * (u > 0.76 ? clamp01(1 - (u - 0.76) / 0.24) : 1);
@@ -314,7 +312,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.25,
-  center: [0, HUB],
+  center: [0, 0],
   kind: 'orbit', objects: ['watch', 'stasisSeal'],
   extentMax: 4.4,
   elemental: true,

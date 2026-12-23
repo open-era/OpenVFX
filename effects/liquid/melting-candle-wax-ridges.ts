@@ -48,6 +48,13 @@ export default defineEffect({
       params: { count: 8, reach: 0.57, meltTime: 0.46 },
       parts: { flame: { off: true } },
     },
+    glowingTrickles: {
+      about: 'A slender lit candle whose warm golden wax runs in long glowing trickles.',
+      colors: ['#ffc95a', '#8f3f12', '#fff3a8', '#fffff0'],
+      glow: 1.8,
+      params: { radius: 0.78, height: 1.36, count: 7, reach: 1.08, thickness: 0.78, meltTime: 0.86, flameSize: 0.33 },
+      parts: { ridges: { glow: 1.5 } },
+    },
   },
   build(fx) {
     const { radius, height, count, reach, thickness, meltTime, flameSize } = fx.p as Record<Knob, number>;

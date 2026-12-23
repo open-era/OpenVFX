@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
   float clothA = fillw(dCloth, 0.08) * inOpen;
 
   // Bright newly-beaten weft crest right along the active weave line (p_weaveY)
-  float crestLine = exp(-pow((uv.y - p_weaveY) / 0.0586, 2.0)) * inOpen;
+  float crestLine = exp(-pow(abs((uv.y - p_weaveY) / 0.0586), 2.0)) * inOpen;
 
   // Woven silk colour: luminous interlaced c1 (primary) & c2 (accent), brightest along the fresh weave line
   float g = clamp(p_clothGlow, 0.35, 2.0);

@@ -38,12 +38,12 @@ export const paintedWall = defineShape({
   float cy = (0.84 - w.y) / 0.82;
   float cx = -0.62 + 0.62 * cy + 0.055 * sin(cy * 9.0 + ph) + 0.07 * (vnoise(vec2(cy * 6.0, ph * 1.9)) - 0.5);
   float cd = abs(w.x - cx) - 0.009;
-  float cmask = smoothstep(-0.02, 0.04, cy) * smoothstep(1.06, 0.97, cy);
+  float cmask = smoothstep(-0.02, 0.04, cy) * (1.0 - smoothstep(0.97, 1.06, cy));
   float crack = (1.0 - smoothstep(0.0, 0.014, cd)) * cmask * p_crack;
   float fy = (0.52 - w.y) / 0.44;
   float fx = -0.34 + 0.36 * fy + 0.04 * sin(fy * 7.0 + ph * 2.2);
   float fd = abs(w.x - fx) - 0.006;
-  float fmask = smoothstep(0.0, 0.06, fy) * smoothstep(0.92, 0.82, fy);
+  float fmask = smoothstep(0.0, 0.06, fy) * (1.0 - smoothstep(0.82, 0.92, fy));
   crack = max(crack, (1.0 - smoothstep(0.0, 0.012, fd)) * fmask * p_crack * 0.7);
   paint *= 1.0 - 0.42 * crack;
   paint = mix(paint, c2, 0.35 * crack);
@@ -172,7 +172,7 @@ export const inkBeads = defineShape({
   float rel = length(uv - center) / max(beadR, 1e-3);
   vec3 col = mix(c1, c0, smoothstep(0.15, 0.85, rel));
   float hl = length((uv - center) - vec2(-0.30, 0.34) * beadR) / max(beadR, 1e-3);
-  col = mix(col, c2, 0.9 * smoothstep(0.62, 0.18, hl));
+  col = mix(col, c2, 0.9 * (1.0 - smoothstep(0.18, 0.62, hl)));
   return vec4(inked(col, d * 3.0), fillw(d, 0.05));
 }`,
 });

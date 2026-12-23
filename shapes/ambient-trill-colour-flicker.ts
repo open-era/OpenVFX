@@ -52,7 +52,7 @@ vec4 shape(vec2 uv) {
   vec2 pArc = p - vec2(-0.16, 0.0);
   float rArc = length(pArc);
   float ang = atan(pArc.y, pArc.x);
-  float arcMask = smoothstep(1.22, 0.80, abs(ang));
+  float arcMask = (1.0 - smoothstep(0.80, 1.22, abs(ang)));
 
   float r1 = 0.40 + 0.045 * sw;
   float r2 = 0.60 + 0.055 * sw;
@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   float arc2A = fillw(dArc2, 0.36);
   float bodyA = max(coreA, max(arc1A, arc2A));
 
-  float edgeMask = smoothstep(0.86, 0.56, r);
+  float edgeMask = (1.0 - smoothstep(0.56, 0.86, r));
   float glowA = EDGE * (0.40 + 0.22 * sw) * halo(max(dAll, 0.0), 0.14) * edgeMask * (1.0 - cl);
   float a = max(bodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);
@@ -166,7 +166,7 @@ vec4 shape(vec2 uv) {
   float neckA = fillw(min(dNeck, dFret), 0.38);
   float bodyA = max(bodyShellA, max(strA, bridgeA));
 
-  float edgeMask = smoothstep(0.86, 0.56, r);
+  float edgeMask = (1.0 - smoothstep(0.56, 0.86, r));
   float glowA = EDGE * 0.44 * halo(max(dSolid, 0.0), 0.14) * edgeMask * (1.0 - cl);
   float a = max(bodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);
@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
   if (abs(p.x) > 0.82 || abs(p.y) > 0.82) return vec4(c0, 0.0);
 
   // Smooth horizontal envelope tapers cleanly to 0 at both endpoints (|p.x| = 0.78) so quad borders stay spotless.
-  float env = smoothstep(0.78, 0.36, abs(p.x));
+  float env = (1.0 - smoothstep(0.36, 0.78, abs(p.x)));
   if (env < 0.004) return vec4(c0, 0.0);
 
   float amp = clamp(p_waveAmp, 0.04, 0.34) * env;
@@ -254,8 +254,8 @@ vec4 shape(vec2 uv) {
   vec3 colBot = mix(c1, c0, swapB);
   vec3 colMid = mix(mix(c0, c1, swapA), c2, 0.46);
 
-  float crestTop = exp(-pow((p.y - yTop) / max(halfH * 0.36, 0.02), 2.0));
-  float crestBot = exp(-pow((p.y - yBot) / max(halfH * 0.36, 0.02), 2.0));
+  float crestTop = exp(-pow(abs((p.y - yTop) / max(halfH * 0.36, 0.02)), 2.0));
+  float crestBot = exp(-pow(abs((p.y - yBot) / max(halfH * 0.36, 0.02)), 2.0));
   colTop = mix(colTop, c2, clamp(crestTop * 0.42, 0.0, 1.0));
   colBot = mix(colBot, c2, clamp(crestBot * 0.42, 0.0, 1.0));
 

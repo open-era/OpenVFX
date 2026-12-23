@@ -163,7 +163,7 @@ vec4 shape(vec2 uv) {
   // Main glowing hydra petals in c0.
   float dPetals = min(dCenter, dSide + 0.035);
   float petalA = fill(dPetals);
-  vec3 petalC = mix(c0, c2, smoothstep(0.12, -0.58, q.y) * 0.48);
+  vec3 petalC = mix(c0, c2, (1.0 - smoothstep(-0.58, 0.12, q.y)) * 0.48);
   col = budOver(vec4(petalC, clamp(petalA, 0.0, 1.0)), col);
 
   // Radiant glowing inner seed-core orb in c1 (brightens & swells as the bud breathes open).

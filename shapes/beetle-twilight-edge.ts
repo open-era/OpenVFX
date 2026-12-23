@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   vec2 tang = vec2(-l2.y, l2.x);
   float along = atan(dot(n2, tang), dot(n2, l2));
   float crestPos = mix(1.15, -1.15, p_sweep);
-  float crest = exp(-pow((along - crestPos) / 0.42, 2.0));
+  float crest = exp(-pow(abs((along - crestPos) / 0.42), 2.0));
 
   // Cel-stepped shading in flat themes, smooth chitin gradient in soft themes.
   float litBand = mix(smoothstep(0.26, 0.33, ndl), smoothstep(0.06, 0.76, ndl), EDGE);
@@ -184,8 +184,8 @@ vec4 shape(vec2 uv) {
   float along = atan(dot(n2, tang), facing);
   float spanRad = clamp(p_span, 0.2, 0.95) * 2.35;
   float crestPos = mix(spanRad * 0.68, -spanRad * 0.68, p_sweep);
-  float crest = exp(-pow((along - crestPos) / 0.30, 2.0));
-  float wideCrest = exp(-pow((along - crestPos) / 0.62, 2.0));
+  float crest = exp(-pow(abs((along - crestPos) / 0.30), 2.0));
+  float wideCrest = exp(-pow(abs((along - crestPos) / 0.62), 2.0));
 
   // Tapered crescent thickness in quad uv units: sleek along the arc, swelling dramatically at the travelling catch jewel.
   float minW = PIXEL > 0.0 ? PIXEL * 1.15 : 0.0;
@@ -198,7 +198,7 @@ vec4 shape(vec2 uv) {
   float coreCov = bandW > 0.003 ? fillw(dRim, max(bandW, 0.04)) : 0.0;
 
   // Soft grazing twilight bloom + intense specular flare around the travelling crest in soft themes only.
-  float edgeGuard = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloR = min(0.24, thickUv * (1.45 + 0.85 * crest) + 0.03);
   float haloCov = EDGE * 0.64 * p_bloom * arcMask * edgeGuard * halo(max(dRim, 0.0), haloR) * (0.62 + 0.72 * crest);
   float a = max(coreCov, haloCov);

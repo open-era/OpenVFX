@@ -38,16 +38,16 @@ export const engineNacelle = defineShape({
   vec3 metal = mix(c1, c0, smoothstep(-0.26, 0.30, p.y + 0.05 * (p.x + 0.3)));
 
   // Shallow panel seams across the pod.
-  float seams = smoothstep(0.028, 0.0, abs(abs(p.x + 0.62) - 0.02)) + smoothstep(0.024, 0.0, abs(p.x + 0.34));
+  float seams = (1.0 - smoothstep(0.0, 0.028, abs(abs(p.x + 0.62) - 0.02))) + (1.0 - smoothstep(0.0, 0.024, abs(p.x + 0.34)));
   metal = mix(metal, c1, 0.38 * clamp(seams, 0.0, 1.0));
 
   // Hot collar where the bell meets the pod.
-  float collar = smoothstep(0.075, 0.0, abs(p.x + 0.15)) * step(abs(p.y), 0.30);
+  float collar = (1.0 - smoothstep(0.0, 0.075, abs(p.x + 0.15))) * step(abs(p.y), 0.30);
   vec3 col = mix(metal, c2, 0.62 * collar * heat);
 
   // Throat: dark warm shade when cold, c2 when hot, with a c0 highlight at its centre.
-  float mouthMask = smoothstep(0.025, -0.055, mouthD);
-  float coreMask = smoothstep(0.02, -0.06, coreD);
+  float mouthMask = (1.0 - smoothstep(-0.055, 0.025, mouthD));
+  float coreMask = (1.0 - smoothstep(-0.06, 0.02, coreD));
   vec3 throat = mix(mix(c1, c2, heat), c0, 0.45 * coreMask);
   col = mix(col, throat, mouthMask);
 

@@ -75,11 +75,11 @@ vec4 shape(vec2 uv) {
       vec3 plate = mix(c1, c0, 0.2 + 0.75 * bevel);
       plate = mix(plate, c2, step(abs(across), 0.2) * 0.45);
       // The band of light across the plate, and brighter on the seams (the plate ends).
-      float band = exp(-pow((along - ell) / 0.13, 2.0));
+      float band = exp(-pow(abs((along - ell) / 0.13), 2.0));
       band = mix(band, step(0.45, band), hard);
       float edgeD = 0.5 * L - abs(l.x);
       float seamAt = (float(j) + 0.5 + 0.5 * sign(l.x)) / 3.0;
-      float seamLit = exp(-pow((seamAt - ell) / 0.17, 2.0));
+      float seamLit = exp(-pow(abs((seamAt - ell) / 0.17), 2.0));
       seamLit = mix(seamLit, step(0.4, seamLit), hard);
       float line = 1.0 - smoothstep(0.0, sw, edgeD);
       plate = mix(plate, c2, clamp(band * 0.55 * p_shine, 0.0, 1.0));

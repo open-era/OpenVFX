@@ -312,6 +312,8 @@ export default defineEffect({
   id: 'ambient.perspective-drawing-frames',
   title: 'Perspective Drawing Frames',
   category: 'ambient',
+  kind: 'strips',
+  objects: ['woodenFrame'],
   use: 'A wooden perspective frame with taut linen threads catches warm studio lamplight and trembles gently whenever a draft passes; place over a studio bench, target sight or drafting scene.',
   find: {
     en: ['perspective frame', 'thread grid', 'drawing frame', 'linen threads', 'drafting grid', 'sight frame', 'studio lamp', 'alberti veil'],

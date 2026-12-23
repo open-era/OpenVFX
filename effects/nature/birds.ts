@@ -22,7 +22,7 @@ export default defineEffect({
   id: 'nature.birds',
   title: 'Feather zip',
   category: 'nature',
-  kind: 'trace',
+  kind: 'pathpulse',
   objects: ['feather'],
   use: 'A feather, wing or bird-themed item restores itself, equips or becomes ready: play it where the feather sits and the hooks of its vane catch shut from base to tip.',
   find: {
@@ -84,6 +84,16 @@ export default defineEffect({
       about: 'A slim, stiff dark quill with few barbs and no loose down, for scribes and sharp tools.',
       colors: ['#3c4260', '#171b30', '#9aa8ff'],
       params: { fatness: 0.65, hooks: 9, sweep: 34, fluff: 0, ruffle: 0.5, tilt: 40 },
+    },
+    wetSheen: {
+      about: 'A sleek deep teal feather whose barbs smooth shut under a bright wet gloss, with no loose down.',
+      colors: ['#0d5668', '#051725', '#d8ffff'],
+      params: { hooks: 24, zipSpeed: 1.25, ruffle: 0.3, featherSize: 1.08, fatness: 1.22, sweep: 38, tilt: 48, glints: 1.8, fluff: 0 },
+      parts: {
+        seam: { colors: ['#d8ffff', '#ffffff', '#93e9ff'], size: 0.8 },
+        hooks: { colors: ['#ffffff', '#b8f8ff'], size: 1, blend: 'add' },
+        flare: { colors: ['#ffffff', '#c2f7ff'], size: 1.2, blend: 'add' },
+      },
     },
   },
   build(fx) {

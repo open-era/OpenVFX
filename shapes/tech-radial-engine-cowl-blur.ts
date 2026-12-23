@@ -101,7 +101,7 @@ vec4 shape(vec2 uv) {
   float ang = atan(uv.y, uv.x);
   // Radial profile across the bevelled cowl ring (0 inner intake lip .. 1 outer skirt)
   float bandT = clamp((r - Rin) / max(Rout - Rin, 0.06), 0.0, 1.0);
-  float crown = exp(-pow((bandT - 0.44) / 0.30, 2.0));
+  float crown = exp(-pow(abs((bandT - 0.44) / 0.30), 2.0));
   float innerBevel = 1.0 - smoothstep(0.0, 0.22, bandT);
   float outerSkirt = smoothstep(0.74, 0.98, bandT);
 
@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
   float nGills = floor(12.0 * gScale + 0.5);
   float gillWave = pow(abs(sin(ang * nGills * 0.5)), 8.0);
   float gills = gillWave * outerSkirt * clamp(p_contrast, 0.3, 1.8);
-  float rivetSeam = exp(-pow((bandT - 0.72) / 0.045, 2.0)) * (0.4 + 0.6 * (0.5 + 0.5 * cos(ang * 24.0 * gScale))) * clamp(p_contrast, 0.3, 1.8);
+  float rivetSeam = exp(-pow(abs((bandT - 0.72) / 0.045), 2.0)) * (0.4 + 0.6 * (0.5 + 0.5 * cos(ang * 24.0 * gScale))) * clamp(p_contrast, 0.3, 1.8);
 
   // Orbiting sunlit sheen band that smears smoothly behind its leading edge at the exact crank pace!
   float wholeTurns = floor(p_turns + 0.5);
@@ -122,10 +122,10 @@ vec4 shape(vec2 uv) {
   float smearLen = clamp(0.72 + 0.82 * p_sheenWidth, 0.38, 2.55);
 
   // Crisp bright leading sun-catch + long soft motion-blurred smear tailing behind it around the rim (zero seam at trail=0)
-  float leadPeak = exp(-pow(leadDist / max(0.15 + 0.09 * p_sheenWidth, 0.08), 2.0));
+  float leadPeak = exp(-pow(abs(leadDist / max(0.15 + 0.09 * p_sheenWidth, 0.08)), 2.0));
   float smearTail = exp(-trail / max(smearLen, 0.24)) * smoothstep(0.0, 0.12, trail) * smoothstep(TURN, TURN - 0.35, trail);
   // Subtle opposite-rim sunset bounce reflection
-  float bounce = exp(-pow(abs(mod(headAng + 3.1415926 - ang + 3.1415926, TURN) - 3.1415926) / (0.34 + 0.22 * p_sheenWidth), 2.0)) * 0.42;
+  float bounce = exp(-pow(abs(abs(mod(headAng + 3.1415926 - ang + 3.1415926, TURN) - 3.1415926) / (0.34 + 0.22 * p_sheenWidth)), 2.0)) * 0.42;
 
   float sheenTotal = clamp(max(leadPeak, smearTail * 0.90) + bounce, 0.0, 1.0);
   // High-contrast cel-shaded trailing sheen arc in flat themes so the orbiting smear reads unmistakably!
@@ -183,7 +183,7 @@ vec4 shape(vec2 uv) {
   float inBladeRad = smoothstep(R * 0.78, R * 1.08, r) * (1.0 - smoothstep(bladeLen - 0.12, bladeLen + 0.02, r));
 
   // Soft themes: graceful feathered trailing blade blur (smooth across behind=0 so zero hard radial seam)
-  float leadSoft = exp(-pow(min(behind, ahead) / (0.075 * taper + 0.025), 2.0));
+  float leadSoft = exp(-pow(abs(min(behind, ahead) / (0.075 * taper + 0.025)), 2.0));
   float trailSoft = exp(-behind / max(blurArc * taper, 0.08)) * smoothstep(0.0, 0.09, behind) * smoothstep(sector, sector - 0.18, behind);
   float bladeSoft = max(leadSoft * 0.62, trailSoft * clamp(0.32 + 0.36 * p_blur, 0.18, 0.72)) * inBladeRad;
 

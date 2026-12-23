@@ -44,7 +44,7 @@ export default defineEffect({
     zh: ['绿光沿楼梯倾泻而下', '门缝透光照亮台阶', '楼梯间流动的光带'],
   },
   events: ['scene.change', 'checkpoint'], timing: 'once', duration: 2.6,
-  extent: 2.5, extentMax: 2.5, elemental: true, kind: 'glow', objects: ['stairs'],
+  extent: 2.5, extentMax: 2.5, elemental: true, kind: 'lightcast', objects: ['steps', 'stairs'],
   params: {
     count: { default: 6, min: 4, max: 9, about: 'Number of steps between the doorway and landing.' },
     run: { default: 0.68, min: 0.32, max: 0.8, about: 'Horizontal run of the flight in scene radii.' },
@@ -57,6 +57,18 @@ export default defineEffect({
   variants: {
     green: { about: 'A wide green wash pours from a cellar door and spreads across the landing.', colors: ['#31e672', '#0c6550', '#a1ff72', '#eaffd2'], params: { spread: 0.45, gap: 0.15, travel: 0.49 } },
     moonbeam: { about: 'A narrow blue shaft crosses a steep flight of shallow treads.', colors: ['#69bfff', '#373687', '#92ebff'], params: { count: 9, tread: 0.34, run: 0.4, spread: 0.18, gap: 0.06 } },
+    moonwet: {
+      about: 'Cold moonlight runs down dark wet stone, with bright silver glints catching the lip of every tread.',
+      colors: ['#8fd6ff', '#16325c', '#eefaff', '#ffffff'],
+      saturation: 0.85, brightness: 1.06, glow: 1.35,
+      params: { count: 7, tread: 0.42, run: 0.52, spread: 0.3, gap: 0.08, travel: 0.4, feather: 0.065 },
+      parts: {
+        stairs: { brightness: 1.06 },
+        spill: { opacity: 0.76, brightness: 0.88 },
+        bounce: { opacity: 0.82 },
+        reflections: { glow: 2.3, brightness: 1.55 },
+      },
+    },
     sunrise: { about: 'A warm fan of light quickly fills four broad steps.', colors: ['#ffad43', '#992f37', '#ffe486'], params: { count: 4, travel: 0.25, tread: 0.61, run: 0.78, feather: 0.16 } },
   },
   build(fx) {

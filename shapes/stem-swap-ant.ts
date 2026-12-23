@@ -42,15 +42,15 @@ vec4 shape(vec2 uv) {
   float d = min(shell, legAll);
   vec3 paint = mix(c1, c0, smoothstep(0.0, 0.04, -shell));
   if (gaster < 0.0) {
-    float rear = smoothstep(-0.30, -0.70, uv.y);
-    paint = mix(paint, c2, 0.42 * smoothstep(0.026, 0.0, abs(uv.y + 0.52)));
+    float rear = (1.0 - smoothstep(-0.70, -0.30, uv.y));
+    paint = mix(paint, c2, 0.42 * (1.0 - smoothstep(0.0, 0.026, abs(uv.y + 0.52))));
     paint = mix(paint, c0, 0.28 * rear * smoothstep(0.02, 0.12, -gaster));
   }
   if (thorax < 0.0) {
-    paint = mix(paint, c1, 0.24 * smoothstep(0.04, 0.0, abs(uv.y + 0.01)));
+    paint = mix(paint, c1, 0.24 * (1.0 - smoothstep(0.0, 0.04, abs(uv.y + 0.01))));
   }
   if (head < 0.0) {
-    paint = mix(paint, c0, 0.25 * smoothstep(0.05, 0.0, abs(uv.y - 0.5)));
+    paint = mix(paint, c0, 0.25 * (1.0 - smoothstep(0.0, 0.05, abs(uv.y - 0.5))));
   }
   float eye = length(q - vec2(0.128, 0.492)) - 0.05;
   if (eye < 0.0) paint = c2;

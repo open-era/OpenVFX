@@ -79,7 +79,7 @@ export const megaBeam = defineShape({
   col = inked(col, inkD);
 
   // Soft radiant outer halo for glowing themes only (strictly 0 in toon and pixel, and 0 well inside quad edges).
-  float quadEdge = smoothstep(0.97, 0.80, abs(uv.y)) * smoothstep(0.98, 0.86, abs(uv.x));
+  float quadEdge = (1.0 - smoothstep(0.80, 0.97, abs(uv.y))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.x)));
   float haloA = soft * 0.62 * halo(max(d, 0.0), 0.26 * max(p_thick, 0.25) + 0.04) * quadEdge * live;
   vec3 haloRgb = mix(c1, c0, halo(max(d, 0.0), 0.16));
   float a = bodyA + haloA * (1.0 - bodyA);
@@ -150,7 +150,7 @@ export const megaRings = defineShape({
     // Colour: accent body (c0) with hot core ridge (c1) on the front rim and secondary depth (c2) on the back.
     float ridge = fillw((eDist - halfW * 0.42) / sy, 0.15) * (0.35 + 0.65 * front);
     vec3 rCol = mix(mix(c2, c0, 0.55 + 0.45 * front), c1, ridge * 0.72);
-    float quadEdge = smoothstep(0.97, 0.80, abs(uv.y)) * smoothstep(0.98, 0.86, abs(uv.x));
+    float quadEdge = (1.0 - smoothstep(0.80, 0.97, abs(uv.y))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.x)));
     float hA = soft * 0.6 * halo(max(dRing, 0.0), 0.14 * max(p_thick, 0.25) + 0.03) * quadEdge * valid;
 
     float take = step(bestA, ringA);

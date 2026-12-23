@@ -23,8 +23,8 @@ export const floodWater = defineShape({
   vec3 body = mix(c0 * 0.82, c1, 0.10 + 0.72 * inner);
   body = mix(body, c2, 0.40 * bands + 0.20 * bands * depthMix + 0.30 * sheen * p_sheen);
   // Bright foamy rim riding the advancing edge, with pale froth just inside it.
-  float rim = smoothstep(0.095, 0.012, abs(-d - 0.032)) * (0.72 + 0.28 * sin(a * 15.0 - p_phase * 4.0 + s));
-  float foam = smoothstep(0.30, 0.075, shore - r) * (0.55 + 0.45 * sin(a * 21.0 + p_phase * 3.0 + s));
+  float rim = (1.0 - smoothstep(0.012, 0.095, abs(-d - 0.032))) * (0.72 + 0.28 * sin(a * 15.0 - p_phase * 4.0 + s));
+  float foam = (1.0 - smoothstep(0.075, 0.30, shore - r)) * (0.55 + 0.45 * sin(a * 21.0 + p_phase * 3.0 + s));
   body = mix(body, c2, clamp(0.55 * foam + 0.72 * rim, 0.0, 1.0));
   return vec4(inked(body, d * 1.6), fillw(d, 0.22));
 }`,

@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float grainCoord = (sp.y + grainWarp) * 28.0 + sin(sp.x * 3.8) * 1.25;
   float grainWave = 0.5 + 0.5 * sin(grainCoord);
   float ridge = smoothstep(0.42, 0.85, grainWave);
-  float trough = smoothstep(0.56, 0.10, grainWave);
+  float trough = (1.0 - smoothstep(0.10, 0.56, grainWave));
 
   // Troughs catch bright resonance light whenever the travelling wave passes over them
   float troughLight = trough * travellingCrest * clamp(p_grainDepth, 0.3, 2.0) * 1.25;

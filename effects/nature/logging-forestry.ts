@@ -39,7 +39,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 3.4,
-  center: [1, 1.44],
+  center: [1, 0],
   extentMax: 6.2,
   params: {
     trunkSize: { default: 2, min: 1, max: 2.6, about: 'Size of the trunk in units: its half-length, so 2 is a trunk about one and a half characters wide.' },
@@ -85,11 +85,7 @@ export default defineEffect({
     const A: Vec2 = [HALF, FLOOR_Y + rise];
     const B: Vec2 = [HALF, FLOOR_Y];
     const C: Vec2 = [apex, FLOOR_Y];
-    const height = 0.72 * S;
-    // The flat mesh projection looks down 30 degrees; set the trunk back so its centre
-    // projects to the same height as the cut artwork while the foot stays on the floor.
-    const back = height * (2 - Math.sqrt(3));
-    const toUnits = (p: Vec2): Vec2 => [p[0] * S, height + p[1] * S];
+    const toUnits = (p: Vec2): Vec2 => [p[0] * S, p[1] * S];
     const along = (a: Vec2, b: Vec2, f: number): Vec2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
     const slopeAngle = Math.atan2(rise, len);
 
@@ -145,7 +141,7 @@ export default defineEffect({
     const wood = { color: 'secondary', color2: 'core', color3: 'accent' } as const;
     // Leave the cut open through the solid. A separate plug fills it until the saw releases it.
     fx.mesh({
-      name: 'trunk', size: trunkSize, pos: [0, back, height], color: 'secondary', color2: 'accent', color3: 'core',
+      name: 'trunk', size: trunkSize, pos: [0, 0, 0], color: 'secondary', color2: 'accent', color3: 'core',
       geometry: { kind: 'extrude', depth: thickness, bevel: 0.012, outline: [
         [-HALF, -0.68], [-0.38, -0.72], [0.38, -0.72], [HALF, -0.68], B, C, A,
         [HALF, 0.68], [0.38, 0.72], [-0.38, 0.72], [-HALF, 0.68],
@@ -153,19 +149,19 @@ export default defineEffect({
       fallback: 'none',
     });
     fx.mesh({
-      name: 'trunk', dur: POP, pos: [0, back, height], size: u => trunkSize(u * POP / DURATION),
+      name: 'trunk', dur: POP, pos: [0, 0, 0], size: u => trunkSize(u * POP / DURATION),
       geometry: { kind: 'extrude', depth: thickness, outline: [B, C, A] },
       color: 'secondary', color2: 'accent', color3: 'core', fallback: 'none',
     });
     fx.shape(logTrunk, {
       name: 'trunk', size: trunkSize, ...wood, glow: 0.4, facing: 'upright',
-      pos: u => [0, height, face * standing(u) - back], p: surface,
+      pos: u => [0, 0, face * standing(u)], p: surface,
     });
     const remaining = (u: number) => (POP + u * (DURATION - POP)) / DURATION;
     fx.shape(logTrunk, {
       name: 'trunk', at: POP, size: u => trunkSize(remaining(u)),
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.4, facing: 'upright',
-      pos: u => [0, height, -back - 0.5 * face * standing(remaining(u))],
+      pos: u => [0, 0, -0.5 * face * standing(remaining(u))],
       p: { apex, rise, floorY: FLOOR_Y, bark, pop: 1, pocketOnly: 1 },
     });
 
@@ -180,7 +176,7 @@ export default defineEffect({
     const flying = { name: 'wedge', at: POP, dur: FLIGHT, loop: false, size: wedgeSize, alpha: fall(0.78, ease.out) };
     fx.mesh({
       ...flying, geometry: { kind: 'extrude', depth: thickness, outline: [local(B), local(C), local(A)] },
-      color: 'secondary', color2: 'core', color3: 'accent', pos: [mid[0] * S, back, height + mid[1] * S],
+      color: 'secondary', color2: 'core', color3: 'accent', pos: [mid[0] * S, 0, mid[1] * S],
       radius: w => travel(w) / Math.cos(toss), rot: -toss, tilt: w => turn * w * FLIGHT,
       lift: 0.85 * S, gravity: 3.3 * S, fallback: 'none',
     });
@@ -191,8 +187,8 @@ export default defineEffect({
         const t = w * FLIGHT;
         const inset = face * wedgeSize(w) / S;
         const x = travel(w) + mid[0] * S + fx.look.wind * t * t / 2;
-        const y = height + mid[1] * S + (S / 2) * (1.7 * t - 3.3 * fx.look.gravity * t * t);
-        const z = travel(w) * Math.tan(toss) - back;
+        const y = mid[1] * S + (S / 2) * (1.7 * t - 3.3 * fx.look.gravity * t * t);
+        const z = travel(w) * Math.tan(toss);
         const dx = mid[0] * wedgeSize(w);
         return [x - dx * Math.cos(toss) - inset * Math.sin(toss), y - mid[1] * wedgeSize(w),
           z - dx * Math.sin(toss) + inset * Math.cos(toss)];
@@ -203,7 +199,7 @@ export default defineEffect({
     fx.shape(logSaw, {
       name: 'saw', at: CUT_UP - 0.06, dur: EXIT - CUT_UP + 0.06, loop: false,
       size: (w) => sawHalf * sawScale(CUT_UP - 0.06 + w * (EXIT - CUT_UP + 0.06)),
-      facing: 'upright', pos: w => [...sawAt((CUT_UP - 0.06 + w * (EXIT - CUT_UP + 0.06)) / DURATION).c, face - back +0.02 * S],
+      facing: 'upright', pos: w => [...sawAt((CUT_UP - 0.06 + w * (EXIT - CUT_UP + 0.06)) / DURATION).c, face + 0.02 * S],
       rot: (w) => sawAt((CUT_UP - 0.06 + w * (EXIT - CUT_UP + 0.06)) / DURATION).a,
       color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.5, p: { teeth: 14 },
     });
@@ -211,12 +207,12 @@ export default defineEffect({
     // Sawdust: thrown from along each cut while the saw bites, falling under the game's gravity.
     const dustAt = (a: Vec2, b: Vec2): { shape: 'line'; from: Vec2; to: Vec2 } => ({ shape: 'line', from: toUnits(a), to: toUnits(along(a, b, 0.85)) });
     fx.sprites({
-      name: 'sawdust', at: CUT_UP, sprite: 'mote', depthOffset: p => face - back +(p.r[3] - 0.5) * scatter * p.u, count: sawdust * 0.6 * fx.intensity, emit: CUT_FLAT - CUT_UP - 0.04, life: [0.4, 0.75],
+      name: 'sawdust', at: CUT_UP, sprite: 'mote', depthOffset: p => face + (p.r[3] - 0.5) * scatter * p.u, count: sawdust * 0.6 * fx.intensity, emit: CUT_FLAT - CUT_UP - 0.04, life: [0.4, 0.75],
       from: dustAt(A, C), dir: -0.5, spread: 1.1, speed: [0.5, 1.6], gravity: 5, drag: 0.6, size: [0.035, 0.07],
       sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), color: ['primary', 'core', 'accent'], glow: 0.7,
     });
     fx.sprites({
-      name: 'sawdust', at: CUT_FLAT + 0.06, sprite: 'mote', depthOffset: p => face - back +(p.r[3] - 0.5) * scatter * p.u, count: sawdust * 0.4 * fx.intensity, emit: CUT_END - CUT_FLAT - 0.06, life: [0.4, 0.75],
+      name: 'sawdust', at: CUT_FLAT + 0.06, sprite: 'mote', depthOffset: p => face + (p.r[3] - 0.5) * scatter * p.u, count: sawdust * 0.4 * fx.intensity, emit: CUT_END - CUT_FLAT - 0.06, life: [0.4, 0.75],
       from: dustAt(B, C), dir: -0.6, spread: 1.1, speed: [0.5, 1.6], gravity: 5, drag: 0.6, size: [0.035, 0.07],
       sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), color: ['primary', 'core', 'accent'], glow: 0.7,
     });
@@ -226,14 +222,14 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     fx.sprites({
       name: 'splinters', at: POP, sprite: 'shard', count: splinters * k, emit: 0.03, life: [0.35, 0.6],
-      depthOffset: p => -back + (p.r[3] - 0.5) * (thickness * S + scatter * p.u * popForce),
+      depthOffset: p => (p.r[3] - 0.5) * (thickness * S + scatter * p.u * popForce),
       from: { shape: 'line', from: toUnits([HALF - 0.05, FLOOR_Y]), to: toUnits([HALF - 0.05, FLOOR_Y + rise]) }, dir: 0.2, spread: 1.5,
       speed: [(1.5 * S) / 2 * popForce, (4 * S) / 2 * popForce], gravity: 7, drag: 1.2,
       size: [0.05, 0.1], aspect: [1.4, 2.6], sizeOver: fall(0.3), color: ['secondary', 'primary', 'accent'], glow: 0.5,
     });
     fx.sprites({
       name: 'dust', at: POP, sprite: 'puff', count: 5 * k, emit: 0.05, life: [0.4, 0.65],
-      depthOffset: p => -back + (p.r[3] - 0.5) * (thickness * S + scatter * p.u),
+      depthOffset: p => (p.r[3] - 0.5) * (thickness * S + scatter * p.u),
       from: { shape: 'line', from: toUnits([HALF, FLOOR_Y]), to: toUnits([HALF, FLOOR_Y + rise]) }, dir: 0.5, spread: 1.2, speed: [0.5, 1.2], drag: 2, gravity: -0.6,
       size: [0.18, 0.3], sizeOver: bump(0.35), alphaOver: flat ? undefined : fade(0.15, 0.7), color: ['core', 'primary'], glow: 0.4,
     });

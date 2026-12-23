@@ -266,6 +266,8 @@ export default defineEffect({
   id: 'ambient.paper-watermark-wire',
   title: 'Paper watermark wire',
   category: 'ambient',
+  kind: 'trace',
+  objects: ['pegBench', 'sprigWire'],
   use: 'A thin tinned wire curls around turned wooden pegs into a three-leaf watermark sprig, flashing at each bend before holding its shape as the light dims. Play for crafting completions, seal forging, botanical marks or workshop beats.',
   find: {
     en: ['watermark wire', 'wire bending', 'three leaf sprig', 'papermaking', 'wooden pegs', 'tinned wire', 'craft seal', 'wire motif'],

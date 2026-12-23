@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float outerGlow = (1.0 - S) * EDGE * (0.28 + 0.48 * freeFlare + 0.22 * strain) * halo(max(dBubble, 0.0), 0.16 + 0.1 * freeFlare);
 
   // Bubble shading: rich c2 secondary body with crisp upper cel highlight, c0 accent rim & arcane sigil, c1 core flicker.
-  float innerGrad = smoothstep(0.0, -0.28, dBubble);
+  float innerGrad = (1.0 - smoothstep(-0.28, 0.0, dBubble));
   float topSheen = smoothstep(0.14, 0.34, rp.y) * bodyMask * 0.25;
   vec3 fillCol = mix(c2, mix(c2, c0, 0.38), clamp(innerGrad * 0.55 + topSheen, 0.0, 1.0));
   fillCol = mix(fillCol, c0, clamp(rimA * 0.9, 0.0, 1.0));

@@ -44,7 +44,7 @@ export const dragonflyGauzeWing = defineShape({
   float xLeft = -0.76;
   float xRight = -0.76 + spanLen;
   float dxEnd = max(xLeft - q.x, q.x - xRight);
-  float endCap = smoothstep(0.0, 0.08, t) * smoothstep(1.0, 0.86, t);
+  float endCap = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.86, 1.0, t));
   float yDist = abs(q.y - midY) - halfH * max(endCap, 0.08);
   float dWing = max(yDist, dxEnd) * sClose;
 
@@ -72,7 +72,7 @@ export const dragonflyGauzeWing = defineShape({
   float cVeins = fillw(dVeins, max(0.05 * sClose, 0.024)) * vis;
 
   // Iridescent dusk sheen wave sweeping along the wing span
-  float sheenBand = exp(-pow((t - p_sheen) / 0.27, 2.0));
+  float sheenBand = exp(-pow(abs((t - p_sheen) / 0.27), 2.0));
   float iridescence = clamp((0.38 + 0.62 * sheenBand) * (0.55 + 0.45 * sin(t * 9.0 + vNorm * 5.0)) * p_glowAmt, 0.0, 1.0);
 
   // Soft themes: glowing translucent gossamer membrane; flat themes: crisp opaque cel/pixel wing

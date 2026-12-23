@@ -124,7 +124,7 @@ export const focusKnob = defineShape({
   float faceR = p_face * p_radius;
   vec2 dir = vec2(cos(p_angle), sin(p_angle));
   // The knurls: dark lines running from the face to the rim.
-  float kn = smoothstep(-0.5, -0.85, cos(turn)) * smoothstep(faceR, faceR * 1.12, r);
+  float kn = (1.0 - smoothstep(-0.85, -0.5, cos(turn))) * smoothstep(faceR, faceR * 1.12, r);
   vec3 body = mix(mix(c0, c2, 0.2), c2, kn * 0.5);
   float hl = 1.0 - smoothstep(0.0, faceR * 1.3, length(uv - vec2(-0.28, 0.28) * faceR));
   vec3 face = mix(c0, c1, hl * 0.75);

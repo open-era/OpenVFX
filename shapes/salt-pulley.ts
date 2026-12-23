@@ -17,7 +17,7 @@ export const saltCable = defineShape({
   vec3 col = mix(c1, c0, 0.36 + 0.44 * (1.0 - abs(hi)));
   float crust = smoothstep(0.42, 0.72, vnoise(vec2(p.x * 10.5 + seed * 1.3, 6.1))) * p_crust;
   col = mix(col, c2, crust * smoothstep(-0.15, 0.85, hi) * 0.9);
-  col = mix(col, c2, 0.42 * smoothstep(0.010, 0.0, abs(p.y - top * 0.45)));
+  col = mix(col, c2, 0.42 * (1.0 - smoothstep(0.0, 0.010, abs(p.y - top * 0.45))));
   return vec4(inked(col, d * 5.0), fillw(d, 0.18));
 }`,
 });
@@ -40,7 +40,7 @@ export const saltDrift = defineShape({
   float dot = (1.0 - smoothstep(0.12, 0.27, length(fp))) * step(1.0 - 0.62 * p_grain, h);
   float cloud = vnoise(q * 3.6 + seed * 0.7);
   vec3 col = mix(c0, c2, 0.18 + 0.40 * cloud);
-  col = mix(col, c1, clamp(0.55 * dot + 0.2 * smoothstep(0.42, 0.0, r), 0.0, 0.85));
+  col = mix(col, c1, clamp(0.55 * dot + 0.2 * (1.0 - smoothstep(0.0, 0.42, r)), 0.0, 0.85));
   float a = max(fillw(d, 0.8), EDGE * 0.45 * halo(max(d, 0.0), 0.2));
   return vec4(inked(col, d * 2.2), a);
 }`,

@@ -31,7 +31,7 @@ export const boostJet = defineShape({
   float hard = step(0.5, p_px);
   float x0 = -0.78;
   // Soft border fade on glow only so nothing ever clips against the quad edge.
-  float borderMask = smoothstep(0.99, 0.84, max(abs(uv.x), abs(uv.y)));
+  float borderMask = (1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Rapid downstream flow noise along +x; anchored steady at the nozzle (t = 0) and livelier near the flame tip.
   float playS = floor(fract(PLAY) * 67.0) * 0.37;
@@ -116,7 +116,7 @@ export const boostJet = defineShape({
   if (a <= 0.002) return vec4(c0, 0.0);
 
   // Bold c0 (accent) Mach shock diamonds with a tight incandescent c1 (core) heart.
-  float innerHot = mix(step(dMin, -0.042), smoothstep(-0.005, -0.055, dMin), EDGE) * (1.0 - bestI * 0.18);
+  float innerHot = mix(step(dMin, -0.042), (1.0 - smoothstep(-0.055, -0.005, dMin)), EDGE) * (1.0 - bestI * 0.18);
   vec3 diaCol = mix(c0, c1, clamp(innerHot * (0.48 + 0.36 * p_pulse), 0.0, 0.88));
   vec3 softCol = mix(c0, diaCol, clamp(solid, 0.0, 1.0));
   vec3 rgb = mix(diaCol, softCol, EDGE);

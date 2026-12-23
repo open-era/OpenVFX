@@ -29,8 +29,8 @@ export const cuirassPlate = defineShape({
 
   // Broad armored chest torso tapering cleanly to the waist (y = -0.35), flaring slightly into a pointed waist fauld.
   float torsoW = 0.5 + 0.14 * smoothstep(-0.35, 0.32, y) - 0.12 * smoothstep(0.32, 0.64, y)
-               + 0.06 * smoothstep(-0.32, -0.58, y) - 0.22 * smoothstep(-0.5, -0.76, y);
-  float topY = 0.62 - 0.18 * smoothstep(0.36, 0.0, ax);
+               + 0.06 * (1.0 - smoothstep(-0.58, -0.32, y)) - 0.22 * (1.0 - smoothstep(-0.76, -0.5, y));
+  float topY = 0.62 - 0.18 * (1.0 - smoothstep(0.0, 0.36, ax));
   float botY = -0.74 + 0.28 * ax;
   float dxT = ax - torsoW;
   float dyT = max(y - topY, botY - y);

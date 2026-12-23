@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
 
   // 3. Tapered stem & decorative waist knob (y in [-0.48, -0.12]).
   float st = clamp((uv.y + 0.48) / 0.36, 0.0, 1.0);
-  float stemW = mix(0.14, 0.09, sin(st * 3.14159265)) + 0.045 * exp(-pow((st - 0.55) * 6.0, 2.0));
+  float stemW = mix(0.14, 0.09, sin(st * 3.14159265)) + 0.045 * exp(-pow(abs((st - 0.55) * 6.0), 2.0));
   float dStem = max(abs(uv.x) - stemW, max(uv.y + 0.12, -0.48 - uv.y));
 
   // 4. Stepped pedestal base (y in [-0.74, -0.48]).
@@ -56,8 +56,8 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical metallic reflection across the rounded gilt bowl.
   float cylX = uv.x / max(bowlHalfW, 0.08);
-  float glintBand = exp(-pow((cylX + 0.32) * 2.5, 2.0));
-  float backRim = exp(-pow((cylX - 0.65) * 3.5, 2.0)) * 0.45;
+  float glintBand = exp(-pow(abs((cylX + 0.32) * 2.5), 2.0));
+  float backRim = exp(-pow(abs((cylX - 0.65) * 3.5), 2.0)) * 0.45;
 
   // Orbital polish sheen sweeping across the bowl face in sync with the felt pad, widening to even glow on release.
   vec2 sweepPos = vec2(cos(p_sweep) * 0.22, 0.22 + sin(p_sweep) * 0.14);
@@ -108,31 +108,35 @@ export const feltPad = defineShape({
 }`,
 });
 
-/** Stepped pedestal plinth standing flush on z = 0 (16 segments, 224 triangles). */
+const BASE_OFFSET = -0.74;
+const shiftY = (pts: readonly (readonly [number, number])[]): readonly (readonly [number, number])[] =>
+  pts.map(([x, y]) => [x, Number((y + BASE_OFFSET).toFixed(4))] as const);
+
+/** Stepped pedestal plinth centred on the trophy origin (16 segments, 224 triangles). */
 export const trophyPlinthGeometry = {
   kind: 'lathe' as const,
-  profile: [
+  profile: shiftY([
     [0.38, 0.0], [0.40, 0.03], [0.40, 0.14], [0.37, 0.16],
     [0.29, 0.16], [0.30, 0.24], [0.27, 0.27],
-  ] as readonly (readonly [number, number])[],
+  ]),
   segments: 16,
 };
 
 /** Tapered stem, decorative waist knob, flared chalice bowl and rolled rim lip (16 segments, 384 triangles). */
 export const trophyCupGeometry = {
   kind: 'lathe' as const,
-  profile: [
+  profile: shiftY([
     [0.14, 0.26], [0.11, 0.36], [0.145, 0.44], [0.10, 0.52],
     [0.22, 0.60], [0.33, 0.74], [0.41, 0.92], [0.46, 1.10],
     [0.50, 1.22], [0.53, 1.25], [0.53, 1.30], [0.47, 1.315],
-  ] as readonly (readonly [number, number])[],
+  ]),
   segments: 16,
 };
 
-const handlePts: readonly (readonly [number, number])[] = [
+const handlePts: readonly (readonly [number, number])[] = shiftY([
   [0.31, 0.75], [0.57, 0.74], [0.66, 0.90], [0.66, 1.09], [0.59, 1.25], [0.44, 1.25],
   [0.44, 1.17], [0.53, 1.17], [0.58, 1.07], [0.58, 0.94], [0.52, 0.83], [0.31, 0.83],
-];
+]);
 
 /** Right beveled C-shaped trophy ear handle (extrude outline, exact silhouette in 2D). */
 export const trophyHandleRightGeometry = {

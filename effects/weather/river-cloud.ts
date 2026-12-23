@@ -88,6 +88,14 @@ export default defineEffect({
       params: { radius: 2.12, height: 1.5, light: 1.55, flow: 1, lanes: 10, wisps: 5, distance: 3.2 },
       parts: { river: { colors: ['#27d29a', '#061a33', '#b6f4ff'] } },
     },
+    pondReflection: {
+      about: 'A luminous cloud hangs low over broken jade ponds, its reflection gliding from one pool to the next.',
+      colors: ['#8ff5e0', '#14556b', '#fff3b0'], speed: 0.74,
+      params: { radius: 1.62, height: 1.02, lanes: 4, flow: 0.75, wisps: 2, distance: 3.1, light: 1.3 },
+      parts: {
+        river: { colors: ['#2c8d78', '#0b2f3d', '#fff3b0'], stretch: [1.05, 0.92] },
+      },
+    },
     moonVeil: {
       about: 'A low pale veil of river mist creeps across the water and hides the reflected moon.',
       colors: ['#d6e3ef', '#26375e', '#f8fcff'], speed: 0.62,

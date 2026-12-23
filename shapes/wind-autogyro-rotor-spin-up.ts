@@ -85,8 +85,8 @@ export const rotorBlurDisc = defineShape({
   float grain = 0.5 + 0.5 * sin(shimmerAng * 6.0 + r * 8.0);
 
   // Outer tip-track ring & inner hub clearance.
-  float tipRing = exp(-pow((r - discRadius * 0.94) / (0.055 + 0.045 * p_blur), 2.0));
-  float innerRing = exp(-pow((r - 0.44) / 0.16, 2.0));
+  float tipRing = exp(-pow(abs((r - discRadius * 0.94) / (0.055 + 0.045 * p_blur)), 2.0));
+  float innerRing = exp(-pow(abs((r - 0.44) / 0.16), 2.0));
   float hubFade = smoothstep(0.04, 0.20, r);
 
   vec3 col = mix(c1, c0, clamp(0.28 + 0.44 * sunSweep + 0.22 * concentric + 0.14 * grain, 0.0, 1.0));
@@ -145,13 +145,13 @@ export const bladeTipSmear = defineShape({
   // Symmetric angular distance to the blade spine so the leading edge softens gracefully at high RPM.
   float symDist = min(trailNorm, 1.0 - trailNorm);
   float bladeW = max(baseBladeW * (0.85 + 1.65 * sp * blurClamped), 0.035);
-  float leadSharp = exp(-pow(symDist / bladeW, 2.0));
+  float leadSharp = exp(-pow(abs(symDist / bladeW), 2.0));
   float leadSoftIn = smoothstep(0.0, mix(0.03, 0.16 * blurClamped, sp), trailNorm);
   float ghostArc = smoothstep(arcSpan, 0.0, trailNorm) * leadSoftIn;
   float ghostDecay = pow(clamp(1.0 - trailNorm / max(arcSpan, 0.05), 0.0, 1.0), mix(2.0, 0.58, sp * blurClamped * 0.75));
 
-  float tipBand = smoothstep(0.54, 0.86, r) * smoothstep(1.02, 0.90, r);
-  float radialMask = smoothstep(0.06, 0.16, r) * smoothstep(1.01, 0.92, r);
+  float tipBand = smoothstep(0.54, 0.86, r) * (1.0 - smoothstep(0.90, 1.02, r));
+  float radialMask = smoothstep(0.06, 0.16, r) * (1.0 - smoothstep(0.92, 1.01, r));
   float dOut = (r - 0.97) * ty * 0.92 / 1.24;
 
   // At high RPM, add subtle continuous tip-rim shimmer wrap so distinct blades visibly melt into the disc.

@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   vec3 unlitWine = mix(c2, c0, 0.42);
   vec3 litWine = mix(c0, c1, clamp(pop * 0.75 + lit * 0.32, 0.0, 1.0));
   vec3 liquid = mix(unlitWine, litWine, clamp(0.15 + 0.85 * lit, 0.0, 1.0));
-  float surface = smoothstep(0.065, 0.0, abs(q.y - level)) * (0.2 + 0.8 * lit);
+  float surface = (1.0 - smoothstep(0.0, 0.065, abs(q.y - level))) * (0.2 + 0.8 * lit);
   liquid = mix(liquid, c1, clamp(surface * 0.5, 0.0, 1.0));
   vec3 body = mix(glass, liquid, fill(wine * toUv));
   vec3 rgb = inked(body, dS);
@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
 
   // Fade softly before the cell seam and quad border so adjacent blooms never show a vertical edge.
   float cellFade = smoothstep(0.49 * p_gap, 0.22 * p_gap, abs(w.x - cx));
-  float quadFade = smoothstep(1.0, 0.85, max(abs(uv.x), abs(uv.y)));
+  float quadFade = (1.0 - smoothstep(0.85, 1.0, max(abs(uv.x), abs(uv.y))));
 
   // Soft themes: radiant halo around the bowl plus gentle upward rays.
   float bowlD = max(toastEll(q - vec2(0.0, 0.72), vec2(0.26, 0.36)), q.y - 1.04) * toUv;

@@ -124,9 +124,9 @@ vec4 shape(vec2 uv) {
   if (soft > 0.5) {
     float flick = 1.0 + p_flick * (0.10 * sin(T * 43.0 + p_phase * 9.0) + 0.06 * sin(T * 71.0 + p_phase * 3.0));
     float behind = 1.0 - smoothstep(p_head - w * 0.2, p_head + w * 1.8, q.x);
-    float sheath = exp(-pow(d / (w * 1.15 * flick), 2.0)) * behind * inside * 0.9;
-    float core = exp(-pow(d / (w * 0.36 * flick), 2.0)) * (1.0 - smoothstep(p_head - w * 0.6, p_head + w * 0.2, q.x)) * inside;
-    float bulb = exp(-pow(length(q - hp) / (w * 1.8), 2.0)) * inside;
+    float sheath = exp(-pow(abs(d / (w * 1.15 * flick)), 2.0)) * behind * inside * 0.9;
+    float core = exp(-pow(abs(d / (w * 0.36 * flick)), 2.0)) * (1.0 - smoothstep(p_head - w * 0.6, p_head + w * 0.2, q.x)) * inside;
+    float bulb = exp(-pow(abs(length(q - hp) / (w * 1.8)), 2.0)) * inside;
     float aS = clamp(sheath + bulb * 0.8, 0.0, 1.0);
     float aC = clamp(core + bulb * 0.85, 0.0, 1.0);
     vec3 colS = mix(c0, c1, clamp(d / (w * 1.8), 0.0, 1.0));

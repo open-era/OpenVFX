@@ -82,7 +82,7 @@ export const dyedCloth = defineShape({
       float runEnd = mix(pp.y - 0.02, bottomY + 0.05, runLen) + 0.05 * sin(fi * 4.1 + sPlay * 5.0);
       float band = smoothstep(w, w * 0.35, abs(xs - rx + 0.022 * sin(ys * 9.0 + fi)));
       float vertical = smoothstep(startY + 0.03, startY - 0.09, ys) * smoothstep(runEnd - 0.05, runEnd + 0.04, ys);
-      float bead = smoothstep(0.052, 0.026, length(vec2((xs - rx) * 1.1, ys - runEnd)));
+      float bead = (1.0 - smoothstep(0.026, 0.052, length(vec2((xs - rx) * 1.1, ys - runEnd))));
       runM = max(runM, max(band * vertical, bead * step(0.12, runLen)));
     }
   }
@@ -191,8 +191,8 @@ vec4 shape(vec2 uv) {
 
   // Wet sheen highlights inside the pool.
   vec2 hp = vec2(-0.13 + 0.07 * sPlay, -0.14 - 0.06 * sPlay) * (0.55 + 0.45 * grow) * dryF;
-  float hl1 = smoothstep(0.14, 0.03, length((p - hp) * vec2(1.0, 1.6)));
-  float hl2 = smoothstep(0.065, 0.016, length(p - vec2(0.19, 0.08) * grow * dryF));
+  float hl1 = (1.0 - smoothstep(0.03, 0.14, length((p - hp) * vec2(1.0, 1.6))));
+  float hl2 = (1.0 - smoothstep(0.016, 0.065, length(p - vec2(0.19, 0.08) * grow * dryF)));
   float spec = clamp(hl1 * 0.85 + hl2 * 0.5, 0.0, 0.9) * p_sheen * grow;
   col = mix(col, c2, spec * 0.8);
 

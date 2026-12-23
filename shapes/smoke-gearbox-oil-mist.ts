@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float spec = pow(max(0.0, 1.0 - abs(uv.x + 0.12) / 0.17), 2.2);
   float collarMask = fillw(dCollar, 0.35);
   float boreMask = fillw(dBore, 0.3);
-  float boltDot = smoothstep(0.065, 0.025, length(vec2(abs(uv.x) - 0.34, uv.y + 0.34)));
+  float boltDot = (1.0 - smoothstep(0.025, 0.065, length(vec2(abs(uv.x) - 0.34, uv.y + 0.34))));
 
   vec3 metalCol = mix(c0 * 0.62, c0, 0.35 + 0.65 * cyl);
   metalCol = mix(metalCol, c2, clamp(spec * 0.72 + collarMask * 0.36 + boltDot * 0.85, 0.0, 1.0));

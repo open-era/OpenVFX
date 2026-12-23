@@ -71,7 +71,7 @@ export const topEdgeVignette = defineShape({
   float reachY = centerReach + cornerDrop + seedWave + edgeNoise * (0.35 + 0.65 * depth);
 
   // Strictly keep the lower half of the screen completely clear.
-  float lowerClear = smoothstep(1.36, 0.86, topDist);
+  float lowerClear = (1.0 - smoothstep(0.86, 1.36, topDist));
   float feather = mix(0.14, 0.56, clamp((softParam - 0.3) / 1.3, 0.0, 1.0));
   float rawCurtain = (1.0 - smoothstep(reachY - feather * 0.7, reachY + feather * 0.6, topDist)) * lowerClear;
 

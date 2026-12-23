@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
     float vd = vf * ((xt - xb) / nV) * 0.55;
     float vW = max(0.017 * L, PIXEL * 0.45);
     float vein = fillw(vd - vW, 0.12) * smoothstep(0.05, 0.14, s) * (1.0 - smoothstep(0.78, 0.95, s))
-      * smoothstep(1.0, 0.68, abs(t)) * smoothstep(midW * 0.8, midW * 1.8, abs(w));
+      * (1.0 - smoothstep(0.68, 1.0, abs(t))) * smoothstep(midW * 0.8, midW * 1.8, abs(w));
     col = mix(col, c2, (0.64 - 0.22 * bk) * vein);
     // shade cast by the rolling scroll onto the flat blade
     float sh = smoothstep(-2.6 * rSafe, -0.9 * rSafe, dx) * (1.0 - smoothstep(-1.0 * rSafe, -0.2 * rSafe, dx));
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   float dRoll = length(vec2(dx, max(abs(w) - seg, 0.0))) - rSafe;
   if (dRoll > 0.12) return vec4(0.0);
   float ty = clamp(dx / rSafe, -1.0, 1.0);
-  float litR = smoothstep(0.85, -0.65, ty);
+  float litR = (1.0 - smoothstep(-0.65, 0.85, ty));
   vec3 roll = mix(c0, c1, 0.10 + 0.42 * litR);
   roll = mix(roll, c1, 0.5 * smoothstep(0.55, 1.0, -ty));
   float seam = abs(fract(ty * 0.9 + abs(w) / max(H, 0.01) * 0.42 + 0.18) - 0.5);
@@ -145,7 +145,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(c1, c0, 0.24 + 0.76 * lit);
   col = mix(col, c2, 0.36 * smoothstep(0.45, 1.0, t) * p_shine);
   col *= 0.92 + 0.15 * vnoise(uv * 6.0 + p_grain * 9.0);
-  col = mix(col, c1, 0.42 * smoothstep(-0.42, -0.95, t));
+  col = mix(col, c1, 0.42 * (1.0 - smoothstep(-0.95, -0.42, t)));
   return vec4(inked(col, bean * 1.05), fillw(bean, 0.3));
 }`,
 });

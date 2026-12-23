@@ -18,7 +18,7 @@ export const ledgerDarkPlinth = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float sc = 0.35 + 0.65 * op;
@@ -45,7 +45,7 @@ export const ledgerDarkPlinth = defineShape({
   float rightSide = step(0.0, uv.x);
   vec3 sideRgb = mix(c1 * 0.68, c1 * 0.46, rightSide);
   // Subtle chamfer highlight along the central front vertical ridge of the plinth.
-  float frontRidge = smoothstep(0.045, 0.0, abs(uv.x)) * sideMask * (1.0 - topMask);
+  float frontRidge = (1.0 - smoothstep(0.0, 0.045, abs(uv.x))) * sideMask * (1.0 - topMask);
   sideRgb = mix(sideRgb, c0 * 0.78, frontRidge * 0.55);
 
   // Top face: dark polished stone with an inset luminous socket diamond waiting for the slab stack!
@@ -89,7 +89,7 @@ export const ledgerSlabColumn = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float prog = clamp(p_progress, 0.0, 1.0);
@@ -165,7 +165,7 @@ export const ledgerSlabColumn = defineShape({
         float edgeMask = smoothstep(edgeW, 0.002, dBevel);
 
         // Subtle hash-record ledger notches etched into the left sunlit face of each slab.
-        float notch = smoothstep(0.025, 0.006, abs(vFrac - 0.5))
+        float notch = (1.0 - smoothstep(0.006, 0.025, abs(vFrac - 0.5)))
           * step(0.18 * halfW, abs(uv.x - cx))
           * step(abs(uv.x - cx), 0.68 * halfW)
           * step(0.45, fract(abs(uv.x - cx) * 14.0 + fi * 0.37))
@@ -179,7 +179,7 @@ export const ledgerSlabColumn = defineShape({
 
         // Soft internal edge light: older slabs hold a steady archival seam glow; the new slab has a bright wave climbing its edges!
         float olderGlow = (1.0 - isNew) * (0.28 + 0.18 * (fi / max(nOlder, 1.0)) + 0.24 * steadyGlow);
-        float waveBand = exp(-pow((vFrac - climbPos) * 4.5, 2.0)) * step(seatAt, prog);
+        float waveBand = exp(-pow(abs((vFrac - climbPos) * 4.5), 2.0)) * step(seatAt, prog);
         float newGlow = isNew * (0.25 + 0.95 * waveBand + 0.55 * steadyGlow);
         float glowAmt = clamp(olderGlow + newGlow, 0.0, 1.35);
 

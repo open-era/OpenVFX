@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   // Running metallic glint along the legs & clamps right after the lock click.
   float gW = clamp(p_glintSize, 0.3, 2.2);
   float along = clamp((hub.y - uv.y) / max(legLen, 0.3), 0.0, 1.0);
-  float glintBand = exp(-pow((along - p_glint) / (0.11 + 0.08 * gW), 2.0));
+  float glintBand = exp(-pow(abs((along - p_glint) / (0.11 + 0.08 * gW)), 2.0));
   // Extra flash right at the clamp catches and crown collar when glint sweeps across them.
   float catchFlash = (exp(-pow(length(uv - clampL) / (0.11 * gW), 2.0))
                     + exp(-pow(length(uv - clampR) / (0.11 * gW), 2.0))

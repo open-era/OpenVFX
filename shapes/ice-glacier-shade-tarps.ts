@@ -18,7 +18,7 @@ export const glacierAnchorPoles = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float nPoles = clamp(floor(p_count + 0.5), 1.0, 3.0);
@@ -100,7 +100,7 @@ export const glacierAnchorPoles = defineShape({
         float foldStep = mix(fold, step(0.48, fold), flatMode);
         // Stretched glacier shade tarp: crisp pale c0 fabric with c1 tension creases & bright c2 upper hem!
         vec3 tarpCol = mix(c0 * 0.94, c1 * 1.04, foldStep * 0.42);
-        float hemRim = smoothstep(0.042, 0.0, abs(p.y - tarpUpper));
+        float hemRim = (1.0 - smoothstep(0.0, 0.042, abs(p.y - tarpUpper)));
         tarpCol = mix(tarpCol, c2 * 1.14, hemRim * 0.78);
         bestRgb = tarpCol;
       }
@@ -109,16 +109,16 @@ export const glacierAnchorPoles = defineShape({
         minD = dShaft;
         float xRel = clamp(px / max(shaftW, 0.01), -1.0, 1.0);
         // Cylindrical metallic steel shaft: crisp c0 specular highlight on left, c1 deep steel on right, c2 collar band.
-        float spec = smoothstep(0.18, -0.62, xRel);
+        float spec = (1.0 - smoothstep(-0.62, 0.18, xRel));
         vec3 shaftCol = mix(c1 * 0.76, c0 * 1.04, mix(spec, step(0.45, spec), flatMode));
-        float collarBand = smoothstep(0.052, 0.012, abs(p.y - collarY));
+        float collarBand = (1.0 - smoothstep(0.012, 0.052, abs(p.y - collarY)));
         shaftCol = mix(shaftCol, c2 * 1.15, collarBand * 0.85);
         bestRgb = shaftCol;
       }
 
       if (dCap < minD) {
         minD = dCap;
-        float topRim = smoothstep(0.032, 0.0, abs(p.y - (capY + capH * 0.5)));
+        float topRim = (1.0 - smoothstep(0.0, 0.032, abs(p.y - (capY + capH * 0.5))));
         vec3 capCol = mix(c1 * 0.86, c2 * (1.12 + 0.38 * hitGlow), 0.55 + 0.45 * topRim);
         bestRgb = capCol;
       }
@@ -133,7 +133,7 @@ export const glacierAnchorPoles = defineShape({
     float ySnow = clamp((p.y - ridgeBot) / max(ridgeTop - ridgeBot, 0.03), 0.0, 1.0);
     float drift = 0.5 + 0.5 * sin(p.x * 10.0 + p.y * 16.0);
     vec3 snowCol = mix(c1 * 0.86, c0 * 1.04, mix(ySnow * 0.85 + drift * 0.15, step(0.42, ySnow), flatMode));
-    float crustRim = smoothstep(0.052, 0.0, abs(p.y - ridgeTop));
+    float crustRim = (1.0 - smoothstep(0.0, 0.052, abs(p.y - ridgeTop)));
     snowCol = mix(snowCol, c2 * 1.14, crustRim * (0.50 + 0.42 * maxHitGlow));
     bestRgb = snowCol;
   }

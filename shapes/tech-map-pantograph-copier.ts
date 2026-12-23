@@ -162,7 +162,7 @@ vec4 pantoBar(vec2 uv, vec2 p0, vec2 p1, float halfW, vec3 bodyC, vec3 grooveC, 
 
   // Engraved scale groove & measurement notches along the center of the brass bar.
   float tickFreq = 10.0;
-  float notch = smoothstep(0.16, 0.04, abs(fract(seg.y * tickFreq) - 0.5))
+  float notch = (1.0 - smoothstep(0.04, 0.16, abs(fract(seg.y * tickFreq) - 0.5)))
     * step(0.14, seg.y) * step(seg.y, 0.86);
   float centerGroove = (1.0 - smoothstep(0.18, 0.42, abs(side))) * (0.28 + 0.42 * notch);
   col = mix(col, grooveC, clamp(centerGroove * mix(0.65, 0.85, S), 0.0, 0.85));
@@ -233,7 +233,7 @@ vec4 pantoLine(vec2 uv, vec2 p0, vec2 p1, float tStart, float tEnd, float halfW,
   float ridgeOff = halfW * 0.22;
   float dRidge = abs(seg.x - ridgeOff);
   // Clamp along bar ends so sheen never leaks past the joints.
-  float endMask = smoothstep(0.01, 0.06, seg.y) * smoothstep(0.99, 0.94, seg.y);
+  float endMask = smoothstep(0.01, 0.06, seg.y) * (1.0 - smoothstep(0.94, 0.99, seg.y));
   float insideBar = 1.0 - smoothstep(halfW * 0.78, halfW * 1.08, seg.z);
 
   float lineW = halfW * mix(0.28, 0.64, clamp(pulse * sheen, 0.0, 1.0)) * clamp(0.68 + 0.35 * sheen, 0.45, 1.6);

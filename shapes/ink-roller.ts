@@ -175,7 +175,7 @@ vec4 shape(vec2 uv) {
   vec3 paper = mix(c0, vec3(dot(c0, VFX_LUMA)), 0.88);
   paper *= 0.84 + 0.22 * fibre + 0.08 * (tooth - 0.5);
   paper = mix(paper, c1, 0.34 * smoothstep(0.35, 0.95, t) * (0.55 + 0.45 * fibre));
-  paper *= 1.0 - 0.16 * smoothstep(-0.3, -0.95, t);
+  paper *= 1.0 - 0.16 * (1.0 - smoothstep(-0.95, -0.3, t));
   float tickA = stroke(abs(abs(q.x) - 0.70 * SIZE.x) / sy, 0.016 / sy);
   float tickB = stroke(abs(abs(q.x) - 0.735 * SIZE.x) / sy, 0.011 / sy);
   float ticks = clamp(tickA * 0.55 + tickB * 0.4, 0.0, 0.6);

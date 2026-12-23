@@ -42,17 +42,17 @@ vec4 shape(vec2 uv) {
 
   // Frame: c0 on the lit bevel, c1 in shade, c2 along the lip that hugs the glass.
   vec3 frameCol = mix(c1, c0, clamp(bevel * 0.8 + 0.2 * grain + 0.1 * smoothstep(-frameW, 0.0, -dOval), 0.0, 1.0));
-  frameCol = mix(frameCol, c2, 0.66 * smoothstep(0.034, 0.0, abs(dGlass)) * (0.35 + 0.65 * bevel));
+  frameCol = mix(frameCol, c2, 0.66 * (1.0 - smoothstep(0.0, 0.034, abs(dGlass))) * (0.35 + 0.65 * bevel));
   frameCol = mix(frameCol, c1, 0.38 * smoothstep(-0.07, 0.0, dOval) * (1.0 - bevel));
 
   // Glass: deep c1 with a soft upper-left lift, a bright inner rim and the sweeping sheen band.
   vec3 glassCol = mix(c1, c0, 0.1 + 0.16 * bevel + 0.05 * grain);
-  float rim = exp(-pow(dGlass / 0.032, 2.0));
+  float rim = exp(-pow(abs(dGlass / 0.032), 2.0));
   glassCol = mix(glassCol, c2, rim * 0.72);
   float s = q.x * 0.72 + q.y * 0.52;
-  float band = exp(-pow((s - p_sweep) / 0.16, 2.0));
-  float hot = exp(-pow((s - p_sweep) / 0.05, 2.0));
-  float echoBand = exp(-pow((s - p_sweep - 0.42) / 0.2, 2.0));
+  float band = exp(-pow(abs((s - p_sweep) / 0.16), 2.0));
+  float hot = exp(-pow(abs((s - p_sweep) / 0.05), 2.0));
+  float echoBand = exp(-pow(abs((s - p_sweep - 0.42) / 0.2), 2.0));
   glassCol = mix(glassCol, c0, clamp(echoBand * p_sheen * 0.2, 0.0, 1.0));
   glassCol = mix(glassCol, c2, clamp(band * p_sheen * 0.85, 0.0, 1.0));
   glassCol = mix(glassCol, c0, clamp(hot * p_sheen * 0.55, 0.0, 1.0));
@@ -73,7 +73,7 @@ export const mirrorEcho = defineShape({
   float r = length(p);
   float d = r - 0.84;
   float band = abs(fract(r * p_rings - p_phase) - 0.5) * 2.0;
-  float line = smoothstep(0.62, 0.0, band);
+  float line = (1.0 - smoothstep(0.0, 0.62, band));
   vec3 col = mix(c0, c1, smoothstep(0.05, 0.86, r));
   col = mix(col, c2, line * 0.82);
   col = mix(col, c0, exp(-r * r * 12.0) * 0.55);
@@ -96,7 +96,7 @@ export const mirrorRipple = defineShape({
   float aCov = max(fill(d), EDGE * 0.55 * p_bloom * halo(max(d, 0.0), w * 1.6 + 0.03));
   float inkD = d * max(1.0, 0.1 / w);
   vec3 col = mix(c1, c0, clamp(d / w + 0.5, 0.0, 1.0));
-  col = mix(col, c2, 0.6 * smoothstep(0.55, 0.0, abs(d / w)));
+  col = mix(col, c2, 0.6 * (1.0 - smoothstep(0.0, 0.55, abs(d / w))));
   return vec4(inked(col, inkD), aCov);
 }`,
 });

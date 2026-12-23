@@ -2,11 +2,9 @@ import { defineEffect, keys, TAU } from '../../core/index.ts';
 import { pearlChain, pendantLight, stepCut, velvetPad } from '../../shapes/velvet-pendant.ts';
 import { pendantFloorGlow, pendantFloorShadow } from '../../shapes/ambient-velvet-pendant-depth.ts';
 
-// The velvet display stands upright on the tabletop: the pad's bowed pinched corners rest on the floor (y = 0) at
-// uv.y = -PAD_FOOT, so every part lifts by PAD_FOOT * size above the floor while the declared square is re-centred
-// on the standing display and the marks it casts on the table.
+// The velvet display stays centred on its play point; the pad's bowed pinched corners reach uv.y = -PAD_FOOT,
+// where the tabletop contact shadow and reflected light pool lie flat beneath it.
 const PAD_FOOT = 0.758;
-const CENTER_Y = 1.35;
 
 export default defineEffect({
   id: 'ambient.velvet-pendant', title: 'Jewelry softly pulsing on velvet', category: 'ambient',
@@ -17,7 +15,7 @@ export default defineEffect({
   },
   events: ['ambient.dust'], timing: 'loop', duration: 4, release: 0.65,
   kind: 'glow', objects: ['velvet', 'necklace', 'pendant'], elemental: true,
-  extent: 2.25, extentMax: 3.05, center: [0, CENTER_Y],
+  extent: 2.25, extentMax: 3.05,
   params: {
     size: { default: 2, min: 1.4, max: 2.5, about: 'Half-width of the display including its margin.' },
     folds: { default: 1, min: 0.28, max: 1.45, about: 'Depth of the folds running in from the velvet corners.' },
@@ -37,10 +35,8 @@ export default defineEffect({
     const { size, folds, radius, cut, spread, count, beats, flare } = fx.p as Record<
       'size' | 'folds' | 'radius' | 'cut' | 'spread' | 'count' | 'beats' | 'flare', number>;
     const close = { size: keys([0, 1], [0.2, 0.93], [0.68, 0.11], [0.84, 0]) };
-    const lift = PAD_FOOT * size;
-    // Align the mesh pivot with the pad in the flat projection, which looks down at 30 degrees.
-    const away = (2 - Math.sqrt(3)) * lift;
-    const frame = (z: number) => ({ size, close, glow: 0, facing: 'upright' as const, pos: [0, lift, z * size - away] as const });
+    const footY = -PAD_FOOT * size;
+    const frame = (z: number) => ({ size, close, glow: 0, facing: 'upright' as const, pos: [0, 0, z * size] as const });
     const offset = fx.rand.range(-0.13, 0.13);
     const motion = fx.reduced ? 0.18 : 1;
     const strength = Math.min(1.25, Math.sqrt(fx.intensity));
@@ -48,15 +44,14 @@ export default defineEffect({
     const shine = (u: number) => wave(u) * strength;
     const n = Math.round(count);
 
-    // 1. The board rests on the tabletop: a soft contact shadow and a pulsing pool of the pendant's reflected light
-    //    lie flat on the ground plane beneath it, the only marks on the floor.
+    // 1. A soft contact shadow and a pulsing pool of the pendant's reflected light lie flat beneath the pad's foot.
     fx.shape(pendantFloorShadow, {
-      name: 'shadow', space: 'ground', pos: [0, away * 0.42 - 0.04 * size] as const, close,
+      name: 'shadow', facing: 'floor', pos: [0, footY, 0.04 * size] as const, close,
       size: [0.95 * size, 0.34 * size] as const, color: 'secondary', color2: 'primary', glow: 0,
       p: { soft: 0.82, dense: 0.9, nap: 0.34 },
     });
     fx.shape(pendantFloorGlow, {
-      name: 'pulse', space: 'ground', pos: [0, away * 0.42 - 0.2 * size] as const, close,
+      name: 'pulse', facing: 'floor', pos: [0, footY, 0.2 * size] as const, close,
       size: [0.52 * size, 0.24 * size] as const, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.4,
       p: { shine: (u: number) => Math.max(0, Math.min(1.2, shine(u))), spread: 0.78, core: 0.44 },
     });
@@ -72,7 +67,7 @@ export default defineEffect({
       return [[-0.54*w, h], [0.54*w, h], [w, 0.54*h], [w, -0.54*h], [0.54*w, -h], [-0.54*w, -h], [-w, -0.54*h], [-w, 0.54*h]]
         .map(([x, y]): [number, number] => [x!, y! - 0.16]);
     };
-    const mount = { name: 'pendant', size, pos: [0, away, lift] as const, close, fallback: 'none' } as const;
+    const mount = { name: 'pendant', size, pos: [0, 0, 0] as const, close, fallback: 'none' } as const;
     fx.mesh({ ...mount, color: 'accent', color2: 'secondary', color3: 'core', emissive: 0.08,
       geometry: { kind: 'extrude', outline: outline(1.11), depth: depth * 1.6, bevel: depth * 0.21 } });
     fx.mesh({ ...mount, color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.12,
@@ -93,12 +88,12 @@ export default defineEffect({
       fx.shape(pendantLight, { ...frame(0.006), name: 'glints', color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.48,
         p: { x: side * spread * s, y: beadY,
           shine: catchLight, reach: u => flare * (0.045 + 0.15 * strength * catchLight(u)) } });
-      fx.light({ name: 'glints', color: 'accent', pos: [side * spread * s * size, lift + beadY * size],
+      fx.light({ name: 'glints', color: 'accent', pos: [side * spread * s * size, beadY * size],
         radius: 1.05 * size, intensity: u => 1.05 * strength * catchLight(u) });
     }
 
     // 4. The breathing gem throws its own light onto the table and the scene around the display.
-    fx.light({ name: 'pulse', color: 'accent', pos: [0, lift - 0.16 * size], radius: 1.5 * size,
+    fx.light({ name: 'pulse', color: 'accent', pos: [0, -0.16 * size], radius: 1.5 * size,
       intensity: u => 0.18 + 1.15 * Math.min(1.2, shine(u)) });
 
     // 5. Fine sparkle dust lifts off the velvet and the stones through a real depth volume around the display:
@@ -108,7 +103,7 @@ export default defineEffect({
       name: 'motes', sprite: 'mote',
       rate: Math.max(1.5, 7.4 * fx.intensity * (calm ? 0.4 : 1)),
       life: [0.8, 1.45], close: { size: (u: number) => Math.max(0, 1 - u * 2.4) },
-      from3d: { shape: 'box', at: [0, lift + 0.12 * size, 0.02 * size - away], w: 1.3 * size, h: 0.62 * size, d: 0.44 * size },
+      from3d: { shape: 'box', at: [0, 0.12 * size, 0.02 * size], w: 1.3 * size, h: 0.62 * size, d: 0.44 * size },
       dir: 0, spread: TAU,
       speed: [0.03 * size, 0.16 * size], drag: 1.25, dragZ: 1.2, gravity: -0.13 * size,
       flow: { strength: 0.04 * size, scale: 0.5, scroll: 0.9, z: 0.05 * size },

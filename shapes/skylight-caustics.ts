@@ -130,7 +130,7 @@ export const skylightFrame = defineShape({
   float cover = mix(hardBar, softBar, EDGE) * inside;
   float shade = smoothstep(0.0, p_bar, bd);
   vec3 rgb = c0;
-  float sheen = EDGE * 0.35 * exp(-pow((bd - p_bar * 0.8) / max(p_bar * 0.5, 0.001), 2.0));
+  float sheen = EDGE * 0.35 * exp(-pow(abs((bd - p_bar * 0.8) / max(p_bar * 0.5, 0.001)), 2.0));
   rgb = mix(rgb, c2, sheen);
   return vec4(rgb, cover);
 }`,

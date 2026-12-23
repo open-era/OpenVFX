@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
     float band = clamp(cov - inCov, 0.0, 1.0);
     float a = (band + inCov * p_body) * step(fj + 0.5, p_petals);
     // The lamp: a stripe of light that travels across, strongest where the glaze pools along the petal's edge.
-    float hl = exp(-pow((dot(uv, dir) - p_lamp) / 0.2, 2.0));
+    float hl = exp(-pow(abs((dot(uv, dir) - p_lamp) / 0.2), 2.0));
     float depth = max(-dIn, 0.0);
     float pool = exp(-depth / 0.07) * (1.0 - 0.5 * smoothstep(0.3, 1.0, q.y / L));
     float lit = p_gloss * hl * o * (0.42 + 0.7 * pool);

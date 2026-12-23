@@ -130,6 +130,12 @@ export default defineEffect({
     twilight: { about: 'Lilac shadows and peach caps catch the last light on a long ridge.', colors: ['#a9c4ef', '#53467e', '#ff906c', '#fff4ee'], params: { span: 4.1, height: 3, spacing: 1.35 } },
     windRipples: { about: 'Shallow fast wind ripples skim a firm packed-snow surface with no marker poles.', colors: ['#bcd8f4', '#54749c', '#e9f6ff', '#ffffff'], speed: 1.4, parts: { poles: { off: true } }, params: { span: 4.1, spacing: 2.04, crest: 0.16, depth: 0.46, speed: 3.5, flakes: 26, grain: 0.042 } },
     receding: { about: 'Snow ridges slide backwards past the markers like receding snow terrain.', reverse: true, speed: 0.82, params: { crest: 0.5, depth: 0.86 } },
+    rooftopSpindrift: {
+      about: 'Snow spins off a rooftop edge in fast pale gusts of spindrift with no marker poles.',
+      colors: ['#cfe9ff', '#6f9fd8', '#f4fbff', '#ffffff'], speed: 1.4, gravity: 0.34,
+      parts: { poles: { off: true }, eddies: { size: 1.55, density: 1.6 }, powder: { size: 1.15, density: 1.1 } },
+      params: { span: 3.9, spacing: 1.35, crest: 0.24, depth: 0.5, speed: 3.7, flakes: 125, grain: 0.092 },
+    },
   },
   build: drifts(false),
   reduced: drifts(true),

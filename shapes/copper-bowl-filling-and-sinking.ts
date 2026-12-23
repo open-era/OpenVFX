@@ -226,7 +226,7 @@ export const bowlFlat = defineShape({
   col = mix(col, c2, 0.16 * sheen * smoothstep(0.08, 0.5, p.y));
   if (dHandle < 0.0) {
     col = mix(c1, c0, clamp(0.5 + 0.6 * hc.y / 0.25, 0.0, 1.0));
-    col = mix(col, c2, 0.25 * smoothstep(0.0, -0.05, dHandle));
+    col = mix(col, c2, 0.25 * (1.0 - smoothstep(-0.05, 0.0, dHandle)));
   }
   if (dLip < 0.0) col = mix(c0, c2, 0.5);
   float openMask = fillw(dOpen, 0.12);

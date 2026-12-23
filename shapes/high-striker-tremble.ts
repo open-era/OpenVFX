@@ -15,15 +15,15 @@ export const strikerPost = defineShape({
   // Turned cylinder light: a bright band left of centre, darker toward both edges.
   float lit = clamp(0.52 - q.x * 0.62, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.12, 0.82, lit));
-  col = mix(col, c2, smoothstep(0.42, 0.0, abs(q.x + 0.24)) * 0.55);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.42, abs(q.x + 0.24))) * 0.55);
   col = mix(col, c1, smoothstep(0.66, 0.9, q.x) * 0.45);
   // Painted scale: bright tick bars across the face of the post.
   float n = max(p_marks, 2.0);
   float spacing = 1.44 / (n - 1.0);
   float yy = q.y + 0.68;
   float dline = abs(yy - spacing * floor(yy / spacing + 0.5));
-  float tick = smoothstep(0.095, 0.03, dline) * step(-0.72, q.y) * step(q.y, 0.84);
-  tick *= smoothstep(0.78, 0.62, abs(q.x));
+  float tick = (1.0 - smoothstep(0.03, 0.095, dline)) * step(-0.72, q.y) * step(q.y, 0.84);
+  tick *= (1.0 - smoothstep(0.62, 0.78, abs(q.x)));
   col = mix(col, c2, tick * 0.85);
   return vec4(inked(col, d), a);
 }`,
@@ -44,8 +44,8 @@ export const strikerBell = defineShape({
   float a = fill(d);
   float lit = clamp(0.55 - q.x * 0.6 - q.y * 0.18, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.12, 0.78, lit));
-  col = mix(col, c2, smoothstep(0.55, 0.14, length(q - vec2(-0.16, 0.24))) * 0.6);
-  col = mix(col, c2, smoothstep(0.13, 0.03, abs(q.y + 0.78)) * 0.8);
+  col = mix(col, c2, (1.0 - smoothstep(0.14, 0.55, length(q - vec2(-0.16, 0.24)))) * 0.6);
+  col = mix(col, c2, (1.0 - smoothstep(0.03, 0.13, abs(q.y + 0.78))) * 0.8);
   col = mix(col, c1, smoothstep(0.72, 0.94, abs(q.x)) * 0.4);
   return vec4(inked(col, d), a);
 }`,
@@ -60,11 +60,11 @@ export const strikerPuck = defineShape({
   float r = length(uv);
   float d = r - 0.86;
   float a = fill(d);
-  vec3 col = mix(c1, c0, smoothstep(0.88, 0.2, r));
-  col = mix(col, c2, smoothstep(0.62, 0.05, r) * 0.65);
-  col = mix(col, c2, smoothstep(0.075, 0.015, abs(r - p_groove)) * 0.7);
-  col = mix(col, c1, smoothstep(0.035, 0.0, abs(uv.x)) * smoothstep(0.5, 0.3, abs(uv.y)) * 0.45);
-  col = mix(col, c0, smoothstep(0.3, 0.02, length(uv - vec2(-0.28, 0.3))) * 0.7);
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.2, 0.88, r)));
+  col = mix(col, c2, (1.0 - smoothstep(0.05, 0.62, r)) * 0.65);
+  col = mix(col, c2, (1.0 - smoothstep(0.015, 0.075, abs(r - p_groove))) * 0.7);
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.035, abs(uv.x))) * (1.0 - smoothstep(0.3, 0.5, abs(uv.y))) * 0.45);
+  col = mix(col, c0, (1.0 - smoothstep(0.02, 0.3, length(uv - vec2(-0.28, 0.3)))) * 0.7);
   return vec4(inked(col, d), a);
 }`,
 });

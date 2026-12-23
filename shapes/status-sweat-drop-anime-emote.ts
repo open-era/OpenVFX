@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   vec2 lightCtr = vec2(-0.22 * r1, 0.28 * r1 + 0.14 * st);
   float distLit = length((bodyP - lightCtr) * vec2(0.92, 0.85)) / max(r1, 0.1);
   float shadeBand = mix(step(0.92, distLit), smoothstep(0.55, 1.25, distLit), EDGE);
-  float bellyRim = smoothstep(-0.12, 0.02, d) * smoothstep(0.08, -0.28, bodyP.y);
+  float bellyRim = smoothstep(-0.12, 0.02, d) * (1.0 - smoothstep(-0.28, 0.08, bodyP.y));
   vec3 col = mix(c0, c1, clamp(max(shadeBand * 0.8, bellyRim * 0.6), 0.0, 1.0));
 
   // Crisp upper-left anime specular gloss pill + secondary bounce dot in c2.
@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float glossMask = fillw(dGloss, 0.14) * step(d, -0.02);
   float glossAmt = clamp(glossMask * (0.72 + 0.28 * clamp(gScale, 0.0, 1.2)), 0.0, 1.0);
   // Subtle lower-left translucent bounce rim.
-  float bounce = smoothstep(-0.12, -0.02, d) * smoothstep(0.04, -0.35, bodyP.y) * smoothstep(0.18, -0.32, bodyP.x) * 0.45 * min(gScale, 1.4);
+  float bounce = smoothstep(-0.12, -0.02, d) * (1.0 - smoothstep(-0.35, 0.04, bodyP.y)) * (1.0 - smoothstep(-0.32, 0.18, bodyP.x)) * 0.45 * min(gScale, 1.4);
   col = mix(col, c2, clamp(max(glossAmt, bounce), 0.0, 1.0));
 
   vec3 outCol = mix(c0, inked(col, d), clamp(bodyA / max(a, 1e-4), 0.0, 1.0));

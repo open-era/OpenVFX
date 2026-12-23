@@ -129,7 +129,7 @@ export const goldenOilFilm = defineShape({
     vec2 ctr = vec2(cos(a0), sin(a0)) * (0.24 + 0.14 * fi);
     float rr = 0.072 + 0.03 * fract(PLAY * (3.1 + fi));
     float de = length(uv - ctr) - rr;
-    eye = max(eye, smoothstep(0.016, -0.010, de));
+    eye = max(eye, (1.0 - smoothstep(-0.010, 0.016, de)));
     eyeRim = max(eyeRim, stroke(de, 0.024));
   }
   col = mix(col, c0 * 1.12, eye * 0.42);

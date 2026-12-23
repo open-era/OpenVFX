@@ -47,10 +47,10 @@ float bedEdge(vec2 q, vec2 seed) {
 }
 float bedHeight(vec2 q, vec2 seed) {
   float d = (length(q) - bedEdge(q, seed)) * 0.9;
-  float inner = smoothstep(0.02, -0.55, d);
-  float rim = exp(-pow((d + 0.05) / 0.10, 2.0));
+  float inner = (1.0 - smoothstep(-0.55, 0.02, d));
+  float rim = exp(-pow(abs((d + 0.05) / 0.10), 2.0));
   float wave = sin(3.14159 * clamp(p_ripple, 0.0, 1.0));
-  float ring = exp(-pow((length(q) - (0.52 + 0.46 * p_ripple)) / 0.065, 2.0));
+  float ring = exp(-pow(abs((length(q) - (0.52 + 0.46 * p_ripple)) / 0.065), 2.0));
   return 0.15 * inner + 0.04 * p_heave * rim + 0.14 * p_heave * wave * ring
        + 0.04 * p_grain * (vnoise(q * 8.0 + seed) - 0.5);
 }
@@ -74,9 +74,9 @@ vec4 shape(vec2 uv) {
   float streak = smoothstep(0.5, 0.78, vnoise(q * 4.8 + seed * 1.7 + n.xy * 2.4));
   mud = mix(mud, c2, clamp(p_wet * (0.16 * sheen + 0.30 * streak * smoothstep(0.55, 0.95, diff)), 0.0, 0.55));
   mud = mix(mud, c2, clamp(0.34 * p_wet * glint, 0.0, 0.6));
-  float lip = exp(-pow((d + 0.05) / 0.09, 2.0));
+  float lip = exp(-pow(abs((d + 0.05) / 0.09), 2.0));
   float wave = sin(3.14159 * clamp(p_ripple, 0.0, 1.0));
-  float rip = exp(-pow((length(q) - (0.52 + 0.46 * p_ripple)) / 0.070, 2.0)) * wave;
+  float rip = exp(-pow(abs((length(q) - (0.52 + 0.46 * p_ripple)) / 0.070), 2.0)) * wave;
   mud = mix(mud, c2, clamp(0.46 * p_wet * lip * smoothstep(0.45, 0.9, diff), 0.0, 0.55));
   mud = mix(mud, c1, 0.36 * lip * smoothstep(0.05, 0.65, -dot(n, L)));
   mud = mix(mud, c2, clamp(0.58 * p_wet * rip * smoothstep(0.58, 0.95, diff), 0.0, 0.62));
@@ -93,10 +93,10 @@ export const mudHandDent = defineShape({
   glsl: `${HAND}
 float dentHeight(vec2 p) {
   float d = handSDF(p, p_splay);
-  float inside = smoothstep(0.015, -0.16, d);
-  float bowl = smoothstep(0.015, -0.40, d);
+  float inside = (1.0 - smoothstep(-0.16, 0.015, d));
+  float bowl = (1.0 - smoothstep(-0.40, 0.015, d));
   float h = -(0.62 * inside + 0.38 * bowl) * p_deep;
-  float rim = exp(-pow((d - 0.052) / 0.048, 2.0));
+  float rim = exp(-pow(abs((d - 0.052) / 0.048), 2.0));
   float lumps = 0.58 + 0.42 * vnoise(p * 7.2 + vec2(PLAY * 11.0, PLAY * 5.0));
   h += p_rebound * 0.34 * rim * lumps;
   h += 0.016 * p_grain * (vnoise(p * 4.5 + PLAY * 9.0) - 0.5) * smoothstep(0.02, 0.2, d);
@@ -113,8 +113,8 @@ vec4 shape(vec2 uv) {
   vec3 H = normalize(vec3(L.x, L.y, L.z + 1.0));
   float light = dot(n, L);
   float diff = clamp(0.24 + 0.76 * light, 0.0, 1.0);
-  float rim = exp(-pow((d - 0.058) / 0.060, 2.0));
-  float bowl = smoothstep(0.02, -0.18, d);
+  float rim = exp(-pow(abs((d - 0.058) / 0.060), 2.0));
+  float bowl = (1.0 - smoothstep(-0.18, 0.02, d));
   float edgeD = d - 0.135;
   float spec = dot(n, H);
   float grainN = vnoise(uv * 36.0 + PLAY * 23.0) - 0.5;
@@ -127,7 +127,7 @@ vec4 shape(vec2 uv) {
     vec2 pool = rot2(-0.35) * (uv - vec2(-0.01, -0.14));
     float poolEdge = ellDist(pool, vec2(0.152, 0.082) * (0.55 + 0.45 * clamp(p_gloss, 0.0, 1.5)));
     float poolLine = max(poolEdge, 0.035 - (vnoise(uv * 9.0 + PLAY * 17.0) - 0.32) * 0.32);
-    float floorMask = mix(smoothstep(-0.22, -0.34, d), step(d, -0.27), flatT);
+    float floorMask = mix((1.0 - smoothstep(-0.34, -0.22, d)), step(d, -0.27), flatT);
     float poolMask = fillw(poolLine, 0.13) * floorMask;
     float lipKey = mix(smoothstep(0.34, 0.78, light), step(0.5, light), flatT);
     float lipBreak = mix(smoothstep(0.38, 0.58, vnoise(uv * 12.0 + PLAY * 5.0)), step(0.48, vnoise(uv * 12.0 + PLAY * 5.0)), flatT);
@@ -141,10 +141,10 @@ vec4 shape(vec2 uv) {
   vec3 mud = mix(c1, c0, clamp(0.20 + 0.56 * diff + 0.10 * mott, 0.0, 1.0));
   mud *= 0.9 + 0.2 * p_grain * grainN + 0.1 * mott;
   float deepAmt = clamp(p_deep / 1.05, 0.0, 1.0);
-  float cavity = smoothstep(0.008, -0.13, d);
-  float ao = exp(-pow((d + 0.025) / 0.075, 2.0));
+  float cavity = (1.0 - smoothstep(-0.13, 0.008, d));
+  float ao = exp(-pow(abs((d + 0.025) / 0.075), 2.0));
   mud = mix(mud, c1, cavity * (0.10 + 0.60 * deepAmt));
-  mud = mix(mud, c1, 0.32 * ao * smoothstep(0.35, -0.35, light));
+  mud = mix(mud, c1, 0.32 * ao * (1.0 - smoothstep(-0.35, 0.35, light)));
   float wet = smoothstep(0.35, 0.72, breaks);
   float sheen = pow(max(spec, 0.0), 7.0);
   mud = mix(mud, c2, clamp(p_gloss * (0.18 * sheen + 0.14 * wet * smoothstep(0.5, 0.9, diff)), 0.0, 0.5));

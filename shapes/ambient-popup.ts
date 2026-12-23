@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
     float span = max(1.0 - p_order, 0.05);
     float inn = clamp((p_reveal - st) / span, 0.0, 1.0);
     float gone = clamp((p_leave - st) / span, 0.0, 1.0);
-    float e = 1.0 + 2.70158 * pow(inn - 1.0, 3.0) + 1.70158 * pow(inn - 1.0, 2.0);
+    float e = 1.0 + 2.70158 * pow(inn - 1.0, 3.0) + 1.70158 * pow(abs(inn - 1.0), 2.0);
     float hf = max(sin(p_fold * e), 0.0) * (1.0 - smoothstep(0.0, 1.0, gone)) * smoothstep(0.55, 0.95, p_spread);
     float tierOk = p_tier < 0.5 ? 1.0 : (p_tier < 1.5 ? back : 1.0 - back);
     float alive = on * tierOk * step(0.03, hf) * step(0.02, p_spread);

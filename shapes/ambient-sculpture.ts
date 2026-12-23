@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, clamp(form * 0.8, 0.0, 1.0) * p_depth * formed);
   col = mix(col, c1, clamp(dome * 0.9, 0.0, 1.0) * p_depth * formed);
   // The cheek and the brow catch a little more light.
-  col = mix(col, c2, 0.35 * p_depth * formed * smoothstep(0.17, 0.0, length((uv - vec2(0.15, 0.28)) * vec2(1.0, 1.3))));
+  col = mix(col, c2, 0.35 * p_depth * formed * (1.0 - smoothstep(0.0, 0.17, length((uv - vec2(0.15, 0.28)) * vec2(1.0, 1.3)))));
 
   // Fresh cuts: bright faces with chisel hatching, where the stone was most recently taken away.
   float cutBand = smoothstep(-0.16, -0.01, dE) * smoothstep(-0.02, 0.1, dE - dBox);

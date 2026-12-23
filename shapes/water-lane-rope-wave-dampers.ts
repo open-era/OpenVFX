@@ -25,8 +25,8 @@ export const laneAnchorPost = defineShape({
   float cover = max(a, g);
 
   float isHardware = 1.0 - smoothstep(-0.02, 0.02, min(dCollar, dLug) - min(dShaft, dCap));
-  float specStripe = smoothstep(0.11, 0.0, abs(inwardX - 0.055)) * smoothstep(-0.38, 0.46, uv.y);
-  float capShine = smoothstep(0.32, 0.58, uv.y) * smoothstep(0.19, 0.0, abs(inwardX));
+  float specStripe = (1.0 - smoothstep(0.0, 0.11, abs(inwardX - 0.055))) * smoothstep(-0.38, 0.46, uv.y);
+  float capShine = smoothstep(0.32, 0.58, uv.y) * (1.0 - smoothstep(0.0, 0.19, abs(inwardX)));
   float hi = clamp((specStripe * 0.38 + capShine * 0.44) * clamp(p_sheen, 0.25, 1.7), 0.0, 0.80);
 
   vec3 base = mix(c0, c1, isHardware);

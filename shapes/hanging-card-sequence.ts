@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   if (p_shine >= 0.0) {
     float bandX = mix(-0.95, 0.95, clamp(p_shine, 0.0, 1.0));
     float s = q.x + q.y * 0.36;
-    float band = exp(-pow((s - bandX) / 0.16, 2.0));
+    float band = exp(-pow(abs((s - bandX) / 0.16), 2.0));
     col = mix(col, c0, 0.55 * band * (0.35 + 0.65 * lit));
     col = mix(col, c2, 0.58 * band * lit);
   }

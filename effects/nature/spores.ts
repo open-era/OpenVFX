@@ -366,6 +366,14 @@ export default defineEffect({
         drift: { sprite: 'diamond', colors: '#d6eeff', glow: 0.5, size: 1.35, density: 1.2, offset: [0, 1.15] },
       },
     },
+    leafLitter: {
+      about: 'A low woodland puffball scatters warm amber and russet spores that settle quickly in a wide dusty blanket over fallen leaves.',
+      colors: ['#d9a23f', '#7a4a1f', '#f5e2a5'],
+      glow: 0.72,
+      speed: 0.85,
+      params: { count: 68, height: 0.9, spread: 2.2, sway: 0.2, sporeSize: 1.35, fall: 1.8, podSize: 0.85, puff: 4 },
+      parts: { spores: { size: 1.12 }, twinkles: { size: 0.78 }, drift: { size: 1.2 } },
+    },
   },
   build(fx) {
     make(fx, false);

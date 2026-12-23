@@ -14,8 +14,6 @@ const RING_MULT = 1.25;
 const FLASH_MULT = 1.45;
 /** One lap of the sparkle stream's own clock; its particle count is scaled by sparkle, not its period. */
 const LIFE: readonly [number, number] = [0.5, 1.05];
-/** Height the gem floats above the floor in 3D hosts; the declared centre moves with it so flat 2D framing stays put. */
-const LIFT = 0.93;
 
 type Solid = { kind: 'custom'; positions: number[]; indices: number[] };
 
@@ -95,7 +93,7 @@ function solidStone(fx: Fx<Params>, n: number, gemR: number, tilt: (u: number) =
   const base: Role = recoloured ? 'secondary' : onLight ? 'light' : 'ink';
   const body: Role = recoloured ? 'primary' : base;
   fx.mesh({
-    name: 'stone', geometry: gemSolid(n), size: gemR * 0.9, pos: [0, 0, LIFT], tilt, close: closeShut,
+    name: 'stone', geometry: gemSolid(n), size: gemR * 0.9, pos: [0, 0, 0], tilt, close: closeShut,
     color: base, color2: body, color3: recoloured ? 'accent' : 'core', rim: 2, emissive: 0.15,
     fallback: 'none',
   });
@@ -135,7 +133,7 @@ function build(fx: Fx<Params>): void {
   // The stone itself: every facet its own flat tone, the one under the light burning hot white.
   fx.shape(brilliantStone, {
     name: 'stone', size: gemR, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35,
-    pos: [0, LIFT, 0], facing: 'upright',
+    pos: [0, 0, 0], facing: 'upright',
     p: { radius: 0.92, facets: n, tilt: tiltAt, light: lightAt, shine: fx.p.shine },
     close: closeShut,
   });
@@ -143,7 +141,7 @@ function build(fx: Fx<Params>): void {
   // A small lens-flare star at the gem's heart, blazing only when a facet is square under the light.
   fx.shape(burst, {
     name: 'flash', size: (u) => flashR * (0.9 + 0.1 * litPulse(tiltAt(u), lightAt(u), n)), rot: lightAt,
-    pos: [0, LIFT, 0],
+    pos: [0, 0, 0],
     color: 'accent', color2: 'core', glow: 1,
     alpha: (u) => fx.p.flash * (0.25 + 0.75 * litPulse(tiltAt(u), lightAt(u), n)),
     p: { spikes: 4, sharp: 2.4, inner: 0.08, jitter: 0 },
@@ -153,7 +151,7 @@ function build(fx: Fx<Params>): void {
   // The ring of sparks it throws as it turns, carried round with the stone's own spin before drifting outward.
   fx.sprites({
     name: 'sparkle', sprite: 'spark', rate: 7 * fx.p.sparkle * fx.intensity, life: LIFE,
-    from: { shape: 'ring', r: ringR, at: [0, LIFT] }, speed: [0.12 * fx.p.reach, 0.42 * fx.p.reach], drag: 0.9,
+    from: { shape: 'ring', r: ringR }, speed: [0.12 * fx.p.reach, 0.42 * fx.p.reach], drag: 0.9,
     orbit: [-0.5, 0.5].map((v) => v * (0.3 + 0.5 * Math.min(2, Math.abs(fx.p.spin))) * Math.sign(fx.p.spin || 1)) as [number, number],
     size: [0.028, 0.065].map((v) => v * (0.7 + 0.3 * fx.p.size)) as [number, number], aspect: [1.3, 3.2],
     sizeOver: fade(0.25, 0.55), alphaOver: fade(0.15, 0.55), color: ['core', 'accent', 'primary'], glow: 1,
@@ -174,13 +172,13 @@ function reduced(fx: Fx<Params>): void {
   solidStone(fx, n, gemR, () => startTilt, { size: (e: number): number => 1 - ease.in(e) });
   fx.shape(brilliantStone, {
     name: 'stone', size: gemR, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35,
-    pos: [0, LIFT, 0], facing: 'upright',
+    pos: [0, 0, 0], facing: 'upright',
     p: { radius: 0.92, facets: n, tilt: startTilt, light: startTilt + TAU / (2 * n), shine: fx.p.shine * 0.8 },
     close: { size: (e) => 1 - ease.in(e) },
   });
   fx.shape(burst, {
     name: 'flash', size: flashR * 0.95, rot: startTilt,
-    pos: [0, LIFT, 0],
+    pos: [0, 0, 0],
     color: 'accent', color2: 'core', glow: 1,
     alpha: (u) => fx.p.flash * (0.35 + 0.2 * Math.sin(u * TAU * 1.5)),
     p: { spikes: 4, sharp: 2.4, inner: 0.08, jitter: 0 },
@@ -206,7 +204,6 @@ export default defineEffect({
   release: 0.45,
   extent: 1.05,
   extentMax: 2.55,
-  center: [0, LIFT],
   params: {
     size: { default: 1, min: 0.6, max: 1.8, about: 'Size of the stone.' },
     facets: { default: 8, min: 6, max: 16, about: 'Number of facets round the stone. Rounded to a whole number.' },

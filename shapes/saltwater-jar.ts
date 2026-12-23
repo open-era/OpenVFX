@@ -45,7 +45,7 @@ vec4 shape(vec2 uv) {
   vec3 rgb = mix(c1, c0, flank * 0.75);
   float slant = uv.x * 1.5 - uv.y * 1.1;
   float band = fract(slant * 0.9 + 0.5);
-  float sheen = smoothstep(0.075, 0.0, abs(band - 0.34)) + smoothstep(0.035, 0.0, abs(band - 0.56)) * 0.7;
+  float sheen = (1.0 - smoothstep(0.0, 0.075, abs(band - 0.34))) + (1.0 - smoothstep(0.0, 0.035, abs(band - 0.56))) * 0.7;
   rgb = mix(rgb, c2, clamp(sheen, 0.0, 1.0) * 0.55 * p_sheen);
   return vec4(inked(rgb, d), fill(d));
 }`,
@@ -183,9 +183,9 @@ vec4 shape(vec2 uv) {
   float theta = atan(uv.y, uv.x);
   float rim = p_edge + 0.018 * sin(theta * 5.0 + U * 6.2832 + p_phase) + 0.010 * sin(theta * 9.0 - U * 6.2832 * 2.0 + p_phase * 2.3);
   float d = rho - rim;
-  vec3 rgb = mix(c1, c0, smoothstep(0.95, 0.25, rho));
+  vec3 rgb = mix(c1, c0, (1.0 - smoothstep(0.25, 0.95, rho)));
   float rr = sin(rho * 26.0 - U * 6.2832 * 3.0 + p_phase * 3.0 + p_seed * 4.0);
-  float band = smoothstep(0.35, 0.95, rr) * smoothstep(0.86, 0.30, rho) * smoothstep(0.04, 0.16, rho);
+  float band = smoothstep(0.35, 0.95, rr) * (1.0 - smoothstep(0.30, 0.86, rho)) * smoothstep(0.04, 0.16, rho);
   rgb = mix(rgb, c2, band * 0.85 * p_wave);
   float gl = vnoise(vec2(theta * 2.2 + p_phase, rho * 5.0 - U * 6.2832 * 2.0 + p_seed * 8.0));
   rgb = mix(rgb, c2, smoothstep(0.62, 0.9, gl) * 0.35 * p_wave);
@@ -210,7 +210,7 @@ export const airborneHoop = defineShape({
   float gy = uv.y / (p_flat * p_flat) / max(rho, 1e-4);
   float gm = max(length(vec2(gx, gy)), 1e-4);
   float dr = (rho - rad) / gm;
-  float front = smoothstep(0.35, -0.85, sin(theta));
+  float front = (1.0 - smoothstep(-0.85, 0.35, sin(theta)));
   float th = p_width * mix(0.82, 1.14, front);
   float d = abs(dr) - th;
   float band = max(fill(d), EDGE * 0.45 * halo(max(d, 0.0), th * 1.2 + 0.01));
@@ -220,7 +220,7 @@ export const airborneHoop = defineShape({
   rgb = mix(rgb, c2, smoothstep(0.55, 0.95, lit) * 0.9 * p_shine);
   float sheen = vnoise(vec2(theta * 2.4 + p_phase * 5.0 + p_seed * 9.0, U * 6.2832 * 2.0 + p_seed * 3.0));
   rgb = mix(rgb, c2, smoothstep(0.55, 0.9, sheen) * 0.45 * p_shine);
-  float underside = smoothstep(0.15, 0.55, lit) * (1.0 - smoothstep(0.55, 0.85, lit)) * smoothstep(0.0, -0.9, sin(theta));
+  float underside = smoothstep(0.15, 0.55, lit) * (1.0 - smoothstep(0.55, 0.85, lit)) * (1.0 - smoothstep(-0.9, 0.0, sin(theta)));
   rgb = mix(rgb, c1, underside * 0.35);
   return vec4(rgb, clamp(band, 0.0, 1.0));
 }`,

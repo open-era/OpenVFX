@@ -98,7 +98,7 @@ export const woodBar = defineShape({
   float top = smoothstep(-0.15, 0.55, uv.y);
   vec3 col = mix(c1, c0, top);
   col = mix(col, c2, smoothstep(0.35, 0.95, top + streak * 0.22) * 0.42 * p_grain);
-  col = mix(col, c1, smoothstep(-0.2, -0.85, uv.y) * 0.65);
+  col = mix(col, c1, (1.0 - smoothstep(-0.85, -0.2, uv.y)) * 0.65);
   col = mix(col, c0, smoothstep(0.55, 0.95, uv.y) * 0.22);
   return vec4(col, fill(d));
 }`,
@@ -119,7 +119,7 @@ export const clayChip = defineShape({
   float top = smoothstep(-0.35, 0.45, uv.y);
   vec3 col = mix(c1, c0, top);
   col = mix(col, c2, smoothstep(0.08, 0.42, uv.x) * 0.55);
-  col = mix(col, c1, smoothstep(0.16, 0.14, r) * 0.4);
+  col = mix(col, c1, (1.0 - smoothstep(0.14, 0.16, r)) * 0.4);
   return vec4(inked(col, d), fill(d));
 }`,
 });

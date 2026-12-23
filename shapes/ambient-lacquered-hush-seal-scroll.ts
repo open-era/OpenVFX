@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
   float glossAng = ang - (2.32 + 0.38 * sin(prog * 3.14159));
   float arcDir = smoothstep(0.18, 0.92, cos(glossAng));
   float rimSpec = rimCrest * arcDir * smoothstep(0.12, 0.42, pourT);
-  float domeSpec = smoothstep(0.26, 0.0, length(uv - vec2(-0.14, 0.15) * sz)) * innerBasin;
+  float domeSpec = (1.0 - smoothstep(0.0, 0.26, length(uv - vec2(-0.14, 0.15) * sz))) * innerBasin;
   float sheen = clamp((rimSpec * 0.98 + domeSpec * 0.46) * gloss, 0.0, 1.25);
 
   // Hot molten pour glow at the very centre early in the pour, cooling down as the seal sets.
@@ -129,7 +129,7 @@ vec4 shape(vec2 uv) {
   waxCol = mix(waxCol, c2, accentMix);
 
   // Combine scroll behind wax seal, with a crisp drop-shadow directly beneath the pooled wax lip.
-  float underShadow = smoothstep(0.07, 0.0, dSeal - 0.025) * scrollCov * (1.0 - sealCov);
+  float underShadow = (1.0 - smoothstep(0.0, 0.07, dSeal - 0.025)) * scrollCov * (1.0 - sealCov);
   vec3 layeredCol = mix(scrollCol * (1.0 - 0.36 * underShadow), waxCol, sealCov);
 
   // Crisp ink outline on flat/toon themes around the scroll, roller knobs and scalloped lacquer seal.

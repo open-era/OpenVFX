@@ -153,7 +153,7 @@ vec4 shape(vec2 uv) {
 
   // Upper sunlit cloud domes (c0) over shaded cloud core (c1), with luminous silver-lit tether belly & rim (c2).
   float topLight = smoothstep(-0.22, 0.30, q.y);
-  float bellyRim = smoothstep(0.08, -0.22, q.y) * cloudCov;
+  float bellyRim = (1.0 - smoothstep(-0.22, 0.08, q.y)) * cloudCov;
   float rimW = max(0.056 * sc, PIXEL * 1.45);
   float outerRim = fillw(abs(dCloud + rimW * 0.45) - rimW * 0.45, EDGE < 0.2 ? 0.12 : 0.26) * cloudCov;
 

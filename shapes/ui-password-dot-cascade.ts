@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   vec3 brassFace = mix(mix(c2, c0, 0.58), c0, 0.32 + 0.68 * topLight);
 
   float sheenX = mix(-halfX * 0.8, halfX * 0.8, clamp(p_fill, 0.0, 1.0));
-  float sheenBand = exp(-pow((p.x - sheenX - p.y * 0.45) * 2.4, 2.0));
+  float sheenBand = exp(-pow(abs((p.x - sheenX - p.y * 0.45) * 2.4), 2.0));
   brassFace = mix(brassFace, c1, sheenBand * (0.28 + 0.22 * clamp(p_glow, 0.0, 1.5)));
 
   // Inner chamfer ring framing the recessed slot channel.

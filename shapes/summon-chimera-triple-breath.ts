@@ -52,9 +52,9 @@ export const chimeraColumn = defineShape({
   float d = dIn < 0.0 ? dIn : dOut;
 
   // Softly fade the outer halo before it can touch any border of the quad.
-  float edgeMargin = smoothstep(1.0, 0.84, abs(uv.x)) * smoothstep(1.0, 0.84, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.84, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
-  float body = fill(d) * smoothstep(1.0, 0.94, abs(uv.x));
+  float body = fill(d) * (1.0 - smoothstep(0.94, 1.0, abs(uv.x)));
   float glowA = EDGE * 0.66 * halo(max(d, 0.0), 0.22 * p_width + 0.06) * edgeMargin;
 
   // Internal colour bands: hot furnace spine (c1), roaring ember body (c0), braided outer mantle (c2).
@@ -108,7 +108,7 @@ export const chimeraMaw = defineShape({
   float dRing = max(r - outerR, innerR - r);
   float dCore = r - innerR * 0.84;
 
-  float edgeMargin = smoothstep(1.0, 0.86, abs(uv.x)) * smoothstep(1.0, 0.86, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.86, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.86, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
   float ringFill = fill(dRing);
   float coreFill = fill(dCore) * smoothstep(0.1, 0.5, p_open) * (1.0 - hard * 0.18);

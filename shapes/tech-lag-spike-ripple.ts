@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   float dRecess = min(dDoor, dPanels);
 
   // Horizontal chair-rail moulding crossing between upper wall and lower wainscot (broken at doorway).
-  float railMask = smoothstep(0.036, 0.008, abs(p.y + 0.07)) * step(0.26, abs(p.x)) * step(abs(p.x), 0.82);
+  float railMask = (1.0 - smoothstep(0.008, 0.036, abs(p.y + 0.07))) * step(0.26, abs(p.x)) * step(abs(p.x), 0.82);
 
   float dScaled = dOuter * sc;
   float bodyA = fillw(dScaled, 0.28);
@@ -89,23 +89,23 @@ vec4 shape(vec2 uv) {
   // - Main plaster wall: c0 (primary)
   // - Recessed central arched doorway & wainscot panels + baseboard: c1 (secondary)
   // - Moulding bevel rims, cornice highlight & luminous shear fault seams: c2 (accent)
-  float inDoor = smoothstep(0.018, -0.018, dDoor);
-  float inPanels = smoothstep(0.018, -0.018, dPanels);
-  float doorRim = smoothstep(0.032, 0.0, abs(dDoor));
-  float panelRim = smoothstep(0.025, 0.0, abs(dPanels));
-  float inTrim = smoothstep(0.018, -0.018, min(dCornice, dBase));
+  float inDoor = (1.0 - smoothstep(-0.018, 0.018, dDoor));
+  float inPanels = (1.0 - smoothstep(-0.018, 0.018, dPanels));
+  float doorRim = (1.0 - smoothstep(0.0, 0.032, abs(dDoor)));
+  float panelRim = (1.0 - smoothstep(0.0, 0.025, abs(dPanels)));
+  float inTrim = (1.0 - smoothstep(-0.018, 0.018, min(dCornice, dBase)));
 
   float shade = clamp(0.08 + 0.88 * inDoor + 0.48 * inPanels + 0.36 * inTrim + 0.28 * railMask - grain, 0.0, 1.0);
   vec3 wallCol = mix(c0, c1, shade);
   // Crisp architectural trim sheen along doorway arch jambs, panel moulding, and cornice top.
-  float archHighlight = doorRim * 0.72 + panelRim * 0.40 + smoothstep(0.035, 0.0, abs(p.y - 0.68)) * 0.50;
+  float archHighlight = doorRim * 0.72 + panelRim * 0.40 + (1.0 - smoothstep(0.0, 0.035, abs(p.y - 0.68))) * 0.50;
   float archBand = mix(clamp(archHighlight, 0.0, 1.0), step(0.38, archHighlight), hard);
   wallCol = mix(wallCol, c2, archBand * 0.62);
 
   // Luminous horizontal shear-fault glow along active slice seams and sheared outer plaster edges.
-  float nearSeam = smoothstep(0.16, 0.0, min(bandFrac, 1.0 - bandFrac));
+  float nearSeam = (1.0 - smoothstep(0.0, 0.16, min(bandFrac, 1.0 - bandFrac)));
   float seamStrength = clamp(seamDelta * 7.8, 0.0, 1.0);
-  float edgeFault = smoothstep(0.11, 0.0, abs(abs(p.x) - 0.80)) * clamp(abs(shiftX) * 7.5, 0.0, 1.0);
+  float edgeFault = (1.0 - smoothstep(0.0, 0.11, abs(abs(p.x) - 0.80))) * clamp(abs(shiftX) * 7.5, 0.0, 1.0);
   float glitchMix = clamp(nearSeam * seamStrength * 0.95 + edgeFault * 0.90, 0.0, 1.0);
   float glitchBand = mix(glitchMix, step(0.30, glitchMix), hard);
   vec3 col = mix(wallCol, c2, glitchBand * 0.94);

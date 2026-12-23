@@ -37,7 +37,7 @@ export const pyroRow = defineShape({
   float d = length(max(vec2(dx, dy), 0.0)) + min(max(dx, dy), 0.0);
   float a = (1.0 - 0.35 * EDGE * smoothstep(0.75, 1.0, h)) * fillw(d * 0.5, 0.3);
   float across = abs(w.x - cx - sway) / max(hw, 0.001);
-  vec3 col = mix(c1, c0, smoothstep(0.45, 0.0, h * 0.9 + across * 0.4));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.0, 0.45, h * 0.9 + across * 0.4)));
   col = mix(col, c2, smoothstep(0.45, 0.95, h + 0.2 * across));
   return vec4(inked(col, d * 0.5), a);
 }`,

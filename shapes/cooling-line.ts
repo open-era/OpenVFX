@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   float alive = step(0.01, p_closeScale) * step(0.01, p_progress);
   LineSample s = sampleLine(uv, p_halfLen, p_curve, p_rough, p_progress);
 
-  float taper = (0.58 + 0.42 * smoothstep(0.0, 0.12, s.t)) * (0.72 + 0.28 * smoothstep(1.0, 0.88, s.t));
+  float taper = (0.58 + 0.42 * smoothstep(0.0, 0.12, s.t)) * (0.72 + 0.28 * (1.0 - smoothstep(0.88, 1.0, s.t)));
   float roughEdge = (s.jag - 0.5) * 0.34 * p_rough * p_width;
   float halfW = max(p_width * 0.5 * taper * p_closeScale + roughEdge * p_closeScale, 0.0);
   float d = s.segDist - halfW;
@@ -135,7 +135,7 @@ vec4 shape(vec2 uv) {
   float coolWave = clamp(p_cool * 1.32 - s.t * 0.34 + (0.54 - vein) * 0.42 * p_rough, 0.0, 1.25);
   float heat = clamp(1.0 - coolWave, 0.0, 1.0);
 
-  float taper = (0.52 + 0.48 * smoothstep(0.0, 0.1, s.t)) * (0.78 + 0.22 * smoothstep(1.0, 0.9, s.t));
+  float taper = (0.52 + 0.48 * smoothstep(0.0, 0.1, s.t)) * (0.78 + 0.22 * (1.0 - smoothstep(0.9, 1.0, s.t)));
   float halfW = p_width * 0.5 * taper * smoothstep(0.05, 0.62, heat);
   float d = s.segDist - halfW;
 

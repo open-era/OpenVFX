@@ -38,8 +38,8 @@ export const rocketFlame = defineShape({
   float halfW = 0.34 * sin(pow(s, 0.56) * 3.1415926);
   float dx = max(uv.x - 0.46, (0.46 - len) - uv.x);
   float d = max(dx, ay - halfW);
-  float coreMask = smoothstep(0.62, 0.06, s) * smoothstep(0.22, 0.0, ay);
-  vec3 col = mix(mix(c2, c0, smoothstep(0.95, 0.26, s)), c1, coreMask);
+  float coreMask = (1.0 - smoothstep(0.06, 0.62, s)) * (1.0 - smoothstep(0.0, 0.22, ay));
+  vec3 col = mix(mix(c2, c0, (1.0 - smoothstep(0.26, 0.95, s))), c1, coreMask);
   float a = max(fill(d), EDGE * 0.6 * halo(max(d, 0.0), 0.16));
   return vec4(inked(col, d), a);
 }`,

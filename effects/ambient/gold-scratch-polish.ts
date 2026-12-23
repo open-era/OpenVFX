@@ -17,12 +17,10 @@ function polish(calm: boolean) {
     const finish = (u: number) => clamp01((u - 0.11 - stroke * 0.9) / 0.22);
     const rub = (u: number) => calm ? 0 : 0.086 * Math.sin(17 * travel(u) + grain);
     // In the painted pass the wall is centred at -0.02 and the working face at +0.035.
-    // Raise both from the same lower edge as the clipped-corner casting opens.
     const scale = (u: number) => k * open(u);
-    const foot = 0.74 * height;
     const casting = (x: number, y: number, cy: number) => {
       const dx = (x - 0.14) * length, dy = (y - 0.14) * height;
-      const mid = foot + cy * height;
+      const mid = cy * height;
       const w = x * length, h = y * height;
       return [[-dx, mid - h], [dx, mid - h], [w, mid - dy], [w, mid + dy],
         [dx, mid + h], [-dx, mid + h], [-w, mid + dy], [-w, mid - dy]] as const;
@@ -45,7 +43,7 @@ function polish(calm: boolean) {
       }
       fx.shape(goldBuff, {
         name, dur: fx.duration, facing: 'upright',
-        pos: u => [0, foot * scale(u), height * z * scale(u)],
+        pos: u => [0, 0, height * z * scale(u)],
         size: [u => length * k * open(u), u => height * k * open(u)],
         color: pass === 0 ? body : pass === 2 ? 'secondary' : pass === 3 ? highlight : shadow,
         color2: pass === 2 ? 'primary' : pass === 4 ? body : shadow,
@@ -64,7 +62,7 @@ export default defineEffect({
     en: ['polishing scratches out of gold', 'buffing scratches off bullion', 'gold bar scratch removal', 'polishing cloth on metal', 'restore scratched gold to a mirror shine'],
     zh: ['抛光去除黄金划痕', '擦亮金条', '金属划痕修复', '抛光布擦拭黄金', '黄金镜面抛光'],
   },
-  events: ['ui.confirm'], timing: 'once', duration: 2.6, center: [0, 1.35], extent: 2.5, extentMax: 3.1,
+  events: ['ui.confirm'], timing: 'once', duration: 2.6, extent: 2.5, extentMax: 3.1,
   kind: 'sweep', objects: ['bullion', 'satin', 'cloth'],
   params: {
     length: { default: 2.38, min: 1.85, max: 3, about: 'Half length of the work area along the buffing pass.' },

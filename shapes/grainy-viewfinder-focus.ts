@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   float a = vfCover(-d + 0.002);
   if (a <= 0.001) return vec4(0.0);
   float lw = max(0.004 * clamp(p_line, 0.2, 2.4), max(PIXEL * 0.55, 0.0025));
-  vec3 col = mix(c0 * 0.58, c0, smoothstep(0.28, 0.0, d));
+  vec3 col = mix(c0 * 0.58, c0, (1.0 - smoothstep(0.0, 0.28, d)));
   float rim = vfLine(d - 0.014, lw * 1.5);
   float pin = vfLine(d - 0.044 * clamp(p_margin, 0.55, 1.8), lw * 0.8);
   col = mix(col, c1, rim * 0.92);

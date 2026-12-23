@@ -53,7 +53,7 @@ vec4 shape(vec2 uv) {
   // Pool of lamp light around the wheel foot and the soft shadow of the boarding deck on the paving.
   float r = length(q * vec2(1.0, 1.15));
   float pool = pow(max(0.0, 1.0 - r / max(p_poolR, 0.1)), 1.7);
-  float deck = smoothstep(0.64, 0.42, r);
+  float deck = (1.0 - smoothstep(0.42, 0.64, r));
   // Tiny glints caught in the paving inside the sharp band.
   vec2 gq = q * 4.0 + vec2(0.0, U * p_drift);
   vec2 cell = floor(gq);
@@ -146,7 +146,7 @@ vec4 shape(vec2 uv) {
       float s = lag / arcR;
       float f = pow(clamp(1.0 - s, 0.0, 1.0), 1.3) * step(lag, arcR);
       sum += f;
-      head += f * smoothstep(0.3, 0.0, s);
+      head += f * (1.0 - smoothstep(0.0, 0.3, s));
     }
     float s0 = clamp(lag0 / arcR, 0.0, 1.0);
     float wf = (1.0 - 0.45 * s0) * clamp(sum * 1.15, 0.16, 1.0);

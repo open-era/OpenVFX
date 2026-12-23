@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
   float meniscusX = p_frontX - 0.16 * normY * normY;
   float behind = 1.0 - smoothstep(meniscusX - 0.12, meniscusX + 0.05, q.x);
   // Thin razor-bright silver advancing front line climbing up the weave.
-  float frontLine = exp(-pow((q.x - meniscusX) / 0.13, 2.0));
+  float frontLine = exp(-pow(abs((q.x - meniscusX) / 0.13), 2.0));
 
   // Dry matte copper braid ahead of the front: c0 copper strands over c1 deep woven grooves.
   vec3 dryCopper = mix(c1 * 0.58, c0 * strand, 0.38 + 0.62 * (1.0 - 0.45 * groove));
@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   vec3 dullCopperBase = mix(c1 * 0.64, c0 * 0.82, 0.52);
   vec3 wetTinned = mix(dullCopperBase, c2 * (0.88 + 0.20 * diamond), clamp(tinnedCrowns * (0.68 + 0.22 * (1.0 - selvedge)), 0.0, 1.0));
   // Specular metallic sheen down the tinned braid scaled by solderSheen.
-  float specBand = exp(-pow((normY - 0.22) * 2.4, 2.0)) * clamp(p_sheen, 0.3, 1.8);
+  float specBand = exp(-pow(abs((normY - 0.22) * 2.4), 2.0)) * clamp(p_sheen, 0.3, 1.8);
   wetTinned = mix(wetTinned, c2 * 1.32 + c0 * 0.18, clamp(specBand * 0.42, 0.0, 1.0));
 
   vec3 rgb = mix(dryCopper, wetTinned, behind);

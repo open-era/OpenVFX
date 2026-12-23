@@ -25,7 +25,7 @@ export const meltDoorway = defineShape({
   float id = hash21(gi);
   float check = abs(step(0.5, gf.x) - step(0.5, gf.y));
   float edge = min(min(gf.x, 1.0 - gf.x), min(gf.y, 1.0 - gf.y));
-  float bevel = smoothstep(0.085, 0.004, edge);
+  float bevel = (1.0 - smoothstep(0.004, 0.085, edge));
   float frost = fbm(p * 4.4 + vec2(SEED * 5.0, 2.3));
   float tone = clamp(0.20 + 0.40 * id + 0.20 * check + 0.32 * (frost - 0.47), 0.0, 1.0);
   vec3 rgb = mix(c1, c0, tone);
@@ -35,15 +35,15 @@ export const meltDoorway = defineShape({
   rgb = mix(rgb, c2, 0.26 * runnel * (0.35 + 0.65 * p_crack));
   // Fracture seams reach ahead of the heat front.
   float fiss = fbm(p * p_grain * 1.35 + vec2(SEED * 23.0, 4.0));
-  float seam = smoothstep(0.052, 0.008, abs(fiss - 0.5));
-  float nearHeat = smoothstep(0.9, 0.0, front);
+  float seam = (1.0 - smoothstep(0.008, 0.052, abs(fiss - 0.5)));
+  float nearHeat = (1.0 - smoothstep(0.0, 0.9, front));
   rgb = mix(rgb, c1, 0.62 * seam * p_crack);
   rgb = mix(rgb, c0, 0.70 * seam * p_crack * nearHeat);
   // A hot rim on the ice beside the melting edge, with a wet cooled edge at the hole.
   float rimW = max(0.05, 0.22 * p_heat);
   float rim = smoothstep(rimW, 0.012, front) * ice;
   rgb = mix(rgb, c0, 0.88 * rim);
-  rgb = mix(rgb, c2, 0.55 * smoothstep(0.05, 0.0, front) * ice);
+  rgb = mix(rgb, c2, 0.55 * (1.0 - smoothstep(0.0, 0.05, front)) * ice);
   return vec4(inked(rgb, d), fillw(d, 0.55));
 }`,
 });

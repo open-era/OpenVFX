@@ -4,9 +4,6 @@ import { planSheet } from '../../shapes/blueprint-peel.ts';
 
 type Param = 'width' | 'gap' | 'curl' | 'angle' | 'grid' | 'stagger' | 'strata';
 
-const LIFT = 1.05;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
-
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = clamp01((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
@@ -17,7 +14,7 @@ function peel(fx: Fx<Param>, calm: boolean) {
   const width = p.width * Math.sqrt(fx.intensity);
   const tilt = fx.rand.range(-0.08, 0.08);
   const cT = Math.cos(tilt), sT = Math.sin(tilt);
-  const planeZ = -AWAY;
+  const planeZ = 0;
   const zSep = width * p.gap * 0.85;
   const curlAmt = p.curl * (calm ? 0.35 : 1);
   const angle = calm ? 0 : p.angle;
@@ -38,7 +35,7 @@ function peel(fx: Fx<Param>, calm: boolean) {
       const uvx = lx - 0.23 * ly;
       const uvy = 0.72 * ly + 0.14 * uvx;
       const s = sz(u);
-      return [(uvx * cT - uvy * sT) * s, LIFT + yOff + (uvx * sT + uvy * cT) * s, planeZ + zOff + lz * s];
+      return [(uvx * cT - uvy * sT) * s, yOff + (uvx * sT + uvy * cT) * s, planeZ + zOff + lz * s];
     };
 
     // 1. Subtle recessed backing slab rails following the unpeeled portion of each sheet.
@@ -95,7 +92,7 @@ function peel(fx: Fx<Param>, calm: boolean) {
     // 3. Depth-stacked upright blueprint sheet.
     fx.shape(planSheet, {
       name,
-      pos: [0, LIFT + yOff, planeZ + zOff], facing: 'upright', rot: tilt,
+      pos: [0, yOff, planeZ + zOff], facing: 'upright', rot: tilt,
       dur, size: sz,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: {
@@ -118,7 +115,7 @@ export default defineEffect({
     zh: ['蓝图逐层剥离', '建筑平面图', '图纸卷起'],
   },
   events: ['ui.confirm', 'achievement'],
-  timing: 'once', duration: 1.82, center: [0, LIFT], extent: 1.86, extentMax: 2.65,
+  timing: 'once', duration: 1.82, extent: 1.86, extentMax: 2.65,
   kind: 'peel', objects: ['baseSheet', 'middleSheet', 'topSheet'],
   params: {
     width: { default: 1.65, min: 1.1, max: 2.15, about: 'Scale the stack around its centre.' },

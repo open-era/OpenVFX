@@ -66,9 +66,9 @@ vec4 shape(vec2 uv) {
   float cov = fillw(dSil, 0.25);
   if (cov <= 0.002) return vec4(0.0);
   // ---- paint: deep secondary silhouette, lit primary back and tail, accent ear, nose and paws
-  float hi = smoothstep(0.17, 0.31, q.y - 0.02) * (0.30 + 0.70 * smoothstep(0.5, -0.15, q.x));
+  float hi = smoothstep(0.17, 0.31, q.y - 0.02) * (0.30 + 0.70 * (1.0 - smoothstep(-0.15, 0.5, q.x)));
   vec3 col = mix(c1, c0, 0.72 * hi);
-  float tailTip = smoothstep(-0.66, -0.82, q.x) * inside(dTail, 0.05);
+  float tailTip = (1.0 - smoothstep(-0.82, -0.66, q.x)) * inside(dTail, 0.05);
   col = mix(col, c2, 0.85 * tailTip);
   col = mix(col, c2, inside(dEarIn, 0.02) * 1.0);
   col = mix(col, c1, inside(dEar2, 0.02) * 0.5);

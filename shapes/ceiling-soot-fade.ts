@@ -87,7 +87,7 @@ export const sootDeposit = defineShape({
   // Mottle moves the isocontours around, and clumps break the body into sooty patches.
   float wob = p_mottle * (0.34 * (n1 - 0.5) + 0.22 * (n2 - 0.5) + 0.10 * (n3 - 0.5));
   float raw = (reachJ + wob - ds) / max(0.07, 0.10 + reachJ * 0.22);
-  float clump = 0.72 + 0.62 * fbm(q * vec2(4.6, 4.0) + vec2(ph * 0.7, 1.3)) - 0.3 * p_mottle * smoothstep(0.58, 0.34, n2);
+  float clump = 0.72 + 0.62 * fbm(q * vec2(4.6, 4.0) + vec2(ph * 0.7, 1.3)) - 0.3 * p_mottle * (1.0 - smoothstep(0.34, 0.58, n2));
   float t = clamp(raw * clump, 0.0, 1.0);
   // Dense caked seam along the cornice and corner.
   float cling = exp(-ds / (0.04 + 0.05 * p_reach)) * (0.82 + 0.18 * corner);

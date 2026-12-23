@@ -40,9 +40,9 @@ vec4 shape(vec2 uv) {
   float lit = clamp(0.42 + 0.26 * band + 0.20 * (0.35 - q.y) + 0.16 * mottle + 0.08 * pore, 0.0, 1.0);
   vec3 clay = mix(c1, c0, lit);
   clay *= 0.93 + 0.12 * p_wear * pore;
-  clay = mix(clay, c1, 0.30 * smoothstep(-0.35, -0.9, q.y));
+  clay = mix(clay, c1, 0.30 * (1.0 - smoothstep(-0.9, -0.35, q.y)));
   // inner rim: lit lip highlight and shadow
-  float rim = smoothstep(0.14, 0.0, dInner);
+  float rim = (1.0 - smoothstep(0.0, 0.14, dInner));
   float lightSide = clamp(0.55 - 0.55 * q.y - 0.28 * q.x, 0.0, 1.0);
   clay = mix(clay, c1, 0.30 * rim * (1.0 - lightSide));
   clay = mix(clay, c2, 0.62 * rim * lightSide * (0.55 + 0.45 * p_wet));
@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   clay = mix(clay, c2, 0.55 * peb);
   // wet streaks on the lower wall
   float wetS = smoothstep(0.52, 0.8, vnoise(vec2(q.x * 4.5, q.y * 2.2) + vec2(seed * 3.0, 7.0)));
-  clay = mix(clay, c2, 0.40 * p_wet * wetS * smoothstep(0.1, -0.5, q.y));
+  clay = mix(clay, c2, 0.40 * p_wet * wetS * (1.0 - smoothstep(-0.5, 0.1, q.y)));
   // receding dark bore
   float deep = clamp(-dInner / 0.66, 0.0, 1.0);
   float archBands = 0.5 + 0.5 * sin(deep * 23.0 - 0.6);
@@ -93,14 +93,14 @@ vec4 shape(vec2 uv) {
   vec3 water = mix(c0, c1, smoothstep(0.0, 0.85, depth) * 0.88);
   water = mix(water, c2, 0.46 * streak);
   // foam and crest near the surface
-  float foam = smoothstep(0.075, 0.0, surf - uv.y) * (0.45 + 0.55 * sin(uv.x * 23.0 - t * 8.0 + 1.0));
+  float foam = (1.0 - smoothstep(0.0, 0.075, surf - uv.y)) * (0.45 + 0.55 * sin(uv.x * 23.0 - t * 8.0 + 1.0));
   water = mix(water, c2, clamp(0.72 * foam, 0.0, 1.0));
-  float crest = smoothstep(0.020, 0.0, abs(uv.y - surf - 0.006));
+  float crest = (1.0 - smoothstep(0.0, 0.020, abs(uv.y - surf - 0.006)));
   water = mix(water, c2, 0.85 * crest);
   // water squeezed around the plug edge
   float r = length(uv);
   float ang = atan(uv.y, uv.x);
-  float edgeFoam = smoothstep(0.085, 0.0, abs(r - p_plug - 0.015))
+  float edgeFoam = (1.0 - smoothstep(0.0, 0.085, abs(r - p_plug - 0.015)))
     * (0.42 + 0.58 * sin(ang * 6.0 - T * p_flow * 9.0 + r * 13.0 + seed * 5.0));
   water = mix(water, c2, clamp(0.70 * edgeFoam, 0.0, 1.0));
   // a few glinting bubbles
@@ -151,10 +151,10 @@ vec4 shape(vec2 uv) {
   vec3 clay = mix(c1, c0, clamp(0.05 + 0.64 * diff + 0.12 * mott, 0.0, 1.0));
   clay *= 0.93 + 0.14 * p_rough * pore;
   float foldLine = sin(r * 9.5 - seed * 1.3 + 1.35 * sin(ang * 2.0 + seed));
-  clay = mix(clay, c1, 0.44 * smoothstep(0.35, -0.55, foldLine) * p_swell);
+  clay = mix(clay, c1, 0.44 * (1.0 - smoothstep(-0.55, 0.35, foldLine)) * p_swell);
   float valley = smoothstep(0.35, 0.95, -cos(p_lumps * ang + seed + r * 3.0));
   clay = mix(clay, c1, 0.40 * valley * p_swell);
-  clay = mix(clay, c1, 0.32 * smoothstep(0.05, -0.62, q.y));
+  clay = mix(clay, c1, 0.32 * (1.0 - smoothstep(-0.62, 0.05, q.y)));
   vec3 H = normalize(vec3(L.x, L.y, L.z + 1.0));
   float spec = pow(max(dot(nrm, H), 0.0), 8.0);
   float glint = pow(max(dot(nrm, H), 0.0), 26.0);

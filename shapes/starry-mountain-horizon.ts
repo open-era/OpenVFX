@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 // A low, wide vault with a curved lower edge shared by the four depth planes.
 const vault = `float boundary(vec2 q) {
   vec2 b = abs(q);
-  return max(b.x - 0.916, b.y + 0.23 * pow(b.x, 4.0) - 0.91);
+  return max(b.x - 0.916, b.y + 0.23 * pow(abs(b.x), 4.0) - 0.91);
 }`;
 
 export const alpineDusk = defineShape({

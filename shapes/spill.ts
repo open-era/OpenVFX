@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   // Subtle wet depth-contour catching accent inside the deeper pool.
   float contour = mix(
     step(abs(depth - 0.54), 0.055) * 0.32,
-    exp(-pow((depth - 0.54) * 8.5, 2.0)) * 0.34,
+    exp(-pow(abs((depth - 0.54) * 8.5), 2.0)) * 0.34,
     EDGE
   );
   col = mix(col, c2, contour * lit);
@@ -173,7 +173,7 @@ vec4 shape(vec2 uv) {
   // Curved wet crescent catchlight hugging the upper inner contour as the highlight glides past.
   float crescentZone = clamp(uv.y * 0.85 - uv.x * 0.22 + 0.48, 0.0, 1.0);
   float dCrescent = abs(d + 0.105) - 0.034 * p_band * crescentZone;
-  float sweepNear = smoothstep(0.78, 0.0, abs(coord - p_glide));
+  float sweepNear = (1.0 - smoothstep(0.0, 0.78, abs(coord - p_glide)));
 
   float mainA = mix(fillw(dMain, 0.14), max(fillw(dMain, 0.22), 0.85 * halo(max(dMain, 0.0), 0.12 * p_band + 0.02)), EDGE);
   float subA = mix(fillw(dSub, 0.10), max(fillw(dSub, 0.15), 0.65 * halo(max(dSub, 0.0), 0.07 * p_band + 0.015)), EDGE);

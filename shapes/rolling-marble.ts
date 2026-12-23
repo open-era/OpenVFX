@@ -154,10 +154,10 @@ vec4 shape(vec2 uv) {
   glass = mix(glass, c2 * 0.7, 0.45 * cres);
   vec2 rq = rot2(p_roll) * q;
   float swirlD = abs(rq.y - 0.24 * sin(2.8 * rq.x + 0.5)) - 0.075;
-  float swirl = fillw(swirlD, 0.16) * smoothstep(0.98, 0.7, r);
+  float swirl = fillw(swirlD, 0.16) * (1.0 - smoothstep(0.7, 0.98, r));
   glass = mix(glass, c0, 0.42 * swirl);
   float bub = length(rq - vec2(0.26, 0.10)) - 0.085;
-  float bubRing = fillw(abs(bub) - 0.024, 0.12) * smoothstep(1.0, 0.78, r);
+  float bubRing = fillw(abs(bub) - 0.024, 0.12) * (1.0 - smoothstep(0.78, 1.0, r));
   glass = mix(glass, c0, 0.45 * bubRing);
   vec2 hq = q - vec2(-0.32, 0.42);
   float hl = length(hq * vec2(1.0, 1.7)) - 0.12;

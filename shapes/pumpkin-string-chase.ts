@@ -100,7 +100,7 @@ export const pumpkinPools = defineShape({
     if (w > bestW) { bestW = w; bestPulse = pulse; bestR = rr; }
   }
   float lit = mix(0.34, 1.0, bestPulse);
-  float core = smoothstep(0.7, 0.0, bestR) * smoothstep(0.3, 0.95, bestPulse);
+  float core = (1.0 - smoothstep(0.0, 0.7, bestR)) * smoothstep(0.3, 0.95, bestPulse);
   vec3 col = mix(c0, c1, clamp(bestW * lit * 1.35, 0.0, 1.0));
   col = mix(col, c2, clamp(core * mix(0.6, 0.9, softMix), 0.0, 1.0));
   // Soft themes fade the pool with the chase; flat themes keep it solid and vary its colour only.

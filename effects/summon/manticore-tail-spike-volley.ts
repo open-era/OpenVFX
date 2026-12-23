@@ -44,8 +44,6 @@ function closeCoil(e: number): number {
 const PLANE = 2 * (1 - Math.sqrt(3) / 2);
 const DEPTH_SLOPE = 0.75;
 const S_TIP = 0.92;
-/** Height of the coil's centre above the floor, since a solid mesh part stands the effect on the ground. */
-const LIFT = 3.6;
 const SQ3_2 = Math.sqrt(3) / 2;
 const DEPTH_LIFT = 1 / Math.sqrt(3);
 const SEG_DEPTH = 0.11;
@@ -73,10 +71,10 @@ function radOf(sm: number, h: number, thick: number): number {
   return (0.105 + (0.064 - 0.105) * sm) * thick * (0.72 + 0.34 * Math.sin(Math.PI * h));
 }
 
-/** The 2D spiral lifted into space: depth grows toward the stinger root and height compensates so 2D stays exact. */
+/** The 2D spiral in 3D space: depth grows toward the stinger root and height compensates so 2D stays exact. */
 function tailPoint3(s: number, tight: number, U: number): [number, number, number] {
   const p = tailPoint(s, tight);
-  const target = LIFT + p[1] * U;
+  const target = p[1] * U;
   const dz = DEPTH_SLOPE * (s - S_TIP) * U;
   return [p[0] * U, target + DEPTH_LIFT * dz, -PLANE * target + dz];
 }
@@ -250,12 +248,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shrinkParticle = { size: keys([0, 1], [0.36, 0]) };
   const tailThick = Math.max(0.96, pix ? 1.08 : 1) * (0.86 + 0.14 * Math.sqrt(chunk));
 
-  // Solid 3D tail: extruded chitin plates and the barbed stinger on a spatial coil that stands above the floor.
+  // Solid 3D tail: extruded chitin plates and the barbed stinger on a spatial coil centred on the play point.
   const tail = buildTail(tight, segments, tailThick, coilQuad, charge);
   const tipZ = tail.tipZ;
-  const humPos: [number, number, number] = [0, LIFT, -PLANE * LIFT];
-  const liftTip: [number, number] = [tipPos[0], tipPos[1] + LIFT];
-  const tipAt: [number, number, number] = [liftTip[0], liftTip[1], tipZ];
+  const humPos: [number, number, number] = [0, 0, 0];
+  const tipAt: [number, number, number] = [tipPos[0], tipPos[1], tipZ];
   // A charge swell travels along the plates from base to stinger twice per cycle, matching the shader sweep.
   const swellAt = (u: number, phase: number): number => {
     const wave = calm ? 0.85 : (u * 2) % 1;
@@ -321,7 +318,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Warm coil charge light shares the `tailCoil` part name.
   fx.light({
-    name: 'tailCoil', pos: liftTip, color: 'primary', radius: R * 2.8,
+    name: 'tailCoil', pos: tipPos, color: 'primary', radius: R * 2.8,
     intensity: (u) => (0.65 + 0.5 * breathe(u)) * (0.65 + 0.35 * charge),
     close: { alpha: keys([0, 1], [0.6, 0]) },
   });
@@ -382,12 +379,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.sprites({
     name: 'chargeMotes', sprite: 'mote', rate: moteRate, life: [0.5, 1],
-    from: { shape: 'ring', r: R * 0.55, at: [0, LIFT] }, dir: UP, spread: calm ? 0.3 : 0.65,
+    from: { shape: 'ring', r: R * 0.55 }, dir: UP, spread: calm ? 0.3 : 0.65,
     speed: calm ? [0.22, 0.5] : [0.35, 0.85], gravity: -1.65, drag: 0.75,
     size: [0.072, 0.125], sizeOver: moteSizeOver, alphaOver: moteAlpha,
     wobble: calm ? undefined : { amp: 0.08, freq: 2.0 },
     color: ['core', 'accent', 'primary'], glow: soft ? 0.92 : 0, close: shrinkParticle,
-    depthOffset: (p) => -PLANE * LIFT + (p.r[3] - 0.5) * 1.4 * R * (0.25 + 0.75 * p.u),
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * R * (0.25 + 0.75 * p.u),
   });
 
   // ---- 5. Bristling quills while charging + spike volley fan burst on stop() (`spikes`) ----
@@ -398,7 +395,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.sprites({
     name: 'spikes', sprite: 'spark', rate: spikeHoldRate, life: [0.4, 0.8],
-    from: { shape: 'disc', r: R * 0.16, at: liftTip },
+    from: { shape: 'disc', r: R * 0.16, at: tipPos },
     dir: tipAngle, spread: calm ? 0.45 : 0.85,
     speed: calm ? [0.55, 1.1] : [0.85, 1.75], gravity: 1.5, drag: 1.6,
     size: pix ? [0.06, 0.095] : [0.06, 0.1], aspect: pix ? [1.2, 1.7] : [2.4, 4.0],
@@ -411,7 +408,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const reachScale = fx.p.volleyReach;
   fx.sprites({
     name: 'spikes', when: 'stop', sprite: 'spark', count: Math.round(fx.p.spikes * 1.45 * k), emit: 0.05,
-    life: [0.18, 0.3], from: { shape: 'disc', r: R * 0.14, at: liftTip },
+    life: [0.18, 0.3], from: { shape: 'disc', r: R * 0.14, at: tipPos },
     dir: tipAngle, spread: calm ? 0.45 : 0.85,
     speed: calm ? [1.8 * reachScale, 3.0 * reachScale] : [3.2 * reachScale, 5.2 * reachScale],
     gravity: 2.0, drag: 2.3,
@@ -465,7 +462,6 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.2,
   extent: 2.1,
-  center: [0, LIFT],
   // At max coilSize (2.1) and volleyReach (2.4), the stop spike volley reaches ~4.0 units from centre.
   extentMax: 4.2,
   elemental: true,

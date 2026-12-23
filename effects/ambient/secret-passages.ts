@@ -13,6 +13,8 @@ export default defineEffect({
   id: 'ambient.secret-passages',
   title: 'Pivoting bookcase',
   category: 'ambient',
+  kind: 'jolt',
+  objects: ['passage', 'shelf'],
   use: 'A hidden door gives way: play it where a bookcase or a panel in a wall swings open on a hidden hinge, seen from above, at the middle of the doorway.',
   find: {
     en: ['secret door', 'hidden passage', 'pivoting bookcase', 'bookshelf door', 'secret room', 'hidden room', 'swinging wall', 'revolving shelf', 'secret entrance'],

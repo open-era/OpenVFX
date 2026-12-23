@@ -90,7 +90,7 @@ export const marshWater = defineShape({
   float w3 = sin(uv.x * k * 3.7 - ph * 0.82 + 1.7);
   float surf = p_level + p_swell * (w1 + 0.30 * w2 + 0.16 * w3);
   float bedY = -0.80 + 0.022 * sin(uv.x * 4.4 + 0.7) + 0.015 * cos(uv.x * 9.1 + PLAY * 3.0);
-  float shore = 0.825 - 0.200 * smoothstep(-0.15, -0.86, uv.y) + 0.020 * sin(uv.y * 6.3 + 1.1);
+  float shore = 0.825 - 0.200 * (1.0 - smoothstep(-0.86, -0.15, uv.y)) + 0.020 * sin(uv.y * 6.3 + 1.1);
   float d = max(max(uv.y - surf, bedY - uv.y), abs(uv.x) - shore);
   float depth = max(0.0, surf - uv.y);
   float light = exp(-depth * 1.9);
@@ -156,7 +156,7 @@ export const marshCrests = defineShape({
   }
   if (EDGE < 0.2) return vec4(col, fillw(best, 0.04));
   float cov = fillw(best, 0.05) + 0.45 * halo(max(best, 0.0), 0.034 + 0.014 * g);
-  cov *= smoothstep(0.92, 0.86, uv.y) * smoothstep(0.90, 0.82, abs(x));
+  cov *= (1.0 - smoothstep(0.86, 0.92, uv.y)) * (1.0 - smoothstep(0.82, 0.90, abs(x)));
   return vec4(col, clamp(cov, 0.0, 1.0));
 }`,
 });

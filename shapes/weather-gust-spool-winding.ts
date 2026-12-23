@@ -37,7 +37,7 @@ float sdFlange(vec2 uv, float yTop, float rx, float ry, float thick, out float o
   float dBot = sdOval(uv - vec2(0.0, yTop - thick), vec2(rx, ry));
   float dMid = max(abs(uv.x) - rx, max(uv.y - yTop, (yTop - thick) - uv.y));
   float dAll = min(min(dTop, dBot), dMid);
-  onTopFace = smoothstep(0.014, -0.014, dTop);
+  onTopFace = (1.0 - smoothstep(-0.014, 0.014, dTop));
   return dAll;
 }
 
@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
 
   // Sweeping silver sheen travelling smoothly along the oak grain once per turn!
   float sheenPos = sin(ph * 0.5 + seed * 0.2);
-  float sheenBand = exp(-pow((uv.x * 1.85 - sheenPos * 0.92) / 0.28, 2.0)) * clamp(p_glow * 0.84, 0.25, 1.38);
+  float sheenBand = exp(-pow(abs((uv.x * 1.85 - sheenPos * 0.92) / 0.28), 2.0)) * clamp(p_glow * 0.84, 0.25, 1.38);
 
   // --- Bottom oak flange (c0 oak wood + grain + silver sheen) ---
   float grainB = vnoise(vec2(uv.x * 11.0 + seed, (uv.y - yBot) * 36.0));
@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   // Rim side darker than upper face of bottom flange for crisp 3/4 depth.
   float botShade = mix(0.64, 1.02, botFaceMask) * (0.88 - 0.16 * uv.x);
   // Soft shadow cast by the plump wound skein onto the bottom flange top face.
-  float skeinCast = exp(-pow(uv.x / max(wBarrel * 1.15, 0.1), 2.0)) * botFaceMask * 0.30;
+  float skeinCast = exp(-pow(abs(uv.x / max(wBarrel * 1.15, 0.1)), 2.0)) * botFaceMask * 0.30;
   vec3 botCol = c0 * woodB * max(0.32, botShade - skeinCast);
   vec3 specColB = mix(c2, clamp(botCol * 1.75 + (c0 + c1) * 0.34, 0.0, 1.0), p_lightBg);
   float botGrainSpark = mix(0.55 + 0.45 * grainB, 0.88, flatMode) * sheenBand;
@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   vec3 skeinCol = c1 * max(0.35, cylLit - underLip) * (0.82 + 0.26 * strandStyled);
   vec3 specColS = mix(c2, clamp(skeinCol * 1.70 + (c0 + c1) * 0.35, 0.0, 1.0), p_lightBg);
   float threadGlint = smoothstep(0.55, 0.96, wrap1) * (0.30 + 0.42 * cos(cylAng + 0.3)) * clamp(p_glow * 0.75, 0.2, 1.25);
-  float skeinGlow = exp(-pow(cylAng + 0.25, 2.0) * 3.5) * 0.25 * clamp(p_glow * 0.7, 0.15, 1.1);
+  float skeinGlow = exp(-pow(abs(cylAng + 0.25), 2.0) * 3.5) * 0.25 * clamp(p_glow * 0.7, 0.15, 1.1);
   skeinCol = mix(skeinCol, specColS, clamp(mix(threadGlint + skeinGlow, step(0.48, threadGlint) * 0.65, flatMode), 0.0, 0.72));
 
   // --- Top oak flange (c0 carved oak + concentric lathe rings + dark axle bore + silver sheen) ---
@@ -124,15 +124,15 @@ vec4 shape(vec2 uv) {
 
   // Dark carved central axle bore hole on the top oak flange.
   float dBore = sdOval(uv - vec2(0.0, yTop), vec2(0.135, 0.042));
-  float boreMask = smoothstep(0.012, -0.012, dBore) * topFaceMask;
+  float boreMask = (1.0 - smoothstep(-0.012, 0.012, dBore)) * topFaceMask;
   topCol = mix(topCol, c0 * 0.30, boreMask * 0.85);
 
   // Sweeping silver sheen across the carved oak top face, fine wood grain, and bevelled rim lip!
   vec3 specColT = mix(c2, clamp(topCol * 1.80 + (c0 + c1) * 0.36, 0.0, 1.0), p_lightBg);
   float bevelLip = smoothstep(0.76, 0.96, rTop) * topFaceMask * 0.38;
-  float rimCatch = (1.0 - topFaceMask) * exp(-pow((uv.x + 0.18) / 0.32, 2.0)) * 0.32;
+  float rimCatch = (1.0 - topFaceMask) * exp(-pow(abs((uv.x + 0.18) / 0.32), 2.0)) * 0.32;
   // Clean sweeping specular ribbon on flat themes; fine wood-grain sparkle on glowing themes.
-  float cleanSweep = exp(-pow(((uv.x - (uv.y - yTop) * 0.45) * 1.9 - sheenPos * 0.90) / 0.22, 2.0)) * clamp(p_glow * 0.82, 0.25, 1.35);
+  float cleanSweep = exp(-pow(abs(((uv.x - (uv.y - yTop) * 0.45) * 1.9 - sheenPos * 0.90) / 0.22), 2.0)) * clamp(p_glow * 0.82, 0.25, 1.35);
   float topGrainSheen = mix(sheenBand * (0.62 + 0.38 * grainT), cleanSweep * 0.95, flatMode);
   float topSheen = clamp((topGrainSheen * 0.72 + (bevelLip + rimCatch) * clamp(p_glow * 0.68, 0.22, 1.12)) * (1.0 - boreMask), 0.0, 0.84);
   topCol = mix(topCol, specColT, mix(topSheen, step(0.46, topSheen) * 0.76, flatMode));

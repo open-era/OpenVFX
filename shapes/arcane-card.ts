@@ -33,7 +33,7 @@ export const playingCard = defineShape({
   float s = (q.x * 0.6 + q.y * 0.8);
   float at = mix(-1.3, 1.3, clamp(p_gleam, 0.0, 1.0));
   float on = step(-0.001, p_gleam) * step(p_gleam, 1.0);
-  float band = on * smoothstep(0.22, 0.0, abs(s - at));
+  float band = on * (1.0 - smoothstep(0.0, 0.22, abs(s - at)));
   col = min(col + c1 * band * 0.35 * p_edge, vec3(1.0));
   // The edges catch light, and a card edge-on is one bright line.
   float rim = fillw(abs(d + 0.05) - 0.05, 0.05);

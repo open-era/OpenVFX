@@ -121,12 +121,12 @@ export const polarizerWave = defineShape({
   float waveSoft = mix(0.08, 0.34, EDGE);
   float darkMask = 1.0 - smoothstep(front - waveSoft, front + waveSoft, proj);
   // Crisp luminous polarization frontier line riding the leading edge of the wave.
-  float frontier = exp(-pow((proj - front) / mix(0.09, 0.18, EDGE), 2.0)) * smoothstep(0.02, 0.18, sw) * (1.0 - smoothstep(0.84, 0.99, sw));
+  float frontier = exp(-pow(abs((proj - front) / mix(0.09, 0.18, EDGE)), 2.0)) * smoothstep(0.02, 0.18, sw) * (1.0 - smoothstep(0.84, 0.99, sw));
 
   // Diagonal reflection glare bands across the glass early on; they visibly thin out behind the darkening wave.
   vec2 gv = rot2(0.62 - p_angle * 0.25) * uv;
-  float gBand1 = exp(-pow((gv.y - 0.18) / max(0.02, 0.14 * glareAmt), 2.0));
-  float gBand2 = exp(-pow((gv.y + 0.22) / max(0.015, 0.09 * glareAmt), 2.0));
+  float gBand1 = exp(-pow(abs((gv.y - 0.18) / max(0.02, 0.14 * glareAmt)), 2.0));
+  float gBand2 = exp(-pow(abs((gv.y + 0.22) / max(0.015, 0.09 * glareAmt)), 2.0));
   float glareBands = clamp((gBand1 + 0.8 * gBand2) * glareAmt * (1.0 - 0.82 * darkMask), 0.0, 1.0);
 
   // Deep sky gradient inside the polarized portion (zenith darker at top, richer mid-band below).

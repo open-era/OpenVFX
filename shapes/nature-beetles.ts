@@ -41,7 +41,7 @@ vec4 shape(vec2 uv) {
   vec3 shell = mix(c0, c2, clamp(flank, 0.0, 0.84));
 
   // Glossy specular shoulder highlight: soft gaussian in soft themes, crisp cel band in flat themes.
-  float rawSheen = exp(-pow((rnd - 0.44) / 0.17, 2.0)) * (1.0 - 0.48 * rear) * smoothstep(-0.2, 0.55, uv.y / max(p_len, 0.01) + 0.45);
+  float rawSheen = exp(-pow(abs((rnd - 0.44) / 0.17), 2.0)) * (1.0 - 0.48 * rear) * smoothstep(-0.2, 0.55, uv.y / max(p_len, 0.01) + 0.45);
   float celSheen = smoothstep(0.42, 0.55, rawSheen);
   float sheenAmt = mix(celSheen * 0.48, rawSheen * 0.6, EDGE) * clamp(0.45 + 0.45 * p_lift, 0.0, 1.15);
   shell = mix(shell, c1, clamp(sheenAmt, 0.0, 0.8));
@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
   // Creased wing membrane folds catching a travelling sheen down the slit as the covers hold open.
   float foldWave = 0.5 + 0.5 * sin(uv.y * 21.0 + sx * 13.0);
   float fold = mix(step(0.56, foldWave), pow(foldWave, 2.6), EDGE);
-  float sweep = exp(-pow((uv.y / max(p_len, 0.01) - (0.85 - 1.7 * p_shimmer)) / 0.42, 2.0));
+  float sweep = exp(-pow(abs((uv.y / max(p_len, 0.01) - (0.85 - 1.7 * p_shimmer)) / 0.42), 2.0));
   float openMask = smoothstep(0.016, 0.095, g);
   float shown = clamp(p_reveal * (0.24 + 0.76 * fold) * (0.78 + 0.42 * sweep) * (1.0 - 0.52 * depth) * openMask, 0.0, 0.96);
   vec3 wingCol = mix(c1, c2, clamp(0.35 * fold + 0.32 * sweep, 0.0, 0.9));

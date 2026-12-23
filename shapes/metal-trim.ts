@@ -20,7 +20,7 @@ float tarnishField(vec2 p, float h, float df) {
   float fb = fbm(p * p_grain + vec2(p_seed * 17.0 + 3.1, p_seed * 31.0 + 7.7));
   float hi = vnoise(p * min(21.0, df * 0.6) + vec2(p_seed * 37.0, 11.0));
   float ends = smoothstep(0.14, 0.94, abs(p.x));
-  float low = smoothstep(0.55, -0.9, p.y / max(h, 0.001)) * 0.04;
+  float low = (1.0 - smoothstep(-0.9, 0.55, p.y / max(h, 0.001))) * 0.04;
   return 0.62 * fb + 0.28 * ends + 0.04 * low + 0.06 * hi;
 }
 vec2 trimRelief(vec2 p, float h, float s, float df) {
@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
     pat = mix(pat, c1, 0.52 * smoothstep(0.60, 0.82, fine) * (0.4 + 0.6 * mott));
     float fleck = smoothstep(0.60, 0.84, vnoise(p * vec2(df * 0.78, df * 0.88) + p_seed * 13.0)) * smoothstep(0.36, 0.80, mott);
     pat = mix(pat, c2, 0.62 * fleck);
-    pat = mix(pat, c2, 0.55 * smoothstep(0.12, 0.0, edge) * (0.35 + 0.45 * mott));
+    pat = mix(pat, c2, 0.55 * (1.0 - smoothstep(0.0, 0.12, edge)) * (0.35 + 0.45 * mott));
     vec2 rl = trimRelief(p, h, s, df);
     float rd = clamp(rl.x, 0.0, 1.0);
     pat = mix(c1 * 0.55, pat, clamp(0.12 + rd, 0.0, 1.0));

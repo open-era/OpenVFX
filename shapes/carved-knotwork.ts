@@ -37,7 +37,7 @@ export const carvedStone = defineShape({
   float stoneTex = 0.6 * grain + 0.4 * chisel;
   float bevelBand = smoothstep(p_bevel * 1.55, 0.0, max(-d, 0.0));
   float grooveRing = 1.0 - smoothstep(0.012, 0.044, abs(r - rRim * 0.88));
-  float innerRecess = smoothstep(0.84, 0.55, r / max(rRim, 0.01)) * 0.22;
+  float innerRecess = (1.0 - smoothstep(0.55, 0.84, r / max(rRim, 0.01))) * 0.22;
   float topLight = clamp(dot(normalize(uv + vec2(1e-4)), vec2(-0.55, 0.83)) * 0.5 + 0.5, 0.0, 1.0);
 
   // Deep shadowed stone in soft dark themes; richer mid-dark stone in flat themes and when recoloured so colours read clearly over light.
@@ -100,7 +100,7 @@ export const knotWeave = defineShape({
   float A0 = 0.125 * clamp(p_weave, 0.45, 1.45);
   float s0 = sin(N * ang);
   float c0n = cos(N * ang);
-  float g0 = sqrt(1.0 + pow((A0 * N * c0n) / max(r, 0.18), 2.0));
+  float g0 = sqrt(1.0 + pow(abs((A0 * N * c0n) / max(r, 0.18)), 2.0));
   float dA = abs(r - (p_radius + A0 * s0)) / g0;
   float dB = abs(r - (p_radius - A0 * s0)) / g0;
   float aOver = step(0.0, c0n);
@@ -111,7 +111,7 @@ export const knotWeave = defineShape({
   float A1 = 0.058 * clamp(p_weave, 0.45, 1.45);
   float s1 = sin(N * ang + HALF_PI);
   float c1n = cos(N * ang + HALF_PI);
-  float g1 = sqrt(1.0 + pow((A1 * N * c1n) / max(r, 0.12), 2.0));
+  float g1 = sqrt(1.0 + pow(abs((A1 * N * c1n) / max(r, 0.12)), 2.0));
   float dC = abs(r - (p_inner + A1 * s1)) / g1;
   float dD = abs(r - (p_inner - A1 * s1)) / g1;
   float cOver = step(0.0, c1n);

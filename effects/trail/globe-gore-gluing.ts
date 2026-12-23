@@ -65,8 +65,6 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 
   // Spatial layout on the upright drafting board (right, height, depth toward the viewer).
   // The printed paper lies at z = 0, the solid brass stencil floats just in front of it, and the pencil rides its face.
-  // The board stands above the floor plane y = 0: raised clear of the tallest gore top (goreLength max 2.1).
-  const baseY = 2.25;
   const PLATE_D = 0.105;
   const PLATE_Z = 0.058;
   const zPlateFront = PLATE_Z + PLATE_D * 0.5;
@@ -99,7 +97,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'petalReveal',
     at: petalStart,
     dur: petalDur,
-    pos: [0, baseY, zPetal],
+    pos: [0, 0, zPetal],
     facing: 'upright',
     size: [(u) => quadW * petalScale(u), (u) => quadH * petalScale(u)],
     color: 'primary',
@@ -195,7 +193,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
       at: liftPhase ? tLift0 : 0,
       dur: liftPhase ? liftDur : tLift0,
       geometry: { kind: 'extrude', outline, depth: PLATE_D },
-      pos: [0, -PLATE_Z, baseY],
+      pos: [0, -PLATE_Z, 0],
       size: liftPhase
         ? (u: number): number => templateScale(uLift0 + u * (1 - uLift0))
         : (u: number): number => templateScale(u * uLift0),
@@ -226,7 +224,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'template',
     at: 0,
     dur: tLiftEnd,
-    pos: (u) => [templateLiftX(u), baseY + templateLiftY(u), zFace],
+    pos: (u) => [templateLiftX(u), templateLiftY(u), zFace],
     facing: 'upright',
     size: [(u) => quadW * templateScale(u), (u) => quadH * templateScale(u)],
     color: 'primary',
@@ -261,7 +259,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     dur: lineDur,
     path: (s, u) => {
       const p = gorePoint(s, edgePad);
-      return [p[0], baseY + p[1], zAt(tTrace0 + u * lineDur)];
+      return [p[0], p[1], zAt(tTrace0 + u * lineDur)];
     },
     head: traceHead,
     tail: 0,
@@ -284,7 +282,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     dur: leadDur,
     path: (s, u) => {
       const p = gorePoint(s, edgePad);
-      return [p[0], baseY + p[1], zAt(tTrace0 + u * leadDur)];
+      return [p[0], p[1], zAt(tTrace0 + u * leadDur)];
     },
     head: leadHead,
     tail: leadTail,
@@ -310,7 +308,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     dur: nibDur,
     pos: (u) => {
       const p = gorePoint(leadHead(u), edgePad);
-      return [p[0], baseY + p[1], zAt(tTrace0 + u * nibDur) + 0.012];
+      return [p[0], p[1], zAt(tTrace0 + u * nibDur) + 0.012];
     },
     facing: 'upright',
     rot: (u) => nibAngle(leadHead(u)),
@@ -343,10 +341,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         const pieceAt = tTrace0 + s0 * traceDur;
         const pieceEmit = Math.max(0.02, (s1 - s0) * traceDur);
         const maxLife = Math.max(0.14, endAt - pieceAt - pieceEmit);
-        const p0r = gorePoint(s0, edgePad);
-        const p1r = gorePoint(s1, edgePad);
-        const p0: Vec2 = [p0r[0], baseY + p0r[1]];
-        const p1: Vec2 = [p1r[0], baseY + p1r[1]];
+        const p0 = gorePoint(s0, edgePad);
+        const p1 = gorePoint(s1, edgePad);
         const outDir = nibAngle((s0 + s1) * 0.5);
 
         fx.sprites({
@@ -377,7 +373,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 
   // 6. Crisp closure seal glint & star burst right at the north pole where the pencil line closes the loop.
   const closeDur = Math.min(0.36, Math.max(0.22, endAt - tClose));
-  const polePos: Vec2 = [0, baseY + goreLength + edgePad * 0.65];
+  const polePos: Vec2 = [0, goreLength + edgePad * 0.65];
   const zGlint = zAt(tClose) + 0.02;
   const glintSize = 0.38 + pencilWeight * 1.4;
   fx.shape(burst, {
@@ -438,7 +434,6 @@ export default defineEffect({
   timing: 'once',
   duration: 1.6,
   extent: 2.25,
-  center: [0, 2.25],
   extentMax: 3.7,
   elemental: true,
   params: {

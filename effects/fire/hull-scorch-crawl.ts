@@ -68,15 +68,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ownSmoke = fx.recoloured('smoke');
 
   const frontZ = SLAB_HALF_D * halfW;
-  // Grounded mesh effects originate on the floor; lift the plate so its bottom edge rests cleanly on y = 0.
-  const liftY = 0.605 * halfH;
   const burnPoint = (s: number): Vec2 => {
     const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
-    return [xn * halfW, liftY + burnY(xn) * halfH];
+    return [xn * halfW, burnY(xn) * halfH];
   };
   const burnPoint3 = (s: number, lift = 0): Vec3 => {
     const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
-    return [xn * halfW, liftY + burnY(xn) * halfH, frontZ + 0.032 + 0.045 * Math.sin(Math.PI * s) + lift];
+    return [xn * halfW, burnY(xn) * halfH, frontZ + 0.032 + 0.045 * Math.sin(Math.PI * s) + lift];
   };
   const burnRot = (s: number): number => {
     const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
@@ -94,7 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'hullPlate',
     geometry: HULL_SLAB,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: halfW,
     color: 'secondary',
     color2: 'primary',
@@ -106,7 +104,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(scorchedHull, {
     name: 'hullPlate',
-    pos: [0, liftY, frontZ + 0.008],
+    pos: [0, 0, frontZ + 0.008],
     facing: 'upright',
     size: [halfW, halfH],
     color: 'secondary',
@@ -237,7 +235,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Warm light pulsing along the hull plate.
   fx.light({
     name: 'light',
-    pos: [0, liftY],
+    pos: [0, 0],
     color: 'primary',
     intensity: (u) => (calm ? 0.78 : 0.45 + 0.55 * appear(u)) * (0.7 + 0.45 * heat),
     radius: halfW * 1.5 + 0.6,
@@ -273,7 +271,6 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: ATTACK,
-  center: [0, 0.7],
   extent: 2.55,
   extentMax: 3.25,
   elemental: true,

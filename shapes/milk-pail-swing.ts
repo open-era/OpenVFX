@@ -35,8 +35,8 @@ export const milkPailScene = defineShape({
       + 0.07 * sin(dot(g, vec2(-0.42, 0.91)) * 3.2 + p_phase);
     float wave = sin(6.2831853 * rip);
     float h = 0.5 + 0.5 * wave;
-    float ridge = smoothstep(0.6, 0.9, h) * smoothstep(1.0, 0.92, h);
-    float trough = smoothstep(0.36, 0.04, h);
+    float ridge = smoothstep(0.6, 0.9, h) * (1.0 - smoothstep(0.92, 1.0, h));
+    float trough = (1.0 - smoothstep(0.04, 0.36, h));
     float bed = vnoise(g * 0.55 + p_phase * 0.4) - 0.5;
     float spans = smoothstep(0.18, 0.72, vnoise(g * 0.75 + p_phase * 0.8));
     float grit = hash21(floor((g + p_phase) * 130.0));
@@ -46,7 +46,7 @@ export const milkPailScene = defineShape({
     sand *= 0.95 + 0.06 * (grit - 0.5);
     if (hard > 0.5) {
       sand = mix(c1, c0, clamp(0.24 + 0.58 * lit + 0.16 * bed, 0.0, 1.0));
-      float line = smoothstep(0.6, 0.86, h) * smoothstep(1.0, 0.9, h) * spans;
+      float line = smoothstep(0.6, 0.86, h) * (1.0 - smoothstep(0.9, 1.0, h)) * spans;
       sand = mix(sand, c2, 0.65 * line);
     }
     sand = mix(sand, c2, 0.34 * smoothstep(-0.15, -0.01, duv));

@@ -18,7 +18,7 @@ export const crabShell = defineShape({
   float lit = smoothstep(-0.72, 0.55, uv.x);
   vec3 col = mix(c1, c0, lit);
   // A bright ridge catching the light along the upper left of the shell.
-  float ridge = stroke(d + 0.075, 0.022) * smoothstep(-0.72, -0.22, uv.x) * smoothstep(0.42, -0.18, uv.x) * (0.3 + 0.7 * sin(3.14159265 * t));
+  float ridge = stroke(d + 0.075, 0.022) * smoothstep(-0.72, -0.22, uv.x) * (1.0 - smoothstep(-0.18, 0.42, uv.x)) * (0.3 + 0.7 * sin(3.14159265 * t));
   col = mix(col, c2, clamp(p_sheen * ridge * 2.4, 0.0, 1.0));
   col = inked(col, d);
   float border = 1.0 - smoothstep(0.82, 0.99, max(abs(uv.x), abs(uv.y)));

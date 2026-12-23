@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   float winX = fract(s.x * 3.5 + 0.5) - 0.5;
   float winH = 0.12 + 0.1 * clamp(p_lamp, 0.0, 2.0);
   float winBox = max(abs(winX) - 0.22, abs(s.y - winH * 0.38) - winH * 0.45);
-  float winMask = smoothstep(0.84, 0.72, abs(s.x)) * smoothstep(-0.06, 0.02, s.y);
+  float winMask = (1.0 - smoothstep(0.72, 0.84, abs(s.x))) * smoothstep(-0.06, 0.02, s.y);
   float winGlow = (1.0 - smoothstep(-0.03, 0.05, winBox)) * winMask * clamp(0.28 + 0.32 * p_lamp, 0.0, 0.82) * (0.82 + 0.18 * breath);
 
   // Subtle periodic underwater caustic shimmer across upper glass panes.
@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   float spR = length(s);
   float spAng = atan(s.y, s.x);
   float arcDist = abs(spR - 0.82) - (0.026 + 0.024 * clamp(p_tint, 0.0, 2.0));
-  float arcSpan = smoothstep(1.62, 1.85, spAng) * smoothstep(2.72, 2.48, spAng);
+  float arcSpan = smoothstep(1.62, 1.85, spAng) * (1.0 - smoothstep(2.48, 2.72, spAng));
   float specSoft = fill(arcDist) * arcSpan * clamp(0.42 + 0.38 * p_tint, 0.0, 1.0);
 
   // Soft-theme composite: deep translucent sea-tinted dome glass + warm floor terrace & city bays + curved pane sheen.
@@ -191,7 +191,7 @@ vec4 shape(vec2 uv) {
   float ribDist = abs(fract(lon / stepA + 0.5) - 0.5) * stepA * horizR * R;
 
   // Mask ribs to the front dome vault between the base collar and the crown oculus.
-  float inVault = smoothstep(-0.02, 0.04, s.y) * smoothstep(0.98, 0.92, sqrt(r2)) * smoothstep(0.18, 0.25, horizR);
+  float inVault = smoothstep(-0.02, 0.04, s.y) * (1.0 - smoothstep(0.92, 0.98, sqrt(r2))) * smoothstep(0.18, 0.25, horizR);
   float ribW = max(0.015 * p_line, mix(0.01, 0.75 * px, S));
   float ribA = max(stroke(ribDist, ribW), (1.0 - S) * EDGE * 0.55 * halo(ribDist, ribW * 2.2)) * inVault * inDome;
 
@@ -209,7 +209,7 @@ vec4 shape(vec2 uv) {
   // Sea-floor elliptical base collar (front arc strong, back arc faint through the glass).
   float dEll = domeEllSd(q, R, ry);
   float colW = max(0.024 * p_line, mix(0.016, 0.85 * px, S));
-  float frontCollar = stroke(dEll, colW) * smoothstep(0.03, -0.02, q.y);
+  float frontCollar = stroke(dEll, colW) * (1.0 - smoothstep(-0.02, 0.03, q.y));
   float backCollar = stroke(dEll, colW * 0.65) * smoothstep(-0.01, 0.04, q.y) * mix(0.45, 0.0, S);
 
   // Promenade lamp nodes spaced evenly along the front elliptical base collar.
@@ -279,7 +279,7 @@ vec4 shape(vec2 uv) {
   // Trace mask from base bottom (0) symmetrically up both flanks to dome crown (1).
   float tracePos = clamp((q.y + ry) / max(R + ry, 1e-4), 0.0, 1.0);
   float traced = p_trace >= 0.999 ? 1.0 : mix(smoothstep(p_trace + 0.05, p_trace - 0.08, tracePos), step(tracePos, p_trace), S);
-  float tip = p_trace < 0.99 ? exp(-pow((tracePos - p_trace) / 0.075, 2.0)) * smoothstep(0.0, 0.08, p_trace) * smoothstep(1.0, 0.85, p_trace) : 0.0;
+  float tip = p_trace < 0.99 ? exp(-pow(abs((tracePos - p_trace) / 0.075), 2.0)) * smoothstep(0.0, 0.08, p_trace) * (1.0 - smoothstep(0.85, 1.0, p_trace)) : 0.0;
 
   // Rim band width in uv units; collapses cleanly to 0 when width is thinned away on close.
   float rimW = 0.036 * p_width * pulseW;

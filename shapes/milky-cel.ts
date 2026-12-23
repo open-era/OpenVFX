@@ -21,7 +21,7 @@ export const milkyCel = defineShape({
   // Unlit the cel is a dull deep cream; lit it turns pale with a bright rim and deeper bands.
   vec3 dull = mix(c1, c0, 0.08 + 0.28 * band);
   vec3 bright = mix(mix(c0, c2, 0.24), c1, 0.18 + 0.30 * band);
-  bright = mix(bright, c2, 0.18 * smoothstep(0.42, 0.0, r));
+  bright = mix(bright, c2, 0.18 * (1.0 - smoothstep(0.0, 0.42, r)));
   vec3 paint = mix(dull, bright, p_lit);
   paint = mix(paint, c2, 0.14 * milk * (0.25 + 0.75 * p_lit));
   // The hub where the ribs gather at the foot of the leaf.

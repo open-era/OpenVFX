@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
 
   // Moving metallic sheen diagonally across the plate during settle and lift.
   float diag = (q.x * 0.65 + q.y * 0.75) / max(ry, 0.1);
-  float sheenBand = smoothstep(0.42, 0.0, abs(diag - p_sheen)) * (0.48 + 0.38 * p_lift);
+  float sheenBand = (1.0 - smoothstep(0.0, 0.42, abs(diag - p_sheen))) * (0.48 + 0.38 * p_lift);
 
   vec3 col = mix(c1, c0, 0.14 + 0.20 * clamp(1.0 - abs(q.y) / max(ry, 0.1), 0.0, 1.0));
   col = mix(col, c0, clamp(outerRim * 0.95 + eyeRim * 0.90 + max(spine, ticks) * 0.78, 0.0, 1.0));
@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
   float grid = max(parallels, meridian);
 
   // Pole-to-pole reveal gleam sweeping down the newly uncovered petal.
-  float wave = smoothstep(0.42, 0.0, abs(ny - p_gleam));
+  float wave = (1.0 - smoothstep(0.0, 0.42, abs(ny - p_gleam)));
 
   // Flat themes need solid fill (no muddy semi-transparent sheet); soft themes get crisp luminous petal + vivid grid.
   float fillAlpha = EDGE < 0.2 ? inside : inside * p_fillAmt;

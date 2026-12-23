@@ -72,17 +72,17 @@ vec4 shape(vec2 uv) {
 
   // Interior cabin wall gradient + subtle ribbed boarding sill steps near bottom of open doorway.
   float cabinGrad = smoothstep(-0.44, 0.40, p.y) * 0.55 + 0.45;
-  float sillRibs = step(0.5, fract(p.y * 16.0)) * smoothstep(-0.22, -0.42, p.y) * 0.22;
+  float sillRibs = step(0.5, fract(p.y * 16.0)) * (1.0 - smoothstep(-0.42, -0.22, p.y)) * 0.22;
   vec3 cabinCol = mix(c1 * 0.84, mix(c1, c2, 0.36), clamp(cabinGrad * (0.65 + 0.35 * lightGain), 0.0, 1.0));
   cabinCol = mix(cabinCol, c0 * 0.72, sillRibs);
-  vec3 frameCol = mix(c0 * 0.70, c0, smoothstep(0.08, -0.02, dOuter));
+  vec3 frameCol = mix(c0 * 0.70, c0, (1.0 - smoothstep(-0.02, 0.08, dOuter)));
 
   // Threshold floor illuminated by spilling cabin light, with a CRISP THIN SHADOW BAR sliding across as the door passes overhead!
   float shadowX = mix(-0.16, 0.62, clamp(p_swing, 0.0, 1.0));
   float shadowW = mix(0.065, 0.135, clamp(p_shadowDepth, 0.2, 1.0));
   float shadowBar = 1.0 - smoothstep(shadowW * 0.42, shadowW * 1.05, abs(p.x - shadowX));
   float shadowMask = shadowBar * clamp(p_shadowDepth, 0.2, 1.0) * smoothstep(0.04, 0.20, p_swing);
-  float threshCone = smoothstep(0.72, -0.15, p.x) * (0.35 + 0.65 * reveal);
+  float threshCone = (1.0 - smoothstep(-0.15, 0.72, p.x)) * (0.35 + 0.65 * reveal);
   vec3 threshLit = mix(c0 * 0.82, c1, clamp(threshCone * (0.55 + 0.45 * lightGain), 0.0, 1.0));
   vec3 threshCol = mix(threshLit, c0 * 0.28, shadowMask * 0.92);
 
@@ -175,7 +175,7 @@ vec4 shape(vec2 uv) {
   // 2. Horizontal mechanical latch handle bar & recessed lower kickplate seam
   float dHandle = doorRoundBox(lp - vec2(0.0, -0.05), vec2(0.145 * widthScale, 0.028), 0.012);
   float onHandle = fillw(dHandle, 0.25);
-  float lowerKick = smoothstep(-0.16, -0.22, lp.y);
+  float lowerKick = (1.0 - smoothstep(-0.22, -0.16, lp.y));
 
   // Balanced c0 (primary door skin), c2 (secondary lower kickplate & hinge housing), c1 (accent hinge arm, handle, porthole & bevel rim).
   float sheen = 0.5 + 0.5 * smoothstep(-0.35, 0.40, lp.y + lp.x * 0.4);

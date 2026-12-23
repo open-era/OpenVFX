@@ -125,8 +125,8 @@ vec4 shape(vec2 uv) {
   float edgeFade = 1.0 - smoothstep(0.80, 0.98, length(uv));
 
   // Two clean indicator blinks mid-period (seamless at u=0 and u=1).
-  float b1 = exp(-pow((U - 0.36) / 0.075, 2.0));
-  float b2 = exp(-pow((U - 0.58) / 0.075, 2.0));
+  float b1 = exp(-pow(abs((U - 0.36) / 0.075), 2.0));
+  float b2 = exp(-pow(abs((U - 0.58) / 0.075), 2.0));
   float blink = p_live > 0.5 ? clamp(b1 + b2, 0.0, 1.0) : 0.25;
 
   // 1. Metallic key ring loop extending to the right in c0.

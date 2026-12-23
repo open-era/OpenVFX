@@ -33,8 +33,8 @@ vec4 shape(vec2 uv) {
   float cross2 = abs(sin(2.0 * a));
   float reach = 0.13 + 0.50 * pow(lobes, 9.0) + 0.24 * pow(cross2, 12.0);
   float dStar = r - reach;
-  vec3 starCol = mix(c1, c0, smoothstep(0.30, 0.10, r));
-  starCol = mix(starCol, c2, smoothstep(0.18, 0.0, r));
+  vec3 starCol = mix(c1, c0, (1.0 - smoothstep(0.10, 0.30, r)));
+  starCol = mix(starCol, c2, (1.0 - smoothstep(0.0, 0.18, r)));
   float starOn = 1.0 - harder(0.14, 0.56, m, soft);
   vec4 star = vec4(inked(starCol, dStar * 1.15), fillw(dStar, 0.28) * starOn);
 
@@ -61,16 +61,16 @@ vec4 shape(vec2 uv) {
 
   // Region colours: body primary, tail and upper wing secondary, lower wing accent.
   vec3 birdCol = c0;
-  birdCol = mix(birdCol, c1, smoothstep(-0.08, -0.30, q.x) * 0.95);
-  float upMask = smoothstep(0.012, -0.012, dUp - min(dTrunk, min(dTail, dLo)));
-  float loMask = smoothstep(0.012, -0.012, dLo - min(dTrunk, min(dTail, dUp)));
+  birdCol = mix(birdCol, c1, (1.0 - smoothstep(-0.30, -0.08, q.x)) * 0.95);
+  float upMask = (1.0 - smoothstep(-0.012, 0.012, dUp - min(dTrunk, min(dTail, dLo))));
+  float loMask = (1.0 - smoothstep(-0.012, 0.012, dLo - min(dTrunk, min(dTail, dUp))));
   birdCol = mix(birdCol, c1, upMask);
   birdCol = mix(birdCol, c2, loMask);
-  birdCol = mix(birdCol, c0, smoothstep(0.010, -0.010, dHead - dTrunk) * 0.8);
+  birdCol = mix(birdCol, c0, (1.0 - smoothstep(-0.010, 0.010, dHead - dTrunk)) * 0.8);
   float birdOn = harder(0.24, 0.68, m, soft);
   vec4 bird = vec4(inked(birdCol, dBird * 1.3), fillw(dBird, 0.22) * birdOn);
 
-  float fl = exp(-pow((m - 0.42) / 0.15, 2.0));
+  float fl = exp(-pow(abs((m - 0.42) / 0.15), 2.0));
   float glowStar = halo(max(dStar, 0.0), 0.28) * (1.0 - harder(0.10, 0.55, m, soft));
   float glowBird = halo(max(dBird, 0.0), 0.08) * harder(0.30, 0.75, m, soft) * 0.42;
   float flash = halo(r - 0.01, 0.84) * fl;

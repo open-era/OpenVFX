@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['fire.burn'],
   timing: 'loop', duration: period, release: 0.52,
-  extent: 2.2, extentMax: 2.75, center: [0, 1.68],
+  extent: 2.2, extentMax: 2.75,
   kind: 'lightcast', objects: ['page', 'writing', 'candle'],
   params: {
     size: { default: 2.1, min: 1.45, max: 2.65, about: 'Half-size of the letter and candle composition.' },
@@ -48,28 +48,27 @@ export default defineEffect({
     const lean = (u: number) => gust * (0.105 * Math.sin((n - 1) * tau * u + offset)
       + 0.065 * Math.sin((n + 2) * tau * u + phase));
     const scale = size * Math.sqrt(fx.intensity);
-    const lift = 0.8 * scale;
     const shared = {
       size: scale, dur: period, glow: 0, facing: 'upright' as const,
       close: { size: (u: number) => Math.pow(Math.max(0, 1 - u * u * 1.55), 2) },
     };
     const page = { tilt, fold };
     for (const zf of [-0.22, -0.185]) {
-      fx.shape(letter, { ...shared, pos: [0, lift, zf * scale], name: 'page', color: 'secondary', color2: 'primary', color3: 'accent', p: page });
+      fx.shape(letter, { ...shared, pos: [0, 0, zf * scale], name: 'page', color: 'secondary', color2: 'primary', color3: 'accent', p: page });
     }
-    fx.shape(wash, { ...shared, pos: [0, lift, -0.155 * scale], name: 'candlelight', color: 'gold', color2: 'accent', color3: 'core',
+    fx.shape(wash, { ...shared, pos: [0, 0, -0.155 * scale], name: 'candlelight', color: 'gold', color2: 'accent', color3: 'core',
       p: { ...page, reach, heat, lean } });
-    fx.shape(script, { ...shared, pos: [0, lift, -0.13 * scale], name: 'writing', color: 'secondary', color2: 'primary',
+    fx.shape(script, { ...shared, pos: [0, 0, -0.13 * scale], name: 'writing', color: 'secondary', color2: 'primary',
       p: { ...page, rows: Math.round(rows), weight: 0.024 - rows * 0.0007 } });
     for (const zf of [0.1, 0.138, 0.176, 0.214]) {
-      fx.shape(taper, { ...shared, pos: [0, lift, zf * scale], name: 'candle', color: 'secondary', color2: 'primary', color3: 'core', p: { girth } });
+      fx.shape(taper, { ...shared, pos: [0, 0, zf * scale], name: 'candle', color: 'secondary', color2: 'primary', color3: 'core', p: { girth } });
     }
-    fx.shape(wickLight, { ...shared, pos: [0, lift, 0.145 * scale], alpha: 0.65, name: 'flame', color: 'gold', color2: 'accent', color3: 'core',
+    fx.shape(wickLight, { ...shared, pos: [0, 0, 0.145 * scale], alpha: 0.65, name: 'flame', color: 'gold', color2: 'accent', color3: 'core',
       glow: 0.28, p: { height, heat, lean } });
-    fx.shape(wickLight, { ...shared, pos: [0, lift, 0.175 * scale], name: 'flame', color: 'gold', color2: 'accent', color3: 'core',
+    fx.shape(wickLight, { ...shared, pos: [0, 0, 0.175 * scale], name: 'flame', color: 'gold', color2: 'accent', color3: 'core',
       glow: 0.32, p: { height, heat, lean } });
     fx.light({
-      name: 'flame', color: 'gold', pos: [-0.614 * scale, lift + 0.34 * scale],
+      name: 'flame', color: 'gold', pos: [-0.614 * scale, 0.34 * scale],
       radius: 2.2 * scale, intensity: (u: number) => 0.45 * heat(u),
       close: { alpha: (u: number) => Math.max(0, 1 - u * 1.4) },
     });

@@ -186,7 +186,7 @@ vec4 shape(vec2 uv) {
   vec3 glassCol = mix(c0, c2, clamp(0.45 + 0.55 * sheenBand, 0.0, 1.0));
 
   vec3 yokeCol = inked(mix(c1, c0, 0.3), min(dNeck, dPivot));
-  vec3 tubeBase = mix(c0, c1, smoothstep(0.18, -0.22, tp.y) * 0.52);
+  vec3 tubeBase = mix(c0, c1, (1.0 - smoothstep(-0.22, 0.18, tp.y)) * 0.52);
   tubeBase = mix(tubeBase, c2, clamp(collarMask * 0.8 + stripeMask * 0.72, 0.0, 1.0));
   vec3 barrelCol = inked(tubeBase, dBarrel);
   vec3 capCol = inked(mix(c2, c0, 0.35), dCap);

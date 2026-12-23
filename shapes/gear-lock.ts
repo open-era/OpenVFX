@@ -17,18 +17,18 @@ export const gearWheel = defineShape({
   float edgeR = mix(0.72, 0.95, flank);
   float d = r - edgeR;
   float lam = clamp(0.5 + 0.5 * dot(q / max(r, 1e-4), vec2(-0.55, 0.84)), 0.0, 1.0);
-  vec3 rgb = mix(c1, c2, smoothstep(0.64, 0.16, r));
+  vec3 rgb = mix(c1, c2, (1.0 - smoothstep(0.16, 0.64, r)));
   rgb = mix(rgb, c0, smoothstep(0.72, 0.95, r) * (0.32 + 0.68 * lam) * p_shine);
   rgb = mix(rgb, c0, flank * smoothstep(0.84, 0.95, r) * (0.2 + 0.55 * lam) * p_shine);
   rgb = mix(rgb, c0, stroke(r - 0.63, 0.016) * 0.45 * p_shine);
   float hub = r - p_hub;
-  rgb = mix(rgb, c2, smoothstep(0.014, -0.014, hub));
+  rgb = mix(rgb, c2, (1.0 - smoothstep(-0.014, 0.014, hub)));
   rgb = mix(rgb, c0, stroke(hub, 0.018) * 0.6 * p_shine);
   float bolt = length(vec2(abs(q.x), abs(q.y)) - 0.36) - 0.055;
-  rgb = mix(rgb, c2, smoothstep(0.012, -0.012, bolt));
+  rgb = mix(rgb, c2, (1.0 - smoothstep(-0.012, 0.012, bolt)));
   rgb = mix(rgb, c0, stroke(bolt, 0.016) * 0.5 * p_shine);
   float pin = r - p_hub * 0.42;
-  rgb = mix(rgb, c0, smoothstep(0.012, -0.012, pin) * 0.8 * p_shine);
+  rgb = mix(rgb, c0, (1.0 - smoothstep(-0.012, 0.012, pin)) * 0.8 * p_shine);
   return vec4(inked(rgb, d), fill(d));
 }`,
 });

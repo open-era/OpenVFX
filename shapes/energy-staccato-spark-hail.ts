@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   // Tapered bone shaft from striking tip (x = -0.82) to carved pommel (x = +0.82)
   float t = clamp((uv.x + 0.82) / 1.64, 0.0, 1.0);
   // Pronounced carved bone knuckle ridge near grip transition (t ~ 0.60) and rounded pommel (t ~ 0.94)
-  float knuckle = 0.055 * exp(-pow((t - 0.60) / 0.06, 2.0)) + 0.075 * exp(-pow((t - 0.94) / 0.08, 2.0));
+  float knuckle = 0.055 * exp(-pow(abs((t - 0.60) / 0.06), 2.0)) + 0.075 * exp(-pow(abs((t - 0.94) / 0.08), 2.0));
   float halfThick = mix(0.16, 0.27, t) + knuckle;
 
   // Rounded capsule-like distance along tapered shaft
@@ -127,7 +127,7 @@ vec4 shape(vec2 uv) {
   wandCol = mix(wandCol, tipCol, tipMask);
 
   // Carved collar ring separating bone shaft and glowing rune tip
-  float collar = exp(-pow((t - 0.27) / 0.032, 2.0));
+  float collar = exp(-pow(abs((t - 0.27) / 0.032), 2.0));
   wandCol = mix(wandCol, c0 * 0.92, collar * 0.72);
 
   float tipDist = length((uv - vec2(-0.76, 0.0)) * vec2(1.0, 1.2));

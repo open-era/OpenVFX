@@ -147,12 +147,12 @@ vec4 shape(vec2 uv) {
   float tide = EDGE * 0.16 * gl * halo(max(abs(d - 0.08), 0.0), 0.10) * quadFade;
 
   vec2 q = uv / max(rad, 0.1);
-  float crater = smoothstep(0.22, 0.14, length(q - vec2(-0.30, 0.26)));
-  crater = max(crater, smoothstep(0.18, 0.11, length(q - vec2(0.12, -0.20))));
-  crater = max(crater, smoothstep(0.13, 0.07, length(q - vec2(0.34, 0.30))));
-  crater = max(crater, smoothstep(0.12, 0.06, length(q - vec2(-0.14, -0.06))));
-  crater = max(crater, smoothstep(0.10, 0.05, length(q - vec2(-0.40, -0.34))));
-  crater *= smoothstep(1.02, 0.82, length(q));
+  float crater = (1.0 - smoothstep(0.14, 0.22, length(q - vec2(-0.30, 0.26))));
+  crater = max(crater, (1.0 - smoothstep(0.11, 0.18, length(q - vec2(0.12, -0.20)))));
+  crater = max(crater, (1.0 - smoothstep(0.07, 0.13, length(q - vec2(0.34, 0.30)))));
+  crater = max(crater, (1.0 - smoothstep(0.06, 0.12, length(q - vec2(-0.14, -0.06)))));
+  crater = max(crater, (1.0 - smoothstep(0.05, 0.10, length(q - vec2(-0.40, -0.34)))));
+  crater *= (1.0 - smoothstep(0.82, 1.02, length(q)));
 
   if (EDGE < 0.2) {
     float lit = smoothstep(0.15, 0.95, dot(q, vec2(-0.5, 0.55)));
@@ -162,7 +162,7 @@ vec4 shape(vec2 uv) {
   }
 
   float limb = smoothstep(-0.25, 0.95, dot(q, vec2(0.55, -0.55)));
-  vec3 col = mix(c1, c0, 0.34 + 0.50 * smoothstep(1.0, 0.20, r / max(rad, 0.1)));
+  vec3 col = mix(c1, c0, 0.34 + 0.50 * (1.0 - smoothstep(0.20, 1.0, r / max(rad, 0.1))));
   col = mix(col, mix(c0, c2, 0.5), 0.48 * crater);
   col = mix(col, c1, 0.30 * limb);
   vec4 res = vec4(col, body * 0.88);

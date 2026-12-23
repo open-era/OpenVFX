@@ -17,7 +17,7 @@ export const lidRimFold = defineShape({
     float base = clamp(0.14 + 0.20 * rings + 0.28 * uv.y + 0.20 * uv.x, 0.0, 1.0);
     vec3 metal = mix(c1 * 0.60, c0, base);
     // hub dimple
-    float hub = smoothstep(0.10, 0.055, r);
+    float hub = (1.0 - smoothstep(0.055, 0.10, r));
     metal = mix(metal, c0, hub * 0.50);
     metal = mix(metal, c1 * 0.62, stroke(abs(r - 0.105), 0.012) * 0.8);
     // two pressed grooves
@@ -37,7 +37,7 @@ export const lidRimFold = defineShape({
     rimCol = mix(rimCol, c2, (0.30 + 0.50 * pleat) * roll * roll);
     rimCol = mix(rimCol, c1 * 0.62, (1.0 - pleat) * 0.66);
     metal = mix(metal, rimCol, rim);
-    metal = mix(metal, c2, smoothstep(0.034, 0.0, outer - r) * (0.55 + 0.45 * pleat));
+    metal = mix(metal, c2, (1.0 - smoothstep(0.0, 0.034, outer - r)) * (0.55 + 0.45 * pleat));
     return vec4(inked(metal, r - outer), fillw(r - outer, 0.9));
   }
 

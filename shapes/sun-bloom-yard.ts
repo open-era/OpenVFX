@@ -22,7 +22,7 @@ export const sunCore = defineShape({
   float dDisc = r - rad;
   float dRay = max(r - ray, rad - 0.12 - r);
   float dBody = min(dDisc, dRay);
-  vec3 body = mix(c1, c0, smoothstep(0.80, 0.16, r + 0.22 * (gran - 0.5) * p_heat));
+  vec3 body = mix(c1, c0, (1.0 - smoothstep(0.16, 0.80, r + 0.22 * (gran - 0.5) * p_heat)));
   body = mix(body, c2, smoothstep(0.46, 0.76, r) * 0.62);
   body = mix(body, c0, step(rad, r) * 0.35);
   // Soft themes: solid disc and rays wrapped in a warm glow halo.
@@ -60,7 +60,7 @@ export const sunBloom = defineShape({
   float haloA = pow(clamp(1.0 - r / 0.95, 0.0, 1.0), max(p_power, 0.4)) * 0.8;
   float spikeA = pow(clamp(1.0 - r / max(sr, 0.05), 0.0, 1.0), 2.4) * 0.85;
   float ringA = halo(abs(r - ringR), 0.06) * 0.45 * hasRing;
-  float streakA = exp(-pow(p.y / 0.05, 2.0)) * pow(clamp(1.0 - abs(p.x) / 0.95, 0.0, 1.0), 1.6) * p_streak * 0.7;
+  float streakA = exp(-pow(abs(p.y / 0.05), 2.0)) * pow(clamp(1.0 - abs(p.x) / 0.95, 0.0, 1.0), 1.6) * p_streak * 0.7;
   float softA = clamp(max(max(haloA, spikeA), max(ringA, streakA)), 0.0, 1.0);
   vec3 col = mix(c2, c0, smoothstep(0.0, 0.55, r));
   col = mix(col, c1, smoothstep(0.55, 1.0, r));

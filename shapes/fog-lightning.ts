@@ -89,13 +89,13 @@ vec4 shape(vec2 uv) {
   float top = 0.56 + 0.56 * billow - 0.13 * uv.x * uv.x + 0.05 * sin(uv.x * 3.2 + p_phase * 6.0);
   float gy = clamp((uv.y + 1.0) * 0.5, 0.0, 1.0);
   float body = smoothstep(top + 0.12, top - 0.26, gy);
-  float side = smoothstep(1.02, 0.72, abs(uv.x) + 0.14 * (n2 - 0.5));
+  float side = (1.0 - smoothstep(0.72, 1.02, abs(uv.x) + 0.14 * (n2 - 0.5)));
   float base = smoothstep(-0.01, 0.08, gy);
   float wob2 = 0.06 * sin(uv.y * 6.0 + p_phase * 8.0) + 0.05 * (n2 - 0.5);
   float adxA = abs(uv.x - p_gxA + wob2);
   float adxB = abs(uv.x - p_gxB - wob2 * 0.8);
   float adxC = abs(uv.x - p_gxC + wob2 * 0.6);
-  float openY = smoothstep(0.02, 0.16, gy) * smoothstep(1.06, 0.68, gy);
+  float openY = smoothstep(0.02, 0.16, gy) * (1.0 - smoothstep(0.68, 1.06, gy));
   float taper = 0.42 + 0.58 * smoothstep(0.04, 0.62, gy);
   float hw = p_gap * taper;
   float cA = (1.0 - smoothstep(hw * 0.35, hw, adxA)) * openY;

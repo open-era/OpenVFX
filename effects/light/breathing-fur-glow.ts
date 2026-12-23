@@ -39,6 +39,17 @@ export default defineEffect({
       params: { radius: 1.72, count: 17, curl: 0.03, fringe: 0.07, spread: 0.88, depth: 0.52, inhale: 0.56 },
       stretch: [1.2, 0.82], speed: 0.78,
     },
+    frostShimmer: {
+      about: 'Icy white glints shimmer across a thick winter reindeer coat in quick, cold breaths.',
+      colors: ['#8fe6ff', '#4f6584', '#e8fbff', '#ffffff'],
+      params: { radius: 1.48, count: 19, curl: 0.07, fringe: 0.2, spread: 0.59, depth: 0.82, inhale: 0.33 },
+      parts: {
+        coat: { brightness: 0.96, saturation: 0.78 },
+        underlight: { colors: { primary: '#74dfff', accent: '#bdf3ff', core: '#f2feff' }, glow: 1.15, brightness: 1.05, opacity: 0.8 },
+        litTips: { colors: { accent: '#ffffff', primary: '#cdf8ff' }, glow: 1.8, brightness: 1.5, size: 1.03, speed: 1.35, delay: -0.06 },
+      },
+      speed: 1.12,
+    },
   },
   build(fx) {
     const { radius, count, curl, fringe, spread, depth, inhale } = fx.p as Record<

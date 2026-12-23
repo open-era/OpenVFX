@@ -61,7 +61,7 @@ export const luckyRing = defineShape({
   float gleam = pow(wave, 3.0);
 
   // Front half of the tilted ring (e.y < 0) reads slightly brighter than the back.
-  float front = 0.8 + 0.2 * smoothstep(0.4, -0.4, e.y);
+  float front = 0.8 + 0.2 * (1.0 - smoothstep(-0.4, 0.4, e.y));
   float bodyA = mix(stroke(dEll, drawHw), fill(d), soft) * openCut;
   float glowA = soft * 0.42 * halo(max(d, 0.0), p_width * 1.6 + 0.025) * openCut * (1.0 - smoothstep(0.88, 1.0, length(uv)));
   float cov = max(bodyA, glowA);
@@ -153,7 +153,7 @@ vec4 shape(vec2 uv) {
     // Keep a solid centre when the four leaves are smaller than an art pixel.
     dUv = min(dUv, length(uv - orb) - min(0.105, 0.78 * PIXEL));
     float body = fillw(dUv, sz * 0.42) * visible;
-    float hub = smoothstep(0.45, 0.0, length(lc));
+    float hub = (1.0 - smoothstep(0.0, 0.45, length(lc)));
     vec3 baseRgb = mix(c1, c0, isStar);
     vec3 litRgb = mix(baseRgb, c2, clamp(0.22 * hub + 0.68 * twk * hub, 0.0, 0.9));
     // Larger multiplier makes the toon ink border thinner so it crisply outlines each clover and star without pinching.

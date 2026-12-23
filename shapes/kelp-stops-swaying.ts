@@ -86,7 +86,7 @@ export const kelpRoot = defineShape({
   float knuckle = smoothstep(0.2, 0.95, ridge);
   vec3 body = mix(c1, c0, clamp(0.22 + 0.68 * knuckle * (1.15 - 0.45 * rr), 0.0, 1.0));
   float rim = smoothstep(0.78, 0.98, rr);
-  float core = smoothstep(0.45, 0.04, rr);
+  float core = (1.0 - smoothstep(0.04, 0.45, rr));
   vec3 paint = mix(body, c2, clamp(0.55 * rim + 0.35 * core, 0.0, 1.0));
   return vec4(inked(paint, d), fillw(d, 0.34));
 }`,

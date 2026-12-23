@@ -48,7 +48,7 @@ export const frostChainLinks = defineShape({
       float d = seg - 0.125 + outSpan;
       if (d < dEdge) {
         dEdge = d;
-        edgeGroove = smoothstep(0.06, 0.01, abs(lp.y));
+        edgeGroove = (1.0 - smoothstep(0.01, 0.06, abs(lp.y)));
         if (d < dFace) {
           bestCy = cy;
           bestLocY = lp.y;
@@ -67,7 +67,7 @@ export const frostChainLinks = defineShape({
   float frostTex = n1 * 0.58 + n2 * 0.42;
   float outerBand = smoothstep(0.15, 0.33, abs(q.y - bestCy));
   float topBias = smoothstep(-0.04, 0.32, q.y - bestCy);
-  float hangTeeth = smoothstep(-0.10, -0.38, q.y - bestCy) * smoothstep(0.38, 0.82, n2);
+  float hangTeeth = (1.0 - smoothstep(-0.38, -0.10, q.y - bestCy)) * smoothstep(0.38, 0.82, n2);
   float rimeAmt = p_rime * outerBand * (0.04 + 0.165 * frostTex * (0.45 + 0.70 * topBias + 1.15 * hangTeeth));
   float dFrost = dChain - rimeAmt;
   float dAll = min(dChain, dFrost);

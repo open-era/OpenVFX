@@ -62,11 +62,11 @@ export const hopperStickFrame = defineShape({
   float dAllUV = dAll * uvScale;
 
   // Metallic highlight down left side of stem & top edge of handle/pegs.
-  float metalSpec = smoothstep(0.02, -0.04, x) * 0.55;
+  float metalSpec = (1.0 - smoothstep(-0.04, 0.02, x)) * 0.55;
   vec3 frameCol = mix(c0, c2, metalSpec * 0.55);
   frameCol = inked(frameCol, dFrameUV);
 
-  vec3 rubberCol = mix(c1, c2, smoothstep(0.03, -0.04, x) * 0.32);
+  vec3 rubberCol = mix(c1, c2, (1.0 - smoothstep(-0.04, 0.03, x)) * 0.32);
   rubberCol = inked(rubberCol, dRubberUV);
 
   float aFrame = fillw(dFrameUV, 0.22);
@@ -156,7 +156,7 @@ export const hopperSteelCoil = defineShape({
 
   // Metallic cylindrical coil shading: primary body, secondary underside, crisp accent upper sheen & rebound wave!
   vec3 col = mix(c0, c1, 0.38 * bestShade);
-  float specLine = smoothstep(0.55, 0.08, bestShade) * smoothstep(wHalf * 1.15, 0.0, abs(x));
+  float specLine = (1.0 - smoothstep(0.08, 0.55, bestShade)) * smoothstep(wHalf * 1.15, 0.0, abs(x));
   col = mix(col, c2, clamp(bestGlow * (0.50 + 0.50 * p_sheen) + specLine * 0.62, 0.0, 0.96));
   col = inked(col, dUV);
 

@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
       vec3 glass = mix(c2, c1, 0.16 + 0.56 * smoothstep(0.03, 0.55, e));
       glass = mix(glass, c0, smoothstep(0.45, 1.0, e));
       float hot = smoothstep(0.58, 1.05, e);
-      glass = mix(glass, c0, hot * smoothstep(0.62, 0.0, r / max(rl, 0.002)) * 0.55);
+      glass = mix(glass, c0, hot * (1.0 - smoothstep(0.0, 0.62, r / max(rl, 0.002))) * 0.55);
       float haloA = softOn * p_power * smoothstep(0.02, 0.36, e)
         * halo(max(dl, 0.0), rl * (1.1 + 2.5 * p_flare * (0.35 + 0.65 * min(e, 1.0))) + 0.01) * 0.8;
       vec2 ad = abs(d);
@@ -91,10 +91,10 @@ vec4 shape(vec2 uv) {
       float body = ok * fill(r - 0.92) * isFlat;
       float glow = softOn * ok * pow(clamp(1.0 - r, 0.0, 1.0), 1.55)
         * (0.42 + 0.52 * smoothstep(0.05, 0.75, e));
-      float core = softOn * ok * smoothstep(0.55, 0.0, r) * smoothstep(0.35, 1.0, e) * 0.6;
+      float core = softOn * ok * (1.0 - smoothstep(0.0, 0.55, r)) * smoothstep(0.35, 1.0, e) * 0.6;
       float cov = clamp(max(body, max(glow, core)), 0.0, 1.0);
-      vec3 rgb = mix(c2, c0, smoothstep(0.78, 0.22, r));
-      rgb = mix(rgb, c1, smoothstep(0.45, 0.04, r) * smoothstep(0.25, 0.85, e));
+      vec3 rgb = mix(c2, c0, (1.0 - smoothstep(0.22, 0.78, r)));
+      rgb = mix(rgb, c1, (1.0 - smoothstep(0.04, 0.45, r)) * smoothstep(0.25, 0.85, e));
       rgb = inked(rgb, r - 0.92);
       if (cov > bestA) { bestA = cov; bestCol = rgb; }
     }

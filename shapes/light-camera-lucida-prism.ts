@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
   // Glass interior fill: soft translucent refracting glass vs crisp opaque two-tone flat glass.
   float rimDepth = smoothstep(0.32 * sc, 0.0, -d);
   float softFillA = (0.28 + 0.42 * rimDepth + 0.28 * band) * body * open;
-  vec3 softPane = mix(c0, c2, 0.45 * sideSplit + 0.25 * smoothstep(0.38, -0.26, q.y));
+  vec3 softPane = mix(c0, c2, 0.45 * sideSplit + 0.25 * (1.0 - smoothstep(-0.26, 0.38, q.y)));
   softPane = mix(softPane, c1, 0.55 * band);
 
   // Flat theme interior: crisp two-tone panes + clean diagonal glass reflection bar.

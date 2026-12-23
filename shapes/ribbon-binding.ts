@@ -71,10 +71,10 @@ vec4 shape(vec2 uv) {
   float dKnot = (length(kp) - 1.0) * 0.17;
   float d = min(dKnot, min(dLoop, dTail));
   float near = min(dLoop, dTail);
-  vec3 loopCol = mix(c0, c1, smoothstep(0.26, -0.16, lp.y));
+  vec3 loopCol = mix(c0, c1, (1.0 - smoothstep(-0.16, 0.26, lp.y)));
   loopCol = mix(loopCol, c0, 0.55 * fillw(fold, 0.12));
   vec3 tailCol = mix(c2, c0, smoothstep(-0.72, -0.05, q.y) * 0.55);
-  vec3 knotCol = mix(c0, c1, smoothstep(0.08, -0.16, uv.y));
+  vec3 knotCol = mix(c0, c1, (1.0 - smoothstep(-0.16, 0.08, uv.y)));
   vec3 col = mix(tailCol, loopCol, step(dLoop, dTail));
   col = mix(col, knotCol, step(dKnot, near));
   return vec4(inked(col, d), fill(d));

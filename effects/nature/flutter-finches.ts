@@ -119,6 +119,12 @@ export default defineEffect({
       reverse: true, speed: 0.82, colors: ['#9c6b3a', '#3a2a1e', '#ecd6ae'],
       params: { count: 5, spread: 1.66, climb: 1.78, beats: 3.4, feathers: 5, down: 14 },
     },
+    reedRoost: {
+      about: 'A green and straw-colored marsh flock spirals down slowly and settles into the reeds.',
+      reverse: true, speed: 0.7, colors: ['#8fa65a', '#33452c', '#e8d48a'],
+      parts: { feathers: { size: 0.85 }, down: { size: 0.88 } },
+      params: { count: 7, size: 0.48, spread: 2.5, beats: 2.8, climb: 2.4, feathers: 6, quillSize: 0.36, down: 14 },
+    },
   },
   build: fx => flutter(fx, false),
   reduced: fx => flutter(fx, true),

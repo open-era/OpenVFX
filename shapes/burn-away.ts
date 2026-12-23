@@ -121,8 +121,8 @@ vec4 shape(vec2 uv) {
   float cracks = pow(clamp(1.0 - rNoise, 0.0, 1.0), 3.0);
   float hotSpots = fbm(q * 3.1 - vec2(sp * 5.2, 4.7));
 
-  float nearBurn = smoothstep(0.34, 0.0, max(0.0, -dBurn)) * step(0.001, p_burn) * (1.0 - smoothstep(0.92, 1.0, p_burn));
-  float nearCrumble = smoothstep(0.26, 0.0, max(0.0, -dCrumble)) * step(0.001, p_crumble);
+  float nearBurn = (1.0 - smoothstep(0.0, 0.34, max(0.0, -dBurn))) * step(0.001, p_burn) * (1.0 - smoothstep(0.92, 1.0, p_burn));
+  float nearCrumble = (1.0 - smoothstep(0.0, 0.26, max(0.0, -dCrumble))) * step(0.001, p_crumble);
 
   // Unrecoloured: deep charred soot with smouldering ridged ember cracks and glowing crumble fracture seams.
   // Keeping the char cover's own luminance moderate lets burnEdge (marked flash: true) carry the fierce blaze

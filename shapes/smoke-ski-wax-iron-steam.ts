@@ -42,7 +42,7 @@ export const pendantLamp = defineShape({
   float coneY = clamp((0.28 - uv.y) / 1.2, 0.0, 1.0);
   float coneHalfW = mix(0.42, 0.94, coneY) * clamp(p_cone, 0.5, 1.25);
   float inConeX = 1.0 - smoothstep(coneHalfW * 0.36, coneHalfW, abs(uv.x));
-  float inConeY = smoothstep(0.32, 0.16, uv.y) * smoothstep(-0.96, -0.18, uv.y);
+  float inConeY = (1.0 - smoothstep(0.16, 0.32, uv.y)) * smoothstep(-0.96, -0.18, uv.y);
   float coneGlow = EDGE * p_bloom * clamp(p_warmth, 0.25, 1.4) * 0.42 * inConeX * inConeY * (1.0 - smoothstep(0.84, 1.0, abs(uv.x)));
   float bulbHalo = EDGE * p_bloom * clamp(p_warmth, 0.25, 1.4) * 0.56 * halo(max(dBulb, 0.0), 0.3) * (1.0 - smoothstep(0.82, 1.0, length(uv - vec2(0.0, 0.18))));
   float glowMask = max(coneGlow, bulbHalo);
@@ -53,7 +53,7 @@ export const pendantLamp = defineShape({
   float sideShade = smoothstep(0.0, max(shadeHalfW, 0.12), abs(uv.x));
   float domeDark = clamp(1.0 - shadowAmt * (0.24 + 0.34 * sideShade), 0.32, 1.0);
   vec3 shadeRgb = c0 * domeDark;
-  float lipWarm = smoothstep(0.42, 0.26, uv.y) * (1.0 - 0.5 * sideShade) * clamp(p_warmth, 0.3, 1.35);
+  float lipWarm = (1.0 - smoothstep(0.26, 0.42, uv.y)) * (1.0 - 0.5 * sideShade) * clamp(p_warmth, 0.3, 1.35);
   shadeRgb = mix(shadeRgb, c1, clamp(lipWarm * (0.42 + 0.34 * EDGE), 0.0, 1.0));
   float domeGlint = 1.0 - smoothstep(0.0, 0.14, length(uv - vec2(-0.18, 0.48)));
   shadeRgb = mix(shadeRgb, c2, domeGlint * 0.38);
@@ -63,7 +63,7 @@ export const pendantLamp = defineShape({
   vec3 bulbRgb = mix(c1, c2, clamp(bulbCore * (0.55 + 0.35 * EDGE) * clamp(p_warmth, 0.4, 1.3), 0.0, 1.0));
 
   vec3 body = shadeRgb;
-  body = mix(body, bulbRgb, smoothstep(0.015, -0.015, dBulb) * (1.0 - smoothstep(0.01, -0.01, dShade)));
+  body = mix(body, bulbRgb, (1.0 - smoothstep(-0.015, 0.015, dBulb)) * (1.0 - (1.0 - smoothstep(-0.01, 0.01, dShade))));
 
   vec3 inkedBody = inked(body, dBody);
   vec3 outRgb = mix(c1, inkedBody, clamp(solid / max(cover, 0.0001), 0.0, 1.0));
@@ -128,7 +128,7 @@ export const waxBench = defineShape({
   float warmthAmt = clamp(p_warmth, 0.3, 1.4);
   float grain = 0.5 + 0.5 * sin(uv.y * 46.0 + 1.8 * sin(uv.x * 5.0));
   float flankDist = abs(uv.x) / max(halfW, 0.2);
-  float underMask = smoothstep(-0.22, -0.56, uv.y);
+  float underMask = (1.0 - smoothstep(-0.56, -0.22, uv.y));
   float shadowScale = clamp(1.0 - shadowAmt * (0.36 * flankDist * flankDist + 0.48 * underMask), 0.22, 1.0);
 
   // Spreading warm pool along the top of the pine bench.
@@ -139,13 +139,13 @@ export const waxBench = defineShape({
   vec3 woodCol = mix(c0 * (0.88 + 0.12 * grain) * shadowScale, c1, clamp(woodLight * 0.85, 0.0, 1.0));
 
   // Clamped ski base: sleek accent body catching bright warm sheen along the middle wax zone.
-  float skiMask = smoothstep(0.015, -0.015, dSki);
+  float skiMask = (1.0 - smoothstep(-0.015, 0.015, dSki));
   float skiSheen = (1.0 - smoothstep(0.0, halfW * 0.62, abs(uv.x))) * smoothstep(skiY - 0.04, skiY + 0.06, uv.y);
   float flatSki = step(0.45, skiSheen * warmthAmt);
   vec3 skiCol = mix(c2 * clamp(1.0 - shadowAmt * 0.24 * flankDist, 0.48, 1.0), c1, mix(flatSki * 0.8, clamp(skiSheen * 0.65 * warmthAmt, 0.0, 1.0), EDGE));
 
   // Wall wax tins: gleaming metallic accent tins with a crisp warm top-lid amber sheen.
-  float tinMask = smoothstep(0.015, -0.015, dTins);
+  float tinMask = (1.0 - smoothstep(-0.015, 0.015, dTins));
   float tinLid = smoothstep(0.46, 0.59, uv.y);
   vec3 tinCol = mix(c2 * clamp(1.0 - shadowAmt * 0.14, 0.68, 1.0), c1, clamp(tinLid * (0.52 + 0.42 * warmthAmt), 0.0, 1.0));
 
@@ -201,10 +201,10 @@ export const waxIron = defineShape({
   float cover = max(solid, heatHalo) * keep;
 
   // Iron body in c0 (accent), hot glowing soleplate rim in c1 (primary), thermal dial & glint in c2 (core).
-  float isSole = smoothstep(-0.24, -0.36, uv.y);
+  float isSole = (1.0 - smoothstep(-0.36, -0.24, uv.y));
   vec3 body = mix(c0, c1, clamp(isSole * (0.65 + 0.3 * clamp(p_warmth, 0.4, 1.3)), 0.0, 1.0));
   float dial = 1.0 - smoothstep(0.04, 0.095, length(uv - vec2(0.18, -0.04)));
-  float soleHot = smoothstep(-0.36, -0.47, uv.y) * (1.0 - smoothstep(0.0, 0.68, abs(uv.x)));
+  float soleHot = (1.0 - smoothstep(-0.47, -0.36, uv.y)) * (1.0 - smoothstep(0.0, 0.68, abs(uv.x)));
   body = mix(body, c2, clamp(max(dial * 0.85, soleHot * (0.45 + 0.3 * EDGE) * clamp(p_warmth, 0.4, 1.3)), 0.0, 1.0));
 
   vec3 inkedBody = inked(body, dAll);

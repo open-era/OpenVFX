@@ -16,7 +16,7 @@ vec4 shape(vec2 uv) {
   float grip = tube(q, vec2(0.65,h+0.011), vec2(0.91,h+0.042)) - 0.064;
   float brake = tube(q, vec2(0.58,h), vec2(0.65,h-0.12)) - 0.024;
   brake = min(brake, tube(q, vec2(0.65,h-0.12), vec2(0.83,h-0.09)) - 0.022);
-  float cable = abs(q.y - (h+0.37)*pow(q.x/0.58,2.0) + 0.37) - 0.015;
+  float cable = abs(q.y - (h+0.37)*pow(abs(q.x/0.58),2.0) + 0.37) - 0.015;
   cable = max(cable, q.x - 0.58);
   float stem = tube(q, vec2(0.0,0.12), vec2(0.0,-0.37)) - 0.099;
   float fork = min(tube(q, vec2(0.0,-0.32), vec2(0.161,-0.4)), tube(q, vec2(0.161,-0.4), vec2(0.144,-0.77))) - 0.037;

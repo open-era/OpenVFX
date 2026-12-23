@@ -24,7 +24,7 @@ export const dressingLid = defineShape({
   float isTop = fillw(dTop, 0.45);
   float rimLine = stroke(dInset, max(0.028, PIXEL * 0.9));
   float clasp = fillw(dClasp, 0.24);
-  float sheenBand = smoothstep(0.32, 0.0, abs((q.x - 0.12) * 0.72 - (q.y - topC.y) * 0.65)) * isTop * p_sheen;
+  float sheenBand = (1.0 - smoothstep(0.0, 0.32, abs((q.x - 0.12) * 0.72 - (q.y - topC.y) * 0.65))) * isTop * p_sheen;
 
   vec3 col = mix(c0, c1, isTop);
   col = mix(col, c2, clamp(max(max(rimLine * 0.85, clasp), sheenBand * 0.55), 0.0, 1.0));

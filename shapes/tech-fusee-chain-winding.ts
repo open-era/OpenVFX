@@ -57,7 +57,7 @@ export const fuseeCone = defineShape({
   // Classic horological concave fusee profile plus a toothed great-wheel flange at the wide base.
   float profile = pow(1.0 - h, 1.32);
   float rFlank = mix(rTop, rBot, profile);
-  float flange = smoothstep(0.12, 0.06, h) * 0.075;
+  float flange = (1.0 - smoothstep(0.06, 0.12, h)) * 0.075;
   float rEdge = rFlank + flange;
 
   // Slightly bowed elliptical top and base rims for 3/4 clockwork perspective.
@@ -81,8 +81,8 @@ export const fuseeCone = defineShape({
   float helix = h * p_grooves * 6.2831853 + phi - spin;
   float grooveWave = 0.5 + 0.5 * sin(helix);
   float grooveRidge = smoothstep(0.14, 0.86, grooveWave);
-  float grooveNotch = smoothstep(0.32, 0.06, grooveWave);
-  float isBase = smoothstep(0.13, 0.07, h);
+  float grooveNotch = (1.0 - smoothstep(0.06, 0.32, grooveWave));
+  float isBase = (1.0 - smoothstep(0.07, 0.13, h));
   float teeth = smoothstep(0.22, 0.78, 0.5 + 0.5 * sin(phi * 16.0 - spin * 2.0));
 
   // Climbing band of lamplight: starts at wide base (0), narrows up the flank to tip (1), wraps cleanly.
@@ -98,8 +98,8 @@ export const fuseeCone = defineShape({
   float lightBand = clamp(bandMask * (0.54 + 0.62 * specCyl), 0.0, 1.0);
 
   // Subtle rim highlight along top crown and base flange lip.
-  float rimTop = smoothstep(0.08, 0.0, abs(h - 0.98)) * p_glint * 0.48;
-  float rimBot = smoothstep(0.05, 0.0, abs(h - 0.11)) * p_glint * 0.44;
+  float rimTop = (1.0 - smoothstep(0.0, 0.08, abs(h - 0.98))) * p_glint * 0.48;
+  float rimBot = (1.0 - smoothstep(0.0, 0.05, abs(h - 0.11))) * p_glint * 0.44;
   float litTotal = clamp(lightBand + rimTop + rimBot, 0.0, 1.0);
 
   // Three-tone metallic shading: c0 (secondary) deep flank & groove valleys, c1 (primary) warm brass ribs, c2 (core) lamp band.

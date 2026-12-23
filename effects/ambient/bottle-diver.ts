@@ -19,9 +19,7 @@ export default defineEffect({
   },
   events: ['ambient.dust'],
   timing: 'loop', duration: 4, release: 0.58,
-  // The bottle stands on the floor with its foot at the effect origin; the plates are centred 0.90 of a
-  // bottle radius above it at the default size (2.6), which keeps the drawing where it always was.
-  center: [0, 0.9 * 2.6], extent: 2.6, extentMax: 3.4,
+  extent: 2.6, extentMax: 3.4,
   kind: 'figure', objects: ['bottle', 'diver'],
   params: {
     radius: { default: 2.6, min: 1.9, max: 3.4, about: 'Half height of the entire bottled scene in units.' },
@@ -53,8 +51,6 @@ export default defineEffect({
     const close = { size: (e: number) => Math.pow(Math.max(0, 1 - (e / 0.78) ** 2), 2) };
     const S = radius * Math.sqrt(fx.intensity);
     const common = { size: S, dur: fx.duration, close, glow: 0 };
-    // Height of the bottle's centre above its foot: the jar's bottom edge sits at -0.90 in the drawing.
-    const stand = 0.9 * S;
     // 3D-first: the bottle, its water, the diver and the breath trail stand upright in space at
     // separate depths, each plate turned a little about the vertical so the 45 degree view shows the
     // layers apart. The turned water body rises behind its face as a lathe solid.
@@ -71,21 +67,21 @@ export default defineEffect({
     fx.mesh({
       name: 'water', dur: fx.duration, size: S,
       geometry: { kind: 'lathe', profile: waterSolid(girth), segments: 16 },
-      pos: [0, 0, stand], color: 'primary', color2: 'secondary', color3: 'core',
+      pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'core',
       alpha: 0.82, emissive: 0.12, rim: 0.5, close: { size: close.size }, fallback: 'none',
     });
     fx.shape(flaskWater, { ...common, name: 'water', color: 'primary', color2: 'secondary', color3: 'core',
-      pos: [0, stand, D.water * S], facing: F.water,
+      pos: [0, 0, D.water * S], facing: F.water,
       p: { girth, swell: swell * calm, phase: u => phase + TAU * u } });
     fx.shape(helmetDiver, { ...common, name: 'diver', color: 'secondary', color2: 'accent', color3: 'core',
-      pos: [0, stand, D.diver * S], facing: F.diver,
+      pos: [0, 0, D.diver * S], facing: F.diver,
       p: { depth: level, span: suit, kick, lean: u => calm * 0.15 * Math.sin(TAU * u) * (1 - progress(u)) } });
     const beads = Math.min(8, Math.max(2, Math.round(count * Math.sqrt(fx.intensity))));
     fx.shape(exhale, { ...common, name: 'bubbles', color: 'core', color2: 'primary',
-      pos: [0, stand, D.bubbles * S], facing: F.bubbles,
+      pos: [0, 0, D.bubbles * S], facing: F.bubbles,
       p: { depth: level, span: suit, phase: u => u * (fx.reduced ? 2 : 7), count: beads, drift } });
     fx.shape(flaskShell, { ...common, name: 'bottle', color: 'primary', color2: 'accent', color3: 'core',
-      pos: [0, stand, D.shell * S], facing: F.shell,
+      pos: [0, 0, D.shell * S], facing: F.shell,
       p: { girth, glint: u => 0.097 * calm * Math.sin(TAU * u + phase) } });
     fx.sound('pop', { at: travel * fx.duration, volume: 0.13 });
   },

@@ -21,10 +21,10 @@ export const chasmAnchor = defineShape({
 
   // Tapered overhanging chasm cliff lip on each side (inner face near ax = 0.68, sloped rocky back fading by ax = 0.90).
   float crag = 0.026 * sin(uv.y * 10.0 + 0.6) + 0.015 * cos(uv.y * 17.0 - 0.5);
-  float overhang = 0.055 * smoothstep(0.6, -0.65, uv.y);
+  float overhang = 0.055 * (1.0 - smoothstep(-0.65, 0.6, uv.y));
   float innerWall = 0.67 + overhang + crag;
   // Tapered rocky shoulder sloping downward-outward on the back side so it reads as a cliff crag, not a flat slab.
-  float outerWall = 0.9 - 0.09 * smoothstep(0.15, 0.72, uv.y) - 0.06 * smoothstep(-0.2, -0.75, uv.y);
+  float outerWall = 0.9 - 0.09 * smoothstep(0.15, 0.72, uv.y) - 0.06 * (1.0 - smoothstep(-0.75, -0.2, uv.y));
   float dx = max(innerWall - ax, ax - outerWall);
   float dy = abs(uv.y + 0.02) - 0.68;
   float dCliff = length(max(vec2(dx, dy), 0.0)) + min(max(dx, dy), 0.0) - 0.024;
@@ -43,7 +43,7 @@ export const chasmAnchor = defineShape({
     if (fi < pins) {
       float frac = (fi / max(pins - 1.0, 1.0)) - 0.5;
       float py = 0.08 + frac * 0.76;
-      float wallAtY = 0.67 + 0.055 * smoothstep(0.6, -0.65, py);
+      float wallAtY = 0.67 + 0.055 * (1.0 - smoothstep(-0.65, 0.6, py));
       vec2 pinC = vec2(wallAtY - 0.01, py);
       float distP = length(vec2(ax, uv.y) - pinC);
       dPin = min(dPin, distP - 0.072);

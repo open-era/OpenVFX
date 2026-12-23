@@ -29,7 +29,7 @@ export const embroideredBadge = defineShape({
   float cell = floor(su);
   float across = (seg - 0.5) * 2.0;
   float cyl = sqrt(max(0.0, 1.0 - across * across));
-  float seam = smoothstep(1.0, 0.74, abs(across));
+  float seam = (1.0 - smoothstep(0.74, 1.0, abs(across)));
   float jitter = 0.82 + 0.18 * hash21(vec2(cell + 1.0, floor(PLAY * 23.0) + 1.0));
   float dBand = max(r - 0.83, 0.68 - r);
   float bandA = fillw(dBand, 0.16);
@@ -44,7 +44,7 @@ export const embroideredBadge = defineShape({
   // Running-stitch ring around the centre field.
   float ringD = abs(r - 0.585) - 0.026;
   float du = a01 * N * 0.75 + 0.25;
-  float dash = smoothstep(0.06, 0.16, fract(du)) * smoothstep(0.82, 0.70, fract(du));
+  float dash = smoothstep(0.06, 0.16, fract(du)) * (1.0 - smoothstep(0.70, 0.82, fract(du)));
   float ringA = fillw(ringD, 0.06) * dash;
   col = mix(col, mix(c0, c2, 0.3), ringA);
 
@@ -74,7 +74,7 @@ export const embroideredBadge = defineShape({
   col = mix(col, c2 * 0.9, knotRingA * 0.85);
   float knotD = r - 0.115;
   float knotA = fillw(knotD, 0.14);
-  float hl = smoothstep(0.095, 0.0, length(uv - vec2(-0.032, 0.040)));
+  float hl = (1.0 - smoothstep(0.0, 0.095, length(uv - vec2(-0.032, 0.040))));
   vec3 knotCol = mix(c0 * 0.58, mix(c0, c2, 0.3), 0.35 + 0.65 * hl);
   col = mix(col, knotCol, knotA);
 

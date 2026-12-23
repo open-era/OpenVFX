@@ -57,7 +57,6 @@ export default defineEffect({
   },
   events: ['spawn.enemy'],
   timing: 'sustained', duration: 3, release: 0.56,
-  center: [0, 2.21],
   extent: 2.6, extentMax: 3.4,
   elemental: true, kind: 'rim', objects: ['armour', 'eyes'],
   params: {
@@ -90,7 +89,6 @@ export default defineEffect({
       rim: (u: number) => rim * (0.89 + 0.33 * breath(u + 0.03)) * Math.sqrt(fx.intensity),
       glare: (u: number) => glare * (0.85 + 0.22 * breath(u + 0.92)),
     };
-    const liftY = radius * 0.85;
     const zShift = (u: number) => (0.205 + 0.018 * breath(u)) * radius;
     const nodShift = (u: number) => depth * 0.74 * breath(u + 0.955);
     const close = { size: keys([0, 1], [0.13, 0.97], [0.47, 0.48], [0.76, 0]) };
@@ -99,7 +97,7 @@ export default defineEffect({
     fx.mesh({
       name: 'armour',
       geometry: { kind: 'extrude', outline: bossBodyOutline(shoulders), depth: 0.38 },
-      pos: [0, 0, liftY],
+      pos: [0, 0, 0],
       size: (u) => radius * (0.9 + 0.022 * breath(u)),
       color: 'secondary', color2: 'primary', color3: 'accent',
       rim: 0.34, emissive: 0.02, alpha: 1,
@@ -109,7 +107,7 @@ export default defineEffect({
     fx.mesh({
       name: 'armour',
       geometry: { kind: 'extrude', outline: bossHelmOutline(), depth: 0.44 },
-      pos: [0, 0, liftY],
+      pos: [0, 0, 0],
       size: (u) => radius * (0.9 + 0.012 * breath(u + 0.955)),
       color: 'secondary', color2: 'primary', color3: 'accent',
       rim: 0.42, emissive: 0.03, alpha: 1,
@@ -129,14 +127,14 @@ export default defineEffect({
         path: (s, u) => {
           const h = 0.335 + s * horns * 0.96 + nodShift(u);
           const bow = 0.142 + 0.278 * s * (2 - s);
-          return [side * bow * radius, liftY + h * radius, (0.19 - 0.38 * s * s) * radius];
+          return [side * bow * radius, h * radius, (0.19 - 0.38 * s * s) * radius];
         },
       });
     }
-    fx.shape(bossProfile, { name: 'armour', pos: (u) => [0, liftY, zShift(u)], facing: 'upright', size: radius, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    fx.shape(bossProfile, { name: 'armour', pos: (u) => [0, 0, zShift(u)], facing: 'upright', size: radius, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...pose, pass: 0, tint: fx.recoloured('armour') ? 1 : 0 }, close });
-    fx.shape(bossProfile, { name: 'rim', pos: (u) => [0, liftY, zShift(u) + 0.02 * radius], facing: 'upright', size: radius, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.55, p: { ...pose, pass: 1 }, close });
-    fx.shape(bossProfile, { name: 'eyes', pos: (u) => [0, liftY, zShift(u) + 0.055 * radius], facing: 'upright', size: radius, color: 'accent', color2: 'core', glow: 0.8, p: { ...pose, pass: 2 }, close });
+    fx.shape(bossProfile, { name: 'rim', pos: (u) => [0, 0, zShift(u) + 0.02 * radius], facing: 'upright', size: radius, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.55, p: { ...pose, pass: 1 }, close });
+    fx.shape(bossProfile, { name: 'eyes', pos: (u) => [0, 0, zShift(u) + 0.055 * radius], facing: 'upright', size: radius, color: 'accent', color2: 'core', glow: 0.8, p: { ...pose, pass: 2 }, close });
     fx.sound('hit', { pitch: 0.53, volume: 0.28 });
   },
 });

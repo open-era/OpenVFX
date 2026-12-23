@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   float hs = max(p_halfSize, 0.08);
   vec2 center = vec2(p_cxOff, 0.0);
   float d = sdRoundBox(uv, center, vec2(hs), min(p_corner, hs * 0.35));
-  float body = fill(d) * smoothstep(0.98, 0.9, max(abs(uv.x), abs(uv.y)));
+  float body = fill(d) * (1.0 - smoothstep(0.9, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Normalised 0..1 coordinates inside the colour picker square (gx: saturation left->right, gy: value bottom->top).
   vec2 local = (uv - center) / hs;
@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, clamp(gridVis, 0.0, 0.78));
 
   // Soft outer panel spill glow on glowing themes only, tapered safely before the quad border.
-  float edgeGuard = smoothstep(0.97, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, max(abs(uv.x), abs(uv.y))));
   float outerGlow = (1.0 - S) * EDGE * 0.34 * glowStr * halo(max(d, 0.0), 0.12) * edgeGuard;
   float a = max(body, outerGlow);
 
@@ -152,7 +152,7 @@ vec4 shape(vec2 uv) {
 
   // Highlighted corner L-brackets in c1 for precision-UI polish.
   vec2 q = abs(uv - center) - vec2(hs + fw * 0.45);
-  float cornerProx = smoothstep(0.28, 0.08, abs(q.x - q.y)) * smoothstep(hs * 0.55, hs * 0.92, max(abs(uv.x - center.x), abs(uv.y)));
+  float cornerProx = (1.0 - smoothstep(0.08, 0.28, abs(q.x - q.y))) * smoothstep(hs * 0.55, hs * 0.92, max(abs(uv.x - center.x), abs(uv.y)));
 
   // Optional side accent/hue strip to the right of the gradient square.
   float bw = max(p_barW, 0.0);
@@ -177,18 +177,18 @@ vec4 shape(vec2 uv) {
   vec3 frameCol = mix(c0, c1, cornerProx * 0.45);
 
   float dAll = min(dFrame, barOn > 0.5 ? min(dBar, dThumb) : 10.0);
-  float edgeGuard = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = (1.0 - S) * EDGE * 0.34 * clamp(p_glow, 0.2, 2.0) * halo(max(dAll, 0.0), 0.075) * edgeGuard;
 
   float solidA = max(frameA, max(barA, thumbA));
-  float a = max(solidA * smoothstep(0.99, 0.92, max(abs(uv.x), abs(uv.y))), haloA) * on;
+  float a = max(solidA * (1.0 - smoothstep(0.92, 0.99, max(abs(uv.x), abs(uv.y)))), haloA) * on;
 
   vec3 col = frameCol;
   if (barA > frameA) {
     col = barCol;
   }
   if (thumbA > 0.5) {
-    col = mix(c1, c0, smoothstep(0.025, 0.0, abs(uv.y - ty)) * 0.45);
+    col = mix(c1, c0, (1.0 - smoothstep(0.0, 0.025, abs(uv.y - ty))) * 0.45);
   }
 
   float inkD = dAll * max(1.0, 0.085 / max(hw, 1e-4));
@@ -254,12 +254,12 @@ vec4 shape(vec2 uv) {
   float snapA = max(fillw(dSnap, 0.18), (1.0 - S) * EDGE * 0.4 * halo(max(dSnap, 0.0), 0.07)) * segMask * (0.75 + 0.25 * clamp(p_pulse, 0.0, 1.0));
 
   // Soft marker glow on glowing themes, guarded from quad edge.
-  float edgeGuard = smoothstep(0.97, 0.84, len);
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, len));
   float glowA = (1.0 - S) * EDGE * (0.52 + 0.28 * clamp(p_pulse, 0.0, 1.0)) * halo(max(dRing, 0.0), 0.18) * edgeGuard;
 
   float dAll = min(min(dRing, dRim), min(dTicks, dSnap));
   float solidA = max(max(ringA, rimA), max(ticksA, snapA));
-  float a = max(solidA * smoothstep(0.99, 0.9, len), glowA) * on;
+  float a = max(solidA * (1.0 - smoothstep(0.9, 0.99, len)), glowA) * on;
 
   // Color: c2 snap arcs, c1 bold contrast collar & crosshair ticks, c0 bright central picker ring.
   vec3 col = c2;

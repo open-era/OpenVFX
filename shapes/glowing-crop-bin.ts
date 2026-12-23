@@ -62,7 +62,7 @@ export const cropHeap = defineShape({
   return length(pa - ba * h);
 }
 float inside(float d, float w) {
-  return clamp(1.0 + d / w, 0.0, 1.0) * smoothstep(0.02, 0.0, d);
+  return clamp(1.0 + d / w, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.02, d));
 }
 vec4 shape(vec2 uv) {
   float t = p_phase;

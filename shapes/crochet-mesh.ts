@@ -97,7 +97,7 @@ export const crochetMesh = defineShape({
   hi += 0.28 * smoothstep(0.25, 1.0, strain);
   col = mix(col, c0, clamp(hi, 0.0, 1.0) * 0.88);
   // Troughs fall into the deep role; crests lift toward c0.
-  col = mix(col, c2, 0.66 * smoothstep(0.48, 0.05, lv));
+  col = mix(col, c2, 0.66 * (1.0 - smoothstep(0.05, 0.48, lv)));
   col = mix(col, c0, 0.42 * smoothstep(0.55, 1.0, lv) * tube);
   // Where the loop of the other row passes close, a soft crease shadow under the crossing.
   float otherNear = smoothstep(wHalf * 2.7, wHalf * 0.9, abs(otherD));
@@ -115,7 +115,7 @@ export const crochetMesh = defineShape({
   float borderEdge = stroke(dB, wB);
   vec3 colB = mix(c2, c1, smoothstep(0.0, 0.7, tubeB * (0.45 + 0.55 * lv)));
   colB = mix(colB, c0, smoothstep(0.45, 0.95, tubeB * (0.55 + 0.45 * lv)) * 0.88);
-  colB = mix(colB, c2, 0.4 * smoothstep(0.45, 0.05, lv));
+  colB = mix(colB, c2, 0.4 * (1.0 - smoothstep(0.05, 0.45, lv)));
   col = mix(col, colB, clamp(borderEdge, 0.0, 1.0));
   float cover = max(stroke(bestD, wHalf) * fillw(dB, 0.12), borderEdge);
   return vec4(col, cover);

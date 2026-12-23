@@ -15,9 +15,6 @@ const BRUSH = 1.3;
 const BINS = 26;
 /** Most grains of powder in the air at once, at the game's full density. */
 const MOST = 220;
-/** The dig face is a thick rock slab tilted 30° back, standing on the floor; everything is lifted so its foot
- * rests on the ground while the 2D framing stays exactly where it was (the lift also shifts `center`). */
-const LIFT = 0.74;
 /** Depth slip that keeps a solid's flat cutout aligned with its painted card. */
 const Z_SLIP = 0.268;
 
@@ -55,14 +52,12 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
   const plain: Role = onLight ? 'light' : 'ink';
   const tint = (part: string, c0: Role, c1: Role, c2: Role): readonly [Role, Role, Role] =>
     fx.recoloured(part) ? [c0, c1, c2] : [plain, plain, plain];
-  // The rock: a thick solid slab standing on the floor, its painted face on the front plane.
+  // The rock: a thick solid slab, its painted face on the front plane.
   const matrixHalf = (DEPTH + ABOVE) / 1.9;
-  const matrixY = ABOVE - matrixHalf + LIFT;
+  const matrixY = ABOVE - matrixHalf;
   const matrixZ = -Z_SLIP * matrixY;
   const matrixDepth = 0.8;
   const boneHalf = base + bow + thick + 0.2;
-  const boneY = LIFT;
-  const boneZ = -Z_SLIP * boneY;
   const boneDepth = 0.5;
   const [matrixC0, matrixC1, matrixC2] = tint('matrix', 'secondary', 'primary', 'accent');
   fx.mesh({
@@ -81,12 +76,12 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
   const [boneC0, boneC1, boneC2] = tint('bone', 'primary', 'accent', 'core');
   fx.mesh({
     name: 'bone', geometry: ribBoneSolid(L, thick, base, bow, boneDepth),
-    size: 1, pos: [0, Z_SLIP * boneY, boneY], alpha: flat ? 0 : undefined,
+    size: 1, pos: [0, 0, 0], alpha: flat ? 0 : undefined,
     color: boneC0, color2: boneC1, color3: boneC2, rim: 0.16, emissive: 0.12, fallback: 'none',
     close: { size: keys([0, 1], [0.85, 1], [1, 0]) },
   });
   fx.shape(ribBone, {
-    name: 'bone', size: [L + 0.3, boneHalf], pos: [0, boneY, boneZ + boneDepth / 2 + 0.012], facing: 'upright',
+    name: 'bone', size: [L + 0.3, boneHalf], pos: [0, 0, boneDepth / 2 + 0.012], facing: 'upright',
     color: 'primary', color2: 'accent', color3: 'core',
     p: { len: L, bow, thick, base },
     close: { size: keys([0, 1], [0.85, 1], [1, 0]) },
@@ -111,7 +106,7 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
     if (y < brushLo) brushLo = y;
     if (y > brushHi) brushHi = y;
   }
-  const brushY = LIFT + (brushLo + brushHi) / 2;
+  const brushY = (brushLo + brushHi) / 2;
   const brushZ = -Z_SLIP * brushY;
   const brushParts = stiffBrushSolids((brushHi - brushLo) / 2 + 0.06, 0.04);
   const brushTints = [
@@ -132,10 +127,7 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
   fx.shape(stiffBrush, {
     name: 'brush', size: BRUSH, color: 'primary', color2: 'secondary', color3: 'accent', rot: lean,
     facing: 'upright',
-    pos: (u): Vec3 => {
-      const cy = cyAt(u) + LIFT;
-      return [cxAt(u), cy, brushZ + 0.17 + 0.012];
-    },
+    pos: (u): Vec3 => [cxAt(u), cyAt(u), brushZ + 0.17 + 0.012],
     p: { splay: 1 },
     close: { size: keys([0, 1], [0.7, 0]) },
   });
@@ -207,9 +199,8 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
       const alpha = flat ? 1 : rise * (1 - u) * 0.85;
       const size = (flat ? g.size * (1 - u * u) : g.size * (0.7 + 0.9 * u)) * gone;
       if (size > 0.01 && alpha > 0.01) {
-        const py = g.y + LIFT;
-        if (g.fine) pen.mark({ x: g.x, y: py, size: 0.45 * size * puffAt, sprite: 'mote', color: 'accent', alpha: flat ? 1 : rise * (1 - u), glow: 0.5, rand: g.r });
-        else pen.mark({ x: g.x, y: py, size, sprite: 'puff', color: g.r < 0.5 ? 'core' : 'primary', alpha, glow: 0.3, rand: g.r, rot: g.r * TAU });
+        if (g.fine) pen.mark({ x: g.x, y: g.y, size: 0.45 * size * puffAt, sprite: 'mote', color: 'accent', alpha: flat ? 1 : rise * (1 - u), glow: 0.5, rand: g.r });
+        else pen.mark({ x: g.x, y: g.y, size, sprite: 'puff', color: g.r < 0.5 ? 'core' : 'primary', alpha, glow: 0.3, rand: g.r, rot: g.r * TAU });
       }
     }
   };
@@ -221,7 +212,7 @@ function brushing(fx: Fx<Param>, calm: boolean): void {
       const h = (s.mounds[b] ?? 0) * gone;
       const size = Math.min(0.22, 0.8 * h);
       if (h >= 0.03) pen.mark({
-        x: -M + (b + 0.5) * width, y: 0.35 * size + LIFT,
+        x: -M + (b + 0.5) * width, y: 0.35 * size,
         size, sprite: 'puff', color: b % 3 === 0 ? 'secondary' : 'primary', alpha: flat ? 1 : 0.8,
         aspect: Math.max(1, (0.75 * width) / size), glow: 0.1, rand: (b * 0.37) % 1,
       });
@@ -250,7 +241,7 @@ export default defineEffect({
   release: 1,
   attack: 0.3,
   extent: 4.3,
-  center: [0, 1.1 + LIFT],
+  center: [0, 1.1],
   extentMax: 6.2,
   params: {
     boneLength: { default: 2.6, min: 1.6, max: 3.5, about: 'Half the length of the rib in units; the rock under it and the brush\'s sweep grow with it.' },

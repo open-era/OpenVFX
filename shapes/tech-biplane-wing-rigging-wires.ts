@@ -58,12 +58,12 @@ vec4 shape(vec2 uv) {
   float ribBand = EDGE < 0.2 ? step(0.68, ribWave) : smoothstep(0.35, 0.85, ribWave);
   float isTopWing = step(dUpper, dLower);
   float localY = isTopWing > 0.5 ? (p.y - (wingY + dihedral)) / wingT : (p.y + (wingY - dihedral * 0.75)) / wingT;
-  float underside = smoothstep(0.25, -0.75, localY);
+  float underside = (1.0 - smoothstep(-0.75, 0.25, localY));
 
   // Sweeping ladder-of-light acoustic reflection running across the inner faces of both wings.
   float xNorm = clamp((p.x / 0.76) * 0.5 + 0.5, 0.0, 1.0);
   float noteWave = 0.5 + 0.5 * cos((U * p_pitch + p_phase - xNorm) * 6.2831853);
-  float innerFace = isTopWing > 0.5 ? smoothstep(0.0, -0.85, localY) : smoothstep(0.0, 0.85, localY);
+  float innerFace = isTopWing > 0.5 ? (1.0 - smoothstep(-0.85, 0.0, localY)) : smoothstep(0.0, 0.85, localY);
   float wingGlow = innerFace * pow(noteWave, 1.5);
 
   vec3 wingCol = mix(c0, c1, clamp(max(underside * 0.52, ribBand * 0.36), 0.0, 1.0));
@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   // Central cowling & spinner: shaded c1 nose ring with lit c0 crown and bright c2 spinner boss.
   float cowlLit = smoothstep(-0.66, -0.36, p.y);
   vec3 fuseCol = mix(c1, c0, cowlLit * 0.62);
-  fuseCol = mix(fuseCol, c2, smoothstep(0.02, -0.02, dSpinner) * 0.85);
+  fuseCol = mix(fuseCol, c2, (1.0 - smoothstep(-0.02, 0.02, dSpinner)) * 0.85);
 
   // Wooden struts: rich c1 body with c0 leading highlight and c2 brass end sockets.
   float socket = smoothstep(wingY - 0.16, wingY - 0.04, abs(p.y));

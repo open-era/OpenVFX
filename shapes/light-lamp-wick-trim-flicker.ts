@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   float charFill = ch > 0.04 ? fillw(dChar, 0.09) : 0.0;
 
   // Metallic cylindrical shading across brass collar (c0 base, c1 bright specular ribs, c2 warm top reflection).
-  float specX = exp(-pow((uv.x + 0.16 * op) / max(0.18 * op, 0.02), 2.0));
+  float specX = exp(-pow(abs((uv.x + 0.16 * op) / max(0.18 * op, 0.02)), 2.0));
   float topWarm = smoothstep(-0.36 * op, 0.1 * op, uv.y);
   vec3 brassCol = mix(c0 * 0.68, c0 * 1.02, 0.4 + 0.6 * specX);
   brassCol = mix(brassCol, c1, specX * 0.58 + smoothstep(-0.28 * op, -0.18 * op, uv.y) * smoothstep(-0.10 * op, -0.18 * op, uv.y) * 0.45);

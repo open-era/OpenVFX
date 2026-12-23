@@ -19,7 +19,7 @@ export const cropField = defineShape({
   float sun = 0.7 + 0.3 * smoothstep(-0.9, 0.9, uv.x * 0.5 - uv.y * 0.62);
   float light = clamp(0.18 + 0.5 * mound + 0.16 * grain + 0.14 * clod, 0.0, 1.0);
   vec3 soil = mix(c1, c0, light * 0.92);
-  soil = mix(soil, c2, 0.34 * smoothstep(0.46, 0.12, ridge) * (0.55 + 0.45 * grain) + 0.1 * clod);
+  soil = mix(soil, c2, 0.34 * (1.0 - smoothstep(0.12, 0.46, ridge)) * (0.55 + 0.45 * grain) + 0.1 * clod);
   soil = mix(soil, c0, 0.28 * sun * mound);
   soil *= 0.62 + 0.42 * light * sun;
   soil *= 1.0 - 0.3 * smoothstep(-0.06, -0.015, bed);
@@ -100,7 +100,7 @@ export const cropRows = defineShape({
     if (dAwn < dBlade && dAwn < dEar && dAwn < dStem) tuftCol = mix(c1, c0, 0.5);
     if (d < best) { best = d; col = tuftCol; }
   }
-  float mask = fillw(best, 0.045) * smoothstep(0.025, -0.025, bed);
+  float mask = fillw(best, 0.045) * (1.0 - smoothstep(-0.025, 0.025, bed));
   return vec4(inked(col, best * 4.5), mask);
 }`,
 });
@@ -144,7 +144,7 @@ export const cypressShadow = defineShape({
   float body = fillw(d, 0.08);
   float fringe = halo(max(d, 0.0), max(blur, 0.004));
   float mask = EDGE > 0.2 ? mix(body, fringe * 0.85, 0.55) : fillw(d - blur * 0.1, 0.08);
-  mask *= smoothstep(0.02, -0.025, bed);
+  mask *= (1.0 - smoothstep(-0.025, 0.02, bed));
   float core = smoothstep(0.0, p_width * 1.25, -d);
   vec3 deep = mix(c1, c0, p_tint * (0.55 + 0.45 * core));
   vec3 fringeCol = mix(c0, c2, 0.35);
@@ -177,7 +177,7 @@ export const cypressTree = defineShape({
   float clump = vnoise(vec2(x * 13.0 + p_seed, t * 22.0 + p_seed * 0.7));
   float needles = vnoise(vec2(x * 36.0 + t * 14.0, t * 11.0 - p_seed));
   vec3 body = mix(c1, c0, 0.12 + 0.38 * clump + 0.22 * needles);
-  body = mix(body, c1, 0.66 * smoothstep(0.0, -0.85, side));
+  body = mix(body, c1, 0.66 * (1.0 - smoothstep(-0.85, 0.0, side)));
   body = mix(body, c2, 0.6 * smoothstep(0.18, 0.88, side) * (0.3 + 0.7 * clump));
   body *= 0.7 + 0.36 * smoothstep(0.0, 0.4, t);
   body *= 0.74 + 0.26 * smoothstep(0.12, 0.55, tier + 0.25 * needles);

@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
 
   // 1. Tarmac road apron strip behind kerb
   float roadMask = fill(dRoad);
-  float roadSheen = smoothstep(0.52, 0.67, uv.y) * smoothstep(0.45, 0.0, abs(uv.x + 0.14));
+  float roadSheen = smoothstep(0.52, 0.67, uv.y) * (1.0 - smoothstep(0.0, 0.45, abs(uv.x + 0.14)));
   vec3 roadCol = mix(c0 * 0.58, mix(c1, c2, 0.35), 0.28 + 0.35 * roadSheen);
   vec4 col = vec4(roadCol, roadMask * mix(0.84, 1.0, S));
 
@@ -88,7 +88,7 @@ vec4 shape(vec2 uv) {
   float stepTone = clamp(rowIdx / max(rows, 1.0), 0.0, 1.0);
   float ridgeDist = abs(rowFrac - 0.14) / max(rows, 1.0) * 0.46;
   float ridgeW = max(0.013, 0.78 * PIXEL);
-  float ridge = stroke(ridgeDist, ridgeW) * step(0.04, normD) * smoothstep(0.86, 0.72, normD);
+  float ridge = stroke(ridgeDist, ridgeW) * step(0.04, normD) * (1.0 - smoothstep(0.72, 0.86, normD));
 
   // Subtle gravel pebble texture (gentle in soft themes, crisp minimal in flat themes)
   vec2 gUv = uv * vec2(15.0, 10.0) + vec2(fract(p_phase) * 7.3, fract(p_phase * 2.7) * 5.1);
@@ -203,7 +203,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp submerged terrace contour lines showing each filled depth row (smoothly rounded, fading before center seam)
   float subEdge = abs(fract(rowCoord) - 0.14) / max(rows, 1.0) * 0.46;
-  float subLine = stroke(subEdge, max(0.011, 0.72 * PIXEL)) * smoothstep(0.05, 0.22, localDepth) * smoothstep(0.86, 0.70, bowlDepth);
+  float subLine = stroke(subEdge, max(0.011, 0.72 * PIXEL)) * smoothstep(0.05, 0.22, localDepth) * (1.0 - smoothstep(0.70, 0.86, bowlDepth));
   waterCol = mix(waterCol, mix(c0, c1, 0.65), subLine * mix(0.55, 0.70, S));
 
   // Concentric stormwater ripples expanding outward from the kerb-cut inlet splash (-0.14, 0.18)
@@ -212,7 +212,7 @@ vec4 shape(vec2 uv) {
   float ripFreq = 8.0 + waves * 4.4;
   float ripPhase = inletR * ripFreq - U * waves * TURN * shim;
   float ripCrest = smoothstep(0.50, 0.90, cos(ripPhase));
-  float ripFade = smoothstep(1.20, 0.06, inletR) * smoothstep(0.02, 0.10, inletR);
+  float ripFade = (1.0 - smoothstep(0.06, 1.20, inletR)) * smoothstep(0.02, 0.10, inletR);
   float ripStrength = ripCrest * ripFade * (0.62 + 0.35 * (waves / 4.0));
   float ripMask = mix(ripStrength, step(0.38, ripStrength), S);
   waterCol = mix(waterCol, c1, ripMask * mix(0.76, 0.90, S));

@@ -62,7 +62,6 @@ function expose(fx: LensBuilder, calm: boolean) {
   const p = fx.p;
   const strength = Math.sqrt(fx.intensity);
   const radius = p.radius! * strength;
-  const liftY = 1.28 * strength;
   const flat = fx.look.solid > 0;
   const barrelLen = 0.72 + fx.rand.range(-0.05, 0.05);
   const rise = (u: number) => smooth(u / p.exposure!);
@@ -73,7 +72,7 @@ function expose(fx: LensBuilder, calm: boolean) {
     name: 'lens',
     geometry: barrel,
     dur: 1.4,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: u => (size(u) < 0.52 * radius ? 0 : size(u)),
     color: 'secondary',
     color2: 'primary',
@@ -84,19 +83,19 @@ function expose(fx: LensBuilder, calm: boolean) {
     fallback: 'none',
   });
   fx.shape(lensIris, {
-    name: 'lens', dur: 1.4, pos: u => [0, liftY, 0.045 * size(u)], facing: 'upright', size,
+    name: 'lens', dur: 1.4, pos: u => [0, 0, 0.045 * size(u)], facing: 'upright', size,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { blades: Math.round(p.blades!), opening: u => 0.1 + (p.aperture! - 0.1) * (calm ? 0.72 : light(u)),
       turn: u => calm ? 0 : 0.48 * light(u), exposure: light },
   });
   fx.shape(lensCoating, {
-    name: 'spectrum', dur: 1.4, pos: u => [0, liftY, 0.085 * size(u)], facing: 'upright', size,
+    name: 'spectrum', dur: 1.4, pos: u => [0, 0, 0.085 * size(u)], facing: 'upright', size,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
     p: { radius: u => 0.56 + 0.06 * rise(u), band: p.band!, sweep: u => calm ? 0 : p.sweep! * rise(u),
       exposure: light, dispersion: fx.recoloured('spectrum') ? 0 : 0.94 },
   });
   fx.shape(lensStar, {
-    name: 'flare', dur: 1.4, pos: u => [0, liftY, 0.24 * size(u)],
+    name: 'flare', dur: 1.4, pos: u => [0, 0, 0.24 * size(u)],
     size: u => size(u) * p.reach! * light(u) ** 2 * (calm ? 0.55 : 1),
     color: 'core', color2: 'accent', glow: 0.75,
     p: { bloom: u => (0.035 + 0.28 * p.aperture! * light(u)) / p.reach! },
@@ -116,7 +115,6 @@ export default defineEffect({
   events: ['ui.confirm'],
   timing: 'once',
   duration: 1.4,
-  center: [0, 1.28],
   extent: 1.86,
   extentMax: 2.78,
   kind: 'glow',

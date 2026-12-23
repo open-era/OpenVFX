@@ -58,7 +58,7 @@ export const statusBubbleOrb = defineShape({
   // Internal bubble shading: rich lower-right secondary belly & rim, luminous primary upper body, crisp glossy highlight.
   float rn = clamp(r / max(rad, 0.01), 0.0, 1.0);
   float fresnel = smoothstep(0.42, 0.96, rn);
-  float belly = smoothstep(0.32, -0.76, uv.y / max(rad, 0.01) - uv.x * 0.22 / max(rad, 0.01));
+  float belly = (1.0 - smoothstep(-0.76, 0.32, uv.y / max(rad, 0.01) - uv.x * 0.22 / max(rad, 0.01)));
   float shadeMix = clamp((belly * 0.65 + fresnel * 0.50) * clamp(p_tint, 0.15, 1.4), 0.0, 0.90);
   vec3 col = mix(c0, c1, shadeMix);
 

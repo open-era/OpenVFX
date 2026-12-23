@@ -132,6 +132,11 @@ export default defineEffect({
       params: { count: 2, length: 3.8, width: 0.34, curl: 0.62, flutter: 0.58, waves: 1.32, pace: 2.9, unroll: 0.62 },
       speed: 0.95, colors: ['#ff66c4', '#7cead0', '#b8f7e4'],
     },
+    pleatedHorn: {
+      about: 'A wide gold, red and blue paper horn unfolds slowly from its roll into a long pleated strip.',
+      params: { count: 1, length: 4.2, width: 0.52, curl: 0.64, flutter: 0.22, waves: 1.9, pace: 2.4, unroll: 0.64 },
+      speed: 1.05, colors: ['#ffc300', '#e5383b', '#4ea8de'],
+    },
   },
   build(fx) { paper(fx, false); },
   reduced(fx) { paper(fx, true); },

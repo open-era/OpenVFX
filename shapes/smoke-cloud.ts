@@ -80,15 +80,15 @@ vec4 shape(vec2 uv) {
   float edgeFade = 1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y)));
 
   // Soft themes get dense opaque centre with feathered curling rim; flat themes get crisp billowing fill.
-  float softCov = smoothstep(0.11, -0.14, dCloud) * edgeFade;
-  float denseCore = smoothstep(0.02, -0.24, dCloud);
+  float softCov = (1.0 - smoothstep(-0.14, 0.11, dCloud)) * edgeFade;
+  float denseCore = (1.0 - smoothstep(-0.24, 0.02, dCloud));
   float softA = clamp(softCov * (0.48 + 0.52 * denseCore) * p_density * (1.0 - 0.55 * thin * thin), 0.0, 1.0);
   float flatA = fill(dCloud) * edgeFade;
   float a = mix(flatA, softA, EDGE);
 
   // Dusty, grounded smoke shading: mixes deep c2 shadow with recolourable c1/c0 so default themes look smoky
   // while game recolours still shift nearly every pixel cleanly.
-  float topLit = clamp(0.54 + q.y * 0.92 + (n1 - 0.45) * 0.68 - smoothstep(-0.08, -0.42, q.y) * 0.46, 0.0, 1.0);
+  float topLit = clamp(0.54 + q.y * 0.92 + (n1 - 0.45) * 0.68 - (1.0 - smoothstep(-0.42, -0.08, q.y)) * 0.46, 0.0, 1.0);
   float flatStep = smoothstep(0.32, 0.36, topLit) * 0.55 + smoothstep(0.68, 0.72, topLit) * 0.45;
   float shade = mix(flatStep, topLit, EDGE);
 

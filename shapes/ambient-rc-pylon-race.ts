@@ -72,7 +72,7 @@ export const fieldToolbox = defineShape({
 vec4 shape(vec2 uv) {
   const float TURN = 6.2831853;
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // 1) Airfield grass strip running horizontally beneath the open field toolbox (real share of accent c2!).
   vec2 g0 = vec2(-0.88, -0.66);
@@ -145,7 +145,7 @@ vec4 shape(vec2 uv) {
   float dBox = rprQuad(uv, t0, t1, t2, t3) - 0.028;
   float boxA = fillw(dBox, 0.16);
   // Distinct front vertical enameled steel face below the tray rim (y = -0.50 .. -0.35).
-  float frontWall = smoothstep(-0.33, -0.38, uv.y);
+  float frontWall = (1.0 - smoothstep(-0.38, -0.33, uv.y));
   vec3 boxCol = mix(mix(c0, c1, 0.34), c0 * 0.78, frontWall);
   acc = rprOver(vec4(inked(boxCol, dBox), boxA), acc);
 
@@ -181,7 +181,7 @@ vec4 shape(vec2 uv) {
   float nPass = max(1.0, floor(p_passes + 0.5));
   float sweepX = sin(TURN * (U * nPass + p_phase)) * (0.34 * spread);
   float diag = dot(oilP, vec2(0.88, -0.47));
-  float streak = exp(-pow((diag - sweepX) / max(0.11 * (0.75 + 0.25 * spread), 0.045), 2.0));
+  float streak = exp(-pow(abs((diag - sweepX) / max(0.11 * (0.75 + 0.25 * spread), 0.045)), 2.0));
   float sheenAmt = clamp(p_sheen * wet, 0.0, 2.0);
   vec3 oilBase = mix(mix(c0 * 0.72, c2, 0.68 * wet), c0 * 0.58, dry * 0.88);
   vec3 oilCol = mix(oilBase, mix(c2, c1, 0.42), clamp(streak * sheenAmt * (0.72 + 0.25 * (1.0 - S)), 0.0, 0.96));
@@ -229,7 +229,7 @@ vec4 shape(vec2 uv) {
   const float TURN = 6.2831853;
   float S = clamp(p_solid, 0.0, 1.0);
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float wMul = max(p_width, 0.0);
   float on = step(mix(0.005, 1.4 * px, S), wMul);
@@ -267,7 +267,7 @@ vec4 shape(vec2 uv) {
   // Soft morning sun-slant kiss above the open toolbox in soft themes only.
   vec2 sunQ = rot2(-0.48) * (uv - vec2(0.08, 0.18));
   float sunW = 0.28 * (0.7 + 0.3 * spread);
-  float sunEnv = (1.0 - smoothstep(sunW * 0.15, sunW * 1.15, abs(sunQ.x))) * smoothstep(-0.62, -0.18, sunQ.y) * smoothstep(0.74, 0.22, sunQ.y);
+  float sunEnv = (1.0 - smoothstep(sunW * 0.15, sunW * 1.15, abs(sunQ.x))) * smoothstep(-0.62, -0.18, sunQ.y) * (1.0 - smoothstep(0.22, 0.74, sunQ.y));
   float sunA = (1.0 - S) * sunEnv * 0.24 * sheen * (0.75 + 0.25 * peak) * wMul;
   acc = rprOver(vec4(mix(c2, c1, 0.5), clamp(sunA, 0.0, 1.0)), acc);
 

@@ -14,12 +14,8 @@ type Params =
 
 const DURATION = 0.92;
 
-// Default propSize and the height of the hatstand's foot below the effect origin at that size. The
-// scene is lifted by FLOOR in 3D so the solid stand stands on the floor plane; `center` carries the
-// same lift so the flat 2D projection keeps every part exactly where it was.
-const DEFAULT_PROP = 0.74;
+// Height of the hatstand's foot below the effect origin in propSize units.
 const FOOT = 0.44 + 0.665 * 0.92;
-const FLOOR = DEFAULT_PROP * FOOT;
 
 /** Upright plate normal in effect axes: right, up, toward the viewer. */
 function face(yaw: number, pitch = 0): Vec3 {
@@ -108,7 +104,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
     // The hose leans out toward the viewer a little as it reaches for the hat.
     const z = coil + snapZ + 0.12 * ext * s;
-    return [x, baseLineY + travel + snapWob + yShift + FLOOR, z];
+    return [x, baseLineY + travel + snapWob + yShift, z];
   };
 
   // Hose closes cleanly to 0 width right at snapEnd so no scraps linger.
@@ -145,7 +141,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: 0,
     dur: propDur,
     geometry: hoseStandSolid,
-    pos: [xHat, 0, (FLOOR - FOOT * prop) / FLAT],
+    pos: [xHat, 0, (-FOOT * prop) / FLAT],
     size: (u) => prop * 0.92 * popCurve(u),
     tilt: (u) => 0.25 * standSway(u),
     color: 'secondary',
@@ -175,8 +171,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const gu = (u * propDur) / DURATION;
     return gu > hopStart && gu < hopStart + hopSpan;
   };
-  const hatRest = yHatRest + FLOOR;
-  const hatH = hatRest / FLAT;
+  const hatH = yHatRest / FLAT;
   // A ballistic arc close to the drawn sine hop; 1 / cos 30 keeps the flat hop peak where it was.
   const hopA = ((0.56 + 0.24 * wobbleAmp) * (calm ? 0.45 : 1)) / FLAT;
   const hatHopLift = (4 * hopA) / hopDur;
@@ -261,7 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const tk = (gu - (snapEnd - 0.08)) / 0.2;
         kick = -0.2 * wobbleAmp * Math.sin(tk * Math.PI * 2.5) * Math.exp(-tk * 2.2);
       }
-      return [xSleeve + kick, FLOOR, 0.05];
+      return [xSleeve + kick, 0, 0.05];
     },
     facing: sleeveFace,
     size: (u) => {
@@ -332,7 +327,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const x = lerp(startX - arcSpan * 0.5, startX + arcSpan * 0.5, s);
         const bow = Math.sin(s * Math.PI) * (0.6 + 0.4 * ease.out(u));
-        const y = arcLift + Math.sin(s * Math.PI) * (0.22 + 0.18 * wobbleAmp) * ySign * (0.6 + 0.4 * ease.out(u)) + FLOOR;
+        const y = arcLift + Math.sin(s * Math.PI) * (0.22 + 0.18 * wobbleAmp) * ySign * (0.6 + 0.4 * ease.out(u));
         // Each arc bows out of the plane toward the viewer above, away below.
         const z = ySign * (0.16 + 0.26 * bow);
         return [x, y, z];
@@ -367,7 +362,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.035,
       count: tapStars,
       life: [0.2, 0.32],
-      from: { shape: 'ring', r: prop * 0.35, at: [xHat - 0.06, yHatRest + 0.12 + FLOOR] },
+      from: { shape: 'ring', r: prop * 0.35, at: [xHat - 0.06, yHatRest + 0.12] },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * prop,
       speed: calm ? [1.2, 2.2] : [2.4, 4.6],
       gravity: 3.8,
@@ -388,7 +383,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.035,
       count: tapPuffs,
       life: [0.22, 0.34],
-      from: { shape: 'disc', r: prop * 0.25, at: [xHat - 0.1, yHatRest + FLOOR] },
+      from: { shape: 'disc', r: prop * 0.25, at: [xHat - 0.1, yHatRest] },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.42 * prop,
       dir: Math.PI * 0.6,
       spread: 1.5,
@@ -412,7 +407,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.025,
       count: snapPuffs,
       life: [0.11, 0.16],
-      from: { shape: 'ring', r: prop * 0.26, at: [xSleeve + 0.12, FLOOR] },
+      from: { shape: 'ring', r: prop * 0.26, at: [xSleeve + 0.12, 0] },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.34 * prop,
       speed: calm ? [0.9, 1.6] : [2.0, 3.6],
       gravity: 4.6,
@@ -436,7 +431,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0,
     dur: DURATION * 0.84,
-    pos: [0.1, 0.1 + FLOOR],
+    pos: [0.1, 0.1],
     color: 'primary',
     intensity: keys([0, 0.35], [reachEnd, 1.45 * k], [holdEnd, 0.95 * k], [1, 0]),
     radius: Math.max(2.5, stretch * 1.4),
@@ -465,9 +460,6 @@ export default defineEffect({
   kind: 'figure',
   objects: ['stand', 'hat', 'hose', 'sleeve', 'glove'],
   extent: 2.35,
-  // The solid hatstand stands on the floor: every layer is lifted by FLOOR in 3D, and center carries
-  // the same lift so the flat 2D projection keeps every part exactly where it was.
-  center: [0, FLOOR],
   // At armStretch 3.8, elbowBend 0.95, wobble 0.85, propSize 1.0, popCount 28:
   // sleeve left reaches ~-2.3, hatstand right + popped sparks reach ~3.5, hat hop + pops vertically ~2.2.
   extentMax: 3.9,

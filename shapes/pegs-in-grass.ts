@@ -27,7 +27,7 @@ export const woodenPeg = defineShape({
   vec3 paint = mix(wood, c2, cap);
   paint = mix(paint, c2, groove * 0.92);
   // A thin lit grain line down the left face.
-  float line = smoothstep(0.05, 0.0, abs(x + halfW * 0.5 + 0.03 * sin(y * 8.0 + sd)));
+  float line = (1.0 - smoothstep(0.0, 0.05, abs(x + halfW * 0.5 + 0.03 * sin(y * 8.0 + sd))));
   paint = mix(paint, c0, line * 0.3 * (1.0 - cap));
   // Star glint on the crown, shown only while the peg hops.
   float gl = clamp(p_glint, 0.0, 1.0);

@@ -43,7 +43,7 @@ export const halfpipeWall = defineShape({
   // Crisp groomed corduroy ribs curving cleanly parallel to the snow transition face.
   float ribN = max(floor(p_ribs + 0.5), 3.0);
   float ribPhase = (depth * ribN * 2.6 + t * 1.4 - U * 1.0) * 6.2831853;
-  float corduroy = (0.5 + 0.5 * sin(ribPhase)) * smoothstep(0.52, 0.05, depth);
+  float corduroy = (0.5 + 0.5 * sin(ribPhase)) * (1.0 - smoothstep(0.05, 0.52, depth));
   float grain = vnoise(q * vec2(12.0, 14.0) + vec2(PLAY * 17.0, 4.3));
 
   // Depth-shaded snow bank: c0 packed snow face, c1 glacial shade below, c2 sharp lip & bright corduroy ridges.

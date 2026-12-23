@@ -5,10 +5,7 @@ import { dripConduit } from '../../shapes/drip-conduit.ts';
 
 type Params = 'span' | 'gauge' | 'spread' | 'rate' | 'radius' | 'buoyancy' | 'stretch' | 'fizz';
 
-// The effect stands on the floor plane in space: the pipe is a solid floating above it and the coolant rises through
-// the scene. Everything is lifted by LIFT and the declared centre moves with it, so the 2D picture stays exactly
-// where it was.
-const LIFT = 0.61;
+// The pipe stays at its original play point; depth goes into z only.
 // A flat 2D host looks down 30 degrees on a ground mesh, foreshortening its vertical extent by cos 30.
 const FLAT_COS = Math.sqrt(0.75);
 // A ground mesh's screen height mixes its away and height coordinates: 0.5 away + cos 30 height. This factor puts
@@ -47,12 +44,12 @@ function leak(fx: Fx<Params>, calm: boolean): void {
   };
   const r = p.radius / Math.sqrt(fx.look.chunk);
   const lift = p.buoyancy * (calm ? 0.36 : 1);
-  // Pipe axis height above the floor in space; its 2D picture sits at the same height.
-  const axis = LIFT - 0.63 * p.gauge;
+  // Pipe axis height in space; its 2D picture sits at the same height.
+  const axis = -0.63 * p.gauge;
   const depth = -DEPTH_K * axis;
   // Loose coolant fans out through the scene depth as it rises, leaving the 2D sheet untouched.
   const fan = 0.26 * p.span;
-  const origin = { shape: 'line' as const, from: [-width, LIFT] as const, to: [width, LIFT] as const };
+  const origin = { shape: 'line' as const, from: [-width, 0] as const, to: [width, 0] as const };
   // Phases in the original order (-1, 0, 1), so the seeded drawing is unchanged.
   const phases = [fx.rand.next(), fx.rand.next(), fx.rand.next()];
 
@@ -79,7 +76,7 @@ function leak(fx: Fx<Params>, calm: boolean): void {
     const phase = phases[i + 1]!;
     const w = p.radius * (i === 0 ? 1.7 : 1.2);
     fx.shape(disc, {
-      name: 'beads', pos: [i * width * 0.78, LIFT, depth] as Vec3, color: 'secondary', color2: 'core',
+      name: 'beads', pos: [i * width * 0.78, 0, depth] as Vec3, color: 'secondary', color2: 'core',
       size: [w, u => w * (0.54 + (calm ? 0 : 0.28 * Math.sin((u * (i + 3) + phase) * Math.PI * 2)))],
       p: { radius: 0.86, hole: -0.2, bloom: 0.2 }, glow: 0.08, close: shrink,
     });
@@ -118,7 +115,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'loop', duration: 2, release: 0.52,
-  center: [0, 0.94 + LIFT], extent: 1.85, extentMax: 2.65,
+  center: [0, 0.94], extent: 1.85, extentMax: 2.65,
   kind: 'spray', objects: ['pipe'],
   params: {
     span: { default: 1.55, min: 1, max: 2.1, about: 'Half the length of the pipe in units.' },

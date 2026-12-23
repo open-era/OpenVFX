@@ -97,8 +97,8 @@ vec4 shape(vec2 uv) {
   if (a <= 0.001) return vec4(0.0);
 
   // ---- 5. Industrial metallic shading strictly from c0 (primary), c1 (secondary), c2 (accent).
-  float sillStripe = smoothstep(0.055, 0.01, abs(p.y + 0.19));
-  float postStripe = smoothstep(0.045, 0.01, abs(p.y - 0.18)) * step(p.x, -0.50);
+  float sillStripe = (1.0 - smoothstep(0.01, 0.055, abs(p.y + 0.19)));
+  float postStripe = (1.0 - smoothstep(0.01, 0.045, abs(p.y - 0.18))) * step(p.x, -0.50);
   vec3 trailerCol = mix(c1, c0, 0.35 + 0.45 * sillStripe);
   trailerCol = mix(trailerCol, c2, clamp(postStripe * 0.85 + sillStripe * 0.42, 0.0, 1.0));
   vec3 wheelCol = mix(c1 * 0.72, c0, 0.12);

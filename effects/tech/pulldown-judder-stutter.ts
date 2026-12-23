@@ -55,7 +55,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const cycles = calm ? 1 : Math.max(1, Math.round(pullSpeed));
   const judder = calm ? 0.15 : pullJudder;
   const bay = S * k;
-  const axisY = 0.9 * bay;
   const lintDepth = fx.rand.range(0.6, 0.85) * bay;
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
@@ -79,7 +78,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Soft xenon transfer-bay backlight behind the film strip (shares the `filmStrip` part name).
   if (soft) {
     fx.shape(glow, {
-      name: 'filmStrip', at: 0, pos: [0, axisY, -0.26 * bay], facing: 'upright', size: [S * 1.1 * k, S * 1.3 * k],
+      name: 'filmStrip', at: 0, pos: [0, 0, -0.26 * bay], facing: 'upright', size: [S * 1.1 * k, S * 1.3 * k],
       color: 'secondary', color2: 'primary', glow: 0.72,
       alpha: (u) => 0.32 + 0.16 * holdAt(u),
       p: { power: 1.75 },
@@ -93,7 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'lint', sprite: 'mote', rate: lint * fx.intensity, life: [0.5, 1.0],
     depthOffset: p => (p.r[3] - 0.5) * lintDepth - 0.12 * bay,
-    from: { shape: 'ring', r: 0.92 * S, at: [0, axisY] }, dir: UP, spread: 1.1,
+    from: { shape: 'ring', r: 0.92 * S, at: [0, 0] }, dir: UP, spread: 1.1,
     speed: [0.25 * S, 0.65 * S], drag: 0.6, gravity: -0.95 * S, wobble: { amp: calm ? 0.02 : 0.09, freq: 1.0 },
     size: [0.042, 0.075], sizeOver: lintSize, alphaOver: flat ? undefined : fade(0.14, 0.34),
     color: ['accent', 'secondary', 'core'], glow: soft ? 0.85 : 0.12, close: shrinkOut,
@@ -118,19 +117,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const turn = (u: number) => dir * scrollAt(u) * (TAU / 4);
     const wheelClose = { size: keys([0, 1], [0.58, 0]) };
     fx.mesh({
-      name: 'wheels', at: OPEN, pos: [wx, 0, axisY + wy], size: wheelR,
+      name: 'wheels', at: OPEN, pos: [wx, 0, wy], size: wheelR,
       geometry: { kind: 'extrude', outline: teeth, depth: 0.46 }, tilt: u => -turn(u),
       color: 'secondary', color2: 'primary', color3: 'accent', fallback: 'none', close: wheelClose,
     });
     fx.shape(sprocketWheel, {
-      name: 'wheels', loop: false, dur: OPEN, pos: [wx, axisY + wy, wheelR * 0.24], facing: 'upright',
+      name: 'wheels', loop: false, dur: OPEN, pos: [wx, wy, wheelR * 0.24], facing: 'upright',
       size: (u) => wheelR * (0.25 + 0.75 * ease.outBack(u)),
       color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.25 : 0,
       alpha: (u) => (u < 1 ? 1 : 0),
       p: { radius: 0.78, teeth: 8, rot: 0 },
     });
     fx.shape(sprocketWheel, {
-      name: 'wheels', at: OPEN, pos: [wx, axisY + wy, wheelR * 0.24], facing: 'upright', size: wheelR,
+      name: 'wheels', at: OPEN, pos: [wx, wy, wheelR * 0.24], facing: 'upright', size: wheelR,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.25 : 0,
       p: { radius: 0.78, teeth: 8, rot: turn },
       close: wheelClose,
@@ -140,14 +139,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 4. Perforated 35mm film strip advancing through the transfer bay in 3:2 pulldown rhythm.
   const stripParams = { width: 0.62, height: 0.84, pitch, comb };
   fx.shape(sprocketStrip, {
-    name: 'filmStrip', loop: false, dur: OPEN, pos: [0, axisY, 0.11 * bay], facing: 'upright',
+    name: 'filmStrip', loop: false, dur: OPEN, pos: [0, 0, 0.11 * bay], facing: 'upright',
     size: (u) => S * k * (0.3 + 0.7 * ease.outBack(u)),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: soft ? 0.26 : 0,
     alpha: (u) => (u < 1 ? 1 : 0),
     p: { ...stripParams, scroll: 0, hold: 0.65 },
   });
   fx.shape(sprocketStrip, {
-    name: 'filmStrip', at: OPEN, pos: [0, axisY, 0.11 * bay], facing: 'upright', size: S * k,
+    name: 'filmStrip', at: OPEN, pos: [0, 0, 0.11 * bay], facing: 'upright', size: S * k,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: soft ? 0.26 : 0,
     p: { ...stripParams, scroll: scrollAt, hold: holdAt },
     close: { size: shut },
@@ -157,14 +156,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const gateThick = (flat ? 0.06 * Math.min(chunk, 1.35) : 0.038) * gateW;
   const gateScale = S * 1.14 * k;
   fx.shape(scannerGate, {
-    name: 'gate', loop: false, dur: OPEN, pos: [0, axisY, 0.31 * bay], facing: 'upright',
+    name: 'gate', loop: false, dur: OPEN, pos: [0, 0, 0.31 * bay], facing: 'upright',
     size: (u) => gateScale * (1.14 - 0.14 * ease.outCubic(u)),
     color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.88 : 0.12,
     alpha: (u) => (u < 1 ? (flat ? 1 : ease.out(Math.min(1, u / 0.35))) : 0),
     p: { width: 0.76, height: 0.48, thick: gateThick, pulse: 0.8 },
   });
   fx.shape(scannerGate, {
-    name: 'gate', at: OPEN, pos: [0, axisY, 0.31 * bay], facing: 'upright', size: gateScale,
+    name: 'gate', at: OPEN, pos: [0, 0, 0.31 * bay], facing: 'upright', size: gateScale,
     color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.88 : 0.12,
     p: { width: 0.76, height: 0.48, thick: gateThick, pulse: holdAt },
     close: { size: shut },
@@ -177,7 +176,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'scanner', at: OPEN,
     path: (s, u) => {
       const y = calm ? 0 : Math.sin(u * cycles * TAU) * 0.38 * S;
-      return [(s * 2 - 1) * scanHalfW, axisY + y, 0.24 * bay];
+      return [(s * 2 - 1) * scanHalfW, y, 0.24 * bay];
     },
     width: (u) => (0.08 * gateW * Math.max(0.75, S) * k) * (0.72 + 0.28 * holdAt(u)),
     taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI),
@@ -190,7 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'ticks', sprite: 'spark', rate: ticks * fx.intensity, life: [0.22, 0.5],
     depthOffset: p => (p.r[3] - 0.5) * 0.5 * bay + 0.08 * bay,
-    from: { shape: 'box', w: 1.5 * S, h: 0.9 * S, at: [0, axisY] }, speed: [0.9 * S, 1.9 * S], drag: 2.2, gravity: 7.5,
+    from: { shape: 'box', w: 1.5 * S, h: 0.9 * S, at: [0, 0] }, speed: [0.9 * S, 1.9 * S], drag: 2.2, gravity: 7.5,
     size: [0.05, 0.088], aspect: [2.0, 3.6],
     sizeOver: pix ? keys([0, 0.6], [0.18, 1], [0.74, 0.72], [1, 0]) : keys([0, 0.48], [0.18, 1], [1, 0.2]),
     alphaOver: flat ? undefined : fade(0.06, 0.32),
@@ -225,8 +224,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.25,
   extent: 2.1,
-  center: [0, 1.0],
-  // At stripSize 1.85, wheels + lint + sparks reach about 3.4 units from center.
+  // At stripSize 1.85, wheels + lint + sparks reach about 3.4 units from origin.
   extentMax: 3.5,
   elemental: true,
   source: 'pulldown-judder-stutter/telecine-sprocket-ladder',

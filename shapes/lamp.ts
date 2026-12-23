@@ -152,8 +152,8 @@ export const lampRays = defineShape({
   // Soft themes: luminous tapering light spikes.
   float softRay = exp(-(perp * perp) / max(0.0004, halfW * halfW)) * (1.0 - smoothstep(0.62, 1.0, t)) * edgeMask;
   float softA = clamp(softRay * (0.12 + 0.82 * lvl) * step(0.10, lvl), 0.0, 0.95);
-  vec3 softCol = mix(c0, c1, smoothstep(0.58, 0.14, t));
-  softCol = mix(softCol, c2, smoothstep(0.22, 0.0, t) * lvl);
+  vec3 softCol = mix(c0, c1, (1.0 - smoothstep(0.14, 0.58, t)));
+  softCol = mix(softCol, c2, (1.0 - smoothstep(0.0, 0.22, t)) * lvl);
 
   // Flat themes: bold crisp 4-point (or N-point) cartoon/pixel starlight needles radiating clearly past the bulb.
   float px = max(PIXEL, 0.004);

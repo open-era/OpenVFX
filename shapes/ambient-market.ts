@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float stripes = max(2.0, floor(p_stripes + 0.5));
   float u01 = clamp(lx / hw * 0.5 + 0.5, 0.0, 1.0);
   float sc = fract(u01 * stripes);
-  float prof = sqrt(max(0.0, 1.0 - pow(2.0 * sc - 1.0, 2.0)));
+  float prof = sqrt(max(0.0, 1.0 - pow(abs(2.0 * sc - 1.0), 2.0)));
   float yb = ye - p_scal * prof * t;
   float dCloth = max(max(abs(lx) - hw, q.y - yTop), yb - q.y);
   float s = sin(6.2831853 * u01 * stripes * 0.5);

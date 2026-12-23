@@ -145,7 +145,7 @@ vec4 shape(vec2 uv) {
 
   float waveR = p_radius * clamp(p_reach, 0.0, 1.15);
   float front = 1.0 - smoothstep(waveR - 0.16, waveR + 0.03, r);
-  float wavePeak = exp(-pow((r - waveR * 0.85) / 0.17, 2.0)) * p_pulse;
+  float wavePeak = exp(-pow(abs((r - waveR * 0.85) / 0.17), 2.0)) * p_pulse;
 
   float wBase = p_width * (0.82 + 0.42 * wavePeak) * front * (0.18 + 0.82 * env);
   float wOn = step(0.003, p_width) * step(0.08, env * front);

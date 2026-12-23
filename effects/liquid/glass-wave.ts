@@ -430,6 +430,17 @@ export default defineEffect({
         caustic: { colors: ['#b8581c', '#ff9640', '#ffdcae'] },
       },
     },
+    circuitTray: {
+      about: 'Bright cyan liquid sloshes across a wide, shallow dark tech tray, its flattened rim glowing like circuit traces over a luminous trace band.',
+      colors: ['#2ff0ff', '#06303f', '#b9fbff', '#f2ffff'],
+      params: { fillLevel: 0.3, waveHeight: 1.15, sloshSpeed: 1.2, glassSize: 1.05, crestFoam: 0.65, droplets: 14, bubbles: 10, causticGlow: 1.8 },
+      parts: {
+        glass: { colors: ['#06222f', '#0e6a80', '#6ef4ff'], stretch: [2.2, 0.5] },
+        wave: { stretch: [2.2, 0.5] },
+        crest: { stretch: [2.2, 0.5] },
+        caustic: { colors: ['#0a3f4a', '#2cf2ff', '#e6ffff'], stretch: [2.0, 0.42], size: 1.15 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

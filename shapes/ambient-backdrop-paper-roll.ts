@@ -47,10 +47,10 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical 3D shading + turning seam ticks showing the roll unspooling
   float yn = clamp(uv.y / max(r, 0.01), -1.0, 1.0);
-  float spec = exp(-pow((yn - 0.36) * 2.6, 2.0));
-  float shade = smoothstep(0.05, -0.88, yn);
+  float spec = exp(-pow(abs((yn - 0.36) * 2.6), 2.0));
+  float shade = (1.0 - smoothstep(-0.88, 0.05, yn));
   float wrapPhase = fract(yn * 1.8 + p_spin);
-  float wrapLine = smoothstep(0.08, 0.0, abs(wrapPhase - 0.5)) * 0.24;
+  float wrapLine = (1.0 - smoothstep(0.0, 0.08, abs(wrapPhase - 0.5))) * 0.24;
 
   vec3 cylCol = mix(c0, c2, clamp(shade * 0.78 + wrapLine, 0.0, 1.0));
   cylCol = mix(cylCol, c1, spec * (EDGE < 0.2 ? 0.72 : 0.9));

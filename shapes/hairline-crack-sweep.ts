@@ -53,7 +53,7 @@ export const crackSweep = defineShape({
   float wake = exp(-pow(max(behind, 0.0) / trailW, 1.3));
   float body = ahead * wake;
   float hotW = max(0.035, 0.22 * p_band);
-  float hot = exp(-pow(behind / hotW, 2.0));
+  float hot = exp(-pow(abs(behind / hotW), 2.0));
   if (p_pass < 0.5) {
     // The travelling bar of light: soft falloff in soft themes, a crisp cel band with a hot lip in flat ones.
     if (EDGE < 0.2) {

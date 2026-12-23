@@ -13,9 +13,9 @@ export const truckDialFace = defineShape({
 
   // Face: dark instrument panel before dawn, warmed by its backlight as the sun rises.
   vec3 unlit = mix(c1 * 0.50, c0 * 0.30, 0.35);
-  float bloom = smoothstep(0.62, 0.06, r);
+  float bloom = (1.0 - smoothstep(0.06, 0.62, r));
   vec3 litFace = mix(c1 * 0.58, c0 * 0.86, bloom);
-  float ringBand = smoothstep(0.58, 0.50, r) * smoothstep(0.28, 0.45, r);
+  float ringBand = (1.0 - smoothstep(0.50, 0.58, r)) * smoothstep(0.28, 0.45, r);
   litFace = mix(litFace, c2, 0.26 * ringBand);
   vec3 face = mix(unlit, litFace, Lc);
   face = mix(face, c2, 0.22 * clamp(L - 1.0, 0.0, 0.5));
@@ -51,7 +51,7 @@ export const truckDialFace = defineShape({
 
   // Glass sheen: a diagonal band of reflected dawn light crossing the face.
   float s = dot(uv, vec2(0.82, 0.57)) - p_shine;
-  float sheen = smoothstep(0.15, 0.0, abs(s));
+  float sheen = (1.0 - smoothstep(0.0, 0.15, abs(s)));
   face = mix(face, c2, sheen * (0.14 + 0.28 * clamp(L, 0.0, 1.4)));
 
   // Bezel rim: brushed metal, catching the dawn light.
@@ -125,7 +125,7 @@ export const truckSunrise = defineShape({
   float cellKey = mod(cell, n);
   float halfA = mix(0.034, 0.082, hash21(vec2(cellKey, 3.0)));
   float rReach = (0.16 + 0.62 * p_reach) * (0.72 + 0.28 * hash21(vec2(cellKey + 5.0, 9.0)));
-  float edge = smoothstep(0.93, 0.74, length(q));
+  float edge = (1.0 - smoothstep(0.74, 0.93, length(q)));
   float taper = 1.0 - smoothstep(rReach * 0.5, rReach, dist);
   float wA = halfA * edge * taper;
   float rayD = max((da - wA) * dist, max(sr * 0.9 - dist, dist - rReach));

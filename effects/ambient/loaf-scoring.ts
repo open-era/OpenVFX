@@ -22,7 +22,6 @@ export default defineEffect({
   duration: 1.7,
   extent: 1.5,
   extentMax: 2.9,
-  center: [0, 0.55],
   kind: 'trace',
   objects: ['loaf', 'blade'],
   params: {
@@ -67,9 +66,8 @@ export default defineEffect({
     const hl = 0.30 * R * p.length;
     const qw = hl / 0.88;
     const qh = 0.125 * R;
-    const yLift = 0.55 * R;
-    const cy = 0.19 * R + yLift;
-    const centerH = 0.08 * R + yLift;
+    const cy = 0.19 * R;
+    const centerH = 0.08 * R;
     const curve = 0.05;
     const cxOf = (i: number): number => (i - (C - 1) / 2) * spacing;
     const ct = Math.cos(theta);
@@ -125,15 +123,15 @@ export default defineEffect({
     const tipOf = (i: number, u: number): number =>
       ease.inOut(clamp01((u - t0(i)) / Math.max(1e-4, stroke)));
 
-    // Loaf body: a solid lathe boule resting on the floor, with the detailed dome fallback for Canvas 2D.
+    // Loaf body: a solid lathe boule centred on the play point, with the detailed dome fallback for Canvas 2D.
     const grain = fx.rand.range(0.5, 8.5);
     const flatStyle = fx.look.solid > 0;
     const bodyEnv = keys([0, 0], [0.055, 1], [0.86, 1], [0.985, 0], [1, 0]);
     const bodySize = (u: number): number => R * (flatStyle ? (bodyEnv(u) > 0.01 ? ease.out(bodyEnv(u)) : 0) : 1);
     const bodyAlpha = (u: number): number => (flatStyle ? (bodyEnv(u) > 0.01 ? 1 : 0) : bodyEnv(u));
     const loafProfile = [
-      [0.52, 0], [0.66, 0.09], [0.78, 0.23], [0.856, 0.41], [0.88, 0.63],
-      [0.858, 0.83], [0.779, 1.01], [0.635, 1.16], [0.424, 1.27], [0.199, 1.32], [0, 1.33],
+      [0.52, -0.55], [0.66, -0.46], [0.78, -0.32], [0.856, -0.14], [0.88, 0.08],
+      [0.858, 0.28], [0.779, 0.46], [0.635, 0.61], [0.424, 0.72], [0.199, 0.77], [0, 0.78],
     ] as const;
     fx.mesh({
       name: 'loaf',
@@ -152,7 +150,7 @@ export default defineEffect({
         shape: loafDome,
         spec: {
           dur: D,
-          pos: [0, yLift],
+          pos: [0, 0],
           size: bodySize,
           color: 'primary',
           color2: 'secondary',
@@ -170,7 +168,7 @@ export default defineEffect({
       emit: 0,
       count: Math.max(12, Math.round(32 * fx.intensity)),
       life: D,
-      from: { shape: 'box', w: 1.06 * R, h: 0.24 * R, at: [0, 0.24 * R] },
+      from: { shape: 'box', w: 1.06 * R, h: 0.24 * R, at: [0, -0.31 * R] },
       sprite: 'glow',
       speed: 0,
       gravity: 0,
@@ -194,7 +192,7 @@ export default defineEffect({
       emit: 0,
       count: Math.max(6, Math.round(16 + 46 * p.flour * fx.intensity)),
       life: D,
-      from: { shape: 'box', w: 0.84 * R, h: 0.20 * R, at: [0, 0.90 * R] },
+      from: { shape: 'box', w: 0.84 * R, h: 0.20 * R, at: [0, 0.35 * R] },
       sprite: 'glow',
       speed: 0,
       gravity: 0,
@@ -288,7 +286,7 @@ export default defineEffect({
     const bladeN = [0, 0.14 / bladeLen, 0.99 / bladeLen] as const;
     const bladeAt = (u: number): readonly [number, number, number, number] => {
       let px = 0;
-      let py = yLift;
+      let py = 0;
       let pz = 0;
       let rot = theta;
       if (u < start) {

@@ -71,7 +71,7 @@ export const bossCrack = defineShape({
   vec3 spillCol = mix(c0, c1, clamp(crackHalo * 1.1 + p_pinch * 0.6, 0.0, 1.0));
 
   // Crisp crack tips poking slightly past the shell rim.
-  float tipA = crackCore * (1.0 - bodyA) * smoothstep(0.85, 0.65, r);
+  float tipA = crackCore * (1.0 - bodyA) * (1.0 - smoothstep(0.65, 0.85, r));
   float fgA = max(bodyA, tipA);
   vec3 fgCol = bodyA >= tipA ? insideCol : c1;
 

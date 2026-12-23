@@ -37,7 +37,7 @@ export const glideDoormat = defineShape({
   float sweep = sin(6.283 * (q.x * 1.25 + q.y * 0.55 - p_phase));
   float lit = p_heat * smoothstep(0.35, 0.95, sweep) * (0.35 + 0.65 * smoothstep(0.15, 0.5, ridge));
   col = mix(col, c2, clamp(lit, 0.0, 1.0) * 0.6 * (1.0 - hem * 0.5));
-  col *= 0.84 + 0.16 * smoothstep(0.7, -0.6, uv.y);
+  col *= 0.84 + 0.16 * (1.0 - smoothstep(-0.6, 0.7, uv.y));
   // Front lip is a darker, thicker edge.
   float lipMask = smoothstep(-0.004, 0.008, body) * (1.0 - smoothstep(0.048, 0.072, body));
   vec3 lipCol = mix(c1 * 0.5, c2 * 0.75, p_heat * 0.35 * (1.0 - 0.5 * p_solid));

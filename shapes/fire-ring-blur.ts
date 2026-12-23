@@ -71,7 +71,7 @@ export const blurVeil = defineShape({
     float dd = length(uv - oc);
     float dO = (dd - orad) / R;
     float softO = exp(-max(dO, 0.0) * 9.0) * (0.45 + 0.55 * (1.0 - smoothstep(-0.07, 0.05, dO)));
-    float rimO = exp(-pow((dd - orad) / (0.024 * R), 2.0)) * 0.5;
+    float rimO = exp(-pow(abs((dd - orad) / (0.024 * R)), 2.0)) * 0.5;
     orb = max(orb, softO * 0.7 + rimO);
     orbCore = max(orbCore, softO * (0.55 + 0.45 * fract(fi * 0.71 + p_phase)));
   }

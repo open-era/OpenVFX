@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   float cR = length(cUv);
   float cAng = atan(cUv.y, cUv.x);
   float swirlWave = 0.5 + 0.5 * sin(cR * 11.0 - p_push * 5.2 + cAng * 2.0 + p_swirl * 3.14159);
-  float pushRing = smoothstep(0.16, 0.0, abs(cR - mix(0.32, 0.84, clamp(p_push, 0.0, 1.0))));
+  float pushRing = (1.0 - smoothstep(0.0, 0.16, abs(cR - mix(0.32, 0.84, clamp(p_push, 0.0, 1.0)))));
   vec3 cocoaCol = mix(c1, c0, 0.08 + 0.16 * swirlWave * smoothstep(0.18, 0.92, cR));
   cocoaCol = mix(cocoaCol, c2, 0.52 * pushRing * clamp(p_push * 1.4, 0.0, 1.0));
   // Warm liquid meniscus against the inner ceramic wall.
@@ -201,7 +201,7 @@ export const marshmallowRaft = defineShape({
   float sideShade = smoothstep(-rx, rx, q.x);
   vec3 wallCol = mix(c1, c0, 0.35 + 0.32 * (1.0 - abs(sideShade * 1.8 - 0.55)));
   // Glossy soft dome highlight near upper-left of the sagging cap, plus strong accent sugar edge so it pops on light bg too.
-  float gloss = smoothstep(0.45, 0.0, length((q - (domeC + vec2(-0.10 * rx, 0.22 * ry))) / vec2(rx * 0.55, ry * 0.55)));
+  float gloss = (1.0 - smoothstep(0.0, 0.45, length((q - (domeC + vec2(-0.10 * rx, 0.22 * ry))) / vec2(rx * 0.55, ry * 0.55))));
   vec3 topCol = mix(c0, c2, 0.34 * (1.0 - gloss));
   vec3 col = mix(wallCol, topCol, topMask);
 

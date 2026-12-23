@@ -18,8 +18,8 @@ float patHeight(vec2 q, vec2 seed) {
   float r = length(q);
   float d = (r - edge) * 0.9;
   float dome = 1.0 - smoothstep(-0.58, 0.02, d);
-  float lip = exp(-pow((d + 0.055) / 0.085, 2.0));
-  float collar = exp(-pow((r - 0.80) / 0.085, 2.0));
+  float lip = exp(-pow(abs((d + 0.055) / 0.085), 2.0));
+  float collar = exp(-pow(abs((r - 0.80) / 0.085), 2.0));
   float lump = vnoise(q * 6.5 + seed * 2.3) - 0.5;
   float h = 0.22 * dome + 0.07 * lip + 0.04 * lump;
   float squeezed = p_bulge * p_press * dome;
@@ -45,7 +45,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(c1, c0, clamp(diff + 0.07 * mottle, 0.0, 1.0));
   col *= 0.92 + 0.16 * p_grain * grain + 0.06 * p_grain * mottle;
   // The dough compresses under the basket: a shaded press and a tight lit collar around the rim.
-  float collar = exp(-pow((r - 0.80) / 0.085, 2.0));
+  float collar = exp(-pow(abs((r - 0.80) / 0.085), 2.0));
   col = mix(col, c1, clamp(0.34 * p_bulge * p_press * (1.0 - smoothstep(0.72, 0.90, r)) * (1.0 - 0.5 * collar), 0.0, 0.55));
   col = mix(col, c0, clamp(0.42 * p_bulge * p_press * collar * smoothstep(0.32, 0.82, diff), 0.0, 0.55));
   // Pale flour patches and flecks sit in the hollows and along the upper side.

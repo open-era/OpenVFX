@@ -61,7 +61,7 @@ export const hangingCloudTowel = defineShape({
   vec2 wUv = q * vec2(4.0, 3.4) + vec2(fract(PLAY * 3.1) * 5.0, fract(PLAY * 6.7) * 5.0);
   float nCloud = fbm(wUv);
   float folds = 0.5 + 0.5 * sin(nx * 21.99 + 0.9 * sin(midT * 3.14159));
-  float hemBand = exp(-pow((midT - 0.80) / 0.045, 2.0)) + 0.75 * exp(-pow((midT - 0.89) / 0.032, 2.0));
+  float hemBand = exp(-pow(abs((midT - 0.80) / 0.045), 2.0)) + 0.75 * exp(-pow(abs((midT - 0.89) / 0.032), 2.0));
 
   // Heavy darkened water-logged bulge pooling in the lower central sag belly.
   vec2 bulgePos = vec2(0.0, botY + 0.20);
@@ -70,7 +70,7 @@ export const hangingCloudTowel = defineShape({
 
   // Outward-spreading wet-fabric sheen waves radiating from the central water bulge across the fabric (2 whole cycles).
   float sheenPhase = fract(bulgeDist * 2.2 - U * 2.0);
-  float sheenBand = exp(-pow((sheenPhase - 0.5) / 0.16, 2.0)) * (1.0 - smoothstep(0.76, 1.18, bulgeDist)) * p_sheen;
+  float sheenBand = exp(-pow(abs((sheenPhase - 0.5) / 0.16), 2.0)) * (1.0 - smoothstep(0.76, 1.18, bulgeDist)) * p_sheen;
   float topLight = (1.0 - smoothstep(0.0, 0.22, topY - q.y)) * 0.48 * p_sheen;
 
   float onPeg = 1.0 - smoothstep(-0.015, 0.015, dPeg - dCloth);
@@ -116,7 +116,7 @@ export const valleyRainPool = defineShape({
   // Seamless outward-moving concentric raindrop ripples inside the pool.
   float wCount = max(1.0, floor(p_waves + 0.5));
   float ripPhase = fract(r * 3.8 - U * wCount);
-  float ripBand = exp(-pow((ripPhase - 0.5) / 0.16, 2.0)) * (1.0 - smoothstep(poolR * 0.62, poolR * 0.96, r));
+  float ripBand = exp(-pow(abs((ripPhase - 0.5) / 0.16), 2.0)) * (1.0 - smoothstep(poolR * 0.62, poolR * 0.96, r));
 
   float softEdge = EDGE > 0.2
     ? EDGE * 0.34 * halo(max(dPool, 0.0), 0.13) * (1.0 - smoothstep(0.86, 1.0, r))

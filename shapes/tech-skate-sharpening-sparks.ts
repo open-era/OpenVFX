@@ -28,7 +28,7 @@ export const grinderWheel = defineShape({
   // Central bolted steel flange and axle hub.
   float dFlange = r - 0.235;
   float inFlange = 1.0 - smoothstep(-0.015, 0.015, dFlange);
-  float flangeSeam = smoothstep(0.024, 0.0, abs(r - 0.235));
+  float flangeSeam = (1.0 - smoothstep(0.0, 0.024, abs(r - 0.235)));
   float grooveBand = smoothstep(0.235, 0.265, r) * (1.0 - smoothstep(0.315, 0.345, r));
   vec2 boltPos = abs(q) - vec2(0.105, 0.105);
   float bolt = 1.0 - smoothstep(0.024, 0.036, length(boltPos));
@@ -101,11 +101,11 @@ export const wheelGuard = defineShape({
   vec3 metalCol = mix(c0, c1, 0.14 + 0.22 * bevel);
 
   float rimMask = 1.0 - smoothstep(-0.016, 0.016, dGlowRim);
-  float hotStrip = smoothstep(0.026, -0.024, dGlowRim) * clamp(p_glow, 0.0, 1.4);
+  float hotStrip = (1.0 - smoothstep(-0.024, 0.026, dGlowRim)) * clamp(p_glow, 0.0, 1.4);
   vec3 glowCol = mix(c1, c2, clamp(0.14 + 0.34 * hotStrip, 0.0, 0.68));
 
   // Inner warm bounce glow washing onto the underside of the hood as speed climbs.
-  float innerWash = smoothstep(0.67, 0.56, r) * clamp(p_glow * 0.68, 0.0, 0.85);
+  float innerWash = (1.0 - smoothstep(0.56, 0.67, r)) * clamp(p_glow * 0.68, 0.0, 0.85);
   vec3 col = mix(metalCol, glowCol, max(rimMask, innerWash));
 
   float body = fillw(dAll, 0.18);

@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   vec2 sp = uv - vec2(-0.24 + p_sweep * 0.26, 0.02);
   float sr = length(sp * vec2(1.05, 1.38));
   float ang = atan(sp.y, sp.x);
-  float arcSector = smoothstep(1.12, 0.42, abs(ang));
+  float arcSector = (1.0 - smoothstep(0.42, 1.12, abs(ang)));
   float dArc = abs(sr - (0.24 + p_sweep * 0.38)) - w * 0.42;
   float arcA = max(fill(dArc), (1.0 - S) * EDGE * 0.55 * halo(max(dArc, 0.0), w * 1.7 + 0.025)) * arcSector * on * edgeGuard;
 

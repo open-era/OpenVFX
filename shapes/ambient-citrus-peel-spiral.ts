@@ -99,9 +99,9 @@ export const citrusParingBlade = defineShape({
   float isBlade = 1.0 - smoothstep(-0.01, 0.01, dBlade - dHandle);
 
   // Gleaming edge highlight along the bottom cutting bevel
-  float edgeGleam = smoothstep(0.08, -0.08, q.y - spineCurve) * isBlade;
+  float edgeGleam = (1.0 - smoothstep(-0.08, 0.08, q.y - spineCurve)) * isBlade;
   // Bolster band separating handle and blade in accent (c2)
-  float bolster = smoothstep(0.09, 0.03, abs(q.x + 0.07)) * body;
+  float bolster = (1.0 - smoothstep(0.03, 0.09, abs(q.x + 0.07))) * body;
 
   vec3 handleRgb = c0 * (0.82 + 0.24 * smoothstep(-0.18, 0.18, q.y));
   vec3 bladeRgb = mix(mix(c0, c1, 0.52), c1, 0.4 + 0.55 * edgeGleam);
@@ -134,21 +134,21 @@ export const citrusOilFan = defineShape({
   vec2 q = uv - vec2(-0.55, 0.0);
   float r = length(q);
   float ang = atan(q.y, q.x);
-  float inFan = smoothstep(p_spread + 0.08, p_spread - 0.12, abs(ang)) * smoothstep(0.04, 0.18, r) * smoothstep(1.38, 0.35, r);
+  float inFan = smoothstep(p_spread + 0.08, p_spread - 0.12, abs(ang)) * smoothstep(0.04, 0.18, r) * (1.0 - smoothstep(0.35, 1.38, r));
 
   // Five lively radial spray rays + bead pulses along the cone
   float rays = abs(fract((ang / max(p_spread, 0.1) + 1.0) * 2.5) - 0.5);
-  float rayMask = smoothstep(0.24, 0.08, rays);
+  float rayMask = (1.0 - smoothstep(0.08, 0.24, rays));
   float pulse = 0.55 + 0.45 * sin(r * 14.0 - p_phase * 9.0);
 
   if (EDGE < 0.2) {
     float solidMist = step(0.18, inFan * rayMask * pulse * p_strength);
-    vec3 fc = mix(c0, c1, smoothstep(0.95, 0.15, r) * 0.55);
+    vec3 fc = mix(c0, c1, (1.0 - smoothstep(0.15, 0.95, r)) * 0.55);
     return vec4(fc, solidMist);
   }
 
   float cover = clamp(inFan * (0.44 + 0.56 * rayMask * pulse) * p_strength, 0.0, 1.0);
-  vec3 rgb = mix(c0, c1, smoothstep(1.1, 0.12, r) * 0.42);
+  vec3 rgb = mix(c0, c1, (1.0 - smoothstep(0.12, 1.1, r)) * 0.42);
   return vec4(rgb, cover);
 }`,
 });

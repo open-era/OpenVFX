@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
   float chord = clamp((yLead - q.y) / max(yLead - yTrail, 0.08), 0.0, 1.0);
 
   // Brushed nocturnal aluminum wing skin: c1 (secondary) deep metal shaded lighter toward leading edge.
-  float metalShade = smoothstep(0.95, 0.08, chord) * 0.36;
+  float metalShade = (1.0 - smoothstep(0.08, 0.95, chord)) * 0.36;
   vec3 metalRgb = mix(c1, c0, metalShade * 0.42);
 
   // Panel seams (3 chordwise ribs + 1 spanwise aileron/flap hinge seam) and crisp rivet dots.
@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, seamSpark * 0.82);
 
   float cov = fillw(dWing, 0.50);
-  float edgeFade = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
   float frostGlow = EDGE * 0.42 * p_bloom * (0.45 + 0.55 * leadCrust) * halo(max(dWing, 0.0), 0.16) * edgeFade;
   float a = max(cov, frostGlow);
   vec3 outRgb = mix(c0, inked(rgb, dWing), smoothstep(0.0, 0.35, cov));
@@ -168,7 +168,7 @@ export const rimeFeatherFan = defineShape({
   rgb = mix(rgb, c2, clamp(p_shimmer * 0.48 * (1.0 - rNorm * 0.55), 0.0, 0.88));
 
   float cov = fillw(dCrystal, 0.42);
-  float edgeFade = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
   float glowA = EDGE * 0.56 * p_bloom * (0.45 + 0.55 * p_shimmer) * halo(max(dCrystal, 0.0), 0.20) * edgeFade;
   float outA = max(cov, glowA);
   if (flatStyle > 0.5) {

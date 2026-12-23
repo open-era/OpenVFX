@@ -10,11 +10,10 @@ function build(fx: Fx) {
   const start = fx.rand.range(0, tau);
   const drift = fx.rand.range(-0.028, 0.028);
   const size = radius * Math.sqrt(fx.intensity);
-  const lift = 0.877 * size;
   const flat = fx.look.solid > 0;
   const close = { size: keys([0, 1], [0.18, 0.94], [0.62, 0.24], [0.84, 0], [1, 0]) };
-  const body = { size, pos: [0, lift] as const, close, dur: cycle, glow: 0 };
-  const meshBase = { size, pos: [0, 0, lift] as [number, number, number], close, dur: cycle, fallback: 'none' as const };
+  const body = { size, close, dur: cycle, glow: 0 };
+  const meshBase = { size, pos: [0, 0, 0] as [number, number, number], close, dur: cycle, fallback: 'none' as const };
   const angle = (u: number) => start + (fx.reduced ? 0.065 * Math.sin(tau*u) : tau*u + 0.095*Math.sin(tau*u));
   const sphereProfile = Array.from({ length: 13 }, (_, j) => {
     const t = -Math.PI * 0.5 + (j / 12) * Math.PI;
@@ -55,7 +54,7 @@ function build(fx: Fx) {
       path: (s, u) => {
         const a = angle(u) + off;
         const r = 0.693 * reach * size;
-        return [r * Math.cos(a), lift + (0.125 + (s * 2 - 1) * height) * size, -r * Math.sin(a)];
+        return [r * Math.cos(a), (0.125 + (s * 2 - 1) * height) * size, -r * Math.sin(a)];
       },
       width: u => 0.614 * reach * size * Math.max(0.1, Math.abs(Math.cos(angle(u) + off))),
       alpha: flat ? 1 : 0.82,
@@ -77,7 +76,7 @@ export default defineEffect({
     zh: ['暗淡玻璃球内缓慢转动的叶片', '光辐射计', '光力风车', '玻璃泡内的转子'],
   },
   kind: 'orbit', objects: ['glass', 'stand', 'reflection'], events: ['ambient.fireflies'],
-  timing: 'loop', duration: cycle, release: 0.65, center: [0, 1.4], extent: 1.65, extentMax: 2.15,
+  timing: 'loop', duration: cycle, release: 0.65, extent: 1.65, extentMax: 2.15,
   params: {
     radius: { default: 1.6, min: 1.05, max: 2.1, about: 'Overall half-size of the bulb and its base.' },
     count: { default: 4, min: 3, max: 6, about: 'Number of foil vanes on the spindle.' },

@@ -53,7 +53,7 @@ vec4 shape(vec2 uv) {
   float dphi = sweepWrap(phi - theta);
   float inner = 0.34;
   float lit = fill(-(p_half - abs(dphi)) * max(r, 0.2));
-  float axis = exp(-pow(dphi / max(p_half, 0.01), 2.0) * 3.0);
+  float axis = exp(-pow(abs(dphi / max(p_half, 0.01)), 2.0) * 3.0);
   float radial = clamp(1.0 - r / p_radius, 0.0, 1.0);
   // The afterimage: when did the beam last cross this direction?
   float cp = clamp(phi / p_amp, -1.0, 1.0);

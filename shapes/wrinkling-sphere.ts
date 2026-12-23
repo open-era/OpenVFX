@@ -34,12 +34,12 @@ vec4 shape(vec2 uv) {
   float light = max(0.0, dot(normal,key));
   vec3 eye = vec3(vec2(0.0), 1.0);
   float gleam = pow(max(0.0,dot(normal,normalize(key + eye))),32.0);
-  float rim = pow(1.0 - n.z, 2.0);
+  float rim = pow(abs(1.0 - n.z), 2.0);
   float lit = clamp(0.13 + 0.69*light + 0.27*p_charge - 0.52*valley*p_fold,0.0,1.0);
   lit = mix(lit, floor(lit*4.0+0.5)*0.25, p_bands);
   vec3 skin = mix(c1,c0,lit) * (0.38 + 0.44*lit + 0.49*p_charge);
   skin = mix(skin,c2,clamp(rim*(0.42+0.57*p_charge) + 0.29*p_charge*n.z,0.0,1.0));
-  skin += c2 * (gleam*(0.44 + 1.35*p_charge) + 0.48*p_charge*pow(n.z,4.0));
+  skin += c2 * (gleam*(0.44 + 1.35*p_charge) + 0.48*p_charge*pow(abs(n.z),4.0));
   return vec4(inked(skin,d),fillw(d,0.23));
 }`,
 });

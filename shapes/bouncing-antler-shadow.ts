@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
   float pen = halo(max(d, 0.0), min(0.22, soft * 1.6)) * 0.28;
   float cov = EDGE > 0.2 ? max(softCov, pen) : flatCov;
   // Fade before the quad edge so the penumbra never touches the border.
-  float boxFade = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float boxFade = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
 
   float tex = vnoise(uv * 9.0 + p_seed * 1.7);
   vec3 col = mix(c0, c1, mix(0.10 + 0.18 * tex, 0.46 + 0.18 * tex, p_rec));

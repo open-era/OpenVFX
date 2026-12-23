@@ -89,10 +89,10 @@ vec4 shape(vec2 uv) {
   // Lit left face c0 falling to shaded right flank c1.
   vec3 col = mix(c0, c1, smoothstep(-0.25, 0.85, side));
   // Narrow specular glint along the lit edge, strongest on the blade.
-  float glint = smoothstep(0.30, 0.0, abs(side + 0.52)) * smoothstep(-0.80, -0.10, y);
+  float glint = (1.0 - smoothstep(0.0, 0.30, abs(side + 0.52))) * smoothstep(-0.80, -0.10, y);
   col = mix(col, c2, clamp(glint * 0.80 * sh, 0.0, 1.0));
   // Long soft sheen down the spine of the blade.
-  float spine = smoothstep(0.22, 0.0, abs(side + 0.05)) * smoothstep(0.10, -0.55, y);
+  float spine = (1.0 - smoothstep(0.0, 0.22, abs(side + 0.05))) * (1.0 - smoothstep(-0.55, 0.10, y));
   col = mix(col, c2, clamp(spine * 0.35 * sh, 0.0, 1.0));
 
   // Dark slit from near the tip up to the breather hole.

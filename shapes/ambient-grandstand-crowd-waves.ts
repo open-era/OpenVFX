@@ -74,21 +74,21 @@ vec4 shape(vec2 uv) {
   // Shadow falls downward from each upper tier edge (top of each tier cell -> darker shadow stripe).
   float inShadow = smoothstep(1.0 - shFrac - softness, 1.0 - shFrac + softness, tierFrac);
   // Crisp bright handrail / step lip right at the front of each tier.
-  float railLip = smoothstep(0.14, 0.02, tierFrac) * (0.45 + 0.55 * flood);
+  float railLip = (1.0 - smoothstep(0.02, 0.14, tierFrac)) * (0.45 + 0.55 * flood);
 
   // Twin vertical stadium aisle stairways dividing the grandstand into classic seating bays.
   float xNorm = clamp((uv.x / max(halfW, 0.1)) * 0.5 + 0.5, 0.0, 1.0);
   float aisleDist = abs(abs(uv.x / max(halfW, 0.1)) - 0.42);
-  float inAisle = smoothstep(0.055, 0.025, aisleDist) * smoothstep(0.08, 0.14, yNorm) * smoothstep(0.93, 0.86, yNorm);
+  float inAisle = (1.0 - smoothstep(0.025, 0.055, aisleDist)) * smoothstep(0.08, 0.14, yNorm) * (1.0 - smoothstep(0.86, 0.93, yNorm));
 
   // Rolling horizontal stadium crowd wave sweeping smoothly across the bleacher rows once per period.
   float wavePos = mix(fract(U + p_phase), 0.5, clamp(p_calm, 0.0, 1.0));
   float dx = abs(fract(xNorm - wavePos + 0.5) - 0.5);
-  float waveBand = exp(-dx * dx * 26.0) * smoothstep(0.05, 0.22, tierFrac) * smoothstep(0.95, 0.42, tierFrac);
+  float waveBand = exp(-dx * dx * 26.0) * smoothstep(0.05, 0.22, tierFrac) * (1.0 - smoothstep(0.42, 0.95, tierFrac));
   float waveMask = waveBand * clamp(0.48 + 0.45 * p_waveH, 0.2, 1.35) * (1.0 - inAisle * 0.7);
 
   // Trackside pennant rail trim along the bottom row + canopy fascia along the top row.
-  float bottomRail = smoothstep(0.11, 0.04, yNorm);
+  float bottomRail = (1.0 - smoothstep(0.04, 0.11, yNorm));
   float topCanopy = smoothstep(0.89, 0.96, yNorm);
 
   // Compose tier colours: secondary shadow stripes, primary dusk-washed bleacher rows, accent crowd wave & rail trim.
@@ -160,7 +160,7 @@ vec4 shape(vec2 uv) {
   // Aim down-left in mirrored coords (-2.12 rad) across the center of the bleacher rows.
   float diff = abs(ang + 2.12);
   float spread = 0.24 + 0.09 * clamp(p_glow, 0.2, 2.0);
-  float beamSoft = smoothstep(spread, spread * 0.2, diff) * smoothstep(1.18, 0.08, dist) * smoothstep(0.02, 0.1, dist);
+  float beamSoft = smoothstep(spread, spread * 0.2, diff) * (1.0 - smoothstep(0.08, 1.18, dist)) * smoothstep(0.02, 0.1, dist);
   float beamA = beamSoft * clamp(0.26 + 0.3 * p_glow, 0.16, 0.72) * power * edgeFade;
 
   float poleA = fillw(dPole, 0.06);

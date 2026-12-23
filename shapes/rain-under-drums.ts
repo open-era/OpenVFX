@@ -20,7 +20,7 @@ export const rainPuddle = defineShape({
   vec3 col = mix(c1, c0, 0.12 + 0.84 * shallow);
   // Wet sheen on the upper left, dimmed while the rain is ducked.
   vec2 gl = uv - vec2(-0.2, 0.24);
-  float sheen = smoothstep(0.44, 0.05, length(gl * vec2(1.0, 1.35))) * (0.28 + 0.6 * p_gain);
+  float sheen = (1.0 - smoothstep(0.05, 0.44, length(gl * vec2(1.0, 1.35)))) * (0.28 + 0.6 * p_gain);
   col = mix(col, c2, sheen * 0.58);
   // Rain impacts: five rings opening at their own pace across the surface, each thinning as it spreads.
   float rings = 0.0;

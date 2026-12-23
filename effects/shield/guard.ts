@@ -102,9 +102,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   const pivotX = offX - PIVOT * quad;
   const halfDepth = 0.5 * DEPTH * quad;
-  // Height of the shield's centre above the floor the solid body stands over (its lower tip rests just above it).
-  const baseY = S * k * (1.04 + 0.0754 * fx.p.thickness) + 0.03 * S * k;
-  const front = (offset: number): readonly [number, number, number] => [pivotX, baseY, halfDepth + offset];
+  const front = (offset: number): readonly [number, number, number] => [pivotX, 0, halfDepth + offset];
 
   // Close curve: folds back in toward the character (-x), then collapses quad size to 0 well before RELEASE ends
   // so neither flat nor soft themes leave a ghost or a pop on the last frame.
@@ -116,7 +114,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- Solid shield body: extruded crescent behind the drawn faces, folding and closing with them.
   fx.mesh({
-    name: 'shell', geometry: solid, at: OPEN, dur: PERIOD, pos: [pivotX, 0, baseY],
+    name: 'shell', geometry: solid, at: OPEN, dur: PERIOD, pos: [pivotX, 0, 0],
     size: quad, count: 1, variation: 0, rot: 0, tilt: 0, spin: 0, speed: 0, lift: 0, gravity: 0, drag: 0,
     color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: flat ? 0.05 : 0.24,
     alpha: flat ? 1 : 0.58, close: closeShell, fallback: 'none',
@@ -166,7 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (fx.p.motes > 0) {
     fx.sprites({
       name: 'motes', sprite: 'mote', rate: fx.p.motes * fx.intensity, life: [0.55, 1],
-      from: { shape: 'arc', r: arcR + thickW * 0.6, a0: -arcSpan, a1: arcSpan, at: [arcCenterX, baseY] },
+      from: { shape: 'arc', r: arcR + thickW * 0.6, a0: -arcSpan, a1: arcSpan, at: [arcCenterX, 0] },
       dir: Math.PI / 2, spread: 0.4, speed: [0.15, 0.45], drag: 1.8, gravity: -0.75,
       size: [0.045, 0.08], sizeOver: bump(0.35), alphaOver: fade(0.15, 0.35),
       color: ['accent', 'core', 'primary'], glow: 1,
@@ -178,7 +176,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Opening lock-in rim sparks (crisp, staggered along +x as the shield unfolds).
   fx.sprites({
     name: 'motes', loop: false, at: 0.08, emit: 0.05, sprite: 'spark', count: Math.round(7 * k), life: [0.14, 0.24],
-    from: { shape: 'arc', r: arcR + thickW * 0.5, a0: -arcSpan * 0.85, a1: arcSpan * 0.85, at: [arcCenterX, baseY] },
+    from: { shape: 'arc', r: arcR + thickW * 0.5, a0: -arcSpan * 0.85, a1: arcSpan * 0.85, at: [arcCenterX, 0] },
     speed: calm ? [0.6, 1.3] : [1.3, 2.6], drag: 5, gravity: 2.2,
     size: [0.05, 0.062], aspect: [2, 3], sizeOver: fall(0.3), alphaOver: fade(0.1, 0.45),
     color: ['core', 'primary'], glow: 1,
@@ -188,13 +186,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Dynamic guard light: opens smoothly with the shield, breathes gently in sync with the 2 s sheen, and
   // brightens noticeably as reactive stress approaches 1.
   fx.light({
-    name: 'light', loop: false, dur: OPEN, pos: [offX + bowW * 0.25, baseY], color: 'primary',
+    name: 'light', loop: false, dur: OPEN, pos: [offX + bowW * 0.25, 0], color: 'primary',
     intensity: (u) => (0.1 + 0.32 * ease.outCubic(u)) + 0.95 * stressNow() * ease.outCubic(u),
     radius: 2.6 * S * k,
     close: { alpha: ramp(1, 0, ease.out) },
   });
   fx.light({
-    name: 'light', at: OPEN, dur: PERIOD, pos: [offX + bowW * 0.25, baseY], color: 'primary',
+    name: 'light', at: OPEN, dur: PERIOD, pos: [offX + bowW * 0.25, 0], color: 'primary',
     intensity: (u) => 0.42 + (calm ? 0.14 * (0.5 - 0.5 * Math.cos(u * TAU)) : 0.18 * Math.sin(u * Math.PI)) + 0.95 * stressNow(),
     radius: 2.6 * S * k,
     close: { alpha: ramp(1, 0, ease.out) },
@@ -224,7 +222,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.16,
   extent: 2,
-  center: [0.45, 1.1454],
+  center: [0.45, 0],
   // At size 2, curvature 1, thickness 1.8, offset 1.1 the quad reaches ~4.65 units from center [0.45, 0].
   extentMax: 4.8,
   elemental: true,

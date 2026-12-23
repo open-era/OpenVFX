@@ -22,9 +22,9 @@ export const waxingMoon = defineShape({
   float aLit = fill(dLit);
   float aRim = fill(dRim);
   // Soft maria on the face; the terminator uncovers them as the moon fills.
-  float maria = smoothstep(0.30, 0.05, length(uv - vec2(0.18, 0.22) * R))
-    + smoothstep(0.24, 0.05, length(uv - vec2(-0.20, 0.10) * R))
-    + smoothstep(0.20, 0.04, length(uv - vec2(0.06, -0.26) * R));
+  float maria = (1.0 - smoothstep(0.05, 0.30, length(uv - vec2(0.18, 0.22) * R)))
+    + (1.0 - smoothstep(0.05, 0.24, length(uv - vec2(-0.20, 0.10) * R)))
+    + (1.0 - smoothstep(0.04, 0.20, length(uv - vec2(0.06, -0.26) * R)));
   maria = clamp(maria, 0.0, 1.0);
   vec3 litCol = mix(c0, c1, clamp(1.0 - r / R, 0.0, 1.0));
   litCol = mix(litCol, c2, 0.34 * maria);

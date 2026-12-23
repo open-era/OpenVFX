@@ -31,7 +31,7 @@ vec4 shape(vec2 uv) {
   float inside = fill(d + w * 0.9);
   float wav = p_wobble * p_agit * 0.03 * sin(length(uv) * 16.0 - T * 9.0 + atan(uv.y, uv.x) * 3.0);
   float dWin = rr(uv, H * p_s, p_round * p_s) + wav * p_s;
-  float vis = smoothstep(0.995, 0.85, p_s) * step(0.004, p_s);
+  float vis = (1.0 - smoothstep(0.85, 0.995, p_s)) * step(0.004, p_s);
   float wash = inside * (1.0 - fill(dWin) * vis) * 0.5 * (1.0 - cel);
   float tot = max(out_ + wash, 1e-4);
   vec3 haloCol = tot > 0.0005 ? (c0 * out_ + c2 * wash) / tot : c0;

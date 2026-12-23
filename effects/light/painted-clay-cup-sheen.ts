@@ -60,7 +60,6 @@ const paint = (calm: boolean) => function build(fx: Fx) {
   const scale = radius * Math.sqrt(fx.intensity);
   const appear = keys([0, 0.04], [0.08, 0.81], [0.17, 1], [0.74, 1], [0.83, 0.89], [0.95, 0]);
   const size = (u: number) => scale * appear(u);
-  const lift = 0.56 * scale;
   const cx = -0.14 * scale;
   const rot = (u: number) => calm ? 0 : (0.04 + phase * 0.075) * Math.sin((u - 0.44) * 5.7);
   const t = (u: number) => Math.min(1, Math.max(0, (u - 0.44) / sweep + 0.5));
@@ -74,13 +73,13 @@ const paint = (calm: boolean) => function build(fx: Fx) {
   const wallPt = (ang: number, y: number, pad: number, sc: number): Vec3 => {
     const h = Math.max(0, Math.min(1, (0.46 - y) / 0.97));
     const r = cupRadius(h, taper) * pad * sc;
-    return [cx + r * Math.sin(ang), lift + y * sc, r * Math.cos(ang)];
+    return [cx + r * Math.sin(ang), y * sc, r * Math.cos(ang)];
   };
 
-  // Solid hollow 3D mug body standing cleanly on the floor, paired with an open ribbon loop handle and rim lip.
+  // Solid hollow 3D mug body centred on the play point, paired with an open ribbon loop handle and rim lip.
   fx.mesh({
     name: 'cup', geometry: makeCupMesh(taper), variation: 0,
-    pos: [cx, 0, lift], tilt: (u) => -rot(u), size,
+    pos: [cx, 0, 0], tilt: (u) => -rot(u), size,
     color: 'primary', color2: 'secondary', color3: 'accent',
     rim: 0.45, emissive: soft ? 0.1 : 0, fallback: 'none',
   });
@@ -91,7 +90,7 @@ const paint = (calm: boolean) => function build(fx: Fx) {
       const ang = -1.48 + 2.96 * s;
       const hx = 0.56 + 0.14 * (0.3 * Math.sin(ang)) + handle * 1.15 * Math.cos(ang);
       const hy = 0.02 + 0.3 * Math.sin(ang);
-      return [cx + hx * sc, lift + hy * sc, 0];
+      return [cx + hx * sc, hy * sc, 0];
     },
     width: (u) => 0.14 * size(u),
     taper: (s) => 0.85 + 0.15 * Math.sin(Math.PI * s),
@@ -170,7 +169,6 @@ export default defineEffect({
   events: ['pickup.item', 'item.drop'],
   timing: 'once',
   duration: 1.65,
-  center: [0, 0.87],
   extent: 1.55,
   extentMax: 2.35,
   kind: 'sweep',

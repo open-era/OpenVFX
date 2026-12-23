@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
 
   float dAll = min(dStar, dPalms);
   float dUv = dAll / max(p_hr, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
 
   float fillA = fillw(dUv, 0.26) * shapeEnv;
   // Soft luminous burst halo centered on the palm strike on non-solid themes.
@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
   float bloomA = (1.0 - S) * halo(length(w), burstR) * fadeEnv * clamp(0.50 + 0.44 * g, 0.3, 1.18);
 
   float a = clamp(max(fillA, bloomA), 0.0, 1.0) * edgeGuard;
-  float isStar = smoothstep(0.06, -0.02, dStar - dPalms);
+  float isStar = (1.0 - smoothstep(-0.02, 0.06, dStar - dPalms));
   float coreHot = 1.0 - smoothstep(0.0, max(vW * 2.2, 0.05), max(dStar, 0.0));
   vec3 col = mix(c2, c1, clamp(0.32 + 0.44 * g * (1.0 - t) + 0.32 * isStar, 0.0, 1.0));
   col = mix(col, c0, clamp(coreHot * (0.76 + 0.24 * isStar), 0.0, 1.0));
@@ -157,7 +157,7 @@ vec4 shape(vec2 uv) {
   if (has3 > 0.5) dRing = min(dRing, d3);
 
   float dUv = dRing / max(p_hr, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
 
   float fill1 = fillw(d1 / max(p_hr, 0.1), 0.26) * shapeEnv;
   float fill2 = fillw(d2 / max(p_hr, 0.1), 0.28) * shapeEnv * has2 * mix(0.82, 1.0, S);
@@ -255,12 +255,12 @@ vec4 shape(vec2 uv) {
   float dTier = max(max(max(dRadial, dBounds), dArcDist), dAisle);
 
   // Warm post-clap surge right as the shockwave crosses this bench, settling into a rich glowing afterimage.
-  float wavePeak = exp(-pow((waveAt - (tierNorm * 0.82 + 0.14)) / 0.34, 2.0));
+  float wavePeak = exp(-pow(abs((waveAt - (tierNorm * 0.82 + 0.14)) / 0.34), 2.0));
   float afterImg = clamp((0.36 + 0.64 * wavePeak) * clamp(0.58 + 0.45 * g, 0.35, 1.38) * (0.78 + 0.22 * f), 0.0, 1.0);
   float afterS = mix(afterImg, step(0.46, afterImg), S * 0.78);
 
   float dUv = dTier / max(p_hr, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
   float tierFill = fillw(dUv, 0.28) * shapeEnv;
 
   // Soft warm glow pooling over the nearest stone benches on non-solid themes.

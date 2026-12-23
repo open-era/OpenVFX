@@ -39,17 +39,17 @@ vec4 shape(vec2 uv) {
 
   // Neat stitched border line inset inside the mat edge.
   float stitchD = abs(d + 0.11 * sc);
-  float stitch = smoothstep(0.028, 0.006, stitchD) * (0.45 + 0.55 * step(0.32, fract((p.x + p.y) * 5.5)));
+  float stitch = (1.0 - smoothstep(0.006, 0.028, stitchD)) * (0.45 + 0.55 * step(0.32, fract((p.x + p.y) * 5.5)));
   matRgb = mix(matRgb, c1, clamp(stitch * 0.72, 0.0, 0.82));
 
   // Faint concentric classroom listening guide circles printed on the mat.
   float rp = length(p);
-  float g1 = smoothstep(0.022, 0.005, abs(rp - 0.72 * sc));
-  float g2 = smoothstep(0.022, 0.005, abs(rp - 1.02 * sc));
+  float g1 = (1.0 - smoothstep(0.005, 0.022, abs(rp - 0.72 * sc)));
+  float g2 = (1.0 - smoothstep(0.005, 0.022, abs(rp - 1.02 * sc)));
   matRgb = mix(matRgb, c1, clamp((g1 + g2 * 0.7) * 0.36, 0.0, 0.5));
 
   // Subtle passing acoustic sheen washing across the mat in sync with the active sound ripple.
-  float waveBand = exp(-pow((rp - p_pulseR) * 4.5, 2.0)) * clamp(p_pulseA, 0.0, 1.2);
+  float waveBand = exp(-pow(abs((rp - p_pulseR) * 4.5), 2.0)) * clamp(p_pulseA, 0.0, 1.2);
   matRgb = mix(matRgb, c2, clamp(waveBand * 0.52, 0.0, 0.65));
 
   vec3 solidRgb = inked(matRgb, d * 1.5);
@@ -97,17 +97,17 @@ export const stethoscopeBell = defineShape({
   float concentric = 0.5 + 0.5 * sin(r * 42.0);
   float isRim = smoothstep(0.50, 0.56, r);
   float isOuterBezel = smoothstep(0.60, 0.65, r);
-  float isCenterButton = smoothstep(0.11, 0.07, r);
+  float isCenterButton = (1.0 - smoothstep(0.07, 0.11, r));
   float isLug = step(dLug, dDisc + 0.01);
 
   // Inner brushed metal diaphragm face: luminous silver/primary polish inside a crisp recessed bevel.
   float innerBevel = smoothstep(0.46, 0.51, r);
   vec3 faceRgb = mix(c1 * 0.62, c0, 0.50 + 0.38 * anisotropic + 0.08 * concentric);
-  float spec = smoothstep(0.42, 0.04, length((p - vec2(-0.16, 0.18)) * vec2(1.2, 1.5)));
+  float spec = (1.0 - smoothstep(0.04, 0.42, length((p - vec2(-0.16, 0.18)) * vec2(1.2, 1.5))));
   faceRgb = mix(faceRgb, c2, clamp(spec * 0.58 * clamp(p_glow, 0.4, 1.5), 0.0, 0.78));
 
   // Passing pale acoustic ring glinting crisply across the metal face!
-  float faceRing = exp(-pow((r - p_pulseR) * 13.0, 2.0)) * clamp(p_facePulse, 0.0, 1.4) * (1.0 - isOuterBezel);
+  float faceRing = exp(-pow(abs((r - p_pulseR) * 13.0), 2.0)) * clamp(p_facePulse, 0.0, 1.4) * (1.0 - isOuterBezel);
   faceRgb = mix(faceRgb, c2, clamp(faceRing * 0.72, 0.0, 0.82));
 
   // Machined stainless bevel + outer non-chill rim ring.

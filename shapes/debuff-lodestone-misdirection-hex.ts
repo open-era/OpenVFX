@@ -33,7 +33,7 @@ export const compassDial = defineShape({
   // Bezel ring (r in [0.54, 0.68]) vs recessed dial face (r < 0.54)
   float isBezel = smoothstep(0.525, 0.555, r) * step(r, 0.70);
   float isFob = step(min(fobOuter, fobStem), caseD + 0.005);
-  float innerFace = smoothstep(0.555, 0.525, r);
+  float innerFace = (1.0 - smoothstep(0.525, 0.555, r));
 
   // Polar angle measured clockwise from North (+y axis = 0, +x East = +PI/2)
   float cwAng = atan(q.x, q.y);
@@ -49,25 +49,25 @@ export const compassDial = defineShape({
   float starRad = mix(0.46, 0.14, smoothstep(0.0, 0.3927, a8));
   // Cardinal points (N/E/S/W) reach further than intercardinals
   float a4 = abs(mod(cwAng + 0.7854, 1.5708) - 0.7854);
-  float cardBoost = smoothstep(0.22, 0.04, a4) * 0.06;
+  float cardBoost = (1.0 - smoothstep(0.04, 0.22, a4)) * 0.06;
   float roseD = r - (starRad + cardBoost);
-  float roseRing = smoothstep(0.022, 0.004, abs(r - 0.48)) * innerFace;
-  float roseFill = smoothstep(0.016, -0.012, roseD) * smoothstep(0.08, 0.16, r);
+  float roseRing = (1.0 - smoothstep(0.004, 0.022, abs(r - 0.48))) * innerFace;
+  float roseFill = (1.0 - smoothstep(-0.012, 0.016, roseD)) * smoothstep(0.08, 0.16, r);
 
   // 16 degree ticks tucked inside the inner bezel lip
   float tickA = abs(mod(cwAng + 0.19635, 0.3927) - 0.19635);
-  float tickMask = smoothstep(0.036, 0.014, tickA) * smoothstep(0.44, 0.46, r) * smoothstep(0.535, 0.515, r);
+  float tickMask = (1.0 - smoothstep(0.014, 0.036, tickA)) * smoothstep(0.44, 0.46, r) * (1.0 - smoothstep(0.515, 0.535, r));
 
   // True-North triangular crown notch at top of bezel (0, 0.61)
   vec2 nq = q - vec2(0.0, 0.59);
-  float northMark = smoothstep(0.012, -0.008, length(vec2(nq.x * 1.4, nq.y)) - 0.062);
+  float northMark = (1.0 - smoothstep(-0.008, 0.012, length(vec2(nq.x * 1.4, nq.y)) - 0.062));
 
   // False-bearing tick flare along the rim at pullAng
   vec2 pullDir = vec2(sin(pullAng), cos(pullAng));
-  float falseMark = smoothstep(0.014, -0.008, length(q - pullDir * 0.56) - 0.055);
+  float falseMark = (1.0 - smoothstep(-0.008, 0.014, length(q - pullDir * 0.56) - 0.055));
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // Bezel shading: rich burnished c0 (secondary) with bright specular arc
   float bezelBevel = 0.5 + 0.5 * cos(cwAng + 0.7);
@@ -131,17 +131,17 @@ export const hexNeedle = defineShape({
   // Faceted central ridge along x = 0 (left facet lighter, right facet shaded)
   float facet = smoothstep(-0.015, 0.015, q.x);
   float isNorth = smoothstep(-0.02, 0.04, q.y);
-  float isPivot = smoothstep(0.135, 0.105, pivotR);
-  float gemCore = smoothstep(0.075, 0.048, pivotR);
+  float isPivot = (1.0 - smoothstep(0.105, 0.135, pivotR));
+  float gemCore = (1.0 - smoothstep(0.048, 0.075, pivotR));
 
   // Subtle dark bevel rim around the needle blade so it pops sharply against the lit compass rose
-  float bevelEdge = smoothstep(-0.032, 0.002, needleD) * smoothstep(0.025, -0.005, needleD);
+  float bevelEdge = smoothstep(-0.032, 0.002, needleD) * (1.0 - smoothstep(-0.005, 0.025, needleD));
 
   // Glowing magnetized tip glint near (0, +0.62)
   float tipFlash = exp(-length(q - vec2(0.0, 0.60)) * 5.8) * (0.55 + 0.45 * gl);
 
   float aa = mix(max(0.012, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // North half painted in vivid c1 (primary) with c2 hex charge at tip; South tail in rich c0 (secondary)
   vec3 northCol = c1 * mix(1.18, 0.85, facet);

@@ -44,7 +44,7 @@ vec4 shape(vec2 uv) {
   float grain = 0.5 + 0.5 * sin(uv.y * 22.0 + sin(uv.x * 4.2) * 0.75);
   float seam = 1.0 - smoothstep(0.0, 0.018, abs(mod(uv.y + 0.26, 0.52) - 0.26));
   float edgeBevel = smoothstep(0.0, 0.12, -d);
-  float lampBand = exp(-pow((uv.y - p_sweepY) / 0.48, 2.0)) * clamp(p_warmth, 0.0, 1.5);
+  float lampBand = exp(-pow(abs((uv.y - p_sweepY) / 0.48), 2.0)) * clamp(p_warmth, 0.0, 1.5);
 
   vec3 col = mix(c0, c1, clamp(0.14 + 0.16 * grain * (1.0 - 0.45 * S) - 0.14 * seam, 0.0, 0.55));
   col = mix(col * 0.84, col, edgeBevel);
@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
   float trimMask = fillw(dTrim, 0.14) * step(mix(1e-4, 0.65 * px, S), lineW) * on;
 
   // Paper warmth subtly brightens where the sliding lamp light crosses the card.
-  float lampBand = exp(-pow((uv.y - p_sweepY) / 0.36, 2.0)) * clamp(p_warmth, 0.0, 1.5);
+  float lampBand = exp(-pow(abs((uv.y - p_sweepY) / 0.36), 2.0)) * clamp(p_warmth, 0.0, 1.5);
   float paperTex = 0.5 + 0.5 * sin(uv.x * 46.0) * sin(uv.y * 46.0);
   vec3 cardCol = mix(c0, c1, clamp(0.18 + lampBand * 0.36 + 0.05 * paperTex * (1.0 - S), 0.0, 0.65));
   vec3 col = mix(cardCol, c2, trimMask * 0.92);

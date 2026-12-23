@@ -153,7 +153,7 @@ vec4 shape(vec2 uv) {
 
   // Solid cast-iron sole & side cheek in c2 with bright bevelled sole bottom & warm body accent.
   float baseA = fill(dBase);
-  float soleBottom = smoothstep(-0.48, -0.62, uv.y);
+  float soleBottom = (1.0 - smoothstep(-0.62, -0.48, uv.y));
   vec3 baseC = mix(c2, c0, 0.42 * smoothstep(-0.52, -0.14, uv.y));
   baseC = mix(baseC, c1, soleBottom * (0.42 + 0.24 * bt));
   col = planeOver(vec4(inked(baseC, dBase), baseA), col);
@@ -203,7 +203,7 @@ vec4 shape(vec2 uv) {
   float subA = max(fillw(dSub, 0.25), (1.0 - S) * EDGE * 0.45 * halo(max(dSub, 0.0), bandW * 1.4));
   float a = max(mainA, subA * 0.78) * faceMask;
 
-  float endFade = smoothstep(0.82, 0.58, abs(posX));
+  float endFade = (1.0 - smoothstep(0.58, 0.82, abs(posX)));
   a *= mix(endFade, step(0.12, endFade), S);
 
   vec3 rgb = mix(mix(c2, c1, 0.5), c0, clamp(mainA * 0.88 + 0.12, 0.0, 1.0));

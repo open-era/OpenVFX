@@ -140,7 +140,7 @@ export const scriptLines = defineShape({
   // leading keyword chip, breathing scan gleam and frame rim in c2 (accent).
   float tokenMask = fillw(dToken, 0.1) * activeCov;
   float scanPos = mix(-0.72, 0.82, p_scan);
-  float scanBand = exp(-pow((uv.x - scanPos) / 0.22, 2.0)) * activeCov * p_activeGlow;
+  float scanBand = exp(-pow(abs((uv.x - scanPos) / 0.22), 2.0)) * activeCov * p_activeGlow;
 
   vec3 lineRgb = c1;
   lineRgb = mix(lineRgb, c0, activeCov);

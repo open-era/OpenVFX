@@ -87,7 +87,7 @@ export const damageVignette = defineShape({
 
     float sharp = mix(3.4, 4.8, soft);
     float veinNet = max(pow(ridgeA, sharp), 0.85 * pow(ridgeB, sharp + 1.1));
-    float cornerCracks = pow(spoke, sharp + 2.2) * smoothstep(0.68, 0.05, cr);
+    float cornerCracks = pow(spoke, sharp + 2.2) * (1.0 - smoothstep(0.05, 0.68, cr));
     float raw = max(veinNet, cornerCracks);
     float lines = mix(smoothstep(0.28, 0.42, raw), smoothstep(0.15, 0.5, raw), soft);
 

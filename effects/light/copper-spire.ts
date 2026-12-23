@@ -6,8 +6,6 @@ type Pt = [number, number];
 
 const TAU = Math.PI * 2;
 const ROOF_TIP = 0.65;
-// The original drawing is centred on its origin. For the solid steeple the same tower stands on the floor at z = 0.
-const BASE_SHIFT = 0.75;
 
 /** Reach of the flared copper roof at a height in the original shape coordinates. */
 function roofRadius(span: number, y: number): number {
@@ -33,17 +31,17 @@ function roofProfile(span: number, courses: number, phase: number): Pt[] {
   const n = Math.max(2, Math.round(courses));
   const lip = span * 1.045;
   const pts: Pt[] = [
-    [lip, base - 0.032 + BASE_SHIFT],
-    [lip * 0.998, base - 0.004 + BASE_SHIFT],
-    [roofRadius(span, base + 0.006) + 0.002, base + 0.006 + BASE_SHIFT],
+    [lip, base - 0.032],
+    [lip * 0.998, base - 0.004],
+    [roofRadius(span, base + 0.006) + 0.002, base + 0.006],
   ];
   for (let c = 0; c < n; c += 1) {
     const ya = base + (ROOF_TIP - base) * c / n;
     const yb = base + (ROOF_TIP - base) * (c + 1) / n;
     const eps = (ROOF_TIP - base) / (n * 8);
     const lip = 0.005 * (0.65 + 0.35 * Math.sin(phase * TAU + c * 1.7));
-    pts.push([roofRadius(span, ya + eps) + lip, ya + eps + BASE_SHIFT]);
-    pts.push([roofRadius(span, yb - eps), yb - eps + BASE_SHIFT]);
+    pts.push([roofRadius(span, ya + eps) + lip, ya + eps]);
+    pts.push([roofRadius(span, yb - eps), yb - eps]);
   }
   return pts;
 }
@@ -58,7 +56,7 @@ function roofShell(span: number, y0: number, y1: number, outset: number, segment
     const r = roofRadius(span, y) + outset;
     for (let i = 0; i < segments; i += 1) {
       const a = i * TAU / segments;
-      positions.push(r * Math.cos(a), r * Math.sin(a), y + BASE_SHIFT);
+      positions.push(r * Math.cos(a), r * Math.sin(a), y);
     }
   }
   const at = (j: number, i: number): number => j * segments + (i % segments);
@@ -71,15 +69,15 @@ function roofShell(span: number, y0: number, y1: number, outset: number, segment
 }
 
 const COLLAR_PROFILE: Pt[] = [
-  [0.072, 0.583 + BASE_SHIFT], [0.082, 0.605 + BASE_SHIFT],
-  [0.074, 0.633 + BASE_SHIFT], [0.034, 0.642 + BASE_SHIFT],
+  [0.072, 0.583], [0.082, 0.605],
+  [0.074, 0.633], [0.034, 0.642],
 ];
-const POLE_PROFILE: Pt[] = [[0.016, 0.542 + BASE_SHIFT], [0.016, 0.858 + BASE_SHIFT]];
+const POLE_PROFILE: Pt[] = [[0.016, 0.542], [0.016, 0.858]];
 const ORB_PROFILE: Pt[] = [
-  [0, 0.73 - 0.061 + BASE_SHIFT], [0.0305, 0.73 - 0.0528 + BASE_SHIFT],
-  [0.0528, 0.73 - 0.0305 + BASE_SHIFT], [0.061, 0.73 + BASE_SHIFT],
-  [0.0528, 0.73 + 0.0305 + BASE_SHIFT], [0.0305, 0.73 + 0.0528 + BASE_SHIFT],
-  [0, 0.73 + 0.061 + BASE_SHIFT],
+  [0, 0.73 - 0.061], [0.0305, 0.73 - 0.0528],
+  [0.0528, 0.73 - 0.0305], [0.061, 0.73],
+  [0.0528, 0.73 + 0.0305], [0.0305, 0.73 + 0.0528],
+  [0, 0.73 + 0.061],
 ];
 
 export default defineEffect({
@@ -92,7 +90,7 @@ export default defineEffect({
     zh: ['晨光照亮铜尖塔', '尖塔阴影退去', '日出照亮塔顶', '铜屋顶反光'],
   },
   events: ['level.start'],
-  timing: 'once', duration: 3.2, extent: 2.6, extentMax: 3.1, center: [0, 1.9],
+  timing: 'once', duration: 3.2, extent: 2.6, extentMax: 3.1,
   kind: 'sweep', objects: ['steeple'], elemental: true,
   params: {
     height: { default: 2.5, min: 1.85, max: 3, about: 'Half height of the scene in world units.' },
@@ -115,7 +113,6 @@ export default defineEffect({
     const size = keys([0, 0], [0.1, height], [0.82, height], [0.98, 0]);
     const day = keys([0, 0], [0.1, 0], [0.1 + sweep, 1], [1, 1]);
     const p = { span, radius, courses, slant, day, phase, shine: gleam };
-    const lift = (u: number): number => BASE_SHIFT * size(u);
     const base = roofBase(span);
     const heightRange = ROOF_TIP - base;
     const travel = 1.64 + span * slant + gleam;
@@ -123,7 +120,7 @@ export default defineEffect({
     // The sun sits behind the steeple in space; a rising sun is a distant, camera-facing disc.
     fx.shape(copperSpire, {
       name: 'sun', size, color: 'accent', color2: 'gold', glow: 0,
-      pos: (u) => [0, lift(u), -1.35], p: { ...p, layer: 0 },
+      pos: [0, 0, -1.35], p: { ...p, layer: 0 },
     });
     const steepleFallback: MeshSpec['fallback'] = {
       shape: copperSpire,
@@ -136,10 +133,9 @@ export default defineEffect({
 
     // ---- 1. Steeple in space: square tower, lathe roof and eave, collar, pole and orb finial.
     const tw = span * 0.77;
-    const towerTop = BASE_SHIFT - 0.46;
     const towerGeo: MeshSpec['geometry'] = {
       kind: 'extrude',
-      outline: [[-tw, 0], [tw, 0], [tw, towerTop], [-tw, towerTop]],
+      outline: [[-tw, -0.75], [tw, -0.75], [tw, -0.46], [-tw, -0.46]],
       depth: tw * 2,
     };
     fx.mesh({
@@ -184,7 +180,7 @@ export default defineEffect({
     const goldTw = tw + 0.006;
     const goldTowerGeo: MeshSpec['geometry'] = {
       kind: 'extrude',
-      outline: [[-goldTw, 0], [goldTw, 0], [goldTw, towerTop], [-goldTw, towerTop]],
+      outline: [[-goldTw, -0.75], [goldTw, -0.75], [goldTw, -0.46], [-goldTw, -0.46]],
       depth: goldTw * 2,
     };
     const towerOnDay = Math.min(1, Math.max(0, (0.84 + 0.75) / travel));
@@ -221,7 +217,7 @@ export default defineEffect({
       const yy = Math.min(ROOF_TIP, Math.max(base, y));
       const R = roofRadius(span, yy) + outset;
       const z = Math.sqrt(Math.max(0, R * R - x * x));
-      return [x * sc, (y + BASE_SHIFT) * sc, z * sc];
+      return [x * sc, y * sc, z * sc];
     };
     const bandVisible = (u: number): number => {
       const e = edgeAt(u);
@@ -244,7 +240,7 @@ export default defineEffect({
     const peak = 0.1 + sweep * 0.09;
     fx.shape(copperSpire, {
       name: 'glint', size, color: 'core', color2: 'primary', glow: 0.8,
-      pos: (u) => [0, lift(u), 0.3],
+      pos: [0, 0, 0.3],
       p: { ...p, layer: 3, shine: keys([0, 0.01], [0.1, 0.01], [peak, 1], [peak + 0.17, 0.01]) },
     });
     fx.sound('sweep', { at: 0.32, pitch: 0.68, volume: 0.18 });

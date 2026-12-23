@@ -123,7 +123,7 @@ vec4 shape(vec2 uv) {
   vec3 finalCol = inked(col, inkD);
 
   if (EDGE > 0.2) {
-    float edgeGuard = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+    float edgeGuard = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
     return vec4(finalCol, clamp(boardCov * edgeGuard, 0.0, 1.0));
   }
   return vec4(finalCol, boardCov);
@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
   if (p_open < 0.08) return vec4(0.0);
   float sc = 0.24 + 0.76 * p_open;
   vec2 q = uv / max(sc, 0.24);
-  float edgeGuard = smoothstep(1.0, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.74, 1.0, max(abs(uv.x), abs(uv.y))));
 
   // Three-lobe botanical watermark silhouette aligned directly with the three wire leaves.
   float tn = clamp((p_tight - 0.45) / 1.3, 0.0, 1.0);
@@ -172,7 +172,7 @@ vec4 shape(vec2 uv) {
   if (EDGE > 0.2) {
     float spread = 0.24 + 0.12 * clamp(p_gleam, 0.25, 2.2);
     float h = halo(max(dAll, 0.0), spread) * edgeGuard;
-    float fill = smoothstep(0.08, -0.06, dAll) * 0.30;
+    float fill = (1.0 - smoothstep(-0.06, 0.08, dAll)) * 0.30;
     float strength = (0.30 + 0.44 * clamp(p_glowPhase, 0.0, 1.2) * clamp(p_gleam, 0.25, 1.85)) * p_open;
     vec3 col = mix(c0, c2, clamp(p_glowPhase * 0.42, 0.0, 0.45));
     return vec4(col, clamp((h + fill) * strength, 0.0, 0.78));
@@ -219,7 +219,7 @@ export const wireBendGleam = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   if (p_open < 0.06) return vec4(0.0);
   float r = length(uv);
-  float edgeGuard = smoothstep(1.0, 0.72, r);
+  float edgeGuard = (1.0 - smoothstep(0.72, 1.0, r));
   float sc = clamp(p_open, 0.0, 1.15);
 
   // Sharp concave 4-point diamond twinkle (WGSL-safe sqrt formulation).

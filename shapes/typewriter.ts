@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   float chevA = fillw(dChev, 0.18) * showPrompt * fill(dInner);
 
   // Two-tone vertical bevel on plate body (c0 secondary) + crisp c1 primary rim + c2 accent strip/brackets/chevron.
-  float lowerBevel = mix(smoothstep(0.35, -0.55, q.y / max(hh, 0.05)), step(q.y, -hh * 0.18), S);
+  float lowerBevel = mix((1.0 - smoothstep(-0.55, 0.35, q.y / max(hh, 0.05))), step(q.y, -hh * 0.18), S);
   float scan = (1.0 - S) * 0.07 * sin(q.y * 28.0);
   vec3 fillCol = mix(mix(c0, c1, 0.15 + scan), c0, lowerBevel);
   fillCol = mix(fillCol, c2, stripMask * 0.92);

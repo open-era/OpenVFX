@@ -76,12 +76,12 @@ vec4 shape(vec2 uv) {
 
   // Per-hummock brightening so each individual cushion lights up as the hum wave crosses it
   // and slides back into deep bog shade behind the wave.
-  float h1 = exp(-pow((c1p.y - waveY) / sigma, 2.0));
-  float h2 = exp(-pow((c2p.y - waveY) / sigma, 2.0));
-  float h3 = exp(-pow((c3p.y - waveY) / sigma, 2.0));
-  float h4 = exp(-pow((c4p.y - waveY) / sigma, 2.0));
-  float h5 = exp(-pow((c5p.y - waveY) / sigma, 2.0));
-  float h6 = exp(-pow((c6p.y - waveY) / sigma, 2.0));
+  float h1 = exp(-pow(abs((c1p.y - waveY) / sigma), 2.0));
+  float h2 = exp(-pow(abs((c2p.y - waveY) / sigma), 2.0));
+  float h3 = exp(-pow(abs((c3p.y - waveY) / sigma), 2.0));
+  float h4 = exp(-pow(abs((c4p.y - waveY) / sigma), 2.0));
+  float h5 = exp(-pow(abs((c5p.y - waveY) / sigma), 2.0));
+  float h6 = exp(-pow(abs((c6p.y - waveY) / sigma), 2.0));
   float lit1 = fill(d1 + 0.055) * mix(h1, smoothstep(0.18, 0.52, h1 * (0.68 + 0.45 * G)), S);
   float lit2 = fill(d2 + 0.055) * mix(h2, smoothstep(0.18, 0.52, h2 * (0.68 + 0.45 * G)), S);
   float lit3 = fill(d3 + 0.055) * mix(h3, smoothstep(0.18, 0.52, h3 * (0.68 + 0.45 * G)), S);

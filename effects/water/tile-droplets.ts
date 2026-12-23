@@ -47,6 +47,13 @@ export default defineEffect({
       params: { density: 0.64, bead: 0.24, flare: 0.39, linger: 0.31 },
       parts: { surface: { off: true }, sparkles: { size: 1.2, brightness: 1.2 } },
     },
+    cemeteryWall: {
+      about: 'Cold dew glints linger on weathered moss-grey slabs of an old cemetery wall.',
+      colors: ['#7f9387', '#2f3b36', '#dff3ea'],
+      speed: 0.65, glow: 0.85,
+      params: { tiles: 3, density: 0.55, bead: 0.25, flare: 0.29, linger: 0.3 },
+      parts: { sparkles: { size: 1.12, brightness: 1.15 } },
+    },
   },
   build(fx) { wetPatch(fx, false); },
   reduced(fx) { wetPatch(fx, true); },

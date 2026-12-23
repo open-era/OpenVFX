@@ -77,7 +77,7 @@ export const bellLantern = defineShape({
   }
 
   // Subtle horizontal acoustic ripple band sweeping across the glass when the caller's note hits.
-  float glassWave = exp(-pow((uv.y - (-0.25 + 0.55 * clamp(fl, 0.0, 1.0))) * 9.0, 2.0)) * fl * inGlass;
+  float glassWave = exp(-pow(abs((uv.y - (-0.25 + 0.55 * clamp(fl, 0.0, 1.0))) * 9.0), 2.0)) * fl * inGlass;
   glassCol = mix(glassCol, c2, clamp(glassWave * 0.65, 0.0, 0.85));
 
   // Compose lantern colours: glowing glass + ribs + forged bronze frame.

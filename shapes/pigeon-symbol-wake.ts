@@ -70,11 +70,11 @@ vec4 shape(vec2 uv) {
 
   // Plumage shading across the three roles.
   float isFront = smoothstep(-0.028, 0.028, dFar - dFront);
-  float tipShade = smoothstep(0.24, 0.78, length(q - sh)) * smoothstep(0.26, -0.56, q.x);
-  float tailShade = smoothstep(-0.12, -0.62, q.x);
-  float bellyShade = smoothstep(0.05, -0.14, q.y) * smoothstep(0.32, -0.14, q.x);
+  float tipShade = smoothstep(0.24, 0.78, length(q - sh)) * (1.0 - smoothstep(-0.56, 0.26, q.x));
+  float tailShade = (1.0 - smoothstep(-0.62, -0.12, q.x));
+  float bellyShade = (1.0 - smoothstep(-0.14, 0.05, q.y)) * (1.0 - smoothstep(-0.14, 0.32, q.x));
   float chest = smoothstep(0.04, 0.50, q.x) * smoothstep(-0.06, 0.24, q.y);
-  float neckBand = exp(-pow((length(q - vec2(0.33, 0.13)) - 0.135) / 0.055, 2.0)) * smoothstep(0.20, 0.42, q.x);
+  float neckBand = exp(-pow(abs((length(q - vec2(0.33, 0.13)) - 0.135) / 0.055), 2.0)) * smoothstep(0.20, 0.42, q.x);
   float wingEdge = exp(-pow(length(q - mix(sh, wr, 0.55)) / 0.24, 2.0));
 
   vec3 front = mix(c0, c1, clamp(tipShade * 0.85 + tailShade * 1.0 + bellyShade * 0.72, 0.0, 0.95));

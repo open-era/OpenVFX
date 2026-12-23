@@ -78,7 +78,7 @@ export const wallpaperDome = defineShape({
   col = mix(col, c1, 0.52 * rim * (0.3 + 0.7 * under));
   // A small window glint on the upper-left shoulder of the dome.
   vec2 gl = (uv - vec2(-0.30, 0.34) * (1.0 - 0.65 * p_flat)) * vec2(1.0, 1.55);
-  float glint = smoothstep(0.26, 0.05, length(gl)) * p_shine * (1.0 - 0.85 * p_flat);
+  float glint = (1.0 - smoothstep(0.05, 0.26, length(gl))) * p_shine * (1.0 - 0.85 * p_flat);
   col = mix(col, c2, clamp(spec * 0.72 + glint * 0.45, 0.0, 0.85));
   // A crisp edge line where the paper meets the wall.
   float edge = fillw(abs(length(uv) - R0 * 0.985) - 0.018, 0.04);
@@ -100,7 +100,7 @@ export const wallpaperCrease = defineShape({
   float spoke = abs(fract(fa) - 0.5) * 2.0;
   float dp = clamp(p_depth, 0.0, 1.0);
   // Radial pinched folds running in from the rim toward the middle as the paper is ironed out.
-  float band = smoothstep(0.26 + 0.12 * (1.0 - p_grow), 0.52, r) * smoothstep(1.0, 0.82, r);
+  float band = smoothstep(0.26 + 0.12 * (1.0 - p_grow), 0.52, r) * (1.0 - smoothstep(0.82, 1.0, r));
   float pinch = (0.55 + 0.45 * (1.0 - p_grow)) * (0.55 + 0.45 * dp);
   float foldD = (spoke - 0.26 * pinch) * (0.42 + 0.22 * r);
   float fold = fillw(foldD, 0.11) * band;
@@ -152,7 +152,7 @@ export const rollerRoll = defineShape({
   col = mix(col, c1, 0.55 * cap);
   // Specular: a bright streak down the lit shoulder plus a soft sheen.
   float spec = pow(clamp(dot(N, normalize(vec3(-0.28, 0.30, 0.91))), 0.0, 1.0), 24.0);
-  float streak = fillw(abs(uv.x + 0.5 * p_radius) - 0.045, 0.1) * smoothstep(0.92, 0.55, abs(uv.y));
+  float streak = fillw(abs(uv.x + 0.5 * p_radius) - 0.045, 0.1) * (1.0 - smoothstep(0.55, 0.92, abs(uv.y)));
   col = mix(col, c2, clamp(spec * 0.80 * p_gloss + streak * 0.70 * p_gloss, 0.0, 0.88));
   return vec4(inked(col, d), fill(d));
 }`,

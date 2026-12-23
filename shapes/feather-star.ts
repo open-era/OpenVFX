@@ -47,8 +47,8 @@ vec4 shape(vec2 uv) {
   float inkD = mix(dFeatherInk, dStar, ms);
 
   // Feather shading: themed body, barb texture and a pale shaft and tip.
-  float vaneM = smoothstep(0.015, -0.015, dVane);
-  float stemM = smoothstep(0.012, -0.012, dStem);
+  float vaneM = (1.0 - smoothstep(-0.015, 0.015, dVane));
+  float stemM = (1.0 - smoothstep(-0.012, 0.012, dStem));
   float barb = 0.5 + 0.5 * sin(uv.y * 40.0 - abs(px) * 30.0);
   vec3 fcol = mix(c0, c1, (0.16 + 0.55 * barb) * vaneM);
   fcol = mix(fcol, c2, 0.68 * stemM);

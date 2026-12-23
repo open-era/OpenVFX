@@ -35,9 +35,9 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
   const chips = Math.round(chipCount * (calm ? 0.5 : 1) * n);
   const knifeS = knifeSize * k;
 
-  // Keep the low end of the tilted stock just above the bench.
+  // Split hazel stick sits slightly below centre at a gentle tactile tilt (-0.10 rad).
+  const stickY = -0.24 * k;
   const stickTilt = -0.10;
-  const stickY = stickL * (0.32 * 0.56 * Math.cos(stickTilt) - 0.88 * Math.sin(stickTilt));
   const stickQuadW = stickL / 0.76;
   const stickQuadH = stickQuadW * 0.56;
 
@@ -311,7 +311,7 @@ export default defineEffect({
   extent: 1.95,
   // At max stickLength 1.92, knifeSize 1.55 and curlSize 1.8 the knife approach and stick stay inside 2.95 units.
   extentMax: 3.05,
-  center: [0, 0.68],
+  center: [0, 0.05],
   elemental: true,
   source: 'tally-stick-notches/tally-stick-knife-bite',
   params: {

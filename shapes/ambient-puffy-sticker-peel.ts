@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   // Sweeping diagonal glossy wax lamp-sheen band across the sheet (c1 accent).
   float sheenPos = (bp.x * 0.82 + bp.y * 0.57) - mix(-0.75, 0.82, clamp(U * 1.15, 0.0, 1.0));
   float sheenBand = EDGE > 0.2
-    ? exp(-pow(sheenPos * 3.4, 2.0))
+    ? exp(-pow(abs(sheenPos * 3.4), 2.0))
     : step(abs(sheenPos), 0.15);
   float sheenStr = clamp(0.24 + 0.44 * p_sheen, 0.12, 0.88);
   col = mix(col, c1, sheenBand * sheenStr);
@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, mix(c1, c2, 0.35), stripRim * clamp(0.25 + sl * 0.9, 0.0, 0.85));
 
   if (EDGE > 0.2) {
-    float bodyA = smoothstep(0.026, -0.026, d * sc);
+    float bodyA = (1.0 - smoothstep(-0.026, 0.026, d * sc));
     float g = halo(max(d * sc, 0.0), 0.075) * EDGE * clamp(0.14 + 0.14 * p_sheen, 0.1, 0.32);
     return vec4(mix(c1, col, clamp(bodyA * 1.1, 0.0, 1.0)), clamp(max(bodyA, g), 0.0, 1.0));
   }
@@ -167,7 +167,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2 * 0.45, flapBorder * smoothstep(0.03, 0.2, curlAmt) * 0.7);
 
   if (EDGE > 0.2) {
-    float bodyA = smoothstep(0.024, -0.024, d * sc);
+    float bodyA = (1.0 - smoothstep(-0.024, 0.024, d * sc));
     float g = halo(max(d * sc, 0.0), 0.085) * EDGE * clamp(0.16 + 0.22 * p_lift, 0.1, 0.4);
     return vec4(mix(c1, col, clamp(bodyA * 1.15, 0.0, 1.0)), clamp(max(bodyA, g), 0.0, 1.0));
   }

@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   // Interior chilled sherbet liquid rising up to 74% of the pitcher height with gentle meniscus wave.
   float wave = sin(uv.x * 7.5 + U * TAU + p_phase * TAU) * 0.016;
   float liqLevel = 0.74 + wave;
-  float inLiquid = smoothstep(liqLevel + 0.02, liqLevel - 0.02, h) * smoothstep(-0.02, -0.05, dBody);
+  float inLiquid = smoothstep(liqLevel + 0.02, liqLevel - 0.02, h) * (1.0 - smoothstep(-0.05, -0.02, dBody));
 
   // Curved cylindrical glass shading: lit left-center, deeper c1 (secondary) right edge and foot.
   float xNorm = uv.x / max(hw, 0.05);
@@ -120,7 +120,7 @@ vec4 shape(vec2 uv) {
 
   // Cool condensation frost veil across the middle belly (inversely driven by glassClarity!).
   float frostAmt = clamp((1.0 - clarity) * 0.85, 0.0, 0.75);
-  float frostZone = smoothstep(0.06, 0.22, h) * smoothstep(0.86, 0.64, h) * (1.0 - step(0.0, dBody));
+  float frostZone = smoothstep(0.06, 0.22, h) * (1.0 - smoothstep(0.64, 0.86, h)) * (1.0 - step(0.0, dBody));
   float frostGrain = 0.82 + 0.18 * sin(uv.x * 24.0 + uv.y * 19.0 + p_phase * TAU);
   colRgb = mix(colRgb, mix(c0, c2, 0.68), frostAmt * frostZone * frostGrain * mix(0.82, 0.65, S));
 
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
   float meniscus = (1.0 - smoothstep(0.0, max(0.028, 1.2 * px), abs(h - liqLevel))) * (1.0 - step(0.0, dBody));
   float specX = -hw * 0.54;
   float specBand = (1.0 - smoothstep(0.0, max(0.052, 1.4 * px), abs(uv.x - specX))) *
-                   smoothstep(0.14, 0.28, h) * smoothstep(0.86, 0.70, h) * (1.0 - step(0.0, dBody));
+                   smoothstep(0.14, 0.28, h) * (1.0 - smoothstep(0.70, 0.86, h)) * (1.0 - step(0.0, dBody));
   float lipRim = (1.0 - smoothstep(0.0, max(0.036, 1.3 * px), abs(uv.y - (yTop - 0.02)))) * (1.0 - step(0.0, dBody));
 
   colRgb = mix(colRgb, c2, clamp(specBand * 0.76 + meniscus * 0.58 + lipRim * 0.65, 0.0, 0.94));

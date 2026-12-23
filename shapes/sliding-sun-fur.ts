@@ -34,7 +34,7 @@ export const sunFur = defineShape({
   float fibre = sin(g * 37.0 + 3.0 * sin(uv.y * 5.0 + h * 6.3 + p_phase) + h * 29.0);
   float nap = 0.5 + 0.5 * fibre * fine;
   // Long guard strands hang past the lower edge.
-  float droop = smoothstep(-0.32, -0.76, uv.y);
+  float droop = (1.0 - smoothstep(-0.76, -0.32, uv.y));
   edge -= 0.07 * droop * prof * (0.35 + 0.65 * h);
   // The sun patch: a noise-warped, dappled oval sliding across the coat.
   float ang = 6.2831853 * U + p_phase;

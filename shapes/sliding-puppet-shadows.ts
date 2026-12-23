@@ -31,7 +31,7 @@ vec4 shadowInk(vec2 q, float seed, float d, float soft, float shade) {
   float cov = fillw(d, 0.52);
   float s = EDGE > 0.2 ? soft : 0.0;
   float pen = s > 0.0 ? halo(max(d + 0.004, 0.0), 0.055 + 0.16 * s) * (0.14 + 0.34 * s) : 0.0;
-  float body = smoothstep(0.04, -0.10, d);
+  float body = (1.0 - smoothstep(-0.10, 0.04, d));
   float tone = 1.0 - 0.68 * shade * body;
   vec3 umbra = mix(c0, c1, 0.08 + 0.22 * (1.0 - body)) * tone;
   float softA = max(cov, pen) * pool;

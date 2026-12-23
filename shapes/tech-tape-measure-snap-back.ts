@@ -231,7 +231,7 @@ vec4 shape(vec2 uv) {
   float tickMask = max(tickMajor, max(tickHalf, tickQuarter)) * step(uv.x, tipX - 0.08);
 
   // Subtle metallic concave strip highlight running horizontally down the centre of the steel blade.
-  float sheen = exp(-pow((y - hh * 0.18) / max(hh * 0.48, 0.04), 2.0));
+  float sheen = exp(-pow(abs((y - hh * 0.18) / max(hh * 0.48, 0.04)), 2.0));
   float lowerShade = smoothstep(0.0, -hh, y);
 
   vec3 bladeCol = mix(c0, c2, sheen * 0.38);

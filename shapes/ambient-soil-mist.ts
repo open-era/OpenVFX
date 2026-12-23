@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, dampRim * 0.42);
 
   float edgeSoft = mix(0.055, 0.022, spanMask);
-  float cover = smoothstep(edgeSoft, -edgeSoft * 0.6, d) * smoothstep(0.98, 0.74, abs(uv.x)) * thin;
+  float cover = smoothstep(edgeSoft, -edgeSoft * 0.6, d) * (1.0 - smoothstep(0.74, 0.98, abs(uv.x))) * thin;
   return vec4(col, clamp(cover, 0.0, 0.97));
 }`,
 });
@@ -176,9 +176,9 @@ vec4 shape(vec2 uv) {
   float gap = smNoise(vec2(sx * 1.05 - sc1 * 4.0 * U + p_phase * 4.0 + 1.9, ny * 1.1 + 0.18 * sin(ang) + p_seed * 2.9), 4.0);
 
   // Soft wide lateral feathering so mist sweeps cleanly across the full soil width without boxy clipping.
-  float xEdge = smoothstep(0.97, 0.34, abs(uv.x) + (0.5 - n1) * 0.24);
+  float xEdge = (1.0 - smoothstep(0.34, 0.97, abs(uv.x) + (0.5 - n1) * 0.24));
   float botSoft = smoothstep(0.02 + n2 * 0.05, 0.20 + n1 * 0.08, ny);
-  float topSoft = smoothstep(0.97, 0.16, ny + (0.45 - n1) * 0.18);
+  float topSoft = (1.0 - smoothstep(0.16, 0.97, ny + (0.45 - n1) * 0.18));
   float env = xEdge * botSoft * topSoft;
 
   float heightFall = 1.0 - smoothstep(0.04, 0.90, ny + (0.46 - billow) * 0.44);

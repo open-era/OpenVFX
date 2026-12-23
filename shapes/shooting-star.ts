@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   }
   float body = fillw(d, 0.42);
   // Soft radial halo only in soft-edged themes, faded strictly to zero before the quad border.
-  float border = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * p_bloom * border * max(0.72 * halo(max(d, 0.0), 0.18), 0.44 * halo(r, p_radius * 0.88));
   float a = max(body, glowA);
   // Hot core (c1) at the centre, primary (c0) along the spikes, accent (c2) toward the ray tips.

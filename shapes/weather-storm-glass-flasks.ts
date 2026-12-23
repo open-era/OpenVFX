@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   float dLiquid = max(dInner, p.y - liqTop);
   float aLiqFill = fillw(dLiquid, 0.16 * openS);
   float liqDepth = clamp((liqTop - p.y) / max(liqTop + 0.78, 0.2), 0.0, 1.0);
-  float meniscus = exp(-pow((p.y - liqTop) / 0.032, 2.0)) * smoothstep(0.02, -0.04, dInner);
+  float meniscus = exp(-pow(abs((p.y - liqTop) / 0.032), 2.0)) * (1.0 - smoothstep(-0.04, 0.02, dInner));
   vec3 colLiq = mix(c0, c1, 0.18 + 0.18 * (1.0 - liqDepth));
   colLiq = mix(colLiq, c2, clamp(meniscus * 0.78 * glint, 0.0, 1.0));
   float softLiqA = 0.34 + 0.20 * liqDepth;
@@ -80,12 +80,12 @@ vec4 shape(vec2 uv) {
 
   // 3. Stepped brass pedestal stand & tapered cork stopper (c0 secondary with subtle core glint).
   float aStand = fillw(dStand, 0.12 * openS);
-  float standSpec = exp(-pow((p.x + 0.10) / 0.12, 2.0));
+  float standSpec = exp(-pow(abs((p.x + 0.10) / 0.12), 2.0));
   vec3 colStand = inked(mix(c0, c2, 0.36 * standSpec * glint), dStand * 1.15);
   outCol = flaskOver(vec4(colStand, aStand), outCol);
 
   float aCork = fillw(dCork, 0.11 * openS);
-  float corkSpec = exp(-pow((p.x + 0.04) / 0.06, 2.0));
+  float corkSpec = exp(-pow(abs((p.x + 0.04) / 0.06), 2.0));
   vec3 colCork = inked(mix(c0, c2, 0.30 * corkSpec), dCork * 1.2);
   outCol = flaskOver(vec4(colCork, aCork), outCol);
 
@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
   float dWall = max(abs(dGlass) - wallW, p.y - 0.56);
   float dRim = min(dWall, dLip);
   float aRim = fillw(dRim, wallW * 2.2 * openS);
-  float winSpec = exp(-pow((p.x + 0.25) / 0.11, 2.0)) * smoothstep(-0.62, 0.42, p.y);
+  float winSpec = exp(-pow(abs((p.x + 0.25) / 0.11), 2.0)) * smoothstep(-0.62, 0.42, p.y);
   vec3 colRim = inked(mix(c1, c2, clamp(winSpec * 0.78 * glint, 0.0, 1.0)), dRim * max(1.0, 0.095 / max(wallW, 1e-4)));
   outCol = flaskOver(vec4(colRim, aRim), outCol);
 

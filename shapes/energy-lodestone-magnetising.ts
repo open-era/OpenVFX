@@ -43,12 +43,12 @@ vec4 shape(vec2 uv) {
   // Magnetisation behind the active stroke front, blended on top of charge from earlier strokes.
   float behind = 1.0 - smoothstep(p_sweep - 0.10, p_sweep + 0.02, s);
   float mag = clamp(mix(p_baseCharge, p_passCharge, behind), 0.0, 1.0);
-  float front = exp(-pow((s - p_sweep) * 12.0, 2.0)) * smoothstep(0.0, 0.07, p_sweep) * (1.0 - smoothstep(0.95, 1.02, p_sweep));
+  float front = exp(-pow(abs((s - p_sweep) * 12.0), 2.0)) * smoothstep(0.0, 0.07, p_sweep) * (1.0 - smoothstep(0.95, 1.02, p_sweep));
 
   // Brushed forged-iron bevel shading: crisp upper chamfer, flat central face, deeper lower bevel.
   float grain = vnoise(vec2(p.x * 4.5 + SEED * 13.0, p.y * 24.0 + 3.1));
   float topChamfer = smoothstep(0.35, 0.72, yN);
-  float botChamfer = smoothstep(-0.35, -0.78, yN);
+  float botChamfer = (1.0 - smoothstep(-0.78, -0.35, yN));
   float bevelShade = mix(0.46, 0.74, topChamfer) * mix(1.0, 0.56, botChamfer);
   // Subtle machined notch near each pole tip so the bar reads as a worked iron ingot.
   float endCap = smoothstep(0.86, 0.96, abs(s * 2.0 - 1.0));
@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
 
   // Dim, even magnetic shimmer along the magnetised length, with aligned grain and gentle pole sheen.
   float wave = 0.82 + 0.18 * sin(s * 12.56637 - p_phase * 6.28318);
-  float spine = exp(-pow(yN * 1.75, 2.0));
+  float spine = exp(-pow(abs(yN * 1.75), 2.0));
   float poles = 0.26 + 0.74 * pow(abs(s * 2.0 - 1.0), 2.2);
   float domainLines = smoothstep(0.52, 0.84, vnoise(vec2(p.x * 2.8 - p_phase * 1.2, p.y * 18.0 + SEED * 7.0)));
 
@@ -127,19 +127,19 @@ vec4 shape(vec2 uv) {
 
   // Luminous magnetite mineral veins curving down toward the rubbing sole.
   float n1 = vnoise(vec2(q.x * 4.5 + q.y * 2.2 + SEED * 11.0, q.y * 5.0 - q.x * 1.4));
-  float vein = smoothstep(0.07, 0.015, abs(n1 - 0.52)) * p_veins * (0.55 + 0.45 * p_contact);
+  float vein = (1.0 - smoothstep(0.015, 0.07, abs(n1 - 0.52))) * p_veins * (0.55 + 0.45 * p_contact);
   ore = mix(ore, c2, clamp(vein * 0.85, 0.0, 0.9));
 
   // Contact sheen along the bottom sole where it rubs the iron bar.
-  float sole = smoothstep(0.22, -0.42, q.y) * p_contact;
-  float hotSole = smoothstep(-0.22, -0.44, q.y) * p_contact;
+  float sole = (1.0 - smoothstep(-0.42, 0.22, q.y)) * p_contact;
+  float hotSole = (1.0 - smoothstep(-0.44, -0.22, q.y)) * p_contact;
   ore = mix(ore, c2, clamp(sole * 0.42, 0.0, 0.6));
   ore = mix(ore, c0, clamp(hotSole * (0.72 + 0.25 * p_glow), 0.0, 0.95));
 
   vec3 solidRgb = inked(ore, d);
 
   // Subtle magnetic contact glow beneath the stone in soft themes.
-  float underMask = smoothstep(0.15, -0.55, q.y);
+  float underMask = (1.0 - smoothstep(-0.55, 0.15, q.y));
   float softHalo = EDGE * halo(max(d, 0.0), 0.26 * p_glow) * (0.28 + 0.52 * p_contact * underMask) * step(0.05, p_size);
   vec3 haloRgb = mix(c2, c0, 0.45 * p_contact);
 
@@ -193,7 +193,7 @@ export const barShimmer = defineShape({
   // Keep pixel-art lines continuous (at least ~0.6 art pixel in unit coords) while still thinning smoothly to 0.
   float pixUnit = PIXEL * p_hh;
   float thin = mix(1.0, clamp(str, 0.0, 1.0), hard);
-  float endCap = smoothstep(1.02, 0.82, abs(xN)) * revealed;
+  float endCap = (1.0 - smoothstep(0.82, 1.02, abs(xN))) * revealed;
   float show = thin * endCap;
   float cut = mix(0.04, 0.28, hard);
   float w1 = max(pixUnit * 0.6, (0.02 + 0.014 * hard) * show);

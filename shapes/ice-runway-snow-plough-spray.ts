@@ -169,7 +169,7 @@ vec4 shape(vec2 uv) {
   // Soft 3D sculpted concave trough shadow tucked underneath the overhanging curling snow lip (pure shading, no hole!).
   vec2 troughPos = barrelPos + vec2(barrelR * (0.58 + 0.18 * c), -barrelR * 0.62);
   float troughDist = length(p - troughPos) / max(barrelR * (0.56 + 0.10 * c), 0.1);
-  float troughShade = smoothstep(1.15, 0.20, troughDist) * body;
+  float troughShade = (1.0 - smoothstep(0.20, 1.15, troughDist)) * body;
   float topLight = smoothstep(-0.70, -0.76 + bankH * 1.45, p.y);
   float crestEdge = (1.0 - smoothstep(0.0, 0.13, abs(dSnow))) * topLight * body;
 

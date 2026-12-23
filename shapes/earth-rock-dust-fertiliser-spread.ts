@@ -52,7 +52,7 @@ export const olivineDustBed = defineShape({
   // Dusted swath laid across the active boom sweep sector.
   float inSwath = smoothstep(halfA + 0.22, halfA - 0.12, abs(ang)) * smoothstep(0.22, 0.5, r) * smoothstep(rad * 1.35, rad * 0.85, r);
   float lag = abs(ang - sweepAng);
-  float freshPass = smoothstep(0.58, 0.06, lag) * inSwath;
+  float freshPass = (1.0 - smoothstep(0.06, 0.58, lag)) * inSwath;
 
   float powderMask = fillw((0.58 - 0.14 * dens - (0.58 * inSwath + 0.42 * grain)) * 0.4, 0.2);
   float freshMask = fillw((0.58 - (0.62 * freshPass + 0.22 * fine + 0.16 * furrows)) * 0.38, 0.18);

@@ -254,7 +254,7 @@ vec4 shape(vec2 uv) {
   float useA = mix(step(dStrandA, dStrandB), res.z, covA * covB);
   vec3 wireCol = mix(c1, c0, useA);
 
-  float sheenBand = smoothstep(0.24, 0.0, abs(qv.y - mix(-0.85, 0.95, p_sheen))) * step(0.01, p_sheen) * step(p_sheen, 0.99);
+  float sheenBand = (1.0 - smoothstep(0.0, 0.24, abs(qv.y - mix(-0.85, 0.95, p_sheen)))) * step(0.01, p_sheen) * step(p_sheen, 0.99);
   wireCol = mix(wireCol, c2, 0.58 * sheenBand);
   float knotMask = fillw(dKnot / qScale, max(knotR * 2.0 / qScale, 0.05));
   vec3 col = mix(wireCol, c2, knotMask);

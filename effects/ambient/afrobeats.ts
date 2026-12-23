@@ -18,9 +18,7 @@ const ATTACK = 0.025;
 const DECAY = 0.13;
 const STABS = 3;
 const MAX_HORNS = 4;
-const STAGE_HEIGHT = 1.8;
-const STAGE_INSET = STAGE_HEIGHT * (2 - Math.sqrt(3));
-const insetAt = (y: number): number => (STAGE_HEIGHT + y) * (2 - Math.sqrt(3));
+const insetAt = (y: number): number => y * (2 - Math.sqrt(3));
 
 /** How lit a horn is `t` seconds after its stab: 0 before, up in a flash, then dying away. */
 function stab(t: number): number {
@@ -103,7 +101,6 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.3,
   extent: 5.2,
-  center: [0, STAGE_HEIGHT],
   extentMax: 6,
   params: {
     hornSpacing: { default: 0.75, min: 0.5, max: 0.9, about: 'Distance between the horns of a section, in units: close together is one tight bank of bells, far apart a row.' },
@@ -190,7 +187,7 @@ export default defineEffect({
         const hLit = lit(times, i);
         fx.mesh({
           name,
-          pos: [mouthX, insetAt(y), STAGE_HEIGHT + y],
+          pos: [mouthX, insetAt(y), y],
           rot: 0,
           tilt: side > 0 ? -tilt : tilt,
           variation: 0,
@@ -209,7 +206,7 @@ export default defineEffect({
         });
       }
       fx.shape(brassSection, {
-        name, pos: [-side * distance, STAGE_HEIGHT, -STAGE_INSET], facing: 'upright', size: ROOM, color: paint, color2: 'core', color3: 'secondary', glow: 0.7, close: shut,
+        name, pos: [-side * distance, 0, 0], facing: 'upright', size: ROOM, color: paint, color2: 'core', color3: 'secondary', glow: 0.7, close: shut,
         p: {
           face: side, tilt, count: n, spacing: hornSpacing, bell: 0.3, reach: flare,
           l0: lit(times, 0), l1: lit(times, 1), l2: lit(times, 2), l3: lit(times, 3),
@@ -226,8 +223,8 @@ export default defineEffect({
       const count = Math.round(sparkParam * 3.7 * fx.intensity);
       fx.sprites({
         name, at: times[0] ?? 0, dur: PERIOD, sprite: 'spark', count, emit, life: [0.22, 0.5],
-        from: { shape: 'line', from: [mouthX, STAGE_HEIGHT + hornY(0)], to: [mouthX, STAGE_HEIGHT + hornY(n - 1)] },
-        depthOffset: (p) => -STAGE_INSET + (p.r[3]! - 0.5) * 1.6 * (0.15 + p.u),
+        from: { shape: 'line', from: [mouthX, hornY(0)], to: [mouthX, hornY(n - 1)] },
+        depthOffset: (p) => (p.r[3]! - 0.5) * 1.6 * (0.15 + p.u),
         dir: side > 0 ? tilt : Math.PI - tilt, spread: 0.7, speed: [2.6, 7.5], drag: 3.2, gravity: 2.2,
         size: [0.07, 0.13], aspect: [2, 4], sizeOver: flat || pix ? keys([0, 1], [0.8, 1], [1, 0]) : keys([0, 1], [1, 0.2]),
         alphaOver: flat || pix ? undefined : keys([0, 1], [0.6, 0.8], [1, 0]), color: ['core', paint, paint], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
@@ -244,7 +241,7 @@ export default defineEffect({
       const turn = k === 1 ? -1 : 1;
       const big = k === STABS - 1 ? 1.35 : 1;
       const span = reach * (2 * distance - 2 * MOUTH);
-      const start: Vec3 = [distance - MOUTH, STAGE_HEIGHT + y, -insetAt(y)];
+      const start: Vec3 = [distance - MOUTH, y, -insetAt(y)];
       const swingZ = (k === 0 ? 1.35 : k === 1 ? -1.35 : 1.05) * reach + phaseZ;
       const path = route(start, Math.PI - tilt, span, turn, curl, curlSize * big, swingZ);
       const width = 0.3 * ribbonWidth * big * chunk ** 0.5;
@@ -264,8 +261,8 @@ export default defineEffect({
     }
 
     // ---- the light each section throws on the room, flaring with its stabs
-    fx.light({ name: 'light', pos: [-distance, STAGE_HEIGHT], color: 'primary', intensity: (u) => 1.6 * wholeSection(call)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
-    fx.light({ name: 'light', pos: [distance, STAGE_HEIGHT], color: 'accent', intensity: (u) => 1.6 * wholeSection(answer)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
+    fx.light({ name: 'light', pos: [-distance, 0], color: 'primary', intensity: (u) => 1.6 * wholeSection(call)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
+    fx.light({ name: 'light', pos: [distance, 0], color: 'accent', intensity: (u) => 1.6 * wholeSection(answer)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
 
     fx.sound('sweep', { volume: 0.4 });
   },

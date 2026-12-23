@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
   float mouthMask = fillw(dMouth, 0.2) * jarMask;
 
   // Clay body shading: warm light upper shoulder (c0) over earthy lower belly (c1), accented by glaze band & shine (c2).
-  float shadeX = smoothstep(0.45, -0.35, p.x);
+  float shadeX = (1.0 - smoothstep(-0.35, 0.45, p.x));
   float shadeY = smoothstep(-0.55, 0.35, p.y);
   vec3 wheelCol = inked(mix(c1, c0, 0.18 + 0.22 * wheelDash * smoothstep(-0.76, -0.62, p.y)), dWheel);
   vec3 jarCol = mix(c1, c0, 0.32 + 0.45 * shadeY + 0.2 * shadeX);

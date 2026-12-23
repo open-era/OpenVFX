@@ -96,7 +96,7 @@ export const foilScratchSymbols = defineShape({
   col = mix(col, c1, 0.75 * band);
 
   float soft = smoothstep(0.2, 0.5, EDGE);
-  float edgeFade = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float hl = soft * 0.42 * p_halo * halo(max(dAll, 0.0), R * 1.1) * edgeFade;
   float a = max(max(aS, max(aG, aC)), hl);
   return vec4(inked(col, dAll), a);

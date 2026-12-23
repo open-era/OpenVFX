@@ -25,7 +25,7 @@ export const gildedOakRung = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -40,10 +40,10 @@ vec4 shape(vec2 uv) {
   // Classic turned furniture spindle profile: slender tapered tenon tips, twin bead-and-cove collars,
   // and a slightly fuller turned belly along the middle shaft.
   float swellCenter = 0.27 + 0.075 * cos(uv.x * 2.1);
-  float bead1 = 0.095 * exp(-pow((ax - 0.50) / 0.062, 2.0));
-  float cove1 = -0.065 * exp(-pow((ax - 0.60) / 0.048, 2.0));
-  float bead2 = 0.060 * exp(-pow((ax - 0.69) / 0.042, 2.0));
-  float tenonTaper = smoothstep(0.84, 0.72, ax);
+  float bead1 = 0.095 * exp(-pow(abs((ax - 0.50) / 0.062), 2.0));
+  float cove1 = -0.065 * exp(-pow(abs((ax - 0.60) / 0.048), 2.0));
+  float bead2 = 0.060 * exp(-pow(abs((ax - 0.69) / 0.042), 2.0));
+  float tenonTaper = (1.0 - smoothstep(0.72, 0.84, ax));
   float halfH = (swellCenter + bead1 + cove1 + bead2) * (0.58 + 0.42 * tenonTaper);
 
   float dX = ax - 0.81;
@@ -64,9 +64,9 @@ vec4 shape(vec2 uv) {
   vec2 k2P = (uv - vec2(0.24, -0.06)) / vec2(0.11, 0.080);
   float rK1 = length(k1P);
   float rK2 = length(k2P);
-  float knotCore = max(smoothstep(0.85, 0.35, rK1), smoothstep(0.85, 0.35, rK2));
-  float knotMask = max(smoothstep(1.18, 0.62, rK1), smoothstep(1.18, 0.62, rK2));
-  float knotRing = max(exp(-pow((rK1 - 0.94) / 0.22, 2.0)), exp(-pow((rK2 - 0.94) / 0.22, 2.0)));
+  float knotCore = max((1.0 - smoothstep(0.35, 0.85, rK1)), (1.0 - smoothstep(0.35, 0.85, rK2)));
+  float knotMask = max((1.0 - smoothstep(0.62, 1.18, rK1)), (1.0 - smoothstep(0.62, 1.18, rK2)));
+  float knotRing = max(exp(-pow(abs((rK1 - 0.94) / 0.22), 2.0)), exp(-pow(abs((rK2 - 0.94) / 0.22), 2.0)));
 
   // Organic flowing oak wood grain fibres deflecting smoothly around both knots.
   float deflect1 = 0.34 * exp(-rK1 * rK1 * 0.72) * (uv.y - 0.06);
@@ -83,25 +83,25 @@ vec4 shape(vec2 uv) {
   float wickAdvance = activeReach + 0.25 * fibreThread + 0.07 * sin(ny * 10.0 - phase) - 0.08 * knotCore;
   float distFront = s - wickAdvance;
 
-  float giltSolidSoft = smoothstep(0.08, -0.05, distFront);
+  float giltSolidSoft = (1.0 - smoothstep(-0.05, 0.08, distFront));
   float giltSolidFlat = step(distFront, 0.0);
 
   // Blazing leading wicking edge where raw oak is actively turning into bright metal!
-  float activeEdge = exp(-pow(distFront / 0.09, 2.0)) * (0.58 + 0.42 * fibreThread);
+  float activeEdge = exp(-pow(abs(distFront / 0.09), 2.0)) * (0.58 + 0.42 * fibreThread);
   // Active pulsing gilt veins running back through the already-gilded grain fibres.
   float veinWave = 0.5 + 0.5 * sin(s * 16.0 - phase + grainFibre * 3.2);
   float giltVein = fibreThread * smoothstep(0.30, 0.85, veinWave) * giltSolidSoft;
 
   // Sweeping metallic specular sheen band gliding diagonally across the gilded wood (exact periodic wrap).
   float sweepX = -0.35 + 1.70 * fract(U * cyc);
-  float sheenBand = exp(-pow((s - sweepX + ny * 0.18) / (0.13 + 0.08 * sheenAmt), 2.0)) * sheenAmt;
-  float cylHighlight = exp(-pow((ny - 0.34) / 0.32, 2.0));
-  float cylShadow = smoothstep(-0.12, -0.95, ny);
+  float sheenBand = exp(-pow(abs((s - sweepX + ny * 0.18) / (0.13 + 0.08 * sheenAmt)), 2.0)) * sheenAmt;
+  float cylHighlight = exp(-pow(abs((ny - 0.34) / 0.32), 2.0));
+  float cylShadow = (1.0 - smoothstep(-0.95, -0.12, ny));
 
   // Turned lathe groove dark accents at the bead/cove necks.
   float latheGroove = max(
-    exp(-pow((ax - 0.60) / 0.026, 2.0)),
-    exp(-pow((ax - 0.42) / 0.022, 2.0))
+    exp(-pow(abs((ax - 0.60) / 0.026), 2.0)),
+    exp(-pow(abs((ax - 0.42) / 0.022), 2.0))
   );
 
   // Colour composition across all three theme roles:
@@ -149,7 +149,7 @@ export const giltHexRing = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -174,7 +174,7 @@ vec4 shape(vec2 uv) {
 
   // Ornate radial diamond rune pips at the 8 filigree vertices.
   float sector = abs(fract((rotAng / TAU) * 8.0 + 0.5) - 0.5);
-  float tickMask = smoothstep(0.16, 0.04, sector) * smoothstep(0.12, 0.01, abs(r - (mainR + 0.06)));
+  float tickMask = (1.0 - smoothstep(0.04, 0.16, sector)) * (1.0 - smoothstep(0.01, 0.12, abs(r - (mainR + 0.06))));
 
   float wOuter = 0.026 + 0.012 * sheenAmt;
   float wInner = 0.018 + 0.008 * sheenAmt;
@@ -228,7 +228,7 @@ export const giltFloorGlow = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -256,7 +256,7 @@ vec4 shape(vec2 uv) {
   // c1 = primary (reflected metallic gold puddle),
   // c2 = accent (bright shimmering floor glint along the advancing creep edge).
   vec3 colSoft = mix(c0, c1, litMask * 0.75);
-  float glint = exp(-pow((s - front) / 0.14, 2.0)) * (0.55 + 0.45 * ripple);
+  float glint = exp(-pow(abs((s - front) / 0.14), 2.0)) * (0.55 + 0.45 * ripple);
   colSoft = mix(colSoft, c2, clamp(glint * 0.85, 0.0, 0.90));
 
   vec3 colFlat = mix(c0, c1, step(s, front));

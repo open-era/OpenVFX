@@ -39,7 +39,7 @@ export const drumskinPulse = defineShape({
   float rn = r / max(R, 0.1);
   float wave = 0.5 + 0.5 * cos(rn * 12.5 - p_phase * 1.2 + sin(ang * 5.0 + p_phase) * 0.45 * wob);
   float crest = smoothstep(0.55, 0.88, wave);
-  float trough = smoothstep(0.45, 0.12, wave);
+  float trough = (1.0 - smoothstep(0.12, 0.45, wave));
 
   vec3 skinCol = mix(c0, c1, trough * 0.72);
   skinCol = mix(skinCol, c2, crest * 0.82);

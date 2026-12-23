@@ -155,16 +155,16 @@ export const dynoWheel = defineShape({
   // Inner brake rotor / dark recess behind spokes uses deeper c1 (secondary), alloy rim & spokes use c0 (accent)!
   vec3 col = mix(c1 * 0.72, c1, inTyre);
   // Subtle sidewall tread band highlight on the rubber tyre.
-  float sidewall = exp(-pow((r - R * 0.82) / max(0.07 * openS, 0.01), 2.0)) * inTyre;
+  float sidewall = exp(-pow(abs((r - R * 0.82) / max(0.07 * openS, 0.01)), 2.0)) * inTyre;
   col = mix(col, c0, sidewall * 0.28);
 
   // Lower tread bite glow where the tyre seats against the twin rollers.
-  float bottomContact = smoothstep(-0.1, -0.78, uv.y / max(R, 0.05)) * inTyre * clamp(p_bite, 0.0, 1.5);
+  float bottomContact = (1.0 - smoothstep(-0.78, -0.1, uv.y / max(R, 0.05))) * inTyre * clamp(p_bite, 0.0, 1.5);
   col = mix(col, c2, clamp(bottomContact * 0.55, 0.0, 0.78));
 
   // Bright alloy rim ring and crisp radial spokes in c0 (accent) with specular c2 (core) sheen!
   float alloyMask = clamp(max(inRim, inSpoke), 0.0, 1.0);
-  float rimSheen = 0.35 + 0.65 * exp(-pow((uv.y - R * 0.25) / max(R * 0.5, 0.05), 2.0));
+  float rimSheen = 0.35 + 0.65 * exp(-pow(abs((uv.y - R * 0.25) / max(R * 0.5, 0.05)), 2.0));
   vec3 alloyCol = mix(c0, c2, rimSheen * 0.45);
   col = mix(col, alloyCol, alloyMask);
 

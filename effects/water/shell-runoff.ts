@@ -9,10 +9,9 @@ function runoff(calm: boolean) {
   return function build(fx: Fx<Control>) {
     const { count, span, ribs, radius, slide, trail, fall, bend } = fx.p as Record<Control, number>;
     const k = span * Math.sqrt(fx.intensity);
-    const height = 1.58 * k;
+    const height = 0.23 * k;
     const open = (u: number) => k * smooth(u / 0.095) * smooth((0.97 - u) / 0.22);
-    // Leave room for the falling lens below the hinge. Set the shell back so
-    // the ground projection puts the fan centre at the same height as its glaze.
+    // Set the shell back so the ground projection puts the fan centre at the same height as its glaze.
     const recess = 2 * height * (1 - Math.sqrt(0.75));
     const phase = fx.rand.range(-0.12, 0.12);
     const { positions, face, enamel } = scallopFan(Math.round(ribs), phase);
@@ -150,7 +149,7 @@ export default defineEffect({
     zh: ['水滴从贝壳滑落', '扇贝壳上的水珠', '贝壳滴水'],
   },
   events: ['water.splash'], kind: 'drops', objects: ['shell'],
-  timing: 'once', duration: 2.4, center: [0, 1.35], extent: 1.52, extentMax: 2.15,
+  timing: 'once', duration: 2.4, extent: 1.52, extentMax: 2.15,
   params: {
     count: { default: 1, min: 1, max: 5, about: 'Number of drops sliding along separate grooves.' },
     span: { default: 1, min: 0.72, max: 1.2, about: 'Scale of the shell and the water on it.' },

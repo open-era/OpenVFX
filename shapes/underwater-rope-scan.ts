@@ -130,7 +130,7 @@ export const scanRipple = defineShape({
     band = max(band, (1.0 - smoothstep(w * 0.35, w, d)) * (1.0 - r * 0.72));
     ringD = min(ringD, (d - w * 0.55) * 0.5);
   }
-  float rim = smoothstep(1.45, 0.9, u2);
+  float rim = (1.0 - smoothstep(0.9, 1.45, u2));
   band *= rim;
   ringD += (1.0 - rim) * 0.4;
   if (EDGE < 0.2) {
@@ -165,7 +165,7 @@ export const seaCaustics = defineShape({
   float w1 = vnoise(g + vec2(0.8 * sin(g.y * 1.3 + t), 0.0));
   float w2 = vnoise(g * 1.6 + vec2(3.7 - 0.5 * t, 1.3) + vec2(0.6 * cos(g.x * 1.1 - t), 0.0));
   float ridge = abs(w1 - 0.5) + abs(w2 - 0.5);
-  float web = smoothstep(0.2, 0.04, ridge);
+  float web = (1.0 - smoothstep(0.04, 0.2, ridge));
   float area = length(q / vec2(2.7, 0.62));
   float inside = 1.0 - smoothstep(0.55, 1.0, area);
   float st = clamp(p_strength, 0.0, 2.0);

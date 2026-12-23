@@ -80,7 +80,7 @@ vec4 shape(vec2 uv) {
   if (shrink <= (S > 0.5 ? 0.30 : 0.03)) return vec4(0.0);
 
   // Ignition pop overshoot right as the cascade hits this shelf.
-  float flare = exp(-pow((p_wave - wakeAt - 0.14) / 0.16, 2.0)) * (0.35 + 0.35 * warmth);
+  float flare = exp(-pow(abs((p_wave - wakeAt - 0.14) / 0.16), 2.0)) * (0.35 + 0.35 * warmth);
   float pop = lit < 0.5 ? mix(0.35, 1.08, lit * 2.0) : mix(1.08, 1.0, (lit - 0.5) * 2.0);
   float sc = pop * shrink;
 
@@ -270,7 +270,7 @@ vec4 shape(vec2 uv) {
   float shrink = clamp(1.0 - rowSettle, 0.0, 1.0);
   if (shrink <= (S > 0.5 ? 0.34 : 0.03)) return vec4(0.0);
 
-  float flare = exp(-pow((p_wave - wakeAt - 0.13) / 0.15, 2.0));
+  float flare = exp(-pow(abs((p_wave - wakeAt - 0.13) / 0.15), 2.0));
   float sc = clamp(lit * 1.15, 0.0, 1.0) * shrink;
 
   float curHalfW = rowHalfW * (0.98 + 0.04 * lit) * (0.65 + 0.35 * shrink);

@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
   float band = floor(s * nb);
   float odd = step(0.5, fract(band * 0.5));
   vec3 cloth = mix(c0, c1, odd);
-  vec3 col = mix(cloth, c2, smoothstep(0.52, 0.08, l) * 0.78);
+  vec3 col = mix(cloth, c2, (1.0 - smoothstep(0.08, 0.52, l)) * 0.78);
   col *= 1.0 + 0.3 * smoothstep(0.8, 0.99, l);
 
   // Creases while limp: lengthwise folds wandering round the tube, and rings where it crumples.

@@ -45,9 +45,9 @@ export const metalSphere = defineShape({
   // Light bounced up from the water along the lower-right rim.
   vec2 dir = n / max(length(n), 0.001);
   float bounce = smoothstep(0.22, 0.8, dot(dir, vec2(0.62, -0.78))) * smoothstep(0.55, 0.82, rr) * (1.0 - smoothstep(0.9, 0.99, rr));
-  float rimArc = smoothstep(0.035, 0.01, abs(rr - 0.8)) * smoothstep(0.15, 0.75, dot(dir, vec2(-0.5, 0.86))) * (1.0 - smoothstep(0.9, 0.99, rr));
+  float rimArc = (1.0 - smoothstep(0.01, 0.035, abs(rr - 0.8))) * smoothstep(0.15, 0.75, dot(dir, vec2(-0.5, 0.86))) * (1.0 - smoothstep(0.9, 0.99, rr));
   // A cool reflected horizon crosses the lower half of the ball.
-  float horizon = smoothstep(0.12, 0.02, abs(q.y + 0.16 + 0.08 * q.x)) * (1.0 - smoothstep(0.72, 0.98, rr));
+  float horizon = (1.0 - smoothstep(0.02, 0.12, abs(q.y + 0.16 + 0.08 * q.x))) * (1.0 - smoothstep(0.72, 0.98, rr));
   float hi = clamp(max(crescent * (0.55 + 0.45 * p_shine), glint) + 0.75 * bounce + 0.35 * rimArc, 0.0, 1.0);
   hi = mix(hi, step(0.4, hi) * 0.9, p_solid);
   col = mix(col, c1, hi);
@@ -133,7 +133,7 @@ export const sinkGlint = defineShape({
       float star = edge * (0.24 + 0.76 * pow(abs(cos(2.0 * ang)), 2.4));
       float cc = fillw((lq - star) * p_radius, 0.16);
       cov = max(cov, cc);
-      hot = max(hot, cc * smoothstep(0.5, 0.05, lq / max(edge, 0.05)));
+      hot = max(hot, cc * (1.0 - smoothstep(0.05, 0.5, lq / max(edge, 0.05))));
     }
   }
   vec3 col = mix(c0, c1, hot);

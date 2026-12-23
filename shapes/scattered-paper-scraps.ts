@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   float lit = smoothstep(-hs.x - hs.y, hs.x + hs.y, q.x + q.y);
   vec3 paper = mix(c0, c1, 0.08 + 0.34 * (1.0 - lit));
   // A crisp fold crease across the face.
-  float crease = exp(-pow((q.x * 0.72 - q.y * 0.3 + 0.05) / 0.045, 2.0));
+  float crease = exp(-pow(abs((q.x * 0.72 - q.y * 0.3 + 0.05) / 0.045), 2.0));
   paper = mix(paper, c1, 0.22 * crease);
   // Three ruled print lines across the middle of the scrap; left off in art-pixel themes, where they would crowd.
   if (p_lines > 0.01 && PIXEL < 0.04) {

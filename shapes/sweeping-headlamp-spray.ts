@@ -128,7 +128,7 @@ export const sprayMist = defineShape({
   float cov = fillw(d, 0.85);
   float wisp = 0.62 + 0.38 * smoothstep(0.24, 0.7, n2);
   vec3 rgb = mix(c1, c0, smoothstep(0.3, 0.78, lit));
-  rgb = mix(rgb, c2, smoothstep(0.24, 0.05, lit) * 0.2);
+  rgb = mix(rgb, c2, (1.0 - smoothstep(0.05, 0.24, lit)) * 0.2);
   float alpha = cov * wisp * clamp(0.9 * p_density, 0.0, 0.95);
   return vec4(rgb, clamp(alpha, 0.0, 0.94));
 }`,

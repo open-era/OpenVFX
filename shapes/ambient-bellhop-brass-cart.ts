@@ -28,7 +28,7 @@ vec4 shape(vec2 uv) {
   vec2 trunkQ = abs(trunkP) - vec2(0.24, 0.145);
   float dTrunk = length(max(trunkQ, vec2(0.0))) + min(max(trunkQ.x, trunkQ.y), 0.0) - 0.035;
   // Twin vertical brass luggage straps across the suitcase
-  float trunkStrap = smoothstep(0.045, 0.025, abs(abs(trunkP.x) - 0.13));
+  float trunkStrap = (1.0 - smoothstep(0.025, 0.045, abs(abs(trunkP.x) - 0.13)));
 
   // Twin vertical brass side posts rising from deck ends
   float dPostL = sdSeg(p, vec2(-0.44, -0.22), vec2(-0.44, 0.15)) - tubeR;
@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
   float isWheel = step(dWheel, min(dBrass, dBody));
 
   // Diagonal sliding brass polish highlight sweeping along the arched birdcage tubes
-  float sweep = exp(-pow((p.x * 0.8 + p.y * 0.6) - (p_sheen * 1.4 - 0.7), 2.0) * 8.0);
+  float sweep = exp(-pow(abs((p.x * 0.8 + p.y * 0.6) - (p_sheen * 1.4 - 0.7)), 2.0) * 8.0);
   vec3 brassCol = c0 * (0.92 + 0.35 * sweep + 0.18 * p_bounce);
   vec3 wheelCol = mix(c1, c0, clamp(isHub + spoke * 0.58, 0.0, 1.0));
   vec3 trunkCol = mix(c1, c0, trunkStrap * 0.78);
@@ -100,7 +100,7 @@ export const marbleThreshold = defineShape({
 
   // Marble stone slab on left, plush carpet runner trim on right, crisp brass bevel edge right at x = 0
   float isCarpet = smoothstep(-0.02, 0.06, uv.x);
-  float isLip = exp(-pow(uv.x / 0.055, 2.0));
+  float isLip = exp(-pow(abs(uv.x / 0.055), 2.0));
   float topSheen = smoothstep(-0.02, p_h + stepLift, uv.y);
 
   vec3 col = mix(c0, c1, isCarpet);

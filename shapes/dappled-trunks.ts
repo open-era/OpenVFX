@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   float grain = vnoise(vec2(q.x * 9.0 + p_seed * 13.0, q.y * 3.2 + p_seed * 5.0));
   float groove = mix(ridge, grain, 0.35);
   float barkMod = mix(1.0, 0.62 + 0.38 * groove, clamp(p_bark, 0.0, 1.5) * 0.7);
-  float lit = smoothstep(0.7, -0.75, side);
+  float lit = (1.0 - smoothstep(-0.75, 0.7, side));
   vec3 col = mix(c1, c0, 0.18 + 0.82 * lit) * barkMod * 0.8;
   float rim = smoothstep(0.1, 0.88, -side) * clamp(p_rim, 0.0, 1.5);
   col = mix(col, c2 * 0.85, rim * 0.62);

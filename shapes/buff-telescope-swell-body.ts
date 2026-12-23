@@ -57,8 +57,8 @@ vec4 shape(vec2 uv) {
   // Cylindrical metallic shading: dark curved edges, bright vertical specular reflection stripe at x ~ -0.28 + gleam shift.
   float cylCurve = sqrt(max(0.0, 1.0 - min(xNorm * xNorm, 1.0)));
   float specPos = mix(-0.55, 0.45, p_gleam);
-  float specMain = exp(-pow((xNorm - (-0.28)) * 3.4, 2.0));
-  float specSweep = exp(-pow((xNorm - specPos) * 4.5, 2.0));
+  float specMain = exp(-pow(abs((xNorm - (-0.28)) * 3.4), 2.0));
+  float specSweep = exp(-pow(abs((xNorm - specPos) * 4.5), 2.0));
   float specSoft = clamp(0.18 + 0.42 * cylCurve + 0.52 * specMain + 0.35 * specSweep + 0.3 * p_locked, 0.0, 1.0);
   float specFlat = step(0.42, specMain) * 0.72 + step(0.55, specSweep) * 0.38 + step(0.5, cylCurve) * 0.2;
 

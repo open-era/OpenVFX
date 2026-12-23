@@ -27,8 +27,8 @@ export const drainGrate = defineShape({
   vec3 barCol = mix(c2, c0, clamp(back * 1.5, 0.0, 1.0));
   barCol = mix(barCol, c1, smoothstep(0.65, 1.0, back) * 0.7);
   float aBar = fillw(dBar, 0.22);
-  vec3 wellCol = mix(c1, c0, 0.2 * smoothstep(0.58, 0.0, r));
-  float glint = smoothstep(0.035, 0.0, abs(q.y + q.x * 0.22 - 0.1)) * smoothstep(0.58, 0.2, r);
+  vec3 wellCol = mix(c1, c0, 0.2 * (1.0 - smoothstep(0.0, 0.58, r)));
+  float glint = (1.0 - smoothstep(0.0, 0.035, abs(q.y + q.x * 0.22 - 0.1))) * (1.0 - smoothstep(0.2, 0.58, r));
   wellCol = mix(wellCol, c2, glint * p_sheen * 0.55);
   vec3 innerCol = mix(wellCol, barCol, aBar);
   float innerA = max(fillw(r - 0.582, 0.3), aBar);
@@ -77,7 +77,7 @@ export const drainWet = defineShape({
   float t = clamp((r - p_inner) / max(p_outer - p_inner, 0.001), 0.0, 1.0);
   vec3 col = mix(c1, c0, 0.18 + 0.62 * t);
   float arcA = pow(0.5 + 0.5 * sin(ang * 3.0 + p_phase), 3.0) * (0.3 + 0.7 * smoothstep(0.1, 0.85, t));
-  float arcB = pow(0.5 + 0.5 * sin(ang * 5.0 - p_phase * 1.3 + 0.7), 4.0) * smoothstep(0.55, 0.1, t);
+  float arcB = pow(0.5 + 0.5 * sin(ang * 5.0 - p_phase * 1.3 + 0.7), 4.0) * (1.0 - smoothstep(0.1, 0.55, t));
   col = mix(col, c2, clamp(p_sheen * (arcA * 0.45 + arcB * 0.5), 0.0, 0.75));
   return vec4(col, a);
 }`,

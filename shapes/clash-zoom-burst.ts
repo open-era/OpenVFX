@@ -39,7 +39,7 @@ export const clashZoomLines = defineShape({
 
   // True manga/anime zoom-burst wedge: needle-sharp tip pointing at the clash, widening outward toward the rim.
   float t = clamp((r - rIn) / max(span, 0.001), 0.0, 1.0);
-  float profile = pow(t, 0.72) * smoothstep(1.0, 0.84, t);
+  float profile = pow(t, 0.72) * (1.0 - smoothstep(0.84, 1.0, t));
   float sectorArc = 6.2831853 * max(r, 0.05) / rays;
   float fracCenter = abs(fract(ang * rays) - 0.5);
   float arcDist = fracCenter * sectorArc;

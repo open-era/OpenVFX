@@ -66,14 +66,14 @@ vec4 shape(vec2 uv) {
   float theta = r * (2.7 + 0.62 * fronts) - ripple * 13.0;
   float wave = 0.5 + 0.5 * sin(theta);
   float crest = pow(wave, 2.4);
-  float fall = smoothstep(2.25, 0.2, r);
+  float fall = (1.0 - smoothstep(0.2, 2.25, r));
   q += radial * crest * fall * amp * 0.34;
   float n1 = fbm(q);
   float n2 = fbm(q * 2.3 + vec2(3.1, -1.7));
   float billow = n1 * 0.62 + n2 * 0.38;
   float top = 0.55 + 0.46 * (billow - 0.5) - 0.09 * uv.x * uv.x + 0.04 * sin(uv.x * 3.1 + phase * 6.0);
   float body = 1.0 - smoothstep(top - 0.25, top + 0.15, gy);
-  float side = smoothstep(1.05, 0.70, abs(uv.x) + 0.14 * (n2 - 0.5));
+  float side = (1.0 - smoothstep(0.70, 1.05, abs(uv.x) + 0.14 * (n2 - 0.5)));
   float base = smoothstep(-0.01, 0.09, gy);
   float dens = body * side * base * (0.52 + 0.66 * billow);
   float fogLevel = clamp(dens * (0.70 + 0.48 * density), 0.0, 0.94) * fade;
@@ -105,7 +105,7 @@ export const canyonFloor = defineShape({
   float lit = max(p_lit, 0.0);
   vec2 q = vec2(uv.x, (uv.y + 0.22) * 0.86);
   float r = length(q);
-  float clip = smoothstep(1.02, 0.78, abs(uv.x)) * smoothstep(1.0, 0.72, abs(uv.y)) * smoothstep(1.16, 0.52, r);
+  float clip = (1.0 - smoothstep(0.78, 1.02, abs(uv.x))) * (1.0 - smoothstep(0.72, 1.0, abs(uv.y))) * (1.0 - smoothstep(0.52, 1.16, r));
   if (EDGE < 0.2) {
     // Flat styles: clean crisp rings of thunder pressure rolling outward across the floor.
     float arcD = 9.0;

@@ -27,7 +27,7 @@ export const pickupUnderline = defineShape({
   float body = fillw(d, 0.52) * vis;
   float glowA = softGlow * 0.44 * halo(max(d, 0.0), p_thick * 1.45 + 0.09) * vis;
   float a = max(body, glowA);
-  float wave = exp(-pow((uv.x - p_sheen) * 4.0, 2.0)) * p_sheenAmp;
+  float wave = exp(-pow(abs((uv.x - p_sheen) * 4.0), 2.0)) * p_sheenAmp;
   vec3 col = mix(c0, c1, clamp(wave * (0.48 + 0.32 * softGlow), 0.0, 0.76));
   float inkD = d * max(2.2, 0.38 / max(hw, 0.01));
   return vec4(inked(col, inkD), a);
@@ -98,7 +98,7 @@ export const pickupMarker = defineShape({
   float glowA = softGlow * 0.42 * halo(max(dAll, 0.0), w * 1.85 + 0.08) * max(visRing, visStem);
   float a = max(body, glowA);
   float isStem = step(dS, dR);
-  float nearCorner = smoothstep(0.28, 0.04, min(p.x, p.y));
+  float nearCorner = (1.0 - smoothstep(0.04, 0.28, min(p.x, p.y)));
   vec3 ringCol = mix(c0, c1, nearCorner * 0.72);
   vec3 col = mix(ringCol, mix(c1, c2, clamp(uv.y / max(stemH, 0.01), 0.0, 1.0) * 0.5), isStem);
   float inkD = dAll * max(2.1, 0.28 / max(w, 0.01));

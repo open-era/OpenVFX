@@ -42,7 +42,7 @@ export const skullMark = defineShape({
   float dJawMark = min(dMouth, dTeeth);
 
   // Clean two-tone cel/soft shading: c0 cranium transitioning into c1 across the lower cheeks and jaw.
-  float shadeBand = smoothstep(0.06, -0.24, uv.y) + smoothstep(0.32, 0.56, length(uv - vec2(-0.08, 0.24))) * 0.48;
+  float shadeBand = (1.0 - smoothstep(-0.24, 0.06, uv.y)) + smoothstep(0.32, 0.56, length(uv - vec2(-0.08, 0.24))) * 0.48;
   float shadeT = EDGE > 0.2 ? clamp(shadeBand, 0.0, 1.0) : step(0.46, shadeBand);
   vec3 bone = mix(c0, c1, shadeT);
 

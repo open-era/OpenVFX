@@ -50,11 +50,11 @@ vec4 shape(vec2 q) {
   col = mix(col, iris, fillw(dr - ri, 0.15));
   // The upper lid's own shade, then the brim's hard shadow.
   float under = lidTop(q.x) - q.y;
-  col *= 1.0 - 0.4 * mix(smoothstep(0.1, 0.0, under), step(under, 0.05), cel);
+  col *= 1.0 - 0.4 * mix((1.0 - smoothstep(0.0, 0.1, under)), step(under, 0.05), cel);
   float sh = fillw(shadowY(q.x) - q.y, 0.06);
   col *= 1.0 - (0.72 * p_shade) * sh;
   // The light that slips under the edge also warms the white of the eye just below it.
-  float wash = smoothstep(0.26, 0.0, shadowY(q.x) - q.y) * (1.0 - sh) * (1.0 - fillw(dr - ri, 0.15));
+  float wash = (1.0 - smoothstep(0.0, 0.26, shadowY(q.x) - q.y)) * (1.0 - sh) * (1.0 - fillw(dr - ri, 0.15));
   wash = mix(wash, step(0.3, wash), cel);
   col = mix(col, c2, 0.5 * wash * (0.35 + 0.65 * p_warm));
   return vec4(inked(col, dA), fill(dA));
@@ -134,7 +134,7 @@ export const hatBrim = defineShape({
   float cel = 1.0 - smoothstep(0.1, 0.4, EDGE);
   vec3 col = c0 * mix(0.62, 0.9, EDGE);
   // The edge catches the light: a band along the lower rim, brighter toward the middle.
-  float low = smoothstep(0.2, -0.9, e.y);
+  float low = (1.0 - smoothstep(-0.9, 0.2, e.y));
   float band = 1.0 - smoothstep(0.0, 0.1, -dOuter);
   band = mix(band, step(-dOuter, 0.035), cel);
   col = mix(col, c1, band * low * p_rim);

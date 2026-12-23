@@ -51,12 +51,11 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
   const ruleW = fx.p.ruleWidth;
   const screwSz = fx.p.screwSize;
 
-  // Vertical layout lifted so the bottom of the steel drafting rule sits flush on the floor (y = 0) in 3D.
-  const yLift = 1.16;
-  const ruleY = -1.04 + yLift;
+  // Vertical layout: bevelled steel drafting rule across the bottom, ruling pen standing directly on its edge.
+  const ruleY = -1.04;
   const ruleHalfH = 0.32;
   const ruleHalfW = (ruleW * 0.5) / 0.78;
-  const bladeEdgeY = ruleY + ruleHalfH * 0.48; // exact top bevel line where nib tips meet the blade (0.274)
+  const bladeEdgeY = ruleY + ruleHalfH * 0.48; // exact top bevel line where nib tips meet the blade (-0.886)
 
   // Pen quad geometry: bold macro ruling pen standing directly on the bevelled steel rule edge (uv.y = -0.76 -> bladeEdgeY).
   const penHalfH = penLen * 0.90;
@@ -460,7 +459,6 @@ export default defineEffect({
   duration: DURATION,
   extent: 1.95,
   extentMax: 2.95,
-  center: [0, 1.16],
   source: 'ruling-pen-ink-lines/brass-nib-thumbscrew-gap',
   params: {
     nibGap: { default: 1, min: 0.45, max: 1.85, about: 'How wide the twin steel nib blades part when the thumbscrew turns.' },

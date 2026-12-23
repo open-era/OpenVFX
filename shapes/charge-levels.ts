@@ -26,7 +26,7 @@ export const chargeCore = defineShape({
   float rad = baseR + beat;
   float d = r - (rad + rays * 0.5);
   float body = fill(d);
-  float bound = smoothstep(0.95, 0.7, r);
+  float bound = (1.0 - smoothstep(0.7, 0.95, r));
   float glowR = rad * 0.8 + rays * 0.9;
   float h = EDGE * halo(max(r - rad * 0.65, 0.0), glowR) * (0.65 + 0.35 * full) * bound;
   float dim0 = lvl < 0.5 ? mix(1.0, 0.82, EDGE) : 1.0;
@@ -53,7 +53,7 @@ export const chargePip = defineShape({
   float beat = sin(T * 10.5 + PLAY * 6.28318) * 0.014 * p_shimmer * (1.0 - p_calm) * full;
   float rad = baseR + beat;
   float d = r - rad;
-  float bound = smoothstep(0.92, 0.62, r);
+  float bound = (1.0 - smoothstep(0.62, 0.92, r));
   float a = max(fill(d), EDGE * 0.55 * halo(max(d, 0.0), rad * 0.95) * bound);
   return vec4(c0, a);
 }`,
@@ -89,7 +89,7 @@ export const chargeTiers = defineShape({
   float lit = step(idx + 0.5, lvl);
   float d = mix(dDot, dArc, lit);
   float body = fillw(d, max(w, 0.08));
-  float bound = smoothstep(0.98, 0.87, r);
+  float bound = (1.0 - smoothstep(0.87, 0.98, r));
   float h = EDGE * lit * (0.48 + 0.3 * full * p_shimmer) * halo(max(d, 0.0), w * 1.2 + 0.025) * bound;
   float a = max(body, h);
   vec3 col = idx < 0.5 ? c0 : (idx < 1.5 ? c1 : c2);

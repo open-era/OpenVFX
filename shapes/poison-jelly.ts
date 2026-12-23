@@ -18,7 +18,7 @@ export const jellyTier = defineShape({
   vec2 q = abs(w * half_) - (half_ - vec2(r + m));
   float dUnits = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
   float d = dUnits / half_.y;
-  vec3 body = mix(c0, c2, 0.8 * smoothstep(0.0, -1.0, w.y));
+  vec3 body = mix(c0, c2, 0.8 * (1.0 - smoothstep(-1.0, 0.0, w.y)));
   // A soft gloss streak near the top left, kept to a sharp detail inside the large shape.
   float g = (length((w - vec2(-0.45, 0.45)) / vec2(0.32, 0.12)) - 1.0) * 0.12;
   body = mix(body, c1, fillw(g, 0.12) * 0.85 * step(0.5, p_gloss));

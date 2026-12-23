@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   float line = fillw(abs(d + w * 0.6) - w * 0.6, 0.05) * facing;
   // Glint travelling root-to-tip and back along the edge.
   float pos = 0.5 - 0.5 * cos(p_phase * 6.2831853);
-  float g = exp(-pow((t - pos) * 4.2, 2.0));
+  float g = exp(-pow(abs((t - pos) * 4.2), 2.0));
   float flare = clamp(p_flare, 0.0, 1.6);
   float wG = w * (1.0 + 1.6 * flare * g);
   float line2 = fillw(abs(d + wG * 0.6) - wG * 0.6, 0.05) * facing;

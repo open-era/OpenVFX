@@ -171,7 +171,7 @@ vec4 shape(vec2 point) {
   ) * edgeFade;
 
   // Gentle 3D depth shading: front arc (p.y < 0) reads hotter and brighter, back arc (p.y > 0) shifts toward c2.
-  float front = smoothstep(0.78, -0.78, sin(ang));
+  float front = (1.0 - smoothstep(-0.78, 0.78, sin(ang)));
   vec3 railCol = mix(c2, c0, 0.38 + 0.62 * front);
   vec3 glyphCol = mix(c0, c1, 0.42 + 0.58 * front);
   vec3 fillCol = mix(c2, c0, 0.30 + 0.35 * front);

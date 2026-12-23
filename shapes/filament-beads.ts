@@ -36,7 +36,7 @@ export const filamentBeads = defineShape({
   float dxEnd = max(abs(x) - 0.76, 0.0);
 
   float sMain = clamp((x + 0.76) / 1.52, 0.0, 1.0);
-  float bodyTaper = mix(1.08, 0.64, sMain) * smoothstep(0.0, 0.06, sMain) * smoothstep(1.0, 0.92, sMain);
+  float bodyTaper = mix(1.08, 0.64, sMain) * smoothstep(0.0, 0.06, sMain) * (1.0 - smoothstep(0.92, 1.0, sMain));
   float filScale = smoothstep(0.0, 0.62, recede);
   float rMain = p_thickness * (0.42 + 0.66 * bodyTaper) * filScale;
   if (PIXEL > 0.0 && filScale > 0.24) {

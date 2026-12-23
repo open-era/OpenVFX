@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   float dEllipse = (elen - 1.0) * elen / gLen;
 
   // Perspective depth cue: front of ring (en.y < 0) is thicker and closer than the back arc.
-  float front = smoothstep(0.65, -0.65, en.y / elen);
+  float front = (1.0 - smoothstep(-0.65, 0.65, en.y / elen));
 
   // Orbiting viscous syrup lobes circling steadily around the waist; slightly trimmer at top/bottom poles
   // so thick syrup bands never pinch the central waist hole closed.
@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
     float fi = float(i);
     float da = mod(spinBase + fi * (6.2831853 / 5.0), 6.2831853);
     // Only drops currently on the front/side arc (sin(da) < 0.2) hang visibly downward.
-    float vis = smoothstep(0.25, -0.25, sin(da));
+    float vis = (1.0 - smoothstep(-0.25, 0.25, sin(da)));
     float vary = 0.72 + 0.28 * sin(fi * 2.4 + 0.8);
     float dropL = tubeR * (1.1 + 1.55 * stretch) * vis * vary;
     if (dropL > 0.01) {

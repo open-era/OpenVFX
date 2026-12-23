@@ -142,6 +142,8 @@ export default defineEffect({
   id: 'ambient.moving-home',
   title: 'Moving home',
   category: 'ambient',
+  kind: 'trace',
+  objects: ['box', 'gun'],
   use: 'A box is packed and sealed: a tape dispenser drags a clear strip across the folding flaps. Play it on the box in a moving, packing or delivery scene.',
   find: {
     en: ['packing tape', 'tape gun', 'seal box', 'moving box', 'cardboard box', 'moving home', 'packing', 'parcel', 'tape stripe'],

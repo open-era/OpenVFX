@@ -78,14 +78,12 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
   const liftEnd = liftStart + liftSpan;
   const dur = fx.duration;
 
-  // Height of each sturdy wooden flask half; bench rests on z = 0, parting joint sits at y = stand.
+  // Height of each sturdy wooden flask half; parting joint rests at y = 0.
   const halfH = 0.40 * k;
   const benchH = 0.18 * k;
-  const stand = benchH + 2 * halfH + 0.02 * k;
-  const dragY = stand - halfH - 0.02 * k;
-  const copeBaseY = stand + halfH + 0.02 * k;
+  const dragY = -halfH - 0.02 * k;
+  const copeBaseY = halfH + 0.02 * k;
   const pinX = fw * 0.96;
-  const zMid = -stand * TAN15;
   const flat = fx.look.solid > 0;
   const flaskDepth = 0.88 * k;
   const bevel = Math.min(0.026 * k, halfH * 0.12);
@@ -96,8 +94,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
   const flaskAlpha = flat ? 1 : flaskClose;
   const flaskMeshSize = (u: number): number => flaskLifeScale(u) * (flat ? flaskClose(u) : 1);
 
-  // 1. Sturdy wooden sand-shed workbench sill directly beneath the drag flask on z = 0.
-  const benchY = benchH / 2;
+  // 1. Sturdy wooden sand-shed workbench sill directly beneath the drag flask.
+  const benchY = dragY - halfH - benchH / 2;
   const benchOutline: Vec2[] = [
     [-fw * 1.18, -benchH / 2],
     [fw * 1.18, -benchH / 2],
@@ -292,7 +290,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       at: glintAt + (side > 0 ? 0.04 : 0),
       dur: glintDur,
       facing: 'upright',
-      pos: (u) => [side * pinX, stand + 0.08 * k + liftGap * 0.30 * ease.outCubic(u), zMid],
+      pos: (u) => [side * pinX, 0.08 * k + liftGap * 0.30 * ease.outCubic(u), 0],
       size: (u) => glintMaxSize * (calm ? bump(0.45)(u) : bump(0.28)(u)),
       rot: glintRot + (side > 0 ? 0.18 : -0.18),
       color: 'accent',
@@ -309,7 +307,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     at: liftStart - 0.02,
     dur: 0.66,
     facing: 'upright',
-    pos: (u) => [0, stand + 0.02 * k + Math.min(liftGap * 0.22, 0.20 * k) * bump(0.36)(u), zMid],
+    pos: (u) => [0, 0.02 * k + Math.min(liftGap * 0.22, 0.20 * k) * bump(0.36)(u), 0],
     size: [fw * 0.88, 0.22 * k],
     color: 'accent',
     color2: 'core',
@@ -328,7 +326,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     name: 'partingSeam',
     at: liftStart,
     dur: 0.62,
-    pos: [0, stand + liftGap * 0.22],
+    pos: [0, liftGap * 0.22],
     color: 'accent',
     intensity: keys([0, 0], [0.25, (calm ? 0.9 : 1.4) * (0.65 + 0.35 * glint)], [1, 0]),
     radius: 3.2 * k,
@@ -348,7 +346,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     count: fx.p.sandPuffCount * n,
     life: [0.62, 0.92],
     depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.15,
-    from: { shape: 'line', from: [-fw * 0.68, stand + 0.02 * k], to: [fw * 0.68, stand + 0.02 * k] },
+    from: { shape: 'line', from: [-fw * 0.68, 0.02 * k], to: [fw * 0.68, 0.02 * k] },
     dir: Math.PI / 2,
     spread: calm ? 0.65 : 1.05,
     speed: [puffSpeedTop * 0.48, puffSpeedTop],
@@ -378,7 +376,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.grainCount * 0.65 * n,
       life: [0.54, 0.88],
       depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.25,
-      from: { shape: 'line', from: [-fw * 0.72, stand + 0.03 * k], to: [fw * 0.72, stand + 0.03 * k] },
+      from: { shape: 'line', from: [-fw * 0.72, 0.03 * k], to: [fw * 0.72, 0.03 * k] },
       dir: Math.PI / 2,
       spread: calm ? 0.85 : 1.35,
       speed: [grainTop * 0.42, grainTop],
@@ -399,7 +397,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.grainCount * 0.35 * n,
       life: [0.48, 0.82],
       depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.2,
-      from: { shape: 'line', from: [-fw * 0.68, stand + 0.01 * k], to: [fw * 0.68, stand + 0.01 * k] },
+      from: { shape: 'line', from: [-fw * 0.68, 0.01 * k], to: [fw * 0.68, 0.01 * k] },
       dir: Math.PI / 2,
       spread: calm ? 0.75 : 1.25,
       speed: [grainTop * 0.36, grainTop * 0.86],
@@ -440,7 +438,7 @@ export default defineEffect({
   duration: 1.48,
   extent: 2.15,
   extentMax: 3.1,
-  center: [0, 1.32],
+  center: [0, 0.32],
   elemental: true,
   params: {
     liftGap: {

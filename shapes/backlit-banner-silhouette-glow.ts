@@ -74,7 +74,7 @@ export const bannerRays = defineShape({
   float radEnv = smoothstep(0.06, 0.22, r) * pow(clamp(1.0 - r / maxR, 0.0, 1.0), 1.08);
   float softA = beam * radEnv * (0.90 + 0.10 * p_glow);
   vec3 softCol = mix(c1, c0, smoothstep(0.10, 0.65, beam));
-  softCol = mix(softCol, c2, smoothstep(0.56, 0.14, r) * 0.80);
+  softCol = mix(softCol, c2, (1.0 - smoothstep(0.14, 0.56, r)) * 0.80);
 
   // Flat bold comic/pixel sunburst rays radiating beyond the light corona.
   float taper = clamp(1.0 - r / max(maxR, 0.1), 0.0, 1.0);

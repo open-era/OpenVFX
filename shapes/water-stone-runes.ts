@@ -94,7 +94,7 @@ export const submergedWaterPool = defineShape({
   // Gentle water surface undulation and depth gradient from deep outer basin (c1) into shimmering water (c0).
   float swell = 0.5 + 0.5 * sin(uv.x * 5.2 + uv.y * 3.8 - ph * 2.0 + s1);
   float depth = smoothstep(rPool, 0.14, r);
-  float rimSheen = smoothstep(0.10, 0.0, abs(d + 0.04)) * (0.45 + 0.55 * swell);
+  float rimSheen = (1.0 - smoothstep(0.0, 0.10, abs(d + 0.04))) * (0.45 + 0.55 * swell);
 
   vec3 col = mix(c1 * mix(0.56, 0.70, S), c0 * mix(0.56, 0.76, S), depth * 0.58 + swell * 0.14);
   col = mix(col, c2 * 0.80, rimSheen * mix(0.38, 0.50, S));
@@ -192,9 +192,9 @@ export const submergedRuneStones = defineShape({
   float grain = vnoise(q * 11.0 + vec2(s1, s2));
   float chisel = vnoise(q * vec2(17.0, 7.0) + vec2(s2, s1));
   float stoneTex = 0.55 * grain + 0.45 * chisel;
-  float bevel = smoothstep(0.068, 0.0, max(-d, 0.0));
-  float innerGroove = smoothstep(0.016, 0.0, abs(d + 0.052));
-  float wetRim = smoothstep(0.022, 0.0, abs(d + 0.010));
+  float bevel = (1.0 - smoothstep(0.0, 0.068, max(-d, 0.0)));
+  float innerGroove = (1.0 - smoothstep(0.0, 0.016, abs(d + 0.052)));
+  float wetRim = (1.0 - smoothstep(0.0, 0.022, abs(d + 0.010)));
   float topLight = clamp(dot(normalize(uv + vec2(1e-4)), vec2(-0.5, 0.86)) * 0.5 + 0.5, 0.0, 1.0);
 
   float baseLift = mix(mix(0.34, 0.46, S), mix(0.56, 0.66, S), clamp(p_recol, 0.0, 1.0));

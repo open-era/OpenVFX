@@ -248,6 +248,18 @@ export default defineEffect({
       },
       gravity: 0.32, wind: 2.0, speed: 0.78, volume: 0.95,
     },
+    embers: {
+      about: 'A smoldering damage number in ember red-orange that fades slowly with a strong warm glow and drifting hot motes.',
+      colors: ['#ff3d12', '#ff7a1e', '#ffd47a'],
+      params: { rise: 1.25, arc: 0.72, drop: 0.35, numberSize: 1.12, popScale: 1.22, burst: 1.15, sparks: 20 },
+      parts: {
+        droplets: { sprite: 'glow', size: 1.55, glow: 1.6, density: 1.4 },
+        glints: { glow: 1.55, size: 1.3, density: 1.25 },
+        impact: { glow: 1.25 },
+        arc: { glow: 1.3 },
+      },
+      glow: 1.45, gravity: 0.38, speed: 0.76, volume: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

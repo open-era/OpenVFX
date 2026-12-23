@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float edge = 1.0 - z;
   float base = fillw(d, 0.6);
   float edgeM = mix(
-    smoothstep(1.0, 0.92, max(abs(uv.x), abs(uv.y))),
+    (1.0 - smoothstep(0.92, 1.0, max(abs(uv.x), abs(uv.y)))),
     step(max(abs(uv.x), abs(uv.y)), 0.96),
     S
   );
@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   float edgeDist = h * cellU;
   float centerDist = (0.5 - h) * cellU;
   float gate = mix(
-    smoothstep(1.0, 0.82, sqrt(r2)),
+    (1.0 - smoothstep(0.82, 1.0, sqrt(r2))),
     step(sqrt(r2), 0.94),
     S
   );
@@ -162,7 +162,7 @@ vec4 shape(vec2 uv) {
   // Soft crescent highlight on the upper left of the film, only in soft themes.
   vec2 hs = rot2(0.75) * (s - vec2(-0.42, 0.42));
   float hlD = length(hs / vec2(0.34, 0.16));
-  float spec = (1.0 - S) * (1.0 - smoothstep(0.45, 1.0, hlD)) * smoothstep(1.0, 0.72, sqrt(r2));
+  float spec = (1.0 - S) * (1.0 - smoothstep(0.45, 1.0, hlD)) * (1.0 - smoothstep(0.72, 1.0, sqrt(r2)));
   col = shellOver(vec4(mix(c0, c1, 0.25), clamp(spec * 0.45 * body, 0.0, 1.0)), col);
 
   // Ink only the solid shell, before the soft outer halo.

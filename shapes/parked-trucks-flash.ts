@@ -54,7 +54,7 @@ export const horizonLens = defineShape({
   vec2 n = vec2(fx / wide, (q.y - cy) / tall);
   float e = length(n);
   float d = (e - 1.0) * min(wide, tall);
-  float guard = smoothstep(1.0, 0.9, abs(uv.x)) * smoothstep(0.99, 0.87, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.9, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.87, 0.99, abs(uv.y)));
   float flatness = 1.0 - smoothstep(0.04, 0.65, EDGE);
   float heat = clamp(1.0 - e, 0.0, 1.0);
   float heart = clamp(1.0 - length(vec2(fx / (wide * 0.5), (q.y - cy) / (tall * 0.62))), 0.0, 1.0);
@@ -86,7 +86,7 @@ export const lotPool = defineShape({
   vec2 n = vec2(uv.x / rx, uv.y / ry);
   float e = length(n);
   float d = (e - 1.0) * min(rx, ry);
-  float guard = smoothstep(1.0, 0.9, abs(uv.x)) * smoothstep(0.99, 0.86, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.9, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.99, abs(uv.y)));
   float flatness = 1.0 - smoothstep(0.04, 0.65, EDGE);
   float heat = clamp(1.0 - e, 0.0, 1.0);
   float heart = clamp(1.0 - length(vec2(fx / (rx * 0.52), uv.y / (ry * 0.8))), 0.0, 1.0);
@@ -156,11 +156,11 @@ vec4 shape(vec2 uv) {
   float stepped = floor(shade * 3.0 + 0.5) / 3.0;
   float sh = mix(shade, stepped, flatness * 0.85);
   vec3 col = mix(c0 * 0.34, c0 * 0.72, sh);
-  float wheelMask = smoothstep(0.025, -0.025, dWheel - dBody);
+  float wheelMask = (1.0 - smoothstep(-0.025, 0.025, dWheel - dBody));
   col = mix(col, c0 * 0.24, wheelMask);
 
   // Lightning rim light hugging the upper silhouette edge.
-  float rim = smoothstep(0.15, 0.0, -d) * smoothstep(-0.25, 0.35, q.y) * p_rim;
+  float rim = (1.0 - smoothstep(0.0, 0.15, -d)) * smoothstep(-0.25, 0.35, q.y) * p_rim;
   col = mix(col, c2, clamp(rim * 0.9, 0.0, 0.92));
 
   float a = fillw(d, 0.4);

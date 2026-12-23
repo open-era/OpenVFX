@@ -17,12 +17,12 @@ export const whiteSwirl = defineShape({
   float swirl = a * 2.0 - r * p_ridges * 6.2832 + p_turn * 6.2832;
   float ridge = 0.5 + 0.5 * sin(swirl);
   float crest = smoothstep(0.55, 1.0, ridge) * smoothstep(0.08, 0.24, r) * smoothstep(0.02, 0.15, rim - r);
-  float trough = smoothstep(0.50, 0.0, ridge);
+  float trough = (1.0 - smoothstep(0.0, 0.50, ridge));
   vec3 col = mix(c0, c1, 0.25 + 0.55 * smoothstep(0.08, 0.92, r / rim));
   col = mix(col, c1, 0.42 * trough);
   col = mix(col, c2, 0.86 * crest);
   col = mix(col, c0, 0.55 * smoothstep(0.84, 0.98, r / rim));
-  col = mix(col, c0, 0.38 * smoothstep(0.30, 0.05, r));
+  col = mix(col, c0, 0.38 * (1.0 - smoothstep(0.05, 0.30, r)));
   return vec4(inked(col, d), fill(d));
 }`,
 });
@@ -43,7 +43,7 @@ export const whiteMound = defineShape({
   float swirl = a * 2.0 - rr * 5.2 + p_turn * 6.2832;
   float ridge = 0.5 + 0.5 * sin(swirl);
   float crest = smoothstep(0.50, 1.0, ridge) * smoothstep(0.30, 1.00, rr) * smoothstep(0.05, 0.24, -d);
-  float trough = smoothstep(0.50, 0.0, ridge);
+  float trough = (1.0 - smoothstep(0.0, 0.50, ridge));
   float lit = clamp(0.52 - 0.42 * uv.x - 0.10 * uv.y, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.08, 0.86, lit));
   col = mix(col, c1, 0.40 * trough);
@@ -71,11 +71,11 @@ export const whitePeak = defineShape({
   float shade = clamp(0.5 - 0.5 * s, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.04, 0.92, shade));
   col = mix(col, c2, 0.66 * smoothstep(0.58, 1.0, flute) * (0.35 + 0.65 * t));
-  col = mix(col, c1, 0.30 * smoothstep(0.42, 0.0, flute));
-  float streak = exp(-pow((s + 0.42) / 0.30, 2.0)) * smoothstep(0.06, 0.28, t) * smoothstep(0.90, 0.55, t);
+  col = mix(col, c1, 0.30 * (1.0 - smoothstep(0.0, 0.42, flute)));
+  float streak = exp(-pow(abs((s + 0.42) / 0.30), 2.0)) * smoothstep(0.06, 0.28, t) * (1.0 - smoothstep(0.55, 0.90, t));
   col = mix(col, c2, 0.85 * streak);
   col *= 1.0 - 0.20 * smoothstep(0.94, 1.0, t);
-  col *= 1.0 - 0.12 * smoothstep(0.10, 0.0, t);
+  col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.10, t));
   return vec4(inked(col, d), fill(d));
 }`,
 });

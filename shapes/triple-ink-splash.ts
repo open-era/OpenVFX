@@ -79,9 +79,9 @@ vec4 shape(vec2 uv) {
 
   float rim = smoothstep(-0.15, -0.01, d);
   vec3 col = mix(c0, c2, 0.82 * rim);
-  float glossMask = smoothstep(-0.035, -0.085, d);
-  float sh1 = smoothstep(0.16, 0.03, length((p - vec2(-0.10, 0.10) * p_open) * vec2(1.0, 1.55)));
-  float sh2 = smoothstep(0.09, 0.02, length(p - vec2(0.13, -0.07) * p_open));
+  float glossMask = (1.0 - smoothstep(-0.085, -0.035, d));
+  float sh1 = (1.0 - smoothstep(0.03, 0.16, length((p - vec2(-0.10, 0.10) * p_open) * vec2(1.0, 1.55))));
+  float sh2 = (1.0 - smoothstep(0.02, 0.09, length(p - vec2(0.13, -0.07) * p_open)));
   float band = smoothstep(-0.16, -0.06, d) * (1.0 - smoothstep(-0.06, -0.01, d)) * smoothstep(-0.4, 0.15, dir.y);
   float g = clamp(((sh1 * 0.95 + sh2 * 0.5) * glossMask + band * 0.65) * p_gloss, 0.0, 0.9);
   col = mix(col, c1, g);

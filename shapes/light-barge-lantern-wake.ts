@@ -90,11 +90,11 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(ironCol, hornCol, paneVisible);
 
   // Subtle warm underside catchlight on the underside of the conical iron hood cap.
-  float underHood = (1.0 - smoothstep(-aa, aa, capBrim)) * smoothstep(0.35, 0.28, p.y);
+  float underHood = (1.0 - smoothstep(-aa, aa, capBrim)) * (1.0 - smoothstep(0.28, 0.35, p.y));
   col = mix(col, c1, underHood * 0.46 * clamp(p_glow, 0.2, 1.2));
 
   if (EDGE > 0.2) {
-    float bodyA = smoothstep(0.024, -0.024, fullD * sc);
+    float bodyA = (1.0 - smoothstep(-0.024, 0.024, fullD * sc));
     // Warm seeping halo visibly shifted toward the lit side of the lantern!
     float seepHalo = halo(max(length((p - vec2(lightX * 0.9, -0.04)) * vec2(0.95, 0.82)) - 0.32, 0.0) * sc, 0.18);
     float g = seepHalo * EDGE * clamp(0.24 * glowStrength, 0.08, 0.52);
@@ -148,7 +148,7 @@ export const bargeWakeReflection = defineShape({
   col = mix(col, c1, clamp(reflectMask * smoothstep(0.55, 0.95, barStripes) * 0.84 + rippleMask * 0.55, 0.0, 0.95));
 
   if (EDGE > 0.2) {
-    float poolA = smoothstep(0.08, -0.14, ovalD * sc) * (0.42 + 0.54 * max(reflectMask, rippleMask * 0.7));
+    float poolA = (1.0 - smoothstep(-0.14, 0.08, ovalD * sc)) * (0.42 + 0.54 * max(reflectMask, rippleMask * 0.7));
     float g = halo(max(ovalD * sc, 0.0), 0.09) * EDGE * 0.18 * glowAmt;
     return vec4(col, clamp(max(poolA, g), 0.0, 0.92));
   }

@@ -30,7 +30,7 @@ export const absorbentPaper = defineShape({
   float felt = fib1 * 0.42 + fib2 * 0.33 + micro * 0.17 + laid * 0.08;
   float g = clamp(p_grain, 0.0, 1.0);
   float fibreHi = smoothstep(0.56, 0.88, fib1) * 0.6 + smoothstep(0.60, 0.90, fib2) * 0.4;
-  float tooth = smoothstep(0.40, 0.06, felt);
+  float tooth = (1.0 - smoothstep(0.06, 0.40, felt));
   float streak = smoothstep(0.60, 0.90, vnoise(vec2(q.x * 3.2, q.y * 21.0) + vec2(ph * 0.7, 5.0)));
 
   // Damp stain soaking outward along fibres, with a soft wrinkle ring where wet paper swells.
@@ -42,7 +42,7 @@ export const absorbentPaper = defineShape({
   float damp = smoothstep(dampEdge, dampEdge - 0.16, r) * smoothstep(0.0, 0.10, so);
   float sw = clamp(p_swell, 0.0, 1.0);
   float wr = sin((r - dampEdge) * 24.0 + dampN * 6.0) * 0.5 + 0.5;
-  float wrinkle = smoothstep(0.15, 0.0, abs(r - dampEdge)) * wr * sw * damp;
+  float wrinkle = (1.0 - smoothstep(0.0, 0.15, abs(r - dampEdge))) * wr * sw * damp;
 
   float tMix = clamp(p_tint, 0.0, 0.6) * (0.35 + 0.85 * fibreHi);
   vec3 col = mix(c0, c1, tMix * (0.35 + 0.65 * g));
@@ -90,33 +90,33 @@ export const paperDent = defineShape({
       float rad = max(0.06, p_radius * (1.0 + wob));
       float lipW = max(0.015, p_lip);
       float rn = r / rad;
-      float wall = smoothstep(0.02, 0.92, rn) * smoothstep(1.04, 0.94, rn);
+      float wall = smoothstep(0.02, 0.92, rn) * (1.0 - smoothstep(0.94, 1.04, rn));
       float bowlSh = clamp(lit, 0.0, 1.0) * wall * 0.75 * dd
-                   + smoothstep(0.98, 0.72, rn) * smoothstep(0.0, 0.55, rn) * 0.10 * dd;
+                   + (1.0 - smoothstep(0.72, 0.98, rn)) * smoothstep(0.0, 0.55, rn) * 0.10 * dd;
       float bowlHi = clamp(-lit, 0.0, 1.0) * wall * 0.70 * dd;
       float rp = (r - rad) / lipW;
-      float lipIn = smoothstep(0.0, 0.35, rp) * smoothstep(1.0, 0.62, rp);
+      float lipIn = smoothstep(0.0, 0.35, rp) * (1.0 - smoothstep(0.62, 1.0, rp));
       float lipLit = lipIn * clamp(lit, 0.0, 1.0) * 0.78 * dd;
       float lipDark = lipIn * clamp(-lit, 0.0, 1.0) * 0.66 * dd;
       float rp2 = (r - (rad + lipW)) / (lipW * 1.7);
-      float castBand = smoothstep(0.0, 0.14, rp2) * smoothstep(1.0, 0.25, rp2) * clamp(-lit, 0.0, 1.0) * 0.38 * dd;
+      float castBand = smoothstep(0.0, 0.14, rp2) * (1.0 - smoothstep(0.25, 1.0, rp2)) * clamp(-lit, 0.0, 1.0) * 0.38 * dd;
       aSh = clamp(bowlSh + lipDark + castBand, 0.0, 0.92);
       aHi = clamp(bowlHi + lipLit, 0.0, 0.92);
       // A touch of deep rim accent right at the bowl's edge.
-      float rimBand = smoothstep(0.90, 1.0, rn) * smoothstep(1.10, 1.0, rn) * 0.30 * dd;
+      float rimBand = smoothstep(0.90, 1.0, rn) * (1.0 - smoothstep(1.0, 1.10, rn)) * 0.30 * dd;
       aSh = clamp(aSh + rimBand, 0.0, 0.92);
     }
     if (hasRip > 0.5) {
       float rw = max(0.025, 0.11 * p_ripple);
       float rb = abs(r - p_ripple) / rw;
-      float prof = smoothstep(1.0, 0.2, rb) * smoothstep(0.99, 0.90, r);
+      float prof = (1.0 - smoothstep(0.2, 1.0, rb)) * (1.0 - smoothstep(0.90, 0.99, r));
       aSh += prof * clamp(-lit, 0.0, 1.0) * 0.42 * ra;
       aHi += prof * clamp(lit, 0.0, 1.0) * 0.46 * ra;
     }
     float a = clamp(aSh + aHi, 0.0, 0.94);
-    a *= smoothstep(0.985, 0.93, r);
+    a *= (1.0 - smoothstep(0.93, 0.985, r));
     vec3 col = mix(c0, c1, aHi / max(aSh + aHi, 1e-4));
-    col = mix(col, c2, smoothstep(0.90, 1.0, r / max(p_radius * (1.0 + wob), 0.06)) * smoothstep(1.10, 1.0, r / max(p_radius * (1.0 + wob), 0.06)) * 0.35 * hasBowl);
+    col = mix(col, c2, smoothstep(0.90, 1.0, r / max(p_radius * (1.0 + wob), 0.06)) * (1.0 - smoothstep(1.0, 1.10, r / max(p_radius * (1.0 + wob), 0.06))) * 0.35 * hasBowl);
     return vec4(col, a);
   }
 
@@ -235,14 +235,14 @@ export const inkDrop = defineShape({
   float body = fill(d);
 
   float rn = clamp(length(uv - c) / rr, 0.0, 1.0);
-  vec3 col = mix(c1, c0, smoothstep(1.0, 0.25, rn) * 0.85 + 0.15);
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.25, 1.0, rn)) * 0.85 + 0.15);
   // Wet glint: small bright oval on the upper-left of the head.
   vec2 g = (uv - vec2(-rr * 0.34, y0 + rr * 0.34)) / max(rr, 1e-3);
-  float glint = smoothstep(0.42, 0.05, length(g * vec2(1.0, 1.35)));
+  float glint = (1.0 - smoothstep(0.05, 0.42, length(g * vec2(1.0, 1.35))));
   col = mix(col, c2, glint * clamp(p_gloss, 0.0, 1.0) * 0.85);
   // A faint reflected rim light low on the right.
   vec2 dn = (uv - c) / max(length(uv - c), 1e-4);
-  float rim = smoothstep(0.90, 1.0, rn) * smoothstep(0.1, -0.5, dn.x);
+  float rim = smoothstep(0.90, 1.0, rn) * (1.0 - smoothstep(-0.5, 0.1, dn.x));
   col = mix(col, c2, rim * 0.25 * clamp(p_gloss, 0.0, 1.0));
 
   return vec4(inked(col, d), body);

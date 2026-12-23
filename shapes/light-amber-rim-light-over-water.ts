@@ -31,9 +31,9 @@ export const amberRimCrest = defineShape({
   float env = pow(max(0.0, 1.0 - xNorm * xNorm), 0.55);
 
   // Broad, rolling organic horizon ridge (two gentle coastal swells, low-slung so it never reads as a steep tent/triangle).
-  float swellA = 0.76 * exp(-pow((xNorm + 0.20) * 1.45, 2.0));
-  float swellB = 0.64 * exp(-pow((xNorm - 0.34) * 1.65, 2.0));
-  float swellC = 0.32 * exp(-pow((xNorm + 0.62) * 2.2, 2.0));
+  float swellA = 0.76 * exp(-pow(abs((xNorm + 0.20) * 1.45), 2.0));
+  float swellB = 0.64 * exp(-pow(abs((xNorm - 0.34) * 1.65), 2.0));
+  float swellC = 0.32 * exp(-pow(abs((xNorm + 0.62) * 2.2), 2.0));
   float contour = 0.032 * sin(xNorm * 6.2831853 + seedOff * 0.45) * env;
   float crestH = (0.11 + 0.30 * archH) * env * (0.36 + 0.64 * max(max(swellA, swellB), swellC)) + contour;
   crestH = max(0.0, crestH);
@@ -82,7 +82,7 @@ export const amberRimCrest = defineShape({
 
   float aSolid = max(bodyMask, rimMask);
   // Soft themes spill a radiant golden rim aura upward off the contour.
-  float upperMask = smoothstep(-0.02, 0.04, uv.y) * smoothstep(0.96, 0.72, abs(uv.x));
+  float upperMask = smoothstep(-0.02, 0.04, uv.y) * (1.0 - smoothstep(0.72, 0.96, abs(uv.x)));
   float rimGlow = softMix * p_glow * 0.84 * rimBoost * halo(max(rimBandD, 0.0), 0.18 + 0.07 * thick) * upperMask;
   float a = max(aSolid, rimGlow);
   vec3 haloCol = mix(c1, c2, 0.40 + 0.38 * glintCrest);
@@ -169,10 +169,10 @@ export const amberRimWater = defineShape({
 
   float aFlat = fillw(dWaterFlat, 0.18);
   // Soft themes feather the wide left, right, and foreground edges smoothly into any game water.
-  float softEnv = smoothstep(0.06, -0.22, dSides) * smoothstep(0.02, -0.05, dTop) * smoothstep(0.98, 0.32, yDepth);
+  float softEnv = (1.0 - smoothstep(-0.22, 0.06, dSides)) * (1.0 - smoothstep(-0.05, 0.02, dTop)) * (1.0 - smoothstep(0.32, 0.98, yDepth));
   float aSoftPool = fillw(dWater, 0.22) * (0.24 + 0.76 * softEnv);
-  float aSoftBars = barMask * smoothstep(0.98, 0.14, yDepth) * smoothstep(0.02, -0.03, dTop) * (0.56 + 0.32 * shim);
-  float aSoftGlow = softMix * p_glow * 0.34 * halo(max(dWater, 0.0), 0.14) * (0.45 + 0.55 * inPath) * smoothstep(0.06, -0.04, uv.y);
+  float aSoftBars = barMask * (1.0 - smoothstep(0.14, 0.98, yDepth)) * (1.0 - smoothstep(-0.03, 0.02, dTop)) * (0.56 + 0.32 * shim);
+  float aSoftGlow = softMix * p_glow * 0.34 * halo(max(dWater, 0.0), 0.14) * (0.45 + 0.55 * inPath) * (1.0 - smoothstep(-0.04, 0.06, uv.y));
 
   float a = mix(aFlat, max(max(aSoftPool, aSoftBars), aSoftGlow), softMix);
   vec3 outCol = mix(flatCol, mix(c1, col, clamp(max(aSoftPool, aSoftBars) / max(a, 1e-4), 0.0, 1.0)), softMix);
@@ -213,7 +213,7 @@ export const amberRimHalo = defineShape({
   float rayWave = 0.5 + 0.5 * cos((ang - 1.5707963) * 8.0 + raySweep);
   float raySharp = pow(rayWave, 3.2);
   float rayReach = clamp(0.54 + 0.22 * sp + 0.05 * br, 0.44, 0.88);
-  float inFan = smoothstep(0.06, 0.24, ang) * smoothstep(3.08, 2.90, ang);
+  float inFan = smoothstep(0.06, 0.24, ang) * (1.0 - smoothstep(2.90, 3.08, ang));
   float rayFadeR = smoothstep(rayReach, 0.08, r);
 
   // Soft themes: wide silky horizontal golden-hour haze + luminous fanning sunbeams.

@@ -62,7 +62,7 @@ export const doughFoot = defineShape({
   float band = ring * 0.62;
   vec3 rgb = mix(c1, c0, smoothstep(p_radius - p_width, p_radius + p_width, r));
   float lip = fillw((abs(r - (p_radius - p_width * 0.5)) - p_width * 0.22) * 0.62, 0.09);
-  rgb = mix(rgb, c2, 0.85 * lip * smoothstep(0.35, -0.35, uv.x - uv.y));
+  rgb = mix(rgb, c2, 0.85 * lip * (1.0 - smoothstep(-0.35, 0.35, uv.x - uv.y)));
   return vec4(inked(rgb, band), fill(band));
 }`,
 });

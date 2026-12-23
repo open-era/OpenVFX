@@ -25,14 +25,14 @@ export const iceBrick = defineShape({
   vec3 front = mix(c0, c0 * 0.55, clamp(0.10 + 0.34 * (1.0 - fy) + 0.14 * fx + 0.12 * (1.0 - grain), 0.0, 0.70));
   float facet = vnoise(vec2(uv.x * 2.3 + p_seed * 5.0, uv.y * 3.1 - p_seed * 2.0));
   front = mix(front, c2, 0.26 * p_facet * smoothstep(0.55, 0.84, facet));
-  front = mix(front, c1, 0.20 * p_facet * smoothstep(0.48, 0.16, facet));
+  front = mix(front, c1, 0.20 * p_facet * (1.0 - smoothstep(0.16, 0.48, facet)));
   float frost = vnoise(uv * 10.5 + p_seed * 4.0);
   front = mix(front, c2, 0.16 * smoothstep(0.60, 0.86, frost));
   float cx = 0.26 * sin(uv.y * 6.5 + p_seed * 8.0) + (p_seed - 0.5) * 0.5;
   float crk = fillw(abs(uv.x - cx) - 0.016, 0.028) * smoothstep(-0.80, -0.60, uv.y) * (1.0 - smoothstep(0.02, 0.20, uv.y));
   front = mix(front, c2, 0.82 * crk);
   float s = uv.x * 0.55 + uv.y * 0.75;
-  float live = smoothstep(-1.55, -1.25, p_sheen) * smoothstep(1.15, 0.85, p_sheen);
+  float live = smoothstep(-1.55, -1.25, p_sheen) * (1.0 - smoothstep(0.85, 1.15, p_sheen));
   front = mix(front, c2, 0.58 * live * fillw(abs(s - p_sheen) - 0.065, 0.10));
   front = mix(front, c2, 0.46 * live * fillw(abs(s - p_sheen + 0.17) - 0.016, 0.038));
   front = mix(front, c2, 0.32 * (1.0 - fillw(dFront + 0.03 + 0.05 * p_rind, 0.13)));
@@ -40,7 +40,7 @@ export const iceBrick = defineShape({
   front = mix(front, c2, 0.75 * fillw(bite - 0.085, 0.12) * fillw(-bite, 0.03) * step(0.03, p_chip));
 
   vec3 top = mix(c0, c2, 0.06 + 0.52 * ty);
-  top = mix(top, c0 * 0.5, 0.60 * smoothstep(0.10, 0.0, ty));
+  top = mix(top, c0 * 0.5, 0.60 * (1.0 - smoothstep(0.0, 0.10, ty)));
   top = mix(top, c2, 0.30 * smoothstep(0.55, 0.85, frost));
 
   float sv = clamp((uv.y + 0.82 - 0.34 * sxf) / 1.02, 0.0, 1.0);

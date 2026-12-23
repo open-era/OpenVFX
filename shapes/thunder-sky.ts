@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
 
   // Clean cutoff before flat/pixel themes could ever leave a 1-art-pixel sliver along baseY.
   float visible = step(mix(0.32, 0.08, EDGE), rev);
-  float edgeGuard = smoothstep(0.97, 0.84, abs(uv.x)) * smoothstep(0.97, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.97, abs(uv.y)));
   float body = fillw(dCloud, 0.30) * visible * edgeGuard;
 
   // Backlit silver-lining crest strictly along the upper rounded cloud tops.
@@ -166,7 +166,7 @@ vec4 shape(vec2 uv) {
 
   // Leader illuminates from upper cloud deck (t = 1) down behind the horizon bank (t = 0).
   float lit = p_reach >= 0.99 ? 1.0 : smoothstep(0.95 - p_reach, 1.01 - p_reach, mainT);
-  float taper = smoothstep(0.0, 0.10, mainT) * smoothstep(1.0, 0.88, mainT);
+  float taper = smoothstep(0.0, 0.10, mainT) * (1.0 - smoothstep(0.88, 1.0, mainT));
   float w = wBase * (0.72 + 0.48 * taper);
 
   // Two crisp distant side forks branching off the upper/mid main channel (bounded loop, no early exit).
@@ -196,7 +196,7 @@ vec4 shape(vec2 uv) {
     forkMask = mix(forkMask, fFade, closer);
   }
 
-  float edgeGuard = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
   float minW = mix(0.012, 0.002, EDGE);
   float activeW = step(minW, wBase);
   float mainBody = fillw(dMain - w * 1.12, 0.14) * lit * activeW * edgeGuard;

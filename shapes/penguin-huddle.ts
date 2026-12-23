@@ -78,7 +78,7 @@ export const floe = defineShape({
   col = mix(col, c2, 0.16 * smoothstep(0.62, 0.80, n2) * (1.0 - smoothstep(0.35, 0.76, r)));
   // The ice sits dark under the huddle so the birds stand out from it.
   col *= 0.78 + 0.22 * smoothstep(0.35, 0.78, n1);
-  float track = exp(-pow((r - p_trackR) / 0.075, 2.0));
+  float track = exp(-pow(abs((r - p_trackR) / 0.075), 2.0));
   col = mix(col, c1, p_track * track * (0.5 + 0.5 * n2));
   float shade = 1.0 - smoothstep(0.18, p_shadeR, r);
   col *= 1.0 - p_shade * 0.34 * shade;
@@ -104,7 +104,7 @@ export const mound = defineShape({
   float n = vnoise(uv * 4.0 + vec2(p_phase * 5.0, 3.0));
   vec3 col = mix(c1, c0, smoothstep(-0.35, hump * 0.85, uv.y + (n - 0.5) * 0.2));
   col = mix(col, c2, 0.30 * smoothstep(0.55, 0.95, uv.y / max(hump, 0.15)) * (0.5 + n));
-  col *= 1.0 - 0.24 * smoothstep(-0.2, -0.85, uv.y);
+  col *= 1.0 - 0.24 * (1.0 - smoothstep(-0.85, -0.2, uv.y));
   return vec4(inked(col, d), fill(d));
 }`,
 });

@@ -88,14 +88,14 @@ export const nightMoon = defineShape({
     alpha = clamp(0.42 * h1 * h1 + 0.52 * h2, 0.0, 0.90);
     // Moonbeam shaft slanting down to the right across the panel.
     float sh = 1.0 - smoothstep(0.0, 0.30, abs((uv.x - 0.20) * 0.72 + (uv.y + 0.05) * 0.54));
-    float shA = sh * smoothstep(0.95, -0.15, uv.y) * 0.12;
+    float shA = sh * (1.0 - smoothstep(-0.15, 0.95, uv.y)) * 0.12;
     col = mix(col, c2, shA * 1.5);
     alpha = max(alpha, shA * 1.1);
     // Thin cloud wisps drifting across the lower half of the moon.
     vec2 w1 = vec2(uv.x * 1.7 + p_phase * 0.47, uv.y * 6.2 + p_phase * 1.3);
     vec2 w2 = vec2(uv.x * 2.4 - p_phase * 0.31, uv.y * 9.0 + 4.2);
-    float cloud = smoothstep(0.54, 0.86, vnoise(w1)) * smoothstep(0.46, 0.10, abs(uv.y - 0.12))
-      + 0.7 * smoothstep(0.58, 0.88, vnoise(w2)) * smoothstep(0.32, 0.06, abs(uv.y + 0.26));
+    float cloud = smoothstep(0.54, 0.86, vnoise(w1)) * (1.0 - smoothstep(0.10, 0.46, abs(uv.y - 0.12)))
+      + 0.7 * smoothstep(0.58, 0.88, vnoise(w2)) * (1.0 - smoothstep(0.06, 0.32, abs(uv.y + 0.26)));
     cloud *= smoothstep(-0.95, -0.35, uv.x + 0.08);
     col = mix(col, mix(c1, c2, 0.45), clamp(cloud, 0.0, 1.0) * 0.72);
     alpha = max(alpha, clamp(cloud, 0.0, 1.0) * 0.62);
@@ -120,7 +120,7 @@ export const nightMoon = defineShape({
   vec3 moon = mix(c0, c2, 0.12 + 0.26 * clamp(r / p_moon, 0.0, 1.0));
   float crM = fillw(crater, 0.22);
   moon = mix(moon, mix(c1, c2, 0.32), 0.50 * crM);
-  moon = mix(moon, c2, 0.18 * smoothstep(0.60, 0.0, crater + 0.20) * fillw(rd + 0.06, 0.3));
+  moon = mix(moon, c2, 0.18 * (1.0 - smoothstep(0.0, 0.60, crater + 0.20)) * fillw(rd + 0.06, 0.3));
   float disc = fillw(rd, 0.55);
   col = mix(col, inked(moon, rd), disc);
   alpha = mix(alpha, 1.0, disc);
@@ -190,7 +190,7 @@ vec4 shape(vec2 uv) {
   float ktone = hash21(vec2(ki, p_grain + 2.3));
   float kerbTop = yFar + 0.22;
   float inKerb = smoothstep(yFar - 0.02, yFar + 0.02, g.y) * (1.0 - smoothstep(kerbTop - 0.02, kerbTop + 0.02, g.y));
-  float kjoint = smoothstep(0.045, 0.09, kf) * smoothstep(0.955, 0.91, kf);
+  float kjoint = smoothstep(0.045, 0.09, kf) * (1.0 - smoothstep(0.91, 0.955, kf));
   float kl = smoothstep(yFar, kerbTop, g.y);
   vec3 kerbCol = mix(c1, c0, 0.20 + 0.44 * kl + 0.20 * ktone) * (mix(0.58, 0.92, pp) + mix(0.58, 0.40, pp) * pool);
   kerbCol = mix(kerbCol, mix(c2, c0, 0.30 + 0.25 * ktone), 0.40 + 0.16 * kl);

@@ -34,7 +34,7 @@ vec4 shape(vec2 uv) {
   float R = max(p_radius, 0.05);
   float len = length(uv);
   float d = len - R;
-  float body = fill(d) * smoothstep(0.98, 0.88, len);
+  float body = fill(d) * (1.0 - smoothstep(0.88, 0.98, len));
   float rn = clamp(len / R, 0.0, 1.2);
   vec2 w = uv / R;
 
@@ -145,9 +145,9 @@ vec4 shape(vec2 uv) {
 
   // Soft outer & inner halo on glowing themes only, safely tapered before the quad edge so it never clips.
   float haloR = min(0.14, max(w * (1.7 + 0.7 * clamp(p_gleam, 0.2, 2.0)), 0.045));
-  float edgeGuard = smoothstep(0.97, 0.84, len);
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, len));
   float glowA = (1.0 - S) * EDGE * (0.48 + 0.32 * clamp(p_gleam, 0.2, 2.0)) * surge * halo(max(dBand, 0.0), haloR) * edgeGuard;
-  float a = max(coreBand * smoothstep(0.98, 0.9, len), glowA) * on;
+  float a = max(coreBand * (1.0 - smoothstep(0.9, 0.98, len)), glowA) * on;
 
   // Color: c2 outer cut bevel, c0 glowing cut-ice body, c1 hot sweeping gleam along the inner crest.
   float innerCrest = 1.0 - smoothstep(0.0, max(hw * 1.05, 0.01), abs(rOff + hw * 0.22));
@@ -256,9 +256,9 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, mix(underLit, step(0.4, underLit) * 0.58, S));
 
   // Soft icy glow along the jagged crystal tips on glowing themes, safely guarded from the quad border.
-  float edgeGuard = smoothstep(0.97, 0.85, len);
+  float edgeGuard = (1.0 - smoothstep(0.85, 0.97, len));
   float tipHalo = (1.0 - S) * EDGE * 0.34 * clamp(p_gleam, 0.25, 2.0) * (0.75 + 0.25 * creepTide) * halo(max(d, 0.0), 0.06) * edgeGuard * on;
-  float a = max(mask * smoothstep(0.98, 0.9, len), tipHalo);
+  float a = max(mask * (1.0 - smoothstep(0.9, 0.98, len)), tipHalo);
 
   float inkD = d * max(1.0, 0.075 / max(liveCreep * 0.45, 1e-4));
   return vec4(inked(col, inkD), clamp(a, 0.0, 1.0));

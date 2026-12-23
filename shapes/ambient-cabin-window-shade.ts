@@ -41,7 +41,7 @@ export const cabinWindow = defineShape({
   // High-altitude sky & sunrise horizon stripe visible through the window glass.
   float skyT = clamp((uv.y + 0.65) / 1.3, 0.0, 1.0);
   float glowAmt = clamp(p_slitGlow, 0.25, 2.0);
-  float horizonBand = exp(-pow((skyT - 0.26) / (0.18 + 0.06 * glowAmt), 2.0));
+  float horizonBand = exp(-pow(abs((skyT - 0.26) / (0.18 + 0.06 * glowAmt)), 2.0));
   float cloudWave = 0.5 + 0.5 * sin(uv.x * 6.5 + 0.8 + sin(uv.y * 5.0) * 0.6);
   float cloudDeck = smoothstep(0.06, 0.22, skyT) * (1.0 - smoothstep(0.24, 0.42, skyT)) * (0.55 + 0.45 * cloudWave);
 

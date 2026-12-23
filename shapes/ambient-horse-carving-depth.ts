@@ -16,10 +16,10 @@ export const horseFloorPool = defineShape({
 
   // The pool: a broad halo of light around the footprint and beat ripples running out as the pulse falls.
   float pool = clamp(1.0 - r, 0.0, 1.0);
-  float halo = exp(-pow((r - 0.60) * 2.6, 2.0));
+  float halo = exp(-pow(abs((r - 0.60) * 2.6), 2.0));
   float wave = 0.22 + 0.62 * (1.0 - p_beat);
-  float ring = exp(-pow((r - wave) * 15.0, 2.0)) * p_beat;
-  float echo = exp(-pow((r - wave * 0.55) * 19.0, 2.0)) * p_beat;
+  float ring = exp(-pow(abs((r - wave) * 15.0), 2.0)) * p_beat;
+  float echo = exp(-pow(abs((r - wave * 0.55) * 19.0), 2.0)) * p_beat;
   vec3 poolCol = mix(c0, c1, clamp(pool * 0.8 + halo * 0.7, 0.0, 1.0));
   poolCol = mix(poolCol, c2, clamp(halo * 0.55 + ring * 0.85 + echo * 0.4, 0.0, 1.0));
 

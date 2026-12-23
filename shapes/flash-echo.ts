@@ -212,7 +212,7 @@ vec4 shape(vec2 uv) {
         float normN = (W * L) / length(vec2(W, L));
         float d = (abs(lp.x) / W + abs(lp.y) / L - 1.0) * normN;
         float glintPos = p_calm > 0.5 ? mix(0.05, -0.05, isEcho) : mix(-1.15, 1.15, mu) * mix(1.0, -1.0, isEcho);
-        float glintBand = exp(-pow((lp.y / L - glintPos) * 3.1, 2.0));
+        float glintBand = exp(-pow(abs((lp.y / L - glintPos) * 3.1), 2.0));
         float spine = 1.0 - smoothstep(0.0, W * 0.42, abs(lp.x));
         float facet = step(0.0, lp.x);
 

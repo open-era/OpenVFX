@@ -19,7 +19,7 @@ export const burrowMouth = defineShape({
   float band = 0.5 + 0.5 * sin(e * 24.0 - T * 2.2 + p_phase + 0.8 * sin(ang * 3.0));
   vec3 lit = mix(c1, c2, clamp(smoothstep(0.35, 1.0, depth) * 0.85 + 0.12 * band * (0.4 + 0.6 * depth), 0.0, 0.92));
   vec3 inner = mix(c0 * 0.6, lit, 0.15 + 0.85 * open);
-  inner = mix(inner, c2, 0.55 * open * smoothstep(0.14, 0.0, -inside));
+  inner = mix(inner, c2, 0.55 * open * (1.0 - smoothstep(0.0, 0.14, -inside)));
   // Otter peeking from the glow: dark head and ears, a lighter muzzle, two bright eyes.
   float show = clamp(p_head, 0.0, 1.6) * smoothstep(0.2, 0.8, open);
   vec2 hp = q - vec2(0.0, -0.14);

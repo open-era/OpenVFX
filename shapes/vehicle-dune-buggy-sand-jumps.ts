@@ -80,15 +80,15 @@ vec4 shape(vec2 uv) {
   float grain = fbm(uv * 4.0 + vec2(p_slide * 1.2, SEED * 2.0));
   // Sunlit windward face in c0, shaded lee slip face and tread impressions in c1.
   float leeShade = smoothstep(cx - 0.04, cx + 0.16, x);
-  float baseShade = smoothstep(0.28, -0.05, y - base) * 0.55;
+  float baseShade = (1.0 - smoothstep(-0.05, 0.28, y - base)) * 0.55;
   float lugShade = clamp(rampMask * lug * p_bite * 0.55, 0.0, 1.0);
   float shadowMix = clamp(max(max(leeShade * 0.82, baseShade), lugShade), 0.0, 1.0);
   vec3 sand = mix(c0, c1, shadowMix);
   sand *= 0.92 + 0.18 * grain;
 
   // Warm sunlit crest highlight ONLY along the upper windward crest edge and curling lip tip (never the bottom base).
-  float topEdge = smoothstep(-0.10, 0.0, dTop) * smoothstep(0.06, -0.02, dTop) * smoothstep(cx + 0.14, cx - 0.12, x);
-  float curlTip = smoothstep(0.10, -0.02, dLip) * smoothstep(0.15, 0.85, arcT);
+  float topEdge = smoothstep(-0.10, 0.0, dTop) * (1.0 - smoothstep(-0.02, 0.06, dTop)) * smoothstep(cx + 0.14, cx - 0.12, x);
+  float curlTip = (1.0 - smoothstep(-0.02, 0.10, dLip)) * smoothstep(0.15, 0.85, arcT);
   vec3 lit = mix(sand, c2, clamp(max(topEdge * 0.72, curlTip * 0.65), 0.0, 1.0));
   // Tint any soft outer glow with primary sand colour c0 instead of pale c2 so it never forms a grey outline.
   vec3 col = mix(c0, inked(lit, d), clamp(bodyA / max(a, 1e-4), 0.0, 1.0));

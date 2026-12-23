@@ -37,7 +37,7 @@ export const warmRingHalo = defineShape({
   float sigma = max(0.055, 0.16 * p_spread * (0.72 + 0.38 * lvl));
   float ringGlow = exp(-(dr * dr) / (2.0 * sigma * sigma));
   float hollowMask = smoothstep(ringR * 0.22, ringR * 0.78, r);
-  float edgeCut = smoothstep(0.96, 0.50, r);
+  float edgeCut = (1.0 - smoothstep(0.50, 0.96, r));
   float a = clamp(ringGlow * hollowMask * edgeCut * (0.14 + 0.44 * lvl), 0.0, 0.62);
   vec3 col = mix(c0, c1, smoothstep(sigma * 1.75, 0.0, dr));
   col = mix(col, c2, 0.30 * smoothstep(ringR * 0.48, 0.0, abs(r - ringR * 1.22)));
@@ -69,7 +69,7 @@ export const warmBlinkRing = defineShape({
 
   // Outer bevel shifts toward c1 (secondary), inner filament core flares to c2 (core) on blink.
   float rimT = smoothstep(-0.05, 0.92, normDr) * (0.48 + 0.44 * (1.0 - lvl));
-  float coreMask = smoothstep(0.54, 0.0, abs(normDr));
+  float coreMask = (1.0 - smoothstep(0.0, 0.54, abs(normDr)));
   float hot = coreMask * (0.08 + 0.62 * b + 0.10 * shimmer * b);
 
   vec3 col = mix(c0, c1, clamp(rimT, 0.0, 1.0));

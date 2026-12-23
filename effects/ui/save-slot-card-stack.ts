@@ -411,6 +411,32 @@ export default defineEffect({
       },
       parts: { arcSweep: { off: true }, halo: { size: 1.12, glow: 1.15 } },
     },
+    lamplitPostcards: {
+      about: 'Cream postcards fan slowly in a broad arc beneath a warm pool of amber lamplight.',
+      colors: { primary: '#f7e2b4', secondary: '#eed4a0', core: '#fff0cc', accent: '#b9793c' },
+      params: {
+        cardCount: 5, cardGap: 0.58, fanAngle: 0.66, arcLift: 0.44,
+        cardScale: 1.08, spreadSpeed: 0.8, glints: 8, dust: 16,
+      },
+      parts: {
+        halo: {
+          sprite: 'glow',
+          colors: { accent: '#ffb850', core: '#ffe7b0', primary: '#ffd27a' },
+          size: 1.7,
+          stretch: [1.25, 1.05],
+          offset: [0, 0.38],
+          glow: 1.7,
+          opacity: 0.9,
+        },
+        light: { colors: { primary: '#ffb850' } },
+        frontCard: { glow: 1.25 },
+        stackCards: { glow: 1.5 },
+        arcSweep: { off: true },
+      },
+      light: 1.7,
+      glow: 1.2,
+      speed: 0.85,
+    },
   },
   build(fx) {
     make(fx, false);

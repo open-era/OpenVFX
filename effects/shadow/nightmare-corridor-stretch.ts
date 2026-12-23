@@ -48,7 +48,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const hallH = 0.76;
   const doorW = doorSize * 0.72;
   const doorH = doorSize * 0.96;
-  const mount = W * 1.18;
   const frontZ = W * 0.36;
   const backZ = -W * (0.64 + 0.34 * stretch);
   const tunnelSpan = frontZ - backZ;
@@ -56,7 +55,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sa = Math.sin(tilt * 0.42);
   const hallAt = (qx: number, qy: number, z: number): [number, number, number] => {
     const ux = qx - tilt * 0.18 * qy;
-    return [(ca * ux - sa * qy) * quad[0], mount + (sa * ux + ca * qy) * quad[1], z];
+    return [(ca * ux - sa * qy) * quad[0], (sa * ux + ca * qy) * quad[1], z];
   };
   const rectEdge = (s: number, hx: number, hy: number): [number, number] => {
     const p = s * 4;
@@ -73,7 +72,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. Corridor walls: striped wallpaper bending inward toward the vanishing point, braced by 3D corner rails.
   const wallBase = { stretch, tilt, stripes, door: doorSize, phase, solid: flat ? 1 : 0 };
-  const wallPlane = { facing: 'upright', pos: [0, mount, backZ * 0.92] } as const;
+  const wallPlane = { facing: 'upright', pos: [0, 0, backZ * 0.92] } as const;
   fx.shape(corridorWalls, {
     name: 'walls',
     ...wallPlane,
@@ -139,7 +138,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Receding architectural hallway frames marching smoothly down the 3D tunnel toward the far door.
   const frameBase = { stretch, tilt, frames: frameCount, door: doorSize, line: frameLine, phase, solid: flat ? 1 : 0 };
-  const framePlane = { facing: 'upright', pos: [0, mount, backZ * 0.87] } as const;
+  const framePlane = { facing: 'upright', pos: [0, 0, backZ * 0.87] } as const;
   fx.shape(corridorFrames, {
     name: 'frames',
     ...framePlane,
@@ -202,7 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 3. Far ajar doorway at the vanishing point, leaking an uncanny vertical sliver of light.
   const doorBase = { tilt, ajar: 0.36, solid: flat ? 1 : 0 };
-  const doorPlane = { facing: 'upright', pos: [0, mount, backZ * 0.82] } as const;
+  const doorPlane = { facing: 'upright', pos: [0, 0, backZ * 0.82] } as const;
   fx.shape(corridorDoor, {
     name: 'farDoor',
     ...doorPlane,
@@ -232,7 +231,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'farDoor',
       facing: 'upright',
-      pos: [0, mount, backZ * 0.8],
+      pos: [0, 0, backZ * 0.8],
       at: OPEN,
       size: [W * 0.56, W * 0.72],
       color: 'accent',
@@ -245,7 +244,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.light({
     name: 'farDoor',
-    pos: [0, mount],
     at: OPEN,
     color: 'accent',
     intensity: (u) => (0.8 + (calm ? 0 : 0.18 * Math.cos(u * Math.PI * 2))) * k,
@@ -266,13 +264,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: dustRate,
     life: [0.6, 1],
-    from: { shape: 'box', w: W * 1.65, h: W * 1.85, at: [0, mount] },
+    from: { shape: 'box', w: W * 1.65, h: W * 1.85 },
     depthOffset: (p) => frontZ - (p.r[3] * 0.55 + p.u * (calm ? 0.25 : 0.45)) * tunnelSpan,
     speed: [0.12 * W, 0.35 * W],
     gravity: 1.55,
     drag: 0.9,
     wobble: calm ? undefined : { amp: 0.08, freq: 1.2 },
-    pull: { to: [0, mount], over: (u) => (calm ? 0.35 : 0.68) * u * u },
+    pull: { to: [0, 0], over: (u) => (calm ? 0.35 : 0.68) * u * u },
     size: [0.065 * partScale, 0.12 * partScale],
     sizeOver: dustSizeOver,
     alphaOver: dustAlphaOver,
@@ -289,12 +287,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: draughtRate,
     life: [0.5, 1],
-    from: { shape: 'ring', r: W * 1.05, at: [0, mount] },
+    from: { shape: 'ring', r: W * 1.05 },
     depthOffset: (p) => lerp(frontZ, backZ * 0.85, p.u ** 1.2) + (p.r[3] - 0.5) * 0.28 * W * (1 - p.u),
     speed: [0.1 * W, 0.25 * W],
     gravity: 0.8,
     drag: 0.8,
-    pull: { to: [0, mount], over: draughtPull },
+    pull: { to: [0, 0], over: draughtPull },
     rot: 'velocity',
     size: [0.045 * partScale, 0.075 * partScale],
     aspect: [2.4, 4.2],
@@ -313,11 +311,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: Math.max(0, rawDraught * 0.9 * k),
     emit: 0.08,
     life: [0.18, 0.32],
-    from: { shape: 'ring', r: W * 0.95, at: [0, mount] },
+    from: { shape: 'ring', r: W * 0.95 },
     depthOffset: (p) => lerp(frontZ, backZ * 0.82, ease.in(p.u)),
     speed: 0,
     gravity: 0.4,
-    pull: { to: [0, mount], over: (u) => ease.in(u) },
+    pull: { to: [0, 0], over: (u) => ease.in(u) },
     rot: 'velocity',
     size: [0.05 * partScale, 0.085 * partScale],
     aspect: [2.5, 4.2],
@@ -355,7 +353,6 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.25,
   extent: 2.55,
-  center: [0, 1.59],
   // At hallWidth 2.1, quad reaches 2.1 * 1.56 = 3.28 and falling dust motes reach ~3.95.
   extentMax: 4.2,
   elemental: true,

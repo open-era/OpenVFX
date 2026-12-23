@@ -17,7 +17,7 @@ export const fortuneGlassOrb = defineShape({
   float r = length(uv);
   float R = clamp(p_radius, 0.25, 0.82);
   float dOrb = r - R;
-  float edgeGuard = smoothstep(1.0, 0.80, r);
+  float edgeGuard = (1.0 - smoothstep(0.80, 1.0, r));
   float breath = 0.92 + 0.08 * sin(p_phase * 6.2831853);
 
   float orbCov = fillw(dOrb, 0.45);
@@ -193,7 +193,7 @@ vec4 shape(vec2 uv) {
   float dBar2 = length(max(b2, 0.0)) + min(max(b2.x, b2.y), 0.0);
   float glyphCov = fillw(min(dBar1, dBar2), 0.16) * triCov;
 
-  float edgeGuard = smoothstep(1.0, 0.78, length(uv));
+  float edgeGuard = (1.0 - smoothstep(0.78, 1.0, length(uv)));
   vec3 hiCol = mix(c2, vec3(1.0), 0.35 * (1.0 - p_lightBg));
   vec3 col = mix(c1 * 0.68, c0, 0.48);
   col = mix(col, c0, clamp(rimCov, 0.0, 1.0));

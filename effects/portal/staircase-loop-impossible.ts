@@ -225,14 +225,6 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const stepChunky = 1 - Math.max(0, Math.min(1, (steps - 3) / 8));
   const halfDLocal = baseW * 0.56;
   const halfWLocal = baseW * 0.5;
-  // Lift the triangle so its lowest corner landing rests cleanly on the floor (y = 0) in 3D space.
-  const minVertY = Math.min(
-    triVert3D(0, triRInQuad, tilt, stairDepthScale, 0)[1],
-    triVert3D(1, triRInQuad, tilt, stairDepthScale, 0)[1],
-    triVert3D(2, triRInQuad, tilt, stairDepthScale, 0)[1],
-  );
-  const yLiftLocal = -minVertY + halfWLocal * 1.28;
-  const yLiftWorld = yLiftLocal * quadSize;
   const stairSize = (u: number): number => {
     if (u < 0.12) return quadSize * (0.3 + 0.7 * ease.outBack(u / 0.12));
     if (u > 0.85) return quadSize * (1 - 0.16 * ease.in((u - 0.85) / 0.15));
@@ -241,7 +233,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const stairAlpha = flat ? 1 : keys([0, 0.45], [0.09, 1], [0.84, 0.96], [1, 0]);
   const railZBias = halfDLocal * quadSize * 1.15;
   for (let segIdx = 0; segIdx < 3; segIdx += 1) {
-    const solid = buildFlightSolid(segIdx, triRInQuad, halfWLocal, halfDLocal, steps, tilt, stairDepthScale, yLiftLocal);
+    const solid = buildFlightSolid(segIdx, triRInQuad, halfWLocal, halfDLocal, steps, tilt, stairDepthScale, 0);
     // Shaded base flight leads with secondary (matching classic three-tone Penrose planes and giving every colour role real area).
     const isBase = segIdx === 1;
     fx.mesh({
@@ -260,7 +252,6 @@ function make(fx: Fx<Param>, calm: boolean): void {
             shape: triFlightStair,
             spec: {
               dur: stairDur,
-              pos: [0, yLiftWorld],
               size: stairSize,
               color: 'primary',
               color2: 'core',
@@ -299,7 +290,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const head = lampAtTime(sec);
       const span = trailArc * Math.min(1, u / 0.16) * (1 - Math.max(0, (u - 0.82) / 0.18));
       const posS = head - (1 - s) * span;
-      return triPath3D(posS, worldTriR, tilt, stairDepthScale, railZBias, yLiftWorld);
+      return triPath3D(posS, worldTriR, tilt, stairDepthScale, railZBias, 0);
     },
     width: keys([0, 0], [0.08, ribbonW], [0.8, ribbonW * 0.96], [0.97, 0], [1, 0]),
     taper: (s) => 0.18 + 0.82 * ease.out(s),
@@ -314,7 +305,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'lampOrb',
     at: railAt,
     dur: railDur,
-    pos: (u) => triPath3D(lampAtTime(railAt + u * railDur), worldTriR, tilt, stairDepthScale, railZBias * 1.1, yLiftWorld),
+    pos: (u) => triPath3D(lampAtTime(railAt + u * railDur), worldTriR, tilt, stairDepthScale, railZBias * 1.1, 0),
     size: flat
       ? keys([0, 0.25 * lampSize], [0.08, lampSize], [0.8, lampSize], [0.96, 0], [1, 0])
       : keys([0, 0.35 * lampSize], [0.08, lampSize * 1.15], [0.82, lampSize], [1, 0]),
@@ -332,7 +323,6 @@ function make(fx: Fx<Param>, calm: boolean): void {
     dur: railDur,
     color: 'accent',
     radius: L * 3.5,
-    pos: [0, yLiftWorld * 0.75],
     intensity: keys([0, 0.35], [0.12, calm ? 1.0 : 1.5], [0.82, 1.1], [1, 0]),
   });
 
@@ -344,7 +334,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const cornerAt = progressNeeded <= 0.82 ? timeAtProgress(progressNeeded) : cornerEndLimit;
     const pulseDur = Math.min(0.3, cornerEndLimit - cornerAt);
     if (progressNeeded <= 0.82 && pulseDur >= 0.16) {
-      const cornerPos = triPath3D(startOffset + hit / 3, worldTriR, tilt, stairDepthScale, railZBias * 1.15, yLiftWorld);
+      const cornerPos = triPath3D(startOffset + hit / 3, worldTriR, tilt, stairDepthScale, railZBias * 1.15, 0);
       const pulseSize = (0.56 + 0.18 * widthScale) * k;
       if (flat) {
         fx.shape(solidRing, {
@@ -408,7 +398,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.motes * n,
       emit: 0.74,
       life: [0.58, 0.96],
-      from: { shape: 'ring', r: worldTriR * 0.74, at: [0, yLiftWorld] },
+      from: { shape: 'ring', r: worldTriR * 0.74 },
       depthOffset: (p) => (p.r[3] - 0.5) * worldTriR * 0.9 * (0.4 + 0.6 * p.u),
       dir: UP,
       spread: 0.9,
@@ -435,7 +425,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.sparks * n,
       emit: 0.7,
       life: [0.42, 0.76],
-      from: { shape: 'ring', r: worldTriR * 0.9, at: [0, yLiftWorld] },
+      from: { shape: 'ring', r: worldTriR * 0.9 },
       depthOffset: (p) => (p.r[3] - 0.5) * worldTriR * 1.15 * Math.sqrt(p.u),
       speed: calm ? [0.45, 1.1] : [1.1, 2.5],
       drag: 2.3,
@@ -470,10 +460,10 @@ export default defineEffect({
   events: ['teleport.in', 'teleport.out', 'spawn'],
   timing: 'once',
   duration: DURATION,
-  extent: 2.9,
-  center: [0, 1.0],
-  // At flightLength 2.1, stairWidth 1.65, lifted above the floor, furthest reach is ~3.4 units from center.
-  extentMax: 3.9,
+  extent: 2.6,
+  center: [0, 0.05],
+  // At flightLength 2.1, stairWidth 1.65, and sparks/motes drifting outward, furthest reach is ~4.8 units.
+  extentMax: 4.9,
   kind: 'pathpulse',
   objects: ['staircase'],
   elemental: true,

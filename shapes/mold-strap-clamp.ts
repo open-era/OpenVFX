@@ -39,7 +39,7 @@ export const mouldHalf = defineShape({
   vec3 hot = mix(c2, c0, 0.32 + 0.42 * heat);
   hot = mix(hot, c2, 0.22 * swirl * heat);
   vec3 cavCol = mix(c1, hot, 0.22 + 0.78 * heat);
-  cavCol = mix(cavCol, c1, 0.38 * smoothstep(-0.04, -0.20, p.x) + 0.26 * smoothstep(0.0, -0.55, p.y));
+  cavCol = mix(cavCol, c1, 0.38 * (1.0 - smoothstep(-0.20, -0.04, p.x)) + 0.26 * (1.0 - smoothstep(-0.55, 0.0, p.y)));
   steel = mix(steel, cavCol, mCav);
   steel = mix(steel, mix(c1, c2, 0.55), rim * 0.6);
   // Four bolt heads on the top and bottom caps.
@@ -96,7 +96,7 @@ export const strapBand = defineShape({
   float dRiv = length(vec2(bq.x - rx, dy)) - 0.095 * p_thigh;
   float mRiv = fillw(dRiv, 0.12) * step(0.888, abs(rx)) * step(abs(rx), ex - 0.24);
   steel = mix(steel, c2, mRiv * 0.85);
-  steel = mix(steel, c1, mRiv * 0.35 * smoothstep(-0.02, -0.10, dy));
+  steel = mix(steel, c1, mRiv * 0.35 * (1.0 - smoothstep(-0.10, -0.02, dy)));
 
   // A glint sliding along the taut steel as the straps pull tight.
   float gx = (p_sheen * 2.0 - 1.0) * A * 0.84;

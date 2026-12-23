@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   float dPad = length(max(bp, 0.0)) + min(max(bp.x, bp.y), 0.0) - 0.025;
 
   float d = wwSmin(dPost, dPad, 0.02);
-  float onPost = smoothstep(0.015, -0.015, dPost - dPad);
+  float onPost = (1.0 - smoothstep(-0.015, 0.015, dPost - dPad));
 
   // Two distinct 3/4 square faces separated by the sharp vertical front corner ridge at x = -0.16 * hw.
   float ridgeX = -0.16 * hw;
@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp vertical corner ridge highlight + travelling specular glint running down the edge as the wire seats.
   float ridgeDist = abs(uv.x - ridgeX);
-  float edgeBase = smoothstep(0.036, 0.006, ridgeDist) * smoothstep(hh + 0.02, hh - 0.07, abs(uv.y));
+  float edgeBase = (1.0 - smoothstep(0.006, 0.036, ridgeDist)) * smoothstep(hh + 0.02, hh - 0.07, abs(uv.y));
   float glintBand = exp(-abs(uv.y - p_glintY) * 4.8) * clamp(p_glintOn, 0.0, 1.0);
   float edgeShine = clamp(edgeBase * (0.34 + 0.92 * glintBand), 0.0, 1.0);
   postCol = mix(postCol, c2, edgeShine);
@@ -88,8 +88,8 @@ export const wrapTool = defineShape({
   float d = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.04;
 
   // Machined grip collar bands near the upper handle and mid-sleeve.
-  float band1 = smoothstep(0.06, 0.025, abs(uv.y - 0.34));
-  float band2 = smoothstep(0.055, 0.025, abs(uv.y - 0.12));
+  float band1 = (1.0 - smoothstep(0.025, 0.06, abs(uv.y - 0.34)));
+  float band2 = (1.0 - smoothstep(0.025, 0.055, abs(uv.y - 0.12)));
   float bands = max(band1, band2);
 
   // Cylindrical side shading so the tool reads round in both toon and neon.
@@ -98,8 +98,8 @@ export const wrapTool = defineShape({
   col = mix(col, c1 * 0.78, bands * 0.8);
 
   // Bright wire-feed bevel & slot glint at the bottom working tip.
-  float tipGlow = smoothstep(-0.24, -0.58, uv.y);
-  float specStripe = smoothstep(0.11, 0.02, abs(uv.x + bw * 0.34));
+  float tipGlow = (1.0 - smoothstep(-0.58, -0.24, uv.y));
+  float specStripe = (1.0 - smoothstep(0.02, 0.11, abs(uv.x + bw * 0.34)));
   col = mix(col, c2, clamp(specStripe * 0.42 + tipGlow * (0.35 + 0.6 * clamp(p_flash, 0.0, 1.0)), 0.0, 1.0));
 
   float bodyA = fillw(d, 0.42);

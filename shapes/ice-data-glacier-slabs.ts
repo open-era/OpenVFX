@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   float slabSlot = 1.0 / max(N, 1.0);
   float litLocal = clamp((p_cascade - rankFromTop * 0.86) / max(slabSlot * 1.15, 0.14), 0.0, 1.0);
   // Travelling bright wave crest inside the slab as its veins first ignite.
-  float crest = exp(-pow((litLocal - 0.52) * 3.8, 2.0)) * step(0.01, litLocal);
+  float crest = exp(-pow(abs((litLocal - 0.52) * 3.8), 2.0)) * step(0.01, litLocal);
 
   // Branching crystalline data-vein rivers etched inside each slab (unique per slabIdx and PLAY seed).
   float seedOff = hash21(vec2(slabIdx + 1.3, floor(PLAY * 43.0) + 0.7));
@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
 
   // Top beveled glass highlight lip, diagonal crystal ice sheen facet, and icy outer rim.
   float topBevel = step(0.56, ly) * slabBody;
-  float diagFacet = smoothstep(0.18, -0.02, abs((lx - 0.12 + slabIdx * 0.08) + ly * 0.35)) * slabBody;
+  float diagFacet = (1.0 - smoothstep(-0.02, 0.18, abs((lx - 0.12 + slabIdx * 0.08) + ly * 0.35))) * slabBody;
   float rimLine = stroke(dSlab + max(0.011, 0.65 * PIXEL), max(0.008, 0.5 * PIXEL)) * slabBody;
 
   // Assemble translucent ice colours using c0 (primary), c1 (secondary), c2 (accent).

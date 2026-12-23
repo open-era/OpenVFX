@@ -2,8 +2,6 @@ import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import type { Vec2, Vec3 } from '../../core/index.ts';
 import { castFace, castSurface } from '../../shapes/rebar-concrete-fill.ts';
 
-const LIFT = 1.86;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
 const FOOT_Y = -0.845;
 const CAP_Y = 0.72;
 const LIFTS = 8;
@@ -29,7 +27,7 @@ export default defineEffect({
     zh: ['混凝土上升淹没钢筋笼', '水泥浇筑', '钢筋混凝土柱', '湿混凝土包裹钢筋网', '从底部灌浆'],
   },
   events: ['level.complete'],
-  timing: 'once', duration: 2.8, center: [0, LIFT], extent: 2.2, extentMax: 2.85,
+  timing: 'once', duration: 2.8, extent: 2.2, extentMax: 2.85,
   params: {
     radius: { default: 2.2, min: 1.45, max: 2.85, about: 'Half-size of the casting area in world units.' },
     span: { default: 0.56, min: 0.35, max: 0.77, about: 'Half-width of the front face relative to the casting area.' },
@@ -78,7 +76,6 @@ export default defineEffect({
       return hi;
     };
 
-    const planeZ = -AWAY;
     const halfZ = Math.min(0.46, span * 0.72);
     const cageHalfZ = Math.max(0.12, halfZ - 0.065);
     const halfSpan = span - 0.084;
@@ -87,7 +84,7 @@ export default defineEffect({
     const rodW = (t: number) => gauge * 2.08 * sizeAt(t);
     const wireW = (t: number) => gauge * 1.56 * sizeAt(t);
     const rearW = (t: number) => gauge * 1.62 * sizeAt(t);
-    const facePos = (u: number): Vec3 => [0, LIFT, planeZ + (halfZ + 0.008) * size(u)];
+    const facePos = (u: number): Vec3 => [0, 0, (halfZ + 0.008) * size(u)];
     const shared = {
       span, seed, oblique: 0,
       level: (u: number) => levelAt(time(u)),
@@ -113,7 +110,7 @@ export default defineEffect({
           const t = u * cageEnd, sc = sizeAt(t);
           const yBot = Math.max(-0.82, crestAt(x, t) - 0.02);
           const y = Math.min(topY, yBot) + (topY - Math.min(topY, yBot)) * s;
-          return [x * sc, LIFT + y * sc, planeZ - cageHalfZ * sc];
+          return [x * sc, y * sc, -cageHalfZ * sc];
         },
         width: u => rearW(u * cageEnd),
         taper: () => 1,
@@ -133,7 +130,7 @@ export default defineEffect({
         path: (s, u) => {
           const sc = sizeAt(u * cageEnd);
           const x = (-halfSpan - gauge) + 2 * (halfSpan + gauge) * s;
-          return [x * sc, LIFT + tieY * sc, planeZ - cageHalfZ * sc];
+          return [x * sc, tieY * sc, -cageHalfZ * sc];
         },
         width: u => wireW(u * cageEnd) * 0.84,
         taper: () => 1,
@@ -151,7 +148,7 @@ export default defineEffect({
           path: (s, u) => {
             const sc = sizeAt(u * cageEnd);
             const z = -cageHalfZ + 2 * cageHalfZ * s;
-            return [sx * sc, LIFT + tieY * sc, planeZ + z * sc];
+            return [sx * sc, tieY * sc, z * sc];
           },
           width: u => wireW(u * cageEnd) * 0.86,
           taper: () => 1,
@@ -179,7 +176,7 @@ export default defineEffect({
       fx.mesh({
         name: 'concrete', at, dur,
         geometry: { kind: 'extrude' as const, depth: 2 * halfZ, bevel: 0.008, outline: rectOutline(hw, -halfH, halfH) },
-        pos: [0, AWAY, LIFT + midY * fullScale],
+        pos: [0, 0, midY * fullScale],
         size: u => sizeAt(at + u * dur),
         variation: 0, rot: 0, color: 'primary', color2: 'secondary', color3: 'accent',
         emissive: 0, rim: 0.16,
@@ -190,7 +187,7 @@ export default defineEffect({
     fx.mesh({
       name: 'concrete', at: cageEnd, dur: fullDur,
       geometry: { kind: 'extrude' as const, depth: 2 * halfZ, bevel: 0.008, outline: rectOutline(hw, FOOT_Y, CAP_Y) },
-      pos: [0, AWAY, LIFT],
+      pos: [0, 0, 0],
       size: u => sizeAt(cageEnd + u * fullDur),
       variation: 0, rot: 0, color: 'primary', color2: 'secondary', color3: 'accent',
       emissive: 0, rim: 0.16,
@@ -211,7 +208,7 @@ export default defineEffect({
         path: (s, u) => {
           const t = time(u), sc = sizeAt(t);
           const x = (-span * 0.92) + 2 * (span * 0.92) * s;
-          return [x * sc, LIFT + (crestAt(x, t) + 0.022) * sc, planeZ + frac * halfZ * 0.9 * sc];
+          return [x * sc, (crestAt(x, t) + 0.022) * sc, frac * halfZ * 0.9 * sc];
         },
         width: u => (0.042 + 0.02 * Math.sin(u * Math.PI)) * size(u),
         taper: s => Math.sin(s * Math.PI) * 0.7 + 0.3,
@@ -237,7 +234,7 @@ export default defineEffect({
           const t = u * cageEnd, sc = sizeAt(t);
           const yBot = Math.max(-0.82, crestAt(x, t) - 0.015);
           const y = Math.min(topY, yBot) + (topY - Math.min(topY, yBot)) * s;
-          return [x * sc, LIFT + y * sc, planeZ + cageHalfZ * sc];
+          return [x * sc, y * sc, cageHalfZ * sc];
         },
         width: u => rodW(u * cageEnd),
         taper: () => 1,
@@ -256,7 +253,7 @@ export default defineEffect({
         path: (s, u) => {
           const sc = sizeAt(u * cageEnd);
           const x = (-halfSpan - gauge) + 2 * (halfSpan + gauge) * s;
-          return [x * sc, LIFT + tieY * sc, planeZ + cageHalfZ * sc];
+          return [x * sc, tieY * sc, cageHalfZ * sc];
         },
         width: u => wireW(u * cageEnd),
         taper: () => 1,

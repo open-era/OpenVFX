@@ -4,9 +4,6 @@ import {
   BOW_SOLID, BOW_PORT_A, BOW_PORT_B, HELM_RIM, HELM_STAR,
 } from '../../shapes/floating-boat-wreckage.ts';
 
-// Once the effect carries solids it stands on the floor at y = 0 in a three.js scene. The whole composition keeps
-// its drawn shape and is lifted by LIFT; the framing centre moves with it so the 2D sheet stays in place.
-const LIFT = 2;
 // Flat floor hosts show solids from 30 degrees up: height appears at cos 30 deg. Placing each solid's depth at
 // KZ * height makes its 2D projection land on its drawn position while the body keeps its true height in 3D.
 const KZ = 2 * (1 - Math.sqrt(0.75));
@@ -28,7 +25,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'loop', duration: 4, release: 0.65,
-  extent: 1.97, extentMax: 2.55, center: [0, LIFT],
+  extent: 1.97, extentMax: 2.55,
   elemental: true, kind: 'debris', objects: ['bow', 'helm'],
   params: {
     count: { default: 6, min: 3, max: 9, about: 'Number of free ice crystals around the wreck.' },
@@ -56,13 +53,13 @@ export default defineEffect({
     // [x right, y height, z depth toward the viewer]; a 2D host reads the first two axes and ignores z.
     const drift = (x: number, y: number, a: number, depth: number) => (u: number): [number, number, number] => [
       scale * (x + calm * 0.093 * Math.cos(turn * u + a)),
-      LIFT + scale * (y + calm * p.heave * swell(u, a)),
+      scale * (y + calm * p.heave * swell(u, a)),
       depth,
     ];
     // Mesh placement is [right, away, height]; away is -z. A solid's depth sits on the tilted floating plane.
     const solidAt = (x: number, y: number): [number, number, number] => {
       const x2 = scale * x;
-      const y2 = LIFT + scale * y;
+      const y2 = scale * y;
       const z3 = KZ * y2;
       return [x2, -z3, y2];
     };
@@ -74,7 +71,7 @@ export default defineEffect({
     for (const [x, y, h, a, py] of [
       [0.44, -0.39, p.bowSize, phase + 1.9, -0.09], [-0.72, -0.31, p.wheelSize, phase, 0.035],
     ] as const) {
-      const depth = KZ * (LIFT + scale * py);
+      const depth = KZ * (scale * py);
       fx.shape(hullWake, {
         name: 'ripples', pos: drift(x, y, a, depth), size: h * scale * p.wake,
         color: 'primary', color2: 'secondary', close, facing: 'floor',
@@ -83,7 +80,7 @@ export default defineEffect({
     }
     const crystals = (far: boolean) => {
       for (const b of ice.filter(piece => (piece.y > 0) === far)) {
-        const depth = KZ * (LIFT + scale * b.y);
+        const depth = KZ * (scale * b.y);
         fx.shape(floePrism, {
           name: 'crystals', pos: drift(b.x, b.y, b.phase, depth), size: scale * b.h,
           color: 'primary', color2: 'secondary', color3: 'core', glow: 0.08, close, facing: 'upright',

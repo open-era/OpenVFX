@@ -28,7 +28,7 @@ export const reviveShaft = defineShape({
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
   float yTop = 0.88;
   float yBot = mix(0.84, -0.80, clamp(p_drop, 0.0, 1.0));
-  float tDown = smoothstep(0.88, -0.80, uv.y);
+  float tDown = (1.0 - smoothstep(-0.80, 0.88, uv.y));
   // Subtle cathedral-beam flare: slender high above, gently wider around the body on the floor.
   float halfW = p_width * (0.58 + 0.50 * tDown);
 
@@ -44,7 +44,7 @@ export const reviveShaft = defineShape({
   float streaks = 0.55 + 0.45 * (ray1 * 0.62 + ray2 * 0.38);
 
   // Edge fades guarantee exact zero brightness before the quad border (zero quad-clipped).
-  float topFade = smoothstep(0.95, 0.16, uv.y);
+  float topFade = (1.0 - smoothstep(0.16, 0.95, uv.y));
   float botFade = smoothstep(-0.95, -0.76, uv.y);
   float sideFade = 1.0 - smoothstep(0.70, 0.95, abs(uv.x));
   float mask = topFade * botFade * sideFade;
@@ -53,7 +53,7 @@ export const reviveShaft = defineShape({
   float xNorm = abs(uv.x) / max(halfW, 1e-4);
   float dropMask = smoothstep(yBot - 0.14, yBot + 0.14, uv.y);
   float coreRay = exp(-xNorm * xNorm * mix(4.2, 2.2, p_bright));
-  float sideRays = 0.45 * exp(-pow((xNorm - 0.58) * 3.6, 2.0)) * streaks;
+  float sideRays = 0.45 * exp(-pow(abs((xNorm - 0.58) * 3.6), 2.0)) * streaks;
   float beam = (coreRay * (0.48 + 0.34 * p_bright) + sideRays * (0.35 + 0.25 * p_bright)) * dropMask * topFade * sideFade;
   float softHalo = p_bloom * 0.26 * halo(max(d, 0.0), 0.28) * mask;
   // Soft elliptical light pool where the shaft meets the floor.
@@ -127,7 +127,7 @@ export const traceRing = defineShape({
   float halfW = p_width * 0.5;
   float d = dArc - halfW;
   float tipDist = length(q - pEnd);
-  float tipActive = smoothstep(1.0, 0.88, tr) * smoothstep(0.0, 0.08, tr);
+  float tipActive = (1.0 - smoothstep(0.88, 1.0, tr)) * smoothstep(0.0, 0.08, tr);
   float dTip = tipDist - halfW * 1.45;
 
   // Soft bloom fades out well before the quad border.

@@ -71,7 +71,7 @@ export const mirrorDrum = defineShape({
     float dDrum = min(dHead, dShell);
     vec3 head = mix(mix(c0, c1, 0.34), c0, smoothstep(0.16, 0.66, rr));
     float hi = smoothstep(0.32, 0.86, dot(p / max(rp, 0.0001), vec2(-0.55, 0.83)));
-    hi *= smoothstep(0.90, 0.32, rr) * smoothstep(0.10, 0.34, rr);
+    hi *= (1.0 - smoothstep(0.32, 0.90, rr)) * smoothstep(0.10, 0.34, rr);
     head = mix(head, c1, hi * 0.55);
     // deep rim hoop, bright hoop line and inner head ring
     head = mix(head, c2, smoothstep(0.80, 0.90, rr) * (1.0 - smoothstep(0.945, 1.0, rr)) * 0.88);

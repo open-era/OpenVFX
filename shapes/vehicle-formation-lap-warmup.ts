@@ -62,7 +62,7 @@ export const tarmacStrip = defineShape({
   // Scrubbed rubber patch stretching behind the tyre footprint toward -x
   float trackMask = smoothstep(p_hotX + 0.24, p_hotX - 0.12, uv.x) * smoothstep(-p_w, -p_w * 0.24, uv.x);
   // Concentrated warm friction patch right under the rear tyre contact point
-  float hotSpot = exp(-pow((uv.x - p_hotX) / 0.22, 2.0)) * smoothstep(-p_h, p_h * 0.7, uv.y);
+  float hotSpot = exp(-pow(abs((uv.x - p_hotX) / 0.22), 2.0)) * smoothstep(-p_h, p_h * 0.7, uv.y);
 
   vec3 col = mix(c0, c1, trackMask * 0.78);
   col = mix(col, c2, clamp(hotSpot * (0.5 + 0.42 * p_warm), 0.0, 1.0));

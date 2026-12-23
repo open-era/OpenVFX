@@ -20,7 +20,7 @@ export const weatheredStone = defineShape({
   float s0 = fract(p_seed) * 6.2831853;
 
   // Slightly wider plinth base, stepped weathered masonry profile, angular flat-topped rock block.
-  float plinth = 0.07 * smoothstep(0.24, 0.15, yNorm);
+  float plinth = 0.07 * (1.0 - smoothstep(0.15, 0.24, yNorm));
   float halfW = mix(w * 0.96, w * 0.84, yNorm) + plinth;
   float edgeChip = p_bevel * (0.036 * sin(uv.y * 9.2 + s0) + 0.018 * cos(uv.y * 19.0 - s0 * 1.6));
   float topChip = p_bevel * (0.022 * sin(uv.x * 8.4 + s0 * 1.3) + 0.012 * cos(uv.x * 16.5 + s0));

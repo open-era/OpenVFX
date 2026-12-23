@@ -166,12 +166,12 @@ vec4 shape(vec2 uv) {
   // Soft themes: velvety pale breath condensation thickening along the frame first and then filling the middle.
   float softEdge = mix(0.22, 0.10, clamp(p_density * 0.75, 0.0, 1.0));
   float fogCov = smoothstep(softEdge, -0.05, dFog);
-  float frameRimThick = smoothstep(0.24, 0.0, fromFrame) * frameProg;
+  float frameRimThick = (1.0 - smoothstep(0.0, 0.24, fromFrame)) * frameProg;
   float dens = clamp((fogCov * 0.84 + frameRimThick * 0.34) * clamp(p_density, 0.3, 1.25), 0.0, 0.94);
   float a = dens * inGlass;
 
   // Cool condensation rim in c1 (secondary) near frame, pale mist in c0 (core), warm diffused c2 (accent) runway glow.
-  float depthShade = smoothstep(0.28, 0.0, fromFrame);
+  float depthShade = (1.0 - smoothstep(0.0, 0.28, fromFrame));
   vec3 fogRgb = mix(c0, mix(c0, c1, 0.62), depthShade * 0.82);
   fogRgb = mix(fogRgb, mix(c0, c2, 0.82), clamp(runwayBleed * 0.84, 0.0, 0.86));
   return vec4(fogRgb, a);
@@ -212,7 +212,7 @@ vec4 shape(vec2 uv) {
 
   // Secondary smaller glint on the opposite upper-right curve.
   float dCurve2 = abs(sdEll(p - vec2(0.0, -0.34), vec2(halfW - rim - 0.13, 0.90))) - max(0.018, px * 0.9);
-  float inArc2 = smoothstep(0.24, 0.12, abs(ang - (0.98 - 0.16 * p_slide)));
+  float inArc2 = (1.0 - smoothstep(0.12, 0.24, abs(ang - (0.98 - 0.16 * p_slide))));
 
   float dAll = min(dCurve, dCurve2);
   float arcMask = max(inArc, inArc2 * 0.85);

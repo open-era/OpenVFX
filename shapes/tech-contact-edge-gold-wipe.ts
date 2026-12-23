@@ -46,9 +46,9 @@ export const goldContactBank = defineShape({
   // 1 behind the card (cleaned!), 0 ahead of the card (still tarnished)
   float cleaned = smoothstep(wipeX + 0.08, wipeX - 0.06, q.x);
   // Bright polish crest right behind the wiper edge
-  float crest = exp(-pow((q.x - (wipeX - 0.08)) / 0.14, 2.0)) * step(-0.78, wipeX);
+  float crest = exp(-pow(abs((q.x - (wipeX - 0.08)) / 0.14), 2.0)) * step(-0.78, wipeX);
   // Horizontal cleared-metal reflection stripe running across the middle of the cleaned fingers
-  float stripeBand = exp(-pow((q.y - 0.02) / (0.09 + 0.06 * p_shine), 2.0)) * cleaned;
+  float stripeBand = exp(-pow(abs((q.y - 0.02) / (0.09 + 0.06 * p_shine)), 2.0)) * cleaned;
 
   float vis = step(0.08, p_scale);
   float cBar = fill(dBar) * vis;
@@ -108,7 +108,7 @@ export const cleaningCard = defineShape({
   float dCard = (length(max(b, vec2(0.0))) + min(max(b.x, b.y), 0.0) - 0.04) * s;
 
   // Bright lower wiping edge where the card meets the gold fingers
-  float edgeMask = smoothstep(-0.30, -0.52, q.y);
+  float edgeMask = (1.0 - smoothstep(-0.52, -0.30, q.y));
   // Subtle folded grip crease near the top of the card
   float gripBand = smoothstep(0.18, 0.22, q.y) * (1.0 - smoothstep(0.32, 0.36, q.y));
 

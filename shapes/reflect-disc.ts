@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
   float d = r < 1e-4 ? -min(rx, ry) : r * (r - 1.0) / max(k1, 1e-4);
 
   // Strict inside-quad fade so outer glow never touches the quad border.
-  float quadSafe = smoothstep(0.96, 0.84, max(abs(uv.x), abs(uv.y)));
+  float quadSafe = (1.0 - smoothstep(0.84, 0.96, max(abs(uv.x), abs(uv.y))));
 
   // Crisp silhouette in every theme, plus soft rim bloom only on glowing themes.
   float body = fill(d) * quadSafe;

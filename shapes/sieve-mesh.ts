@@ -78,7 +78,7 @@ export const pebble = defineShape({
   float facet = smoothstep(-0.12, 0.2, uv.x * 0.62 + uv.y * 0.78 + 0.08);
   float shade = smoothstep(0.1, 0.72, r);
   vec3 col = mix(c1, c0, facet * (0.45 + 0.55 * (1.0 - shade)));
-  col = mix(col, c2, smoothstep(0.4, 0.0, length(uv - vec2(-0.2, 0.24))) * 0.65);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.4, length(uv - vec2(-0.2, 0.24)))) * 0.65);
   return vec4(inked(col, d * 1.3), fill(d));
 }`,
 });

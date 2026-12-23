@@ -21,12 +21,12 @@ vec4 shape(vec2 uv) {
   float lit = clamp(0.55 - 0.52 * x + 0.48 * y, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.08, 0.62, lit));
   // Deepen the foot where the bead pools against the surface.
-  col = mix(col, c1, smoothstep(0.32, 0.0, y) * 0.6);
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.32, y)) * 0.6);
   // Wet gloss catching light along the upper-left shoulder only.
   float sh = smoothstep(0.74, 0.9, length(vec2(x, y))) * smoothstep(0.05, 0.6, -x * 0.62 + y * 0.78 - 0.12);
   col = mix(col, c2, sh * (0.55 + 0.35 * p_gloss));
   // A steady soft gloss spot on the lit face so the bead reads wet even in a still frame.
-  float spot = smoothstep(0.5, 0.0, length((vec2(x + 0.34, y - 0.5)) * vec2(1.0, 0.9)));
+  float spot = (1.0 - smoothstep(0.0, 0.5, length((vec2(x + 0.34, y - 0.5)) * vec2(1.0, 0.9))));
   col = mix(col, c2, spot * 0.35 * p_gloss);
   return vec4(inked(col, d), fill(d));
 }`,
@@ -88,11 +88,11 @@ vec4 shape(vec2 uv) {
   float a = max(fill(d), EDGE * 0.7 * halo(max(d, 0.0), 0.28));
   vec3 col = c0;
   // Wet sheen creeping back toward the body colour near the middle of the pool.
-  col = mix(col, c1, smoothstep(0.72, 0.1, r) * 0.22);
+  col = mix(col, c1, (1.0 - smoothstep(0.1, 0.72, r)) * 0.22);
   // Bright reflected crescent along the viewer side of the bead.
-  float front = smoothstep(0.1, -0.7, uv.y);
+  float front = (1.0 - smoothstep(-0.7, 0.1, uv.y));
   float arc = abs(r - 0.68) - 0.05;
-  float xm = smoothstep(0.78, 0.52, abs(uv.x - 0.04 * sin(p_phase * 6.2831853)));
+  float xm = (1.0 - smoothstep(0.52, 0.78, abs(uv.x - 0.04 * sin(p_phase * 6.2831853))));
   col = mix(col, c2, fill(arc) * front * xm * p_wet);
   return vec4(col, a);
 }`,

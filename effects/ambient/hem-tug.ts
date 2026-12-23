@@ -1,9 +1,6 @@
 import { defineEffect, ease } from '../../core/index.ts';
 import { pulledHem } from '../../shapes/pulled-hem.ts';
 
-const CLOTH_HEIGHT = 1.8;
-const CLOTH_INSET = CLOTH_HEIGHT * (2 - Math.sqrt(3));
-
 function pleatedSlab(
   x0: number,
   x1: number,
@@ -53,7 +50,6 @@ export default defineEffect({
     zh: ['布料下摆向下拉直', '向下扯衣角', '拉紧裙摆', '布边绷直', '垂布褶皱拉平'],
   },
   events: ['hit.light'], timing: 'once', duration: 1.5, extent: 1.65, extentMax: 2.15,
-  center: [0, CLOTH_HEIGHT],
   kind: 'deform', objects: ['cloth'],
   params: {
     span: { default: 1.6, min: 1.05, max: 2.1, about: 'Half-width of the hanging fabric in units.' },
@@ -87,7 +83,7 @@ export default defineEffect({
     const sx = (u: number) => span * k * (1 - close(u) ** 3);
     const closeDrop = (u: number) => -pull * length * k * close(u);
     const meshAspect = (span / length) * 0.9;
-    const basePos: [number, number, number] = [0, CLOTH_INSET, CLOTH_HEIGHT - pull * length * k];
+    const basePos: [number, number, number] = [0, 0, -pull * length * k];
     const meshCommon = {
       fallback: 'none' as const, rot: 0, tilt: 0, variation: 0,
       pos: basePos, rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
@@ -115,7 +111,7 @@ export default defineEffect({
     // Close into the lower seam, not back up towards the fixed corners.
     const panel = (zOff: number) => ({
       size: [sx, sy] as const,
-      pos: (u: number): [number, number, number] => [0, CLOTH_HEIGHT + closeDrop(u), zOff * sy(u) - CLOTH_INSET],
+      pos: (u: number): [number, number, number] => [0, closeDrop(u), zOff * sy(u)],
       facing: 'upright' as const,
       dur: fx.duration, glow: 0,
     });

@@ -18,7 +18,7 @@ export const boardStrip = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.99, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.88, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Sleek 3/4-tabletop perspective foreshortening: narrower at the far back (+y), wider toward the viewer (-y).
   vec2 q = vec2(uv.x * (1.0 + uv.y * 0.22), uv.y);
@@ -79,7 +79,7 @@ export const gamePiece = defineShape({
 vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.99, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.88, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Anchor squash-and-stretch at the pawn's bottom rim so the base stays planted on stomp.
   float sq = clamp(p_squash, -0.35, 0.35);
@@ -118,13 +118,13 @@ vec4 shape(vec2 uv) {
   // Turned-wood cylindrical shading: bright highlight on top-left (c1), rich main colour (c0), shaded right/base (c2).
   float cylLight = clamp(0.56 - q.x * 1.15 + q.y * 0.22, 0.0, 1.0);
   vec3 col = mix(c2, c0, smoothstep(0.12, 0.68, cylLight));
-  float specHead = smoothstep(0.14, 0.03, length(q - vec2(-0.08, 0.47)));
-  float specBody = smoothstep(0.16, 0.02, abs(q.x + halfW * 0.42)) * smoothstep(-0.38, -0.05, q.y) * smoothstep(0.10, -0.05, q.y);
+  float specHead = (1.0 - smoothstep(0.03, 0.14, length(q - vec2(-0.08, 0.47))));
+  float specBody = (1.0 - smoothstep(0.02, 0.16, abs(q.x + halfW * 0.42))) * smoothstep(-0.38, -0.05, q.y) * (1.0 - smoothstep(-0.05, 0.10, q.y));
   col = mix(col, c1, clamp(specHead * 0.72 + specBody * 0.36, 0.0, 0.82));
 
   // Collar band and bottom base rim read crisply in every art style.
-  float collarBand = smoothstep(0.06, 0.01, abs(q.y - 0.15));
-  float baseRim = smoothstep(0.05, 0.01, abs(q.y + 0.54));
+  float collarBand = (1.0 - smoothstep(0.01, 0.06, abs(q.y - 0.15)));
+  float baseRim = (1.0 - smoothstep(0.01, 0.05, abs(q.y + 0.54)));
   col = mix(col, mix(c1, c2, 0.35), collarBand * 0.45);
   col = mix(col, c2, baseRim * 0.42);
   col = inked(col, d);
@@ -155,7 +155,7 @@ export const boardDustPlume = defineShape({
 vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float s = fract(SEED * 23.17 + PLAY * 13.71) * 19.0;
   float jx = (hash21(vec2(s, 1.7)) - 0.5) * 0.07;
@@ -209,7 +209,7 @@ export const boardScuff = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float L = p_length * sc;
   float t = clamp((uv.x + L) / max(2.0 * L, 1e-4), 0.0, 1.0);

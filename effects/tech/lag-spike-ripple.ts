@@ -43,10 +43,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
   const pixel = fx.look.theme.pixel > 0;
 
   const wallR = fx.p.wallSize * k;
-  const wallY = 0.565 * wallR;
-  const wallRecess = wallY * (2 - Math.sqrt(3));
-  const wallFrontZ = 0.18 * wallR - wallRecess;
-  const bandZ = (0.23 + fx.rand.range(-0.015, 0.015)) * wallR - wallRecess;
+  const wallFrontZ = 0.18 * wallR;
+  const bandZ = (0.23 + fx.rand.range(-0.015, 0.015)) * wallR;
   const shear = fx.p.shearAmount * (calm ? 0.5 : 1);
   const settle = Math.round(fx.p.settleFrames);
   const bands = Math.round(fx.p.bandCount);
@@ -119,11 +117,11 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     pulse: (u: number) => burstEnv(u),
   };
 
-  // Solid extruded plaster wall slab behind the shearing face (cornice, body, baseboard plinth standing on y = 0).
+  // Solid extruded plaster wall slab behind the shearing face.
   fx.mesh({
     name: 'hallWall',
     at: flat ? OPEN : 0,
-    pos: [0, wallRecess, wallY],
+    pos: [0, 0, 0],
     size: wallR,
     geometry: { kind: 'extrude', outline: WALL_OUTLINE, depth: 0.34, bevel: 0.025 },
     color: 'primary',
@@ -142,7 +140,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       loop: false,
       dur: OPEN,
       facing: 'upright',
-      pos: [0, wallY, wallFrontZ],
+      pos: [0, 0, wallFrontZ],
       size: [wallQuadW, wallQuadH],
       color: 'primary',
       color2: 'secondary',
@@ -156,7 +154,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     name: 'hallWall',
     at: flat ? OPEN : 0,
     facing: 'upright',
-    pos: [0, wallY, wallFrontZ],
+    pos: [0, 0, wallFrontZ],
     size: [wallQuadW, wallQuadH],
     color: 'primary',
     color2: 'secondary',
@@ -185,7 +183,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
         loop: false,
         dur: OPEN,
         facing: 'upright',
-        pos: [0, wallY, bandZ],
+        pos: [0, 0, bandZ],
         size: [echoW, echoH],
         color: 'accent',
         color2: 'core',
@@ -199,7 +197,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       name: 'shearBands',
       at: flat ? OPEN : 0,
       facing: 'upright',
-      pos: [0, wallY, bandZ],
+      pos: [0, 0, bandZ],
       size: [echoW, echoH],
       color: 'accent',
       color2: 'core',
@@ -216,7 +214,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     const baseW = (flat ? 0.072 : 0.058) * k;
     for (let i = 0; i < ripples; i += 1) {
       const frac = ripples === 1 ? 0 : (i / (ripples - 1)) * 2 - 1;
-      const yBase = wallY + frac * wallR * 0.44;
+      const yBase = frac * wallR * 0.44;
       const dirSign = i % 2 === 0 ? 1 : -1;
       const phaseShift = (i * 0.23) % 1;
 
@@ -269,7 +267,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       rate: shardRate * 0.58,
       life: [0.22, 0.5],
-      from: { shape: 'box', w: flankX * 1.8, h: flankH, at: [0, wallY] },
+      from: { shape: 'box', w: flankX * 1.8, h: flankH },
       depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.75 * wallR * (0.25 + p.u),
       dir: 0,
       spread: 0.45,
@@ -292,7 +290,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       rate: shardRate * 0.42,
       life: [0.28, 0.5],
-      from: { shape: 'box', w: flankX * 1.5, h: flankH * 0.85, at: [0, wallY] },
+      from: { shape: 'box', w: flankX * 1.5, h: flankH * 0.85 },
       depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.65 * wallR * (0.2 + p.u),
       dir: -Math.PI / 2,
       spread: 0.85,
@@ -315,7 +313,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: Math.max(4, Math.round(shardRate * 0.45)),
       life: [0.12, 0.24],
-      from: { shape: 'box', w: flankX * 1.6, h: flankH * 0.9, at: [0, wallY] },
+      from: { shape: 'box', w: flankX * 1.6, h: flankH * 0.9 },
       depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.7 * wallR * (0.3 + p.u),
       spread: TAU,
       speed: [0.5, 1.5],
@@ -332,7 +330,6 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
   // Soft reactive light pulsing on each data-burst jolt, dimming cleanly over release.
   fx.light({
     name: 'hallWall',
-    pos: [0, wallY],
     color: 'accent',
     intensity: (u) => 0.45 + 0.95 * burstEnv(u),
     radius: wallR * 2.4,

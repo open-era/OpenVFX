@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   // Paint body: main panel c0, straps/rim/plate c1, crisp three-bullet emblem & latch c2.
   float bodyShade = mix(0.84, 1.06, smoothstep(-0.64, -0.04, q.y));
   vec3 bodyCol = c0 * bodyShade;
-  float bottomRim = smoothstep(-0.52, -0.56, q.y);
+  float bottomRim = (1.0 - smoothstep(-0.56, -0.52, q.y));
   float topLip = smoothstep(-0.09, -0.05, q.y);
   bodyCol = mix(bodyCol, c1 * 0.88, bottomRim * 0.85);
   bodyCol = mix(bodyCol, c1 * 0.82, topLip * 0.65);

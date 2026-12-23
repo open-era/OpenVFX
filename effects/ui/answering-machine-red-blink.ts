@@ -20,14 +20,6 @@ type Param =
 const PERIOD = 2.0;
 /** Snappy power-off release duration when stop() is called. */
 const RELEASE = 0.5;
-/**
- * Height of the console's centre above the floor. The housing is a solid mesh standing on the floor, so every
- * layer is lifted by this amount and the play declares it as its centre: flat 2D hosts cancel the lift exactly,
- * keeping the 2D sheet where it was, while the lit 3D floor view rests the console on the ground.
- */
-const FLOOR_LIFT = 0.72;
-/** Flat 2D hosts draw ground solids from 30 degrees above, foreshortening height by cos 30 = sqrt(0.75). */
-const FLAT_SQUASH = Math.sqrt(0.75);
 
 type P2 = readonly [number, number];
 
@@ -84,13 +76,10 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   const chunk = Math.sqrt(fx.look.chunk);
   const ps = panelSize;
 
-  // Solid console placement. The housing body stands on the floor at panelSize 1 (height = its half-height); its
-  // `away` offset lines its flat cutout up with the drawn panel inside the opaque housing.
-  const housingAway = 2 * (FLOOR_LIFT - FLAT_SQUASH * HOUSING_HALF_H);
-  const housingZ = -housingAway;
-  const faceZ = housingZ + (HOUSING_DEPTH / 2 + FACEPLATE_DEPTH / 2 - 0.02) * ps;
+  // Solid console placement centred on the play origin; depth goes into z only.
+  const faceZ = (HOUSING_DEPTH / 2 + FACEPLATE_DEPTH / 2 - 0.02) * ps;
   const faceAway = -faceZ;
-  const faceLift = FLOOR_LIFT + 0.05 * ps;
+  const faceLift = 0.05 * ps;
   // Front face plane of the console where the drawn panel, its digits, pulse ring and waveform sit in 3D.
   const cardZ = faceZ + (FACEPLATE_DEPTH / 2 + 0.02) * ps;
 
@@ -152,7 +141,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
     at: 0.2,
     geometry: HOUSING_SOLID,
     size: ps,
-    pos: [0, housingAway, HOUSING_HALF_H],
+    pos: [0, 0, 0],
     variation: 0,
     color: shellColor,
     color2: shellShade,
@@ -184,7 +173,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.shape(answeringMachinePanel, {
     name: 'machinePanel',
     dur: PERIOD,
-    pos: [0, FLOOR_LIFT, cardZ],
+    pos: [0, 0, cardZ],
     facing: [0, 0, 1],
     size: [quadHalfW, quadHalfH],
     color: 'primary',
@@ -204,7 +193,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.shape(sevenSegmentCounter, {
     name: 'ledDigits',
     dur: PERIOD,
-    pos: [0, FLOOR_LIFT, cardZ + 0.002 * ps],
+    pos: [0, 0, cardZ + 0.002 * ps],
     facing: [0, 0, 1],
     size: [quadHalfW, quadHalfH],
     color: 'primary',
@@ -229,7 +218,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.shape(counterPulseArc, {
     name: 'pulseRing',
     dur: PERIOD,
-    pos: [0.42 * ps, FLOOR_LIFT + 0.12 * ps, cardZ + 0.004 * ps],
+    pos: [0.42 * ps, 0.12 * ps, cardZ + 0.004 * ps],
     facing: [0, 0, 1],
     size: [ringQuadW, ringQuadH],
     color: 'primary',
@@ -271,12 +260,12 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
       life: [0.30, 0.50],
       from: {
         shape: 'line',
-        from: [-0.08 * ps, FLOOR_LIFT + 0.56 * ps],
-        to: [0.92 * ps, FLOOR_LIFT + 0.56 * ps],
+        from: [-0.08 * ps, 0.56 * ps],
+        to: [0.92 * ps, 0.56 * ps],
       },
       // Spatial stream: motes lift off a small volume just in front of the counter window and fan in depth.
       flight: {
-        from3d: { shape: 'sphere', at: [0.42 * ps, FLOOR_LIFT + 0.56 * ps, cardZ + 0.18 * ps], r: 0.10 * ps },
+        from3d: { shape: 'sphere', at: [0.42 * ps, 0.56 * ps, cardZ + 0.18 * ps], r: 0.10 * ps },
         tilt: 0.18,
         dragZ: 1.5,
       },
@@ -304,9 +293,9 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
       rate: sparkRate * n,
       dur: PERIOD,
       life: [0.25, 0.50],
-      from: { shape: 'disc', r: 0.12 * ps, at: [0.84 * ps, FLOOR_LIFT - 0.44 * ps] },
+      from: { shape: 'disc', r: 0.12 * ps, at: [0.84 * ps, -0.44 * ps] },
       flight: {
-        from3d: { shape: 'sphere', at: [0.84 * ps, FLOOR_LIFT - 0.44 * ps, cardZ + 0.10 * ps], r: 0.06 * ps },
+        from3d: { shape: 'sphere', at: [0.84 * ps, -0.44 * ps, cardZ + 0.10 * ps], r: 0.06 * ps },
         tilt: 0.12,
         dragZ: 1.4,
       },
@@ -334,9 +323,9 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
     sprite: 'flare',
     count: Math.max(3, Math.round(5 * n)),
     life: [0.16, 0.26],
-    from: { shape: 'box', w: 0.8 * ps, h: 0.4 * ps, at: [0.42 * ps, FLOOR_LIFT + 0.12 * ps] },
+    from: { shape: 'box', w: 0.8 * ps, h: 0.4 * ps, at: [0.42 * ps, 0.12 * ps] },
     flight: {
-      from3d: { shape: 'sphere', at: [0.42 * ps, FLOOR_LIFT + 0.12 * ps, cardZ + 0.10 * ps], r: 0.12 * ps },
+      from3d: { shape: 'sphere', at: [0.42 * ps, 0.12 * ps, cardZ + 0.10 * ps], r: 0.12 * ps },
       tilt: 0.2,
       dragZ: 2.5,
     },
@@ -355,7 +344,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'pulseRing',
     dur: PERIOD,
-    pos: [0.42 * ps, FLOOR_LIFT + 0.12 * ps],
+    pos: [0.42 * ps, 0.12 * ps],
     color: 'primary',
     intensity: (u) => (0.45 + 0.85 * blinkAt(u)) * digitGlow,
     radius: (1.5 + 0.65 * ringReach) * panelSize,
@@ -376,7 +365,7 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
       const env = Math.sin(s * Math.PI);
       const active = calm ? 0.45 : 0.40 + 0.60 * blinkAt(u);
       const osc = Math.sin(s * Math.PI * 6 - u * Math.PI * 4) * 0.14 * waveAmp * ps * env * active;
-      return [x, FLOOR_LIFT + grilleY + osc, cardZ + 0.008 * ps];
+      return [x, grilleY + osc, cardZ + 0.008 * ps];
     },
     width: (u) => waveW * (0.65 + 0.35 * blinkAt(u)),
     taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI),
@@ -417,7 +406,6 @@ export default defineEffect({
   extent: 2.1,
   // At panelSize 1.42 + ringReach 1.75 (ringQuadW ~3.14), everything stays cleanly inside 3.6 units.
   extentMax: 3.6,
-  center: [0, FLOOR_LIFT],
   elemental: true,
   params: {
     blinkRate: {

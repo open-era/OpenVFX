@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float ridge = 1.0 - smoothstep(0.0, 0.035, abs(axis));
   col = mix(col, c0, ridge * 0.8);
   // A horizontal frost band and a glint sweep sliding down the faces.
-  float band = smoothstep(0.05, 0.0, abs(fract(uv.y * 1.6 - p_shine * 1.4 + ph) - 0.5) - 0.06);
+  float band = (1.0 - smoothstep(0.0, 0.05, abs(fract(uv.y * 1.6 - p_shine * 1.4 + ph) - 0.5) - 0.06));
   col = mix(col, c0, band * 0.35);
   if (EDGE < 0.2) return vec4(inked(col, d * 1.4), fillw(d, 0.05));
   float soft = fillw(d, 0.05);

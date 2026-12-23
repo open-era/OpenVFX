@@ -232,7 +232,7 @@ vec4 shape(vec2 uv) {
 
   // Outward vein-ignition pulse traveling from shoulder -> wrist -> wingtips.
   float rOut = clamp(length(p - S) / 0.92, 0.0, 1.0);
-  float wave = exp(-pow((rOut - p_pulse) * 4.8, 2.0));
+  float wave = exp(-pow(abs((rOut - p_pulse) * 4.8), 2.0));
   float wristHot = exp(-length(p - W) * 10.0) * 0.65;
   float hot = clamp((wave + wristHot) * clamp(p_backlight * 0.78, 0.25, 1.1), 0.0, 1.0);
 

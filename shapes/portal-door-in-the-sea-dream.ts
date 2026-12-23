@@ -48,7 +48,7 @@ export const seaDoorShallows = defineShape({
 
   // Mirrored strip of the other sky shimmering on the water in front of the sill.
   float reflX = 1.0 - smoothstep(p_doorHalf * 0.68, p_doorHalf * 1.12, abs(uv.x));
-  float reflY = smoothstep(0.32, -0.08, uv.y) * (1.0 - smoothstep(-0.76, -0.32, uv.y));
+  float reflY = (1.0 - smoothstep(-0.08, 0.32, uv.y)) * (1.0 - smoothstep(-0.76, -0.32, uv.y));
   float rippleBar = 0.5 + 0.5 * sin(uv.y * 22.0 - ph + sin(uv.x * 8.0 + PLAY * 5.0) * 0.5);
   float reflMask = reflX * reflY * mix(smoothstep(0.22, 0.85, rippleBar), step(0.48, rippleBar), flatMode);
   waterCol = mix(waterCol, c2, clamp(reflMask * 0.55 * min(p_shimmer, 1.6), 0.0, 0.80));
@@ -111,14 +111,14 @@ export const seaDoorSky = defineShape({
   float puff1 = 0.55 + 0.45 * sin(drift1 * 1.0 + 0.6);
   float puff2 = 0.55 + 0.45 * cos(drift2 * 1.0 - 0.4);
 
-  float cloud1 = exp(-pow((h - ridge1) / (0.075 + 0.03 * puff1), 2.0)) * (0.45 + 0.55 * puff1);
-  float cloud2 = exp(-pow((h - ridge2) / (0.065 + 0.025 * puff2), 2.0)) * (0.40 + 0.60 * puff2);
+  float cloud1 = exp(-pow(abs((h - ridge1) / (0.075 + 0.03 * puff1)), 2.0)) * (0.45 + 0.55 * puff1);
+  float cloud2 = exp(-pow(abs((h - ridge2) / (0.065 + 0.025 * puff2)), 2.0)) * (0.40 + 0.60 * puff2);
   float clouds = clamp(max(cloud1, cloud2 * 0.85), 0.0, 1.0);
   float cloudsStyled = mix(clouds, smoothstep(0.36, 0.42, clouds) * 0.82, flatMode);
 
   // Luminous horizon band around h = 0.26 with a quiet mirrored sea strip below it.
-  float horizonGlow = exp(-pow((h - 0.26) / 0.16, 2.0));
-  float horizonLine = exp(-pow((h - 0.24) / 0.032, 2.0));
+  float horizonGlow = exp(-pow(abs((h - 0.26) / 0.16), 2.0));
+  float horizonLine = exp(-pow(abs((h - 0.24) / 0.032), 2.0));
   float horizonStyled = mix(horizonGlow * 0.62 + horizonLine * 0.45, step(abs(h - 0.25), 0.07) * 0.78, flatMode);
 
   // Shimmering reflection pillar on the distant sea below the horizon (h < 0.24).
@@ -225,7 +225,7 @@ vec4 shape(vec2 uv) {
 
   // Wet timber deepens and takes on the sea colour (c1), with a crisp wet sheen stripe (c2) peaking on pullback.
   vec3 wetWood = mix(dryWood * 0.50, c1 * (0.58 + 0.28 * grain), 0.64);
-  float sheenBand = exp(-pow((p.y - (wetTop - 0.065)) / 0.075, 2.0));
+  float sheenBand = exp(-pow(abs((p.y - (wetTop - 0.065)) / 0.075), 2.0));
   float pullbackGlint = 0.55 + 0.45 * cos(ph - 1.1);
   float wetSheen = sheenBand * wetMask * pullbackGlint * clamp(p_wet * 0.72, 0.0, 1.0);
   wetSheen = mix(wetSheen, step(0.32, wetSheen) * 0.72, flatMode);
@@ -276,7 +276,7 @@ export const seaDoorFoam = defineShape({
   float span = p_sillHalf + 0.25;
   float xEnv = 1.0 - smoothstep(p_sillHalf * 0.78, span, abs(uv.x));
   // Gentle surf arch where water curls up against the left and right timber jambs.
-  float postCurl = exp(-pow((abs(uv.x) - p_sillHalf * 0.84) / 0.17, 2.0)) * 0.11;
+  float postCurl = exp(-pow(abs((abs(uv.x) - p_sillHalf * 0.84) / 0.17), 2.0)) * 0.11;
 
   // Smooth ocean-lap curve rolling across the sill (stays fluid even at max waveLap).
   float waveShape = 0.052 * sin(uv.x * 4.6 + ph) + 0.024 * cos(uv.x * 8.5 - ph + PLAY * 6.2831853);

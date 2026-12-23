@@ -79,7 +79,7 @@ export const boatWake = defineShape({
   // ---- Soft-edge themes (neon): velvety glowing foam V-arms, soft inner trough, bright bow wave flare.
   float softArm = smoothstep(armW + 0.04, max(armW * 0.22, 0.002), dArm) * env * smoothstep(0.002, 0.016, armW);
   float softInner = smoothstep(innerW + 0.035, max(innerW * 0.2, 0.002), dInner) * env * 0.55 * smoothstep(0.002, 0.014, innerW);
-  float softStern = smoothstep(0.048, -0.02, dStern) * sternTaper * releaseKeep * 0.62;
+  float softStern = (1.0 - smoothstep(-0.02, 0.048, dStern)) * sternTaper * releaseKeep * 0.62;
   float bowFlare = exp(-length(vec2(wx * 2.6, wy * 3.4)) * 5.2) * releaseKeep * growW;
   float softA = clamp(max(max(softArm, softInner), softStern) + bowFlare * 0.65, 0.0, 1.0) * edgeFade;
 
@@ -101,7 +101,7 @@ export const boatWake = defineShape({
 
   // Clean 3-role water colouring (c0 primary, c1 secondary, c2 accent) without zebra-striping:
   // outer foam edge & bow crest gleam in accent (c2), main V-arms in primary (c0), stern churn & inner wake in secondary (c1).
-  float isMain = smoothstep(0.035, -0.015, dArm - armW * 1.1);
+  float isMain = (1.0 - smoothstep(-0.015, 0.035, dArm - armW * 1.1));
   float outerRim = smoothstep(armY - 0.008 * p_thick, armY + armW * 0.85, wy) * isMain;
   float bowAccent = exp(-length(vec2(max(0.0, wx) * 2.2, wy * 2.8)) * 3.8) * isMain;
   float accentMix = clamp(max(outerRim * 0.68, bowAccent * 0.88) + 0.14 * smoothstep(0.4, 0.95, wave) * isMain, 0.0, 0.88);

@@ -201,7 +201,7 @@ vec4 shape(vec2 uv) {
 
   // Soft radiant annular heat bloom kept cleanly inside r < 0.94 so quad edges never clip!
   float dRing = abs(r - ringR);
-  float softA = (1.0 - S) * halo(dRing, 0.26 * (0.7 + 0.3 * clamp(st, 0.3, 1.5))) * smoothstep(0.95, 0.76, r) * 0.68;
+  float softA = (1.0 - S) * halo(dRing, 0.26 * (0.7 + 0.3 * clamp(st, 0.3, 1.5))) * (1.0 - smoothstep(0.76, 0.95, r)) * 0.68;
 
   // Flat/pixel themes: crisp dashed thermal shimmer arcs orbiting just outside the rotor rim.
   float arcR = 0.78;

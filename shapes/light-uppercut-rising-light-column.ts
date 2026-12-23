@@ -125,7 +125,7 @@ export const uppercutLightColumn = defineShape({
   // Smooth harmonic bands climbing the shaft; gentle contour ripple so SDF stays Euclidean and artifact-free.
   float tiers = clamp(p_tone, 1.0, 6.0);
   float wave = 0.5 + 0.5 * sin((h * tiers * 1.45 - p_scroll) * 6.2831853);
-  float midMask = smoothstep(0.04, 0.18, inY) * smoothstep(1.0, 0.78, inY);
+  float midMask = smoothstep(0.04, 0.18, inY) * (1.0 - smoothstep(0.78, 1.0, inY));
   float collar = pow(wave, 2.4) * midMask;
   float baseFlare = 0.22 * exp(-inY * 7.0);
   float shaftProfile = (1.0 - 0.3 * inY * inY + baseFlare) * tipTaper * baseTaper;

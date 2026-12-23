@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
     vec3 stoneFront = mix(c1, c0, 0.10) * 0.62;
     vec3 stoneSide = mix(c1, c0, 0.38) * 0.80;
     float fj = fract((P.x / max(fit, 0.01) + 0.19) / 0.38);
-    float joint = smoothstep(0.075, 0.0, min(fj, 1.0 - fj) * 0.38);
+    float joint = (1.0 - smoothstep(0.0, 0.075, min(fj, 1.0 - fj) * 0.38));
     float lip = smoothstep(th * 0.22, 0.0, -bestQ.y) * (bestQ.y <= 0.01 ? 1.0 : 0.0);
     vec3 litTint = mix(c0, c2, 0.55);
     vec3 topCol = stoneTop * (1.0 - 0.16 * joint) + litTint * (0.90 * heat);
@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
     float dIn = r - Rf * 0.30;
     float guard = step(0.004, Rf);
     float cov = fillw(dStar, 0.05) * guard;
-    vec3 col = mix(c0, c2, smoothstep(0.90, 0.35, length(qn)));
+    vec3 col = mix(c0, c2, (1.0 - smoothstep(0.35, 0.90, length(qn))));
     col = mix(col, c1, fillw(dIn, 0.04) * guard);
     return vec4(col, cov);
   }

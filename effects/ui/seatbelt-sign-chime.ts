@@ -26,7 +26,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const onLight = !flat && fx.look.backdrop === 'light' ? 1 : 0;
 
   const { signSize, flickSpeed, amberWarmth, chimeSpread, stripeWidth, buckleScale } = fx.p as Record<Params, number>;
-  const mount = 1.45;
   const gap = signSize * fx.rand.range(0.12, 0.16);
   const moteCount = Math.round(fx.p.motes * fx.intensity * (calm ? 0.5 : 1));
   const glintCount = Math.round(fx.p.glints * fx.intensity * (calm ? 0.45 : 1));
@@ -65,7 +64,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const ringEnd = Math.min(c.dur, DURATION * EXIT_U - c.at);
     if (ringEnd > 0.08) {
       fx.shape(ringShape, {
-        name: 'chimeRings', facing: 'upright', pos: u => [0, mount, -gap - u * signSize * 0.35],
+        name: 'chimeRings', facing: 'upright', pos: u => [0, 0, -gap - u * signSize * 0.35],
         at: c.at,
         dur: ringEnd,
         size: (u) => {
@@ -128,7 +127,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const x = lerp(-band.halfLen, band.halfLen, s);
         const curveY = Math.sin(s * Math.PI) * band.arch;
         const breathe = (1 - Math.abs(s - 0.5) * 2) * 0.015 * Math.sin(u * Math.PI);
-        return [x, mount + band.y + curveY + breathe, gap - signSize * 0.24 * (2 * s - 1) ** 2];
+        return [x, band.y + curveY + breathe, gap - signSize * 0.24 * (2 * s - 1) ** 2];
       },
       tail: 0,
       head: (u) => {
@@ -162,12 +161,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return [(corner === 0 || corner === 3 ? 0.69 : -0.69) + 0.11 * Math.cos(a),
       (corner < 2 ? 0.26 : -0.26) + 0.11 * Math.sin(a)];
   });
-  fx.mesh({ name: 'panel', dur: DURATION * EXIT_U, pos: [0, 0, mount],
+  fx.mesh({ name: 'panel', dur: DURATION * EXIT_U, pos: [0, 0, 0],
     geometry: { kind: 'extrude', outline, depth: 2 * gap / (1.12 * signSize), bevel: 0.035 },
     size: u => signSize * 1.12 * bodyScale(u * EXIT_U), color: 'secondary', color2: 'primary',
     color3: 'core', emissive: 0.04, rim: 0.18, fallback: 'none' });
   fx.shape(seatbeltPanel, {
-    name: 'panel', facing: 'upright', pos: u => [0, mount, gap * bodyScale(u * EXIT_U)],
+    name: 'panel', facing: 'upright', pos: u => [0, 0, gap * bodyScale(u * EXIT_U)],
     at: 0,
     dur: DURATION * EXIT_U,
     size: signSize * 1.12,
@@ -188,7 +187,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   if (!flat) {
     fx.light({
-      name: 'panel', pos: [0, mount],
+      name: 'panel',
       at: leftT,
       dur: DURATION * EXIT_U - leftT,
       color: 'primary',
@@ -206,7 +205,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 4. Illuminated two-piece seatbelt buckle glyph clicking shut in exact lockstep with the bezel.
   fx.shape(seatbeltGlyph, {
     name: 'buckle', facing: 'upright',
-    pos: u => [0, mount, gap * 1.08 * bodyScale(lerp(leftU * 0.9, EXIT_U, u))],
+    pos: u => [0, 0, gap * 1.08 * bodyScale(lerp(leftU * 0.9, EXIT_U, u))],
     at: leftT * 0.9,
     dur: DURATION * EXIT_U - leftT * 0.9,
     size: signSize * 1.07 * buckleScale,
@@ -246,7 +245,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: leftT,
       emit: DURATION * 0.36,
       count: moteCount,
-      from: { shape: 'box', w: signSize * 1.55, h: signSize * 0.35, at: [0, mount + signSize * 0.36] },
+      from: { shape: 'box', w: signSize * 1.55, h: signSize * 0.35, at: [0, signSize * 0.36] },
       depthOffset: p => gap + signSize * (p.r[3] - 0.5) * (0.2 + p.u * 0.55),
       life: [0.28, 0.44],
       speed: [0.18, 0.48],
@@ -274,7 +273,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: rightT,
       emit: 0.02,
       count: flares,
-      from: { shape: 'ring', r: signSize * 0.58, at: [0, mount] },
+      from: { shape: 'ring', r: signSize * 0.58 },
       depthOffset: p => gap * (1 + p.r[3] * p.u),
       life: [0.22, 0.38],
       speed: [0.65 * signSize, 1.35 * signSize],
@@ -294,7 +293,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         at: rightT,
         emit: 0.02,
         count: sparks,
-        from: { shape: 'ring', r: signSize * 0.55, at: [0, mount] },
+        from: { shape: 'ring', r: signSize * 0.55 },
         depthOffset: p => gap + signSize * (p.r[3] - 0.5) * p.u,
         life: [0.20, 0.35],
         speed: [0.8 * signSize, 1.55 * signSize],
@@ -326,7 +325,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'ui.seatbelt-sign-chime',
   title: 'Seatbelt Sign Chime',
-  category: 'ui', kind: 'lamprow', center: [0, 1.45],
+  category: 'ui', kind: 'lamprow',
   use: 'An overhead cabin seatbelt sign snaps on left half then right, clicking the buckle shut and casting a warm stripe across the ceiling panel.',
   find: {
     en: ['seatbelt sign', 'cabin chime', 'fasten seatbelt', 'aircraft indicator', 'amber sign', 'overhead sign', 'buckle alert'],

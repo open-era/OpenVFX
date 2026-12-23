@@ -27,7 +27,7 @@ export const foilSheet = defineShape({
   float xNorm = clamp(abs(q.x) / max(halfW, 0.05), 0.0, 1.0);
 
   // Curved shoulder arch + gentle collar dip at top center, billowing foil folds at bottom hem.
-  float collarDip = 0.08 * exp(-pow(q.x / max(ASPECT * 0.24, 0.1), 2.0)) * p_drape;
+  float collarDip = 0.08 * exp(-pow(abs(q.x / max(ASPECT * 0.24, 0.1)), 2.0)) * p_drape;
   float shoulderSlope = p_drape * 0.30 * xNorm * xNorm;
   float hemFlutter = sin(q.x * 3.8 + p_sweep * 5.2 + fract(SEED * 9.3) * 6.28) * 0.065 * p_crinkle * open;
   float hemArch = 0.08 * (1.0 - xNorm * xNorm) * p_drape;
@@ -68,7 +68,7 @@ export const foilSheet = defineShape({
   // Diagonal sweeping stadium-light sheen across the unfurling foil.
   float sweepCoord = (q.x * 0.72 + q.y * 0.48) / max(ASPECT * 0.85, 0.3);
   float sweepPos = mix(-1.25, 1.25, clamp(p_sweep, 0.0, 1.0));
-  float sweepBand = exp(-pow((sweepCoord - sweepPos) / 0.38, 2.0));
+  float sweepBand = exp(-pow(abs((sweepCoord - sweepPos) / 0.38), 2.0));
 
   // Shoulder collar specular highlight band.
   float collarLit = smoothstep(0.42, 0.90, (q.y - midY) / max(halfH, 0.1)) * (1.0 - 0.35 * xNorm);
@@ -121,7 +121,7 @@ export const crowdRail = defineShape({
 
   // Sweeping specular flash bouncing off the metal crowd rail from the crackling foil above.
   float fX = mix(-span * 0.95, span * 0.95, clamp(p_flashPos, 0.0, 1.0));
-  float flashBand = exp(-pow((q.x - fX) / max(span * 0.30, 0.18), 2.0)) * clamp(p_flashStrength, 0.0, 1.6);
+  float flashBand = exp(-pow(abs((q.x - fX) / max(span * 0.30, 0.18)), 2.0)) * clamp(p_flashStrength, 0.0, 1.6);
   float topSheen = smoothstep(-halfT, halfT, q.y - 0.22);
 
   vec3 col = mix(c0, c2, clamp(0.36 + topSheen * 0.28 + flashBand * 0.64, 0.0, 1.0));

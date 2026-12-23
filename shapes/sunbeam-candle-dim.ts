@@ -95,7 +95,7 @@ export const candleWax = defineShape({
   float seed = p_phase * 6.2831853;
   float soft = step(0.2, EDGE);
   // Pillar body with rounded bottom corners and a slightly narrower foot.
-  float taper = 0.025 * smoothstep(0.10, -0.70, uv.y);
+  float taper = 0.025 * (1.0 - smoothstep(-0.70, 0.10, uv.y));
   float bodyW = 0.70 - taper;
   vec2 q = abs(uv - vec2(0.0, -0.07)) - vec2(bodyW - 0.09, 0.63 - 0.09);
   float dB = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.09;
@@ -155,7 +155,7 @@ export const candleFlame = defineShape({
   float dc = abs(uv.x - bend * 0.7) - coreW;
   dc = max(dc, max(-0.64 - uv.y, uv.y - 0.30));
   float core = fill(dc);
-  float foot = smoothstep(0.20, 0.0, t);
+  float foot = (1.0 - smoothstep(0.0, 0.20, t));
   float coreQ = mix(smoothstep(0.0, 0.70, core), step(0.35, core), 1.0 - soft);
   float footQ = mix(max(foot * 0.55, (1.0 - smoothstep(0.0, 0.28, prof)) * 0.40), step(0.45, foot), 1.0 - soft);
   vec3 col = mix(mix(c1, c0, coreQ), c2, footQ);

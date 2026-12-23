@@ -45,7 +45,7 @@ export const fireworkStar = defineShape({
   col = mix(col, c2, clamp(isSub * 0.65 + smoothstep(0.55, 0.95, rNorm) * 0.45, 0.0, 0.8));
 
   float inkD = d * max(1.0, 0.12 / max(R * p_core, 0.001));
-  float border = mix(smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y))), 1.0, p_hard);
+  float border = mix((1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y)))), 1.0, p_hard);
   return vec4(inked(col, inkD), a * border);
 }`,
 });
@@ -97,7 +97,7 @@ export const arrivalPlume = defineShape({
   col = mix(col, c1, clamp(inner * 0.78, 0.0, 1.0));
 
   float inkD = signedD * max(1.0, 0.12 / max(w, 0.001));
-  float border = mix(smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y))), 1.0, p_hard);
+  float border = mix((1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y)))), 1.0, p_hard);
   return vec4(inked(col, inkD), a * border);
 }`,
 });

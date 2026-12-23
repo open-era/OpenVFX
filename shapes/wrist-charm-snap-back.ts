@@ -116,13 +116,13 @@ export const charmPendant = defineShape({
   float side = 0.5 + 0.5 * cos(ang + 2.35);
   gem = mix(gem, c0, 0.35 * side * side);
   gem = mix(gem, c1, ridge * 0.35);
-  gem = mix(gem, c1, 0.5 * side * smoothstep(0.055, 0.0, abs(dGem + 0.055)));
+  gem = mix(gem, c1, 0.5 * side * (1.0 - smoothstep(0.0, 0.055, abs(dGem + 0.055))));
   gem *= mix(0.82, 1.06, clamp((uv.y + 0.67) / 1.3, 0.0, 1.0));
 
   vec2 g = uv - vec2(-0.16, 0.2);
   vec2 ag = abs(g);
   float star = (ag.x * 0.34 + ag.y) * (ag.y * 0.34 + ag.x) - 0.042 * p_shine;
-  float inGem = smoothstep(0.02, -0.03, dGem);
+  float inGem = (1.0 - smoothstep(-0.03, 0.02, dGem));
   float starA = fillw(star, 0.1) * step(0.02, p_shine) * inGem;
   gem = mix(gem, c1, clamp(starA, 0.0, 1.0));
 

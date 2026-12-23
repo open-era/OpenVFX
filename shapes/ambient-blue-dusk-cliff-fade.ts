@@ -83,9 +83,9 @@ vec4 shape(vec2 uv) {
   // Long horizontal twilight cloud streaks drifting across the panoramic sky.
   float waveA = sin(q.x * 4.6 - drift + p_seed * 6.28318) * 0.045;
   float waveB = cos(q.x * 7.8 - drift * 1.45 - p_seed * 5.2) * 0.028;
-  float stratus1 = exp(-pow((h - 0.34 - waveA) * 12.5, 2.0)) * smoothstep(0.94, 0.28, abs(q.x));
-  float stratus2 = exp(-pow((h - 0.60 - waveB) * 14.0, 2.0)) * smoothstep(0.88, 0.22, abs(q.x));
-  float stratus3 = exp(-pow((h - 0.78 + waveA * 0.6) * 15.0, 2.0)) * smoothstep(0.80, 0.18, abs(q.x));
+  float stratus1 = exp(-pow(abs((h - 0.34 - waveA) * 12.5), 2.0)) * (1.0 - smoothstep(0.28, 0.94, abs(q.x)));
+  float stratus2 = exp(-pow(abs((h - 0.60 - waveB) * 14.0), 2.0)) * (1.0 - smoothstep(0.22, 0.88, abs(q.x)));
+  float stratus3 = exp(-pow(abs((h - 0.78 + waveA * 0.6) * 15.0), 2.0)) * (1.0 - smoothstep(0.18, 0.80, abs(q.x)));
   float clouds = clamp(stratus1 * 0.75 + stratus2 * 0.55 + stratus3 * 0.40, 0.0, 1.0);
 
   // ---- Soft atmospheric twilight rendering (neon & soft generated styles)
@@ -171,13 +171,13 @@ float cliffProfileY(float x, float sd) {
 
   // Dramatic sheer cliff drop-off between x = -0.04 and x = +0.16, with a jutting mid-cliff rock ledge at x = +0.12.
   float sheer = smoothstep(-0.04, 0.14, x);
-  float midLedge = 0.34 * exp(-pow((x - 0.13) * 9.5, 2.0));
-  float footBoulders = 0.14 * exp(-pow((x - 0.28) * 11.0, 2.0));
+  float midLedge = 0.34 * exp(-pow(abs((x - 0.13) * 9.5), 2.0));
+  float footBoulders = 0.14 * exp(-pow(abs((x - 0.28) * 11.0), 2.0));
 
   // Flat twilight cove waterline on the right (y = -0.52) broken by a sharp, unmistakable coastal sea-stack spire at x = +0.62.
   float coveY = -0.52;
-  float spireBody = 0.66 * exp(-pow((x - 0.62) * 9.2, 2.0));
-  float spireShoulder = 0.26 * exp(-pow((x - 0.72) * 12.0, 2.0));
+  float spireBody = 0.66 * exp(-pow(abs((x - 0.62) * 9.2), 2.0));
+  float spireShoulder = 0.26 * exp(-pow(abs((x - 0.72) * 12.0), 2.0));
 
   float body = mix(plateau, coveY, sheer) + midLedge + footBoulders + spireBody + spireShoulder;
   // Keep cove waterline clean and horizontal while cragging the rock edges.
@@ -244,7 +244,7 @@ vec4 shape(vec2 uv) {
   vec3 softRgb = mix(c1, c0, clamp(aboveShadow * (0.82 - 0.26 * fadeP) + strata * 0.30 + coveWater * 0.38, 0.0, 0.94));
   softRgb = mix(softRgb, c2, clamp(rimMask * 0.94, 0.0, 0.96));
 
-  float edgeFade = smoothstep(0.97, 0.84, abs(uv.x)) * smoothstep(0.97, 0.82, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.97, abs(uv.y)));
   float rimHalo = EDGE * 0.40 * rimStr * mix(0.96, 0.26, fadeP) * halo(max(dCliff, 0.0), 0.13)
                 * smoothstep(-0.40, 0.38, q.y) * edgeFade * smoothstep(0.06, 0.20, open);
   float softAlpha = max(cov, rimHalo);

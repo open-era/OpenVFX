@@ -1,9 +1,6 @@
 import { defineEffect, type Fx, type Vec2 } from '../../core/index.ts';
 import { dawnRow } from '../../shapes/dawn-turning-row.ts';
 
-/** Local height the artwork (cards and floor row) is lifted to, with the same centre, so the deep view is centred
- * over the lit floor while the 2D projection stays where it was. */
-const LIFT = 3.2;
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 const smooth = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a));
@@ -20,7 +17,7 @@ export default defineEffect({
     zh: ['晨光扫过转动的一排镜面', '日出时依次转向的太阳能板', '弧形反光镜阵列', '清晨阳光掠过镜面'],
   },
   events: ['level.start'],
-  timing: 'once', duration: 3.6, extent: 3.2, extentMax: 4, center: [0, LIFT],
+  timing: 'once', duration: 3.6, extent: 3.2, extentMax: 4,
   kind: 'sweep', objects: ['panels'],
   params: {
     count: { default: 6, min: 4, max: 8, about: 'Number of independently turning reflectors.' },
@@ -56,7 +53,7 @@ export default defineEffect({
       front: (u: number) => (progress(u) - 0.5) * (calm ? 0.38 : 2.12),
       rise: (u: number) => calm ? 0.71 : Math.min(1, 1.45 * u),
     };
-    const layerStyle = { size: span * Math.sqrt(fx.intensity), alpha: (u: number) => Math.min(1, 2 * open(u)), pos: [0, LIFT] as Vec2 };
+    const layerStyle = { size: span * Math.sqrt(fx.intensity), alpha: (u: number) => Math.min(1, 2 * open(u)), pos: [0, 0] as Vec2 };
     fx.shape(dawnRow, { name: 'rays', ...layerStyle, color: 'gold', color2: 'accent', color3: 'primary', glow: 0.52, p: { ...p, layer: 0 } });
     fx.shape(dawnRow, { name: 'sun', ...layerStyle, color: 'gold', color2: 'accent', color3: 'core', glow: 0.28, p: { ...p, layer: 1 } });
 
@@ -93,7 +90,7 @@ export default defineEffect({
         [-legHalf, footTop], [-0.86 * footHalf, footTop],
       ];
       const base2d = yC - tall - 0.183 * size;
-      const away = 2 * (LIFT + base2d);
+      const away = (2 - Math.sqrt(3)) * base2d;
       const yawAt = (u: number): number => {
         const lag = p.front(u) - xuv;
         return turnAt * (1 - 1.34 * smooth(-0.4, 0.18, lag));
@@ -101,7 +98,7 @@ export default defineEffect({
       fx.mesh({
         name: 'panels', count: 1, variation: 0, spin: 0, speed: 0, lift: 0, gravity: 0, drag: 0,
         geometry: { kind: 'extrude', outline, depth, bevel },
-        pos: [x, away, 0], rot: yawAt, size: (u: number) => open(u),
+        pos: [x, away, base2d], rot: yawAt, size: (u: number) => open(u),
         alpha: layerStyle.alpha,
         color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.7, emissive: 0.34,
         fallback: 'none',

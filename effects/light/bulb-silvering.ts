@@ -58,7 +58,7 @@ export default defineEffect({
     zh: ['灯泡玻璃镀银闪光', '银镜反应', '玻璃银膜', '灯泡内壁镀银'],
   },
   events: ['ui.ready'], kind: 'sweep', objects: ['glass', 'reflections'],
-  timing: 'once', duration: 1.2, center: [0, 1.3], extent: 1.75, extentMax: 3.4,
+  timing: 'once', duration: 1.2, extent: 1.75, extentMax: 3.4,
   params: {
     radius: { default: 1.55, min: 1, max: 2.1, about: 'Half-size of the glass and its reflections.' },
     sweep: { default: 0.43, min: 0.26, max: 0.65, about: 'Seconds for the film to spread over the glass.' },

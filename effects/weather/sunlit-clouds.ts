@@ -100,6 +100,17 @@ export default defineEffect({
         lowClouds: { speed: 2, colors: { core: '#5c6779' } },
       },
     },
+    sunriseBreak: {
+      about: 'A warm sun rises into the clearing between dark storm clouds, its glowing shafts parting the overcast.',
+      colors: ['#2c2c46', '#0d0c18', '#403d60', '#fff0b8'],
+      speed: 0.58, glow: 1.35,
+      params: { banks: 3, width: 1.22, billow: 1, gap: 1.24, flow: 1, shafts: 7, spread: 0.5, lean: 0 },
+      parts: {
+        highClouds: { colors: { core: '#7a4741' }, offset: [0, 0.12] },
+        lowClouds: { colors: { core: '#87504a' }, offset: [0, -0.12] },
+        sunbeams: { size: 1.17, offset: [0, -1.7], glow: 2.2, colors: { accent: '#ff8838' } },
+      },
+    },
   },
   build(fx) { sky(fx, false); },
   reduced(fx) { sky(fx, true); },

@@ -112,7 +112,7 @@ vec2 warp(vec2 uv) {
   float sx = (ci < 0.5 || (ci > 1.5 && ci < 2.5)) ? 1.0 : -1.0;
   float sy = ci < 1.5 ? -1.0 : 1.0;
   // Tight cylindrical distortion hugging the rolling crease so the revealed scene stays crisp and flat.
-  float band = exp(-pow((g.d - g.rad * 0.28) / max(g.rad * 0.58, 0.06), 2.0));
+  float band = exp(-pow(abs((g.d - g.rad * 0.28) / max(g.rad * 0.58, 0.06)), 2.0));
   float gate = smoothstep(0.0, 0.05, p_prog) * (1.0 - smoothstep(0.92, 0.99, p_prog));
   float push = band * gate * 0.14 * p_bend * (0.65 + 0.35 * sin(g.rollX * 3.14159265));
   vec2 worldAx = vec2(g.ax.x * sx, g.ax.y * (-sy));
@@ -129,7 +129,7 @@ export const pageSheet = defineShape({
 vec4 shape(vec2 uv) {
   if (p_calm > 0.5) {
     float g = vnoise(uv * vec2(ASPECT, 1.0) * 6.0 + PLAY * 13.0) - 0.5;
-    float spine = smoothstep(0.6, -1.0, uv.x);
+    float spine = (1.0 - smoothstep(-1.0, 0.6, uv.x));
     vec3 tintCol = mix(c0, c1, 0.4 + 0.5 * spine);
     vec3 base = p_whole > 0.5 ? (tintCol * 0.46) : mix(INK, tintCol, 0.32);
     vec3 col = base * (0.92 + 0.1 * p_grain * g);
@@ -190,7 +190,7 @@ vec4 shape(vec2 uv) {
 
   // Crease shadow tucked along the inner fold of the curled back (near s = 0, on the flap).
   float backMask = pageEdgeAA(g.backDist, p_px);
-  float valley = exp(-pow(g.s / max(g.rad * 0.36, 0.04), 2.0)) * backMask;
+  float valley = exp(-pow(abs(g.s / max(g.rad * 0.36, 0.04)), 2.0)) * backMask;
   float valleyA = mix(valley, step(abs(g.s), g.rad * 0.2) * backMask, cel) * 0.28 * min(1.3, p_shadow);
 
   float a = clamp(max(castA, valleyA) * inGate, 0.0, 0.8);
@@ -217,7 +217,7 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical lighting on the curved roll (-rad <= s <= 0) vs flat folded corner (s > 0).
   float onRoll = step(g.s, 0.0);
-  float specSoft = exp(-pow((g.rollX - 0.42) / 0.24, 2.0)) * onRoll;
+  float specSoft = exp(-pow(abs((g.rollX - 0.42) / 0.24), 2.0)) * onRoll;
   float specCel = step(abs(g.rollX - 0.42), 0.16) * onRoll;
   float spec = mix(specSoft, specCel, cel);
 

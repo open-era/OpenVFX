@@ -31,7 +31,7 @@ export const courtyardPuddle = defineShape({
   // Subtle flagstone paving joint grid visible beneath the shallow rainwater film.
   float gx = abs(fract((q.x + 0.35) * 2.2) - 0.5);
   float gy = abs(fract((q.y + 0.25) * 3.0) - 0.5);
-  float joint = smoothstep(0.075, 0.018, min(gx, gy));
+  float joint = (1.0 - smoothstep(0.018, 0.075, min(gx, gy)));
 
   // Two looping raindrop ripple rings synced cleanly to p_phase (wraps 0..1 seamlessly).
   float ph1 = fract(p_phase);

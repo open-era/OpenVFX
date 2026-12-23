@@ -3,14 +3,12 @@ import type { Vec2 } from '../../core/index.ts';
 import { openSleeve, sleeveIndex } from '../../shapes/open-sleeve.ts';
 
 const duration = 3.2;
-// 3D-first: the sleeve is a thick solid turned ring standing on the floor in space (an extruded annular sleeve
+// 3D-first: the sleeve is a thick solid turned ring centred on the play point (an extruded annular sleeve
 // with its bore open and a narrow split), while the original painted sleeve and index marks stand upright on
-// its front face as before. The whole picture is lifted by LIFT and the play's centre carries the same lift,
-// so the flat 2D projection and framing are unchanged: flat hosts draw the solid's silhouette squashed by
-// sqrt(3/4) and centred by its ground placement, and the ring's outline is solved to sit inside the painted
-// ring's opaque body with margins, leaving the see-through bore untouched.
+// its front face as before. Flat hosts draw the solid's silhouette squashed by sqrt(3/4), so the ring's
+// outline divides its height by FLAT to sit inside the painted ring's opaque body with margins, leaving the
+// see-through bore untouched.
 const FLAT = Math.sqrt(0.75);
-const LIFT = 1.36;
 /** Depth of the sleeve solid in local sleeve-wide units (scaled by r * close). */
 const RING_DEPTH = 0.62;
 const RING_BEVEL = 0.012;
@@ -19,8 +17,6 @@ const RING_SLIT = 0.14;
 const RING_SAMPLES = 32;
 const RING_PAD_OUT = 0.1;
 const RING_PAD_IN = 0.11;
-/** Away offset that centres the solid's flat silhouette on the painted face's lifted centre. */
-const RING_AWAY = 2 * (LIFT - FLAT * LIFT);
 const FACE_EPS = 0.02;
 
 /** Outer radius of the drawn sleeve silhouette in q units: straight sides and elliptical caps. */
@@ -78,7 +74,7 @@ export default defineEffect({
     en: ['hollow cylinder spinning slowing down', 'spinning tube coming to a stop', 'open drum spin down', 'rotating sleeve braking', 'hollow rotor losing speed'],
     zh: ['空心圆柱旋转减速', '转筒缓慢停转', '空心管旋转停止', '套筒制动'],
   },
-  events: ['charge.release'], timing: 'once', duration, center: [0, LIFT], extent: 1.86, extentMax: 2.48,
+  events: ['charge.release'], timing: 'once', duration, extent: 1.86, extentMax: 2.48,
   params: {
     radius: { default: 1.46, min: 0.96, max: 1.94, about: 'Outside radius of the cylinder.' },
     height: { default: 0.29, min: 0.18, max: 0.37, about: 'Projected drum height as a fraction of its diameter.' },
@@ -110,7 +106,7 @@ export default defineEffect({
     const size = (u: number) => 1.12 * r * close(u);
     const ringSize = (u: number) => r * close(u);
     // The painted face rides just in front of the solid's front face as it scales with the sleeve.
-    const cardZ = (u: number) => -RING_AWAY + ringSize(u) * (RING_DEPTH / 2) + FACE_EPS;
+    const cardZ = (u: number) => ringSize(u) * (RING_DEPTH / 2) + FACE_EPS;
     const ring = sleeveRing(height, depth, bore);
     // The painted sleeve and its marks glow over what is behind them, so in the flat view the solid's silhouette
     // takes the neutral ink role (its primary rim only shows at grazing edges in 3D) to leave their colours.
@@ -122,7 +118,7 @@ export default defineEffect({
     // flat view exactly as they blended over the backdrop.
     fx.mesh({
       name: 'drum', dur: duration, geometry: ring, size: ringSize,
-      pos: [0, RING_AWAY, LIFT], variation: 0, count: 1,
+      pos: [0, 0, 0], variation: 0, count: 1,
       color: shell, color2: shell, color3: 'primary',
       rim: 0.85, emissive: 0, alpha: shellAlpha, fallback: 'none',
     });
@@ -133,12 +129,12 @@ export default defineEffect({
       if (!far) {
         fx.shape(openSleeve, {
           name: 'drum', dur: duration, facing: 'upright',
-          pos: (u: number): [number, number, number] => [0, LIFT, cardZ(u)],
+          pos: (u: number): [number, number, number] => [0, 0, cardZ(u)],
           size, color: 'primary', color2: 'secondary', color3: 'accent', p,
         });
         fx.shape(sleeveIndex, {
           name: 'indexMarks', dur: duration, facing: 'upright',
-          pos: (u: number): [number, number, number] => [0, LIFT, cardZ(u) + 0.012],
+          pos: (u: number): [number, number, number] => [0, 0, cardZ(u) + 0.012],
           size, color: 'accent', color2: 'secondary', color3: 'core', p,
         });
       }
@@ -164,8 +160,8 @@ export default defineEffect({
             const vertical = (i - 1) * height * r * 0.68 - depth * orbit * Math.cos(a);
             return [
               orbit * Math.sin(a),
-              vertical + LIFT,
-              -RING_AWAY - 0.35 * orbit * Math.cos(a),
+              vertical,
+              -0.35 * orbit * Math.cos(a),
             ];
           },
           width: u => r * (0.102 - i * 0.014) * (1 - u * u) * (fx.reduced ? 0.55 : 1),

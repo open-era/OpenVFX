@@ -54,7 +54,6 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const lightBg = fx.look.backdrop === 'light';
   const own = (part: string): boolean => fx.recoloured(part, true);
-  const lift = 0.9 * logScale;
 
   const TOTAL_DUR = 1.18;
   const HIT_U = 0.12;
@@ -97,7 +96,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       geometry: side === 1 ? LOG_HALF_RIGHT : LOG_HALF_LEFT,
       dur: TOTAL_DUR,
       variation: 0,
-      pos: [0, 0.02 * logScale, lift - 0.08 * logScale],
+      pos: [0, 0.02 * logScale, -0.08 * logScale],
       rot: 0,
       radius: (u) => halfX(side, u),
       tilt: (u) => side * halfTilt(u),
@@ -118,7 +117,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       pos: (u) => {
         const sp = splitAt(u);
         const dropY = -sp * (0.14 + openAngle * 0.12) * logScale;
-        return [halfX(side, u), lift + dropY, 0.02 * logScale];
+        return [halfX(side, u), dropY, 0.02 * logScale];
       },
       size: [halfQuadW, halfQuadH],
       rot: (u) => -side * halfTilt(u),
@@ -155,10 +154,10 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       const hitW = HIT_TIME / wedgeDur;
       if (u < hitW) {
         const pre = ease.in(u / Math.max(0.05, hitW));
-        return [0, lift + lerp(1.16, 0.86, pre) * logScale, 0.08 * logScale];
+        return [0, lerp(1.16, 0.86, pre) * logScale, 0.08 * logScale];
       }
       const drive = ease.outCubic(clamp01((u - hitW) / Math.max(0.15, 0.72 - hitW)));
-      return [0, lift + lerp(0.86, -0.18, drive) * logScale, 0.06 * logScale];
+      return [0, lerp(0.86, -0.18, drive) * logScale, 0.06 * logScale];
     },
     size: [wedgeW, wedgeH],
     color: 'primary',
@@ -181,7 +180,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
     at: HIT_TIME,
     dur: crackDur,
     path: (s) => {
-      const y = lift + lerp(0.72, -0.78, s) * logScale;
+      const y = lerp(0.72, -0.78, s) * logScale;
       const zig = Math.sin(s * 17.0 + zigSeed) * 0.055 * Math.sin(s * Math.PI) * logScale;
       const z = (0.08 + 0.18 * Math.sin(s * Math.PI)) * logScale;
       return [zig, y, z];
@@ -197,7 +196,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 4. Overhead mallet strike flash burst & shockwave ring on the wedge poll.
-  const strikeY = lift + 0.86 * logScale;
+  const strikeY = 0.86 * logScale;
   const strikeR = (0.72 + 0.32 * strikeForce) * logScale;
   fx.shape(ring, {
     name: 'malletStrike',
@@ -237,7 +236,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
     name: 'malletStrike',
     at: HIT_TIME,
     dur: 0.55,
-    pos: [0, lift + 0.35 * logScale],
+    pos: [0, 0.35 * logScale],
     color: 'accent',
     radius: 2.2 * logScale,
     intensity: keys([0, 1.4 * strikeForce * fx.intensity], [0.28, 0.8 * fx.intensity], [1, 0]),
@@ -258,7 +257,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       count: chipN,
       life: [0.38, 0.62],
       depthOffset: (p) => -0.14 * logScale + (p.r[3] - 0.5) * 1.4 * logScale * (0.4 + 0.8 * p.u),
-      from: { shape: 'line', from: [0, lift + 0.62 * logScale], to: [0, lift - 0.25 * logScale] },
+      from: { shape: 'line', from: [0, 0.62 * logScale], to: [0, -0.25 * logScale] },
       dir: Math.PI * 0.5,
       spread: Math.PI * 1.25,
       speed: calm ? [0.7, 1.4] : [1.45, 3.2],
@@ -283,7 +282,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       count: dustN,
       life: [0.3, 0.52],
       depthOffset: (p) => -0.12 * logScale + (p.r[3] - 0.5) * 1.2 * logScale * (0.4 + 0.8 * p.u),
-      from: { shape: 'line', from: [0, lift + 0.5 * logScale], to: [0, lift - 0.5 * logScale] },
+      from: { shape: 'line', from: [0, 0.5 * logScale], to: [0, -0.5 * logScale] },
       dir: Math.PI * 0.5,
       spread: Math.PI * 1.4,
       speed: calm ? [0.4, 0.9] : [0.85, 2.0],
@@ -317,7 +316,6 @@ export default defineEffect({
   events: ['break.wood', 'hit.heavy'],
   timing: 'once',
   duration: 1.28,
-  center: [0, 0.9],
   extent: 2.4,
   extentMax: 3.7,
   elemental: false,

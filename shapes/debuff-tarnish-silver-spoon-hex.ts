@@ -52,7 +52,7 @@ vec4 shape(vec2 uv) {
 
   // Handle specular ridge running along the centre of the shaft
   float handleMask = smoothstep(-0.04, 0.08, uv.x);
-  float handleSpec = exp(-pow((uv.y - 0.025) / 0.04, 2.0)) * handleMask * (1.0 - 0.35 * p_dullness);
+  float handleSpec = exp(-pow(abs((uv.y - 0.025) / 0.04), 2.0)) * handleMask * (1.0 - 0.35 * p_dullness);
 
   // Spreading dull tarnish patches on the spoon bowl (1..5 organic blooms driven by patchCount & sheenLoss)
   float nPatch = clamp(floor(p_patchCount + 0.5), 1.0, 5.0);
@@ -88,7 +88,7 @@ vec4 shape(vec2 uv) {
 
   float patchMask = fillw(dActivePatch, 0.075);
   // Eerie hex-corrosion rim glowing right along the spreading boundary of each dull patch
-  float borderBand = exp(-pow(dActivePatch / 0.042, 2.0)) * step(dSpoon, 0.0);
+  float borderBand = exp(-pow(abs(dActivePatch / 0.042), 2.0)) * step(dSpoon, 0.0);
 
   // Polished silver body in crisp c1 (primary) with metallic shading
   float metalGrad = 0.84 + 0.18 * (1.0 - abs(uv.y) * 1.6) + 0.14 * rimSheen;
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
   vec3 hexEdgeCol = c2 * (1.02 + 0.22 * sin(phase));
 
   // Ornate engraved accent dot inside the handle finial
-  float finialRing = exp(-pow((length(fp) - 0.58) / 0.14, 2.0)) * step(0.55, uv.x);
+  float finialRing = exp(-pow(abs((length(fp) - 0.58) / 0.14), 2.0)) * step(0.55, uv.x);
 
   vec3 bodyCol = mix(silverCol, tarnishCol, patchMask * 0.94);
   bodyCol = mix(bodyCol, hexEdgeCol, clamp(borderBand * 0.88 + finialRing * 0.55, 0.0, 0.95));

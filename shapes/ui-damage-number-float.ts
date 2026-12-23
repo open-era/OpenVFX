@@ -68,7 +68,7 @@ export const brassLedgerRail = defineShape({
   // Main side rails in c0, corner brackets & studs in c1, active detent row ticks in c2.
   float bracketMix = clamp(step(dLip, dRail + 0.005) + step(dStud, dRail + 0.005), 0.0, 1.0);
   vec3 col = mix(c0, c1, bracketMix * 0.9);
-  float tickSel = smoothstep(0.02, -0.015, dTicks);
+  float tickSel = (1.0 - smoothstep(-0.015, 0.02, dTicks));
   col = mix(col, c2, clamp(tickSel * (0.45 + 0.55 * tickHot), 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.11 / max(w, 1e-4));

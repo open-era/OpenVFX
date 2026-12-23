@@ -121,7 +121,7 @@ vec4 shape(vec2 uv) {
     float crest = 1.0 - smoothstep(0.0, max(0.16, fwG * 0.9), abs(gcell - 0.20));
     float gid = 0.55 + 0.45 * hash21(vec2(floor(gc), floor(PLAY * 37.0) + 1.3));
     float broken = smoothstep(0.34, 0.72, vnoise(vec2(t * 5.0, gcell * 2.1) + seed * 1.7));
-    float inside = smoothstep(0.95, 0.6, edgeFrac);
+    float inside = (1.0 - smoothstep(0.6, 0.95, edgeFrac));
     float line = max(furrow, crest * 0.62) * broken * inside * gid;
     float cov = fillw(d, 0.035) * line * 0.85;
     vec3 paint = mix(c0 * 0.78, c1, crest * (0.50 + 0.35 * df));

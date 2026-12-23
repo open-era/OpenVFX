@@ -88,7 +88,7 @@ vec4 shape(vec2 uv) {
   vec2 s = f.s;
   // Dusk sky: accent overhead warming through primary toward the horizon.
   vec3 col = mix(mix(c2 * 0.72, c0, 0.55), c2 * 0.72, smoothstep(-0.25, 1.0, s.y));
-  col = mix(col, c0, 0.50 * smoothstep(0.15, -0.2, s.y) * smoothstep(-0.55, -0.15, s.y));
+  col = mix(col, c0, 0.50 * (1.0 - smoothstep(-0.2, 0.15, s.y)) * smoothstep(-0.55, -0.15, s.y));
   // Two flat cloud bars in secondary across the upper sky.
   float cloud1 = max(abs(s.y - 0.56 - 0.05 * sin(s.x * 2.6)) - 0.075, abs(s.x + 0.22) - 0.58);
   col = mix(col, c1, 0.92 * fillw(cloud1, 0.25));
@@ -159,7 +159,7 @@ vec4 shape(vec2 uv) {
   vec3 sea = mix(c2 * 0.46, c1 * 0.62, 0.32);
   sea = mix(sea, c0, 0.55 * fillw(abs(s.y - water + 0.11 - 0.03 * sin(s.x * 9.0 + 0.5)) - 0.022, 0.15));
   sea = mix(sea, c1, 0.65 * fillw(abs(s.y - water + 0.27 + 0.03 * sin(s.x * 7.0)) - 0.022, 0.15));
-  float glint = smoothstep(0.55, 0.08, abs(s.x - 0.34 - 0.05 * sin(s.y * 16.0)))
+  float glint = (1.0 - smoothstep(0.08, 0.55, abs(s.x - 0.34 - 0.05 * sin(s.y * 16.0))))
               * fillw(abs(s.y - water + 0.15 - 0.025 * sin(s.x * 18.0)) - 0.028, 0.15);
   sea = mix(sea, c0, 0.8 * glint);
   col = mix(col, sea, fillw(s.y - water, 0.14));

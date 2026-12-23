@@ -374,6 +374,33 @@ export default defineEffect({
         meshMotes: { off: true },
       },
     },
+    glitchWireframe: {
+      about: 'Unstable holographic wireframe: a nearly flat bright mesh snaps open and shut fast, stretched wide and twisting while its sparks jump erratically and the projection jolts.',
+      colors: ['#35b6d8', '#121a55', '#ff5ae0'],
+      speed: 1.35,
+      intensity: 1.15,
+      glow: 1.45,
+      jitter: 1,
+      spin: 2.4,
+      shake: 4,
+      zoom: 4,
+      stretch: [1.16, 0.84],
+      params: {
+        hingeSpeed: 1.8,
+        panelGap: 0.006,
+        edgeGlow: 1.8,
+        meshSize: 1.24,
+        tiltAngle: 0.22,
+        arcWidth: 0.03,
+        vertexSparks: 34,
+        dataMotes: 26,
+      },
+      parts: {
+        tableGrid: { off: true },
+        settlePulse: { off: true },
+        hingeArcs: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

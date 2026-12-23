@@ -183,7 +183,7 @@ export const stitchSnapFlares = defineShape({
       float dCross = min(max(q.x - starR * 0.22, q.y - starR * 1.15), max(q.y - starR * 0.22, q.x - starR * 1.15));
       float dStar = min(dDiag, dCross);
 
-      float sCov = fillw(dStar, max(starR * 1.8, 0.04)) * alive * smoothstep(1.0, 0.72, age);
+      float sCov = fillw(dStar, max(starR * 1.8, 0.04)) * alive * (1.0 - smoothstep(0.72, 1.0, age));
       float sHalo = isSoft * 0.62 * halo(max(dStar, 0.0), starR * 1.6 + 0.03) * life;
 
       // Expanding crisp popped-loop micro-ring.

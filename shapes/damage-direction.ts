@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
     float thick = max(actualR - rInner, 0.0);
     float d = rInner - r;
     float feather = max(0.025, p_depth * (0.34 + 0.42 * p_soft) * EDGE);
-    float softCover = smoothstep(feather, -feather * 0.45, d) * smoothstep(1.0, 0.05, angT);
+    float softCover = smoothstep(feather, -feather * 0.45, d) * (1.0 - smoothstep(0.05, 1.0, angT));
     float flatCover = mix(fillw(d, 0.22), step(d, 0.0), hard) * step(0.004, thick);
     float cover = mix(flatCover, softCover, EDGE);
     float rimGrad = clamp((r - rInner) / max(thick, 0.02), 0.0, 1.0);
@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   // Part 1: bright curved arrival pulse crest riding along the wedge's middle arc, tapering to razor points at its tips.
   if (p_part < 1.5) {
     if (p_depth <= 0.004) return vec4(c0, 0.0);
-    float spanMask = smoothstep(1.0, 0.14, angT);
+    float spanMask = (1.0 - smoothstep(0.14, 1.0, angT));
     float depthNow = p_depth * (1.0 + 0.14 * p_pulse);
     float localRimR = mix(actualR, smoothR, archCurve * clamp(depthNow / 0.22, 0.0, 1.0));
     float rInner = localRimR - depthNow * archCurve;

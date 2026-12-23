@@ -11,8 +11,6 @@ function draw(fx: Fx<Parameter>, quiet: boolean) {
   const eye = fx.rand.range(-0.17, 0.4);
   const flat = fx.look.solid > 0;
   const beat = (u: number) => quiet ? 0 : pulse * (0.5 - 0.5 * Math.cos(6 * Math.PI * u));
-  // Stand the solid timber plank cleanly on y = 0 because fx.mesh marks the play grounded.
-  const liftY = 0.91 * height * scale + 0.02;
   const plankDepth = 0.34 * scale;
   const halfDepth = plankDepth * 0.5;
   const hw = 0.84 * width * scale;
@@ -27,7 +25,7 @@ function draw(fx: Fx<Parameter>, quiet: boolean) {
     name: 'timber',
     geometry: plank,
     dur: fx.duration,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: u => (open(u) < 0.52 ? 0 : open(u)),
     color: 'primary',
     color2: 'secondary',
@@ -41,7 +39,7 @@ function draw(fx: Fx<Parameter>, quiet: boolean) {
     const zOff = pass === 0 ? 0.015 : pass === 1 ? 0.03 : pass === 2 ? 0.046 : 0.068;
     fx.shape(wickingGrain, {
       name, dur: fx.duration,
-      pos: u => [0, liftY, halfDepth * open(u) + zOff],
+      pos: u => [0, 0, halfDepth * open(u) + zOff],
       facing: 'upright',
       size: [u => width * scale * open(u), u => height * scale * open(u)],
       color: pass === 0 ? 'primary' : pass === 1 ? 'secondary' : 'accent',
@@ -71,7 +69,6 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once',
   duration: 3.2,
-  center: [0, 2.02],
   extent: 2.25,
   extentMax: 2.8,
   kind: 'creep',

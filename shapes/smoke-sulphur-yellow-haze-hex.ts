@@ -20,12 +20,12 @@ export const hollowBasin = defineShape({
   glsl: `float sdHillRidge(vec2 uv, float hS) {
   // Asymmetric twin-hill skyline profile: taller craggy peak on left, broader ridged bluff on right, deep hollow between.
   // Both hills taper naturally all the way down to the marsh floor with zero sliced edges.
-  float leftPeak = exp(-pow((uv.x + 0.48) / 0.20, 2.0)) * (0.44 + 0.22 * hS);
-  float leftShoulder = exp(-pow((uv.x + 0.66) / 0.14, 2.0)) * (0.16 + 0.07 * hS);
-  float rightPeak = exp(-pow((uv.x - 0.46) / 0.22, 2.0)) * (0.38 + 0.19 * hS);
-  float rightSpur = exp(-pow((uv.x - 0.67) / 0.14, 2.0)) * (0.14 + 0.06 * hS);
+  float leftPeak = exp(-pow(abs((uv.x + 0.48) / 0.20), 2.0)) * (0.44 + 0.22 * hS);
+  float leftShoulder = exp(-pow(abs((uv.x + 0.66) / 0.14), 2.0)) * (0.16 + 0.07 * hS);
+  float rightPeak = exp(-pow(abs((uv.x - 0.46) / 0.22), 2.0)) * (0.38 + 0.19 * hS);
+  float rightSpur = exp(-pow(abs((uv.x - 0.67) / 0.14), 2.0)) * (0.14 + 0.06 * hS);
   float crag = (vnoise(vec2(uv.x * 8.0 + 1.4, 2.3)) - 0.5) * 0.055 * (1.0 - smoothstep(0.65, 0.90, abs(uv.x)));
-  float valleyDip = -0.22 - 0.06 * exp(-pow(uv.x / 0.22, 2.0));
+  float valleyDip = -0.22 - 0.06 * exp(-pow(abs(uv.x / 0.22), 2.0));
   float ridgeY = valleyDip + leftPeak + leftShoulder + rightPeak + rightSpur + crag;
   return uv.y - ridgeY;
 }
@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   float cover = fillw(d, max(0.14, PIXEL * 1.35));
 
   // Inner valley slope illumination where the brimming sulphur mist lights up the facing hillsides.
-  float innerSlope = smoothstep(0.62, 0.16, abs(uv.x)) * smoothstep(-0.42, 0.14, uv.y);
+  float innerSlope = (1.0 - smoothstep(0.16, 0.62, abs(uv.x))) * smoothstep(-0.42, 0.14, uv.y);
   // Crisp rim highlight tracing the twin hill ridge lines.
   float ridgeRim = smoothstep(-0.075, -0.008, dSky) * smoothstep(-0.22, 0.18, uv.y);
   // Layered dark rock strata along the slopes.

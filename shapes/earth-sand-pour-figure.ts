@@ -123,7 +123,7 @@ vec4 shape(vec2 uv) {
   dBody = max(dBody, y0 - 0.06 - p.y);
 
   float dUv = dBody / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float bodyA = fillw(dUv, 0.26) * edgeGuard;
 
   // Cascading fine grain strata slipping downward over the hood, shoulders, and cloak folds.
@@ -196,7 +196,7 @@ vec4 shape(vec2 uv) {
   float dStream = dMin - wMod;
   float dUv = dStream / max(p_hx, 0.1);
 
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
   float streamFill = fillw(dUv, 0.28) * inY;
   // Soft sunlit sand mist halo hugging the falling streams on non-solid themes.
   float streamHalo = (1.0 - S) * halo(max(dStream, 0.0), 0.22 * spillW) * inY * clamp(0.46 + 0.34 * p_sheen, 0.25, 1.05);
@@ -247,9 +247,9 @@ vec4 shape(vec2 uv) {
   // Twin overlapping sand cones centered where the two arm streams strike, linked by a grounded central dune ridge,
   // feathering smoothly down to the floor at the outer toes so there are never boxy clipped corners!
   float coneW = max(spread * 0.44, 0.36);
-  float hL = peakH * exp(-pow((w.x - hitL) / coneW, 2.0));
-  float hR = peakH * exp(-pow((w.x - hitR) / coneW, 2.0));
-  float hBase = peakH * 0.52 * exp(-pow((w.x - midX) / max(spread * 0.72, 0.50), 2.0));
+  float hL = peakH * exp(-pow(abs((w.x - hitL) / coneW), 2.0));
+  float hR = peakH * exp(-pow(abs((w.x - hitR) / coneW), 2.0));
+  float hBase = peakH * 0.52 * exp(-pow(abs((w.x - midX) / max(spread * 0.72, 0.50)), 2.0));
   float toeTaper = smoothstep(spread, spread * 0.58, abs(w.x - midX));
 
   float floorY = y0 - 0.30 - 0.04 * toeTaper;
@@ -261,7 +261,7 @@ vec4 shape(vec2 uv) {
   float dHeap = max(max(dTop, dBot), dSides);
   float dUv = dHeap / max(p_hy, 0.1);
 
-  float edgeGuard = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float heapA = fillw(dUv, 0.30) * edgeGuard;
 
   // Expanding sand-ripple rings radiating outward from each stream impact cone!

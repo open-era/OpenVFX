@@ -56,11 +56,11 @@ vec4 shape(vec2 uv) {
 
   // Curved glossy highlight arc on the upper-left shell curve + travelling catch-of-light glint.
   vec2 pShine = pTop / max(rad, 1e-4);
-  float glossArc = smoothstep(0.14, 0.02, abs(length(pShine - vec2(-0.1, 0.08)) - 0.68))
-    * smoothstep(0.15, 0.45, pShine.y) * smoothstep(0.35, -0.35, pShine.x);
+  float glossArc = (1.0 - smoothstep(0.02, 0.14, abs(length(pShine - vec2(-0.1, 0.08)) - 0.68)))
+    * smoothstep(0.15, 0.45, pShine.y) * (1.0 - smoothstep(-0.35, 0.35, pShine.x));
   // Sweeping diagonal sheen across the whole shell when glint sweeps 0..1.
   float diag = (pTop.x + pTop.y * 0.6) / max(rad, 1e-4) * 0.5 + 0.5;
-  float sweepGlint = smoothstep(0.28, 0.0, abs(diag - p_glint));
+  float sweepGlint = (1.0 - smoothstep(0.0, 0.28, abs(diag - p_glint)));
 
   // Inner seam light pouring out of the gap as the shell prepares to pop and splits open.
   float dGapBar = max(abs(uv.y) - max(gap * 0.72, rad * 0.09), abs(uv.x) - rad * (0.95 + 0.35 * p_split));
@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: luminous glossy two-tone capsule with soft rim glow and bright splitting core.
-  float edgeMask = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float shellA = fill(dShell);
   float rimGlow = EDGE * 0.32 * halo(max(dShell, 0.0), 0.14) * p_scale;
   float a = clamp(max(max(shellA, rimGlow), gapLight) * edgeMask, 0.0, 1.0);
@@ -163,7 +163,7 @@ export const revealRays = defineShape({
   }
 
   // Soft themes: radiant translucent prize sunbeam wedges and soft radial core bloom (no hard grey disc while fading).
-  float edgeMask = smoothstep(0.98, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.74, 0.98, max(abs(uv.x), abs(uv.y))));
   float rayA = smoothstep(wedge + 0.18, max(wedge - 0.16, 0.0), frac) * pow(rayTaper, 1.15) * clamp(p_width * 1.25, 0.0, 1.0);
   float coreRad = max(p_core * 1.9, 0.02);
   float coreSoft = p_core > 0.01 ? pow(clamp(1.0 - r / coreRad, 0.0, 1.0), 2.0) * clamp(p_core * 4.0, 0.0, 1.0) : 0.0;

@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical brushed metallic barrel shading with heat-blued lip tint near the exit.
   float cyl = smoothstep(-0.34, 0.34, uv.y);
-  float specBand = smoothstep(0.14, 0.0, abs(uv.y - 0.14));
+  float specBand = (1.0 - smoothstep(0.0, 0.14, abs(uv.y - 0.14)));
   float lipHeat = smoothstep(0.05, 0.45, uv.x);
   vec3 metal = mix(c0, c1, clamp(lipHeat * (0.35 + 0.4 * p_heat), 0.0, 1.0));
   metal *= 0.74 + 0.32 * (1.0 - abs(cyl - 0.65));
@@ -100,9 +100,9 @@ export const overrunFlame = defineShape({
   // Inner Mach shock-diamond chain along the jet axis (3 bright compressed nodes).
   float coreY = abs(uv.y) / max(halfH, 0.02);
   float diamondWave = pow(max(0.0, cos((t * 3.0 - 0.35) * 3.14159265)), 2.0) * (1.0 - smoothstep(0.0, 0.85, t));
-  float coreMask = smoothstep(0.62, 0.12, coreY) * smoothstep(0.95, 0.08, t) * (0.55 + 0.45 * diamondWave) * inX;
+  float coreMask = (1.0 - smoothstep(0.12, 0.62, coreY)) * (1.0 - smoothstep(0.08, 0.95, t)) * (0.55 + 0.45 * diamondWave) * inX;
   // Lean afterburn fringe (c1 / accent) along the outer jet shear layer and root collar.
-  float fringe = clamp(max(smoothstep(0.42, 0.92, coreY), smoothstep(0.32, 0.0, t) * 0.7), 0.0, 1.0);
+  float fringe = clamp(max(smoothstep(0.42, 0.92, coreY), (1.0 - smoothstep(0.0, 0.32, t)) * 0.7), 0.0, 1.0);
 
   vec3 flameCol = mix(c0, c1, fringe * 0.88);
   flameCol = mix(flameCol, c2, clamp(coreMask * 0.95, 0.0, 1.0));

@@ -41,7 +41,7 @@ export const fireCurtain = defineShape({
   float ax = abs(uv.x);
 
   // Horizontal envelope: tallest in the middle (p_arch), tapering cleanly toward both ends.
-  float env = (1.0 - p_arch * pow(ax, 1.55)) * smoothstep(0.95, 0.7, ax);
+  float env = (1.0 - p_arch * pow(ax, 1.55)) * (1.0 - smoothstep(0.7, 0.95, ax));
   // Centre-out reveal (0..1.16) and ends-in collapse (1.16..0).
   float openMask = smoothstep(0.0, 0.28, p_reveal * spread - ax * 0.88);
   if (openMask <= 0.001) return vec4(0.0);
@@ -95,7 +95,7 @@ export const fireCurtain = defineShape({
   float heat = (1.0 - relH) + 0.28 * (turb - 0.44) + 0.22 * (lick - 0.45);
   float sharp = mix(0.03, 0.22, EDGE);
   float midBand = smoothstep(0.28 - sharp, 0.28 + sharp, heat);
-  float coreBand = smoothstep(0.68 - sharp, 0.68 + sharp, heat) * smoothstep(0.9, 0.48, ax);
+  float coreBand = smoothstep(0.68 - sharp, 0.68 + sharp, heat) * (1.0 - smoothstep(0.48, 0.9, ax));
 
   vec3 flameRgb = mix(c2, c0, midBand);
   flameRgb = mix(flameRgb, c1, coreBand * mix(0.86, 0.92, EDGE));
@@ -129,7 +129,7 @@ export const scorchLine = defineShape({
   if (openMask <= 0.001) return vec4(0.0);
 
   // Organic ragged scorch width along the line, tapering neatly at both ends.
-  float taper = smoothstep(0.94, 0.6, ax);
+  float taper = (1.0 - smoothstep(0.6, 0.94, ax));
   float rag = 0.76 + 0.3 * vnoise(vec2(uv.x * 5.8 + fract(PLAY * 9.7) * 20.0, 3.1));
   float pulse = 0.92 + 0.08 * sin(TAU * 2.0 * ph + uv.x * 4.0);
   float halfW = p_width * taper * openMask * rag * pulse;

@@ -62,16 +62,16 @@ vec4 shape(vec2 uv) {
   float litM = exp(-(dlM * dlM) / (lampW * lampW * 1.4));
   float rr = length(eM);
   vec3 pit = mix(c1 * 0.46, c1 * 0.20, smoothstep(0.1, -0.55 * m, q.y));
-  float back = smoothstep(0.02, 0.95, eM.y) * smoothstep(1.05, 0.78, rr);
+  float back = smoothstep(0.02, 0.95, eM.y) * (1.0 - smoothstep(0.78, 1.05, rr));
   pit = mix(pit, mix(c1, c0, 0.42), 0.55 * back * (0.45 + 0.55 * litM));
   pit *= 1.0 - 0.42 * smoothstep(0.80, 1.0, rr);
   float pulse = 0.84 + 0.16 * sin(U * 12.5663706 + PLAY * 6.2831853);
   float gp = length((q - vec2(0.0, -0.02)) / vec2(0.40, 0.20 * m));
   float glowMask = halo(max(gp - 0.12, 0.0), 0.95) * (0.70 + 0.30 * pulse);
-  pit = mix(pit, c2, 0.32 * (0.45 + 0.55 * p_shimmer) * smoothstep(1.0, 0.55, rr));
+  pit = mix(pit, c2, 0.32 * (0.45 + 0.55 * p_shimmer) * (1.0 - smoothstep(0.55, 1.0, rr)));
   pit = mix(pit, mix(c2, c0, 0.55), clamp(0.75 * p_glow * glowMask, 0.0, 0.80));
   float shim = 0.5 + 0.5 * sin(q.x * 26.0 + q.y * 9.0 + PLAY * 6.2831853 + U * 12.5663706 + 2.4 * vnoise(q * 11.0 + U * 1.3));
-  pit = mix(pit, c2, clamp(0.42 * p_shimmer * shim * smoothstep(1.0, 0.55, rr), 0.0, 0.6));
+  pit = mix(pit, c2, clamp(0.42 * p_shimmer * shim * (1.0 - smoothstep(0.55, 1.0, rr)), 0.0, 0.6));
   rgb = pit * covM + rgb * (1.0 - covM);
   a = covM + a * (1.0 - covM);
 

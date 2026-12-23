@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   float bankHalfL = p_len + 0.16;
   float bankDepth = (p_thick * 1.65 + 0.14) * mix(1.0, thinEnv, S * 0.9);
   float xNorm = abs(sp.x) / max(bankHalfL, 0.3);
-  float taper = smoothstep(1.04, 0.72, xNorm);
+  float taper = (1.0 - smoothstep(0.72, 1.04, xNorm));
   float topY = 0.02 * taper;
   float botY = topY - max(bankDepth * taper, 0.02);
 
@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float dBank = max(max(dTop, dBot), dSide);
 
   float dUv = dBank / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
   float bankA = fillw(dUv, 0.28) * shapeEnv * edgeGuard;
 
   // Stratified dry-clay contour bands & sunlit upper slope lip.
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
   // Flipping wave hump rising gracefully right behind the rolling cylinder before slapping flat onto the clay!
   float distBehind = xHead - sp.x;
   float waveAmp = (p_calm > 0.5 ? 0.06 : 0.24 * clamp(p_wave, 0.3, 1.8)) * (1.0 - smoothstep(0.82, 1.0, prog));
-  float lift = waveAmp * exp(-pow((distBehind - 0.44) / 0.38, 2.0)) * smoothstep(0.0, 0.18, distBehind);
+  float lift = waveAmp * exp(-pow(abs((distBehind - 0.44) / 0.38), 2.0)) * smoothstep(0.0, 0.18, distBehind);
 
   // Subtle rhythmic grass-blade tufts along the upper surface of the unrolled turf mat.
   float bladeTuft = 0.045 * (0.5 + 0.5 * sin(sp.x * 20.0)) * smoothstep(xStart, xStart + 0.15, sp.x);
@@ -148,7 +148,7 @@ vec4 shape(vec2 uv) {
   float dMat = max(max(dTop, dBot), max(dLeft, dRight));
 
   float dUv = dMat / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
   float matA = fillw(dUv, 0.26) * shapeEnv;
   // Soft sunlit fresh-greening aura hugging the newly unrolled turf strip on non-solid themes.
   float matHalo = (1.0 - S) * halo(max(dMat, 0.0), 0.18) * fadeEnv * 0.55;
@@ -159,8 +159,8 @@ vec4 shape(vec2 uv) {
   float mowerStripe = 0.5 + 0.5 * sin(sp.x * 7.5);
   float stripeS = mix(mowerStripe, step(0.5, mowerStripe), S * 0.8);
   float topSheen = smoothstep(0.52, 0.96, heightFrac);
-  float settlePulse = exp(-pow((t - 0.68) / 0.16, 2.0));
-  float rootSeam = (1.0 - smoothstep(0.0, 0.28, heightFrac)) * (0.55 + 0.45 * exp(-pow(distBehind / 0.55, 2.0)));
+  float settlePulse = exp(-pow(abs((t - 0.68) / 0.16), 2.0));
+  float rootSeam = (1.0 - smoothstep(0.0, 0.28, heightFrac)) * (0.55 + 0.45 * exp(-pow(abs(distBehind / 0.55), 2.0)));
 
   vec3 col = mix(c0, c1, clamp(0.22 + 0.38 * stripeS + 0.48 * topSheen, 0.0, 0.92));
   col = mix(col, c2, clamp(rootSeam * 0.72 + settlePulse * topSheen * 0.48, 0.0, 0.92));
@@ -198,7 +198,7 @@ vec4 shape(vec2 uv) {
   float dRoll = r - rCur;
 
   float dUv = dRoll / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
   float rollA = fillw(dUv, 0.24) * shapeEnv;
   float rollHalo = (1.0 - S) * halo(max(dRoll, 0.0), 0.18) * rollFade * 0.52;
   float a = clamp(max(rollA, rollHalo), 0.0, 1.0) * edgeGuard;

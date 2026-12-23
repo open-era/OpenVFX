@@ -71,10 +71,10 @@ export const weldArcBloom = defineShape({
   }
 
   // Soft themes: blinding electric core, razor diffraction spikes, and soft molten heat glow.
-  float edgeMask = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float beadFill = fill(dBead);
   float rayFill = fill(dRay) * p_arc;
-  float heatGlow = EDGE * 0.62 * p_heat * halo(max(dHeat, 0.0), 0.18) * smoothstep(0.96, 0.2, r);
+  float heatGlow = EDGE * 0.62 * p_heat * halo(max(dHeat, 0.0), 0.18) * (1.0 - smoothstep(0.2, 0.96, r));
   float arcGlow = EDGE * 0.85 * p_arc * halo(max(dBead, 0.0), 0.22);
   float a = clamp(max(max(beadFill * max(p_heat, p_arc), rayFill), max(heatGlow, arcGlow)) * edgeMask, 0.0, 1.0);
 
@@ -125,7 +125,7 @@ export const hubcapWeldSeam = defineShape({
   // Normalised position along the lit seam (0..1) for scalloped weld-bead ripples.
   float s = clamp((aRaw - aMin) / max(2.0 * p_span, 0.01), 0.0, 1.0);
   float beadWave = 0.5 + 0.5 * cos(s * p_ripples * 6.2831853 + fract(SEED) * 6.2831853);
-  float endTaper = smoothstep(0.0, 0.14, s) * smoothstep(1.0, 0.84, (aRaw - aMin) / max(aMax - aMin, 0.02));
+  float endTaper = smoothstep(0.0, 0.14, s) * (1.0 - smoothstep(0.84, 1.0, (aRaw - aMin) / max(aMax - aMin, 0.02)));
   float wLocal = p_width * (0.68 + 0.36 * beadWave) * (0.35 + 0.65 * p_heat) * (0.3 + 0.7 * endTaper);
 
   // Subtle dented scrap-metal irregularity along the rim radius.
@@ -146,7 +146,7 @@ export const hubcapWeldSeam = defineShape({
   }
 
   // Soft themes: glowing rippled molten weld seam with warm tempered rim halo.
-  float edgeMask = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float beadFill = fillw(dSeam, max(wLocal * 2.2, 0.08));
   float temperGlow = EDGE * 0.65 * p_heat * halo(max(dSeam, 0.0), wLocal * 2.6 + 0.045);
   float a = clamp(max(beadFill * p_heat, temperGlow) * edgeMask, 0.0, 1.0);

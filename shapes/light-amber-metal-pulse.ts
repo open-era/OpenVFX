@@ -86,7 +86,7 @@ export const brushedMetalPlate = defineShape({
   float spreadR = mix(0.46, 1.18, lit);
   float anisoGlow = exp(-pow(rAniso / max(spreadR, 0.18), 1.9)) * (0.20 + 0.80 * p_pulse + 0.18 * p_rest);
   float radialWash = exp(-pow(rIso / max(0.36 + 0.62 * lit, 0.18), 2.1)) * (0.16 + 0.78 * p_pulse + 0.22 * p_rest);
-  float sheenRidge = exp(-pow(np.y * 4.8, 2.0)) * exp(-pow(np.x * 0.95, 2.0)) * (0.14 + 0.86 * p_pulse);
+  float sheenRidge = exp(-pow(abs(np.y * 4.8), 2.0)) * exp(-pow(abs(np.x * 0.95), 2.0)) * (0.14 + 0.86 * p_pulse);
 
   // Flat theme (toon / pixel): crisp stepped cel-shaded metallic bands & diagonal brushed gloss bars.
   float diagBand1 = step(abs(np.x * 0.50 + np.y * 0.86 - 0.20), 0.09 + 0.08 * p_pulse);

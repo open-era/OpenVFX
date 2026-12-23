@@ -29,7 +29,7 @@ export const spongeMat = defineShape({
       vec2 c = vec2(cos(a), sin(a)) * (0.34 + 0.36 * hr) * p_reach;
       float st = 0.20 + 0.40 * hr;
       float sg = clamp((grow - st) / 0.40, 0.0, 1.0);
-      sg = 1.0 - pow(1.0 - sg, 2.0);
+      sg = 1.0 - pow(abs(1.0 - sg), 2.0);
       float sr = (0.10 + 0.11 * hs) * p_reach * sg;
       d = min(d, length(p - c) - sr * (1.0 + 0.25 * p_lobes * (vnoise(dir * 3.0 + fi) - 0.5)));
     }
@@ -162,7 +162,7 @@ export const spongeClump = defineShape({
       vec2 c = vec2(cos(a), sin(a)) * (0.12 + 0.42 * hr) * p_reach;
       float st = 0.12 + 0.42 * hr;
       float sg = clamp((g - st) / 0.42, 0.0, 1.0);
-      sg = 1.0 - pow(1.0 - sg, 2.0);
+      sg = 1.0 - pow(abs(1.0 - sg), 2.0);
       float rr = (0.20 + 0.18 * hs) * p_reach * sg;
       d = min(d, length(p - c) - rr * (1.0 + 0.14 * (vnoise(p * 8.0 + fi) - 0.5)));
     }

@@ -27,7 +27,7 @@ export const exclamation = defineShape({
   float local = dBar < dDot ? uv.x / max(rad, 0.001) : uv.x / max(rDot, 0.001);
   // Shade falls on the right, a highlight stripe runs down the left, tone floods the whole mark with it.
   float shade = smoothstep(0.1, 1.0, local);
-  float lit = max(smoothstep(-0.1, -0.65, local) * (1.0 - smoothstep(-1.0, -0.7, local)), p_tone);
+  float lit = max((1.0 - smoothstep(-0.65, -0.1, local)) * (1.0 - smoothstep(-1.0, -0.7, local)), p_tone);
   vec3 body = mix(c0, c2, shade * 0.8);
   body = mix(body, c1, clamp(lit, 0.0, 1.0) * 0.85);
   float a0 = max(fill(d), EDGE * 0.5 * p_bloom * halo(max(d, 0.0), 0.14));

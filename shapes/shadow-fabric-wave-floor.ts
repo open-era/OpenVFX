@@ -61,7 +61,7 @@ export const fabricFloorSheet = defineShape({
   // Tight, glossy satin specular highlight riding the rising wave slopes.
   float specRaw = pow(clamp(dotH1, 0.0, 1.0), 10.0) * (0.48 + 0.58 * sheenGain);
   float crest = smoothstep(0.18, 0.90, h);
-  float valley = smoothstep(0.18, -0.78, h);
+  float valley = (1.0 - smoothstep(-0.78, 0.18, h));
 
   // Subtle silk twill micro-weave that distorts over the cloth billows.
   float weave = 0.5 + 0.5 * sin((p.x + p.y * 0.8) * 46.0 + h * 3.4) * sin((p.x - p.y * 0.8) * 46.0 - h * 2.2);

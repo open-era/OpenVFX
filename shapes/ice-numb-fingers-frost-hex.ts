@@ -139,7 +139,7 @@ export const frostHexRing = defineShape({
   if (a <= 0.003) return vec4(0.0);
 
   // c0 accent outer hex band -> c1 primary inner frost ring & vertex crests -> c2 crisp crystal point tips.
-  float isInner = smoothstep(0.03, -0.03, dInner - dOuter);
+  float isInner = (1.0 - smoothstep(-0.03, 0.03, dInner - dOuter));
   float crest = (EDGE < 0.2) ? step(0.48, hexWave) : smoothstep(0.35, 0.75, hexWave);
   vec3 col = mix(c0, c1, clamp(max(isInner, crest * 0.7), 0.0, 1.0));
   col = mix(col, c2, clamp(crest * fill(dOuter) * 0.48, 0.0, 1.0));

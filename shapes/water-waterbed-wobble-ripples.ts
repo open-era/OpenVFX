@@ -81,7 +81,7 @@ export const waterbedVinyl = defineShape({
   vec2 q = uv / p_shrink;
 
   // Inner vinyl mattress rectangle matching the frame cutout, with front sit-edge bowing gently inward
-  float edgeBow = exp(-pow(q.x / 0.44, 2.0)) * 0.07 * p_dip * p_energy * step(q.y, -0.35);
+  float edgeBow = exp(-pow(abs(q.x / 0.44), 2.0)) * 0.07 * p_dip * p_energy * step(q.y, -0.35);
   vec2 mq = abs(q - vec2(0.0, -0.05 + edgeBow * 0.5)) - vec2(0.75, 0.61 - edgeBow * 0.5);
   float dMat = (length(max(mq, 0.0)) + min(max(mq.x, mq.y), 0.0) - 0.05) * p_shrink;
   float body = fillw(dMat, 0.45);
@@ -108,12 +108,12 @@ export const waterbedVinyl = defineShape({
   // Reflected rings bouncing softly back off the headboard
   float bLead = smoothstep(p_wavePos + 0.24, p_wavePos - 0.08, rBounce);
   float bTrail = smoothstep(p_wavePos - 1.75, p_wavePos - 0.55, rBounce);
-  float bEnv = bLead * bTrail * exp(-max(0.0, rBounce - 1.2) * 0.38) * max(p_energy, 0.35 * smoothstep(2.4, 1.25, p_wavePos) * step(1.2, p_wavePos)) * p_bounce * 1.25;
+  float bEnv = bLead * bTrail * exp(-max(0.0, rBounce - 1.2) * 0.38) * max(p_energy, 0.35 * (1.0 - smoothstep(1.25, 2.4, p_wavePos)) * step(1.2, p_wavePos)) * p_bounce * 1.25;
   float wBounce = sin((rBounce - p_wavePos) * freq) * bEnv;
 
   // Slow crescent dip hollow at the bottom sit edge
-  float dipHollow = exp(-pow(rOut / (0.3 + 0.15 * p_dip), 2.0)) * p_dip * p_energy;
-  float dipRim = smoothstep(0.16, 0.35, rOut) * smoothstep(0.6, 0.35, rOut) * step(-0.74, q.y) * p_dip * p_energy;
+  float dipHollow = exp(-pow(abs(rOut / (0.3 + 0.15 * p_dip)), 2.0)) * p_dip * p_energy;
+  float dipRim = smoothstep(0.16, 0.35, rOut) * (1.0 - smoothstep(0.35, 0.6, rOut)) * step(-0.74, q.y) * p_dip * p_energy;
 
   // Glossy vinyl sheen: bright crests (c1 core), reflected bounce highlights (c2 accent), deep troughs (shaded c0)
   float crestOut = smoothstep(0.24, 0.8, wOut);
@@ -122,7 +122,7 @@ export const waterbedVinyl = defineShape({
 
   // Diagonal bedside-lamp glossy vinyl highlight band that warps subtly with the wave height
   float warp = (wOut + wBounce) * 0.16;
-  float lampBand = smoothstep(0.42, 0.0, abs((q.x * 0.55 - q.y * 0.75) + 0.12 + warp)) * 0.28;
+  float lampBand = (1.0 - smoothstep(0.0, 0.42, abs((q.x * 0.55 - q.y * 0.75) + 0.12 + warp))) * 0.28;
 
   // Base vinyl colour (c0 primary), deepened in dip hollow and wave troughs
   vec3 vinyl = c0 * (1.0 - 0.28 * trough - 0.32 * clamp(dipHollow, 0.0, 1.0));

@@ -101,8 +101,8 @@ vec4 shape(vec2 uv) {
   float hitRing = clamp(p_hitGlow, 0.0, 1.5) * stroke(abs(hitR - 0.16), max(0.02, 0.85 * px)) * inBox;
 
   // Subtle translucent energy film on soft themes (secondary body tint, brightening toward primary at top/bottom rails).
-  float vEdge = smoothstep(0.55, 0.0, abs(uv.y - y1)) * 0.55 + smoothstep(0.45, 0.0, abs(uv.y - y0)) * 0.55;
-  float hEdge = smoothstep(0.32, 0.0, SX - abs(uv.x)) * 0.45;
+  float vEdge = (1.0 - smoothstep(0.0, 0.55, abs(uv.y - y1))) * 0.55 + (1.0 - smoothstep(0.0, 0.45, abs(uv.y - y0))) * 0.55;
+  float hEdge = (1.0 - smoothstep(0.0, 0.32, SX - abs(uv.x))) * 0.45;
   float breath = 0.9 + 0.1 * cos(TURN * U);
   float filmA = (1.0 - S) * inBox * clamp(0.16 + 0.22 * max(vEdge, hEdge) + 0.28 * hitBoost, 0.0, 0.78) * breath;
   vec4 col = vec4(mix(c2, c0, 0.32 * vEdge), filmA);

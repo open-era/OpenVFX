@@ -53,7 +53,7 @@ vec4 shape(vec2 uv) {
   float bodyA = fill(dDraw) * step(diss, 0.992);
   float softFade = mix(1.0 - diss, 1.0, isSolid);
 
-  float pitMask = smoothstep(-0.01, -0.14, d);
+  float pitMask = (1.0 - smoothstep(-0.14, -0.01, d));
   float pitThresh = (0.34 + 0.14 * clamp(p_pits, 0.2, 2.0)) * clamp(p_pitGrow, 0.0, 1.0);
   float pitSoft = smoothstep(pitThresh + 0.07, pitThresh - 0.05, pitVal) * pitMask;
   float pitFlat = step(pitVal, pitThresh) * step(-0.05, -d);

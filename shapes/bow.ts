@@ -17,7 +17,7 @@ export const airPop = defineShape({
   float rim = r - p_radius;
   float d = abs(rim) - w;
 
-  float softMask = smoothstep(0.98, 0.74, r);
+  float softMask = (1.0 - smoothstep(0.74, 0.98, r));
   float softFill = max(fill(d), EDGE * 0.55 * p_bloom * halo(max(d, 0.0), w * 1.9 + 0.02) * softMask);
   // Flat/pixel themes stay 100% solid and drop cleanly once thinner than ~1 art pixel (zero ghost or dither).
   float solidFill = stroke(rim, max(w, 0.8 * PIXEL)) * step(0.55 * px, w);
@@ -47,7 +47,7 @@ export const nockPinch = defineShape({
 
   float body = fill(d);
   float r = length(uv);
-  float softHalo = EDGE * 0.5 * p_bloom * halo(max(d, 0.0), 0.22) * smoothstep(0.96, 0.68, r);
+  float softHalo = EDGE * 0.5 * p_bloom * halo(max(d, 0.0), 0.22) * (1.0 - smoothstep(0.68, 0.96, r));
   float a = max(body, softHalo);
 
   float forward = smoothstep(-0.08, 0.48, uv.x);

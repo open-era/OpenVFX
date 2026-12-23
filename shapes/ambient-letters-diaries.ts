@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
   float s = dy / max(w * 0.5, 1e-4);
   float gloss = smoothstep(0.1, 0.3, s) * (1.0 - smoothstep(0.5, 0.75, s));
   float edge = smoothstep(0.7, 1.0, abs(s));
-  float wet = smoothstep(0.35, 0.0, xb - q.x);
+  float wet = (1.0 - smoothstep(0.0, 0.35, xb - q.x));
   vec3 rgb = mix(c0 * 0.55, c2 * 0.45, edge * 0.55);
   rgb = mix(rgb, c1, clamp((gloss * 0.85 + wet * 0.25) * p_sheen, 0.0, 0.95));
   float ink = dist * max(1.0, 0.1 / max(small, 1e-4));

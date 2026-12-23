@@ -166,9 +166,9 @@ vec4 shape(vec2 uv) {
   iceCol = mix(iceCol, c2, 0.62 * fillw(abs(bestF + 0.34) - 0.075, 0.12));
   vec2 bcell = floor(vec2(x * 11.0 / k + cellRand(bestI, 17.0) * 3.0, y * 5.5 / k));
   float bub = step(0.93, hash21(bcell + vec2(cellRand(bestI, 19.0))));
-  iceCol = mix(iceCol, c0, 0.55 * bub * smoothstep(0.06, 0.2, bestT) * smoothstep(0.95, 0.7, bestT));
+  iceCol = mix(iceCol, c0, 0.55 * bub * smoothstep(0.06, 0.2, bestT) * (1.0 - smoothstep(0.7, 0.95, bestT)));
   float gy = fract(U + cellRand(bestI, 23.0));
-  float g = smoothstep(0.0, 0.10, gy) * smoothstep(1.0, 0.86, gy);
+  float g = smoothstep(0.0, 0.10, gy) * (1.0 - smoothstep(0.86, 1.0, gy));
   float gl = halo(abs(bestT - gy) - 0.03, 0.10);
   iceCol = mix(iceCol, c2, 0.85 * gl * g);
   vec3 col = bestD < dEave ? iceCol : eaveCol;
@@ -233,7 +233,7 @@ vec4 shape(vec2 uv) {
   float cover = max(body, aura);
   if (EDGE > 0.2) {
     cover *= (0.30 + 0.42 * clamp(p_glow, 0.45, 1.5)) * (1.0 - 0.36 * bestT)
-      * (0.72 + 0.28 * smoothstep(0.30, 0.0, bestT)) * flow;
+      * (0.72 + 0.28 * (1.0 - smoothstep(0.0, 0.30, bestT))) * flow;
   }
   return vec4(col, cover);
 }`,

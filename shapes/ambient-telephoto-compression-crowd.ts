@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   }
 
   // --- Soft themes: pale atmospheric avenue wash + dreamy round lens bokeh orbs ---
-  float orbSoft = smoothstep(0.09, -0.06, dBokeh) * pulseAll;
+  float orbSoft = (1.0 - smoothstep(-0.06, 0.09, dBokeh)) * pulseAll;
   float orbHalo = halo(max(dBokeh, 0.0), 0.22 * bokehScale) * 0.44 * mask;
   float bgWash = mask * (0.24 + 0.22 * wash) * (0.65 + 0.35 * smoothstep(-0.6, 0.5, uv.y));
   float softA = clamp(max(bgWash, max(orbSoft * 0.72, orbHalo)) * mask, 0.0, 0.88);

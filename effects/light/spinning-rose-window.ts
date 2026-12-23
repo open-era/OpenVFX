@@ -58,7 +58,7 @@ export default defineEffect({
     zh: ['旋转彩绘玻璃窗闪光', '玫瑰窗旋转', '教堂花窗光芒', '彩色玻璃透光', '花窗耀斑'],
   },
   events: ['achievement', 'reward.big', 'level.complete'],
-  timing: 'once', duration: 2.4, extent: 2.75, extentMax: 4.15, center: [0, 1.55],
+  timing: 'once', duration: 2.4, extent: 2.75, extentMax: 4.15,
   kind: 'glow', objects: ['window'], elemental: true,
   params: {
     radius: { default: 1.55, min: 1.05, max: 2, about: 'Radius of the rotating window in units.' },
@@ -99,9 +99,6 @@ export default defineEffect({
     const spin = (u: number) => start + (calm ? 0 : turns * TAU * (0.37 * u + 0.63 * ease.smooth(u)));
     const sun = (u: number) => calm ? 0.32 : 0.68 * flare(u, 0.25, 0.19) + flare(u, crest, 0.205);
     const dur = fx.duration;
-    // The window stands on the floor: its centre sits one window radius up in space, and its 2D drawing is lifted
-    // by the same amount so the flat view is unchanged.
-    const lift = 1.55;
 
     // The window is a thick solid standing upright in space: the painted glass pane, a leaded rim ring, an
     // inner ring and a spoked tracery star extruded through the pane. All share the glass's spin and radius.
@@ -116,19 +113,19 @@ export default defineEffect({
 
     fx.shape(roseShafts, {
       name: 'sunbeams', dur, color: 'primary', color2: 'accent', color3: 'core', glow: 0.8,
-      facing: 'upright', pos: (u: number) => [0, lift, -0.12 * size(u)],
+      facing: 'upright', pos: (u: number) => [0, 0, -0.12 * size(u)],
       size: u => size(u) * (1.1 + (reach - 1.1) * (0.27 + 0.73 * sun(u))), p: { count: n, spread, angle: spin },
     });
     // Solid backing slab behind the glass, then the painted pane, then the raised lead frame in front of it.
-    fx.mesh({ ...solid, geometry: slab, pos: [0, 0.02 * k, lift], tilt: u => -spin(u), rim: 0.25, emissive: 0.06 });
+    fx.mesh({ ...solid, geometry: slab, pos: [0, 0.02 * k, 0], tilt: u => -spin(u), rim: 0.25, emissive: 0.06 });
     fx.shape(roseLights, {
-      name: 'window', dur, rot: spin, facing: 'upright', pos: [0, lift, 0],
+      name: 'window', dur, rot: spin, facing: 'upright', pos: [0, 0, 0],
       size: u => 1.12 * size(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { count: n, lead, grain, sun: u => 0.72 - spin(u), heat: sun },
     });
-    fx.mesh({ ...solid, geometry: rim, pos: [0, 0, lift], tilt: u => -spin(u), rim: 0.65, emissive: 0.12 });
-    fx.mesh({ ...solid, geometry: inner, pos: [0, -0.035 * k, lift], tilt: u => -spin(u), rim: 0.6, emissive: 0.15 });
-    fx.mesh({ ...solid, geometry: tracery, pos: [0, -0.05 * k, lift], tilt: u => -spin(u), rim: 0.7, emissive: 0.12 });
+    fx.mesh({ ...solid, geometry: rim, pos: [0, 0, 0], tilt: u => -spin(u), rim: 0.65, emissive: 0.12 });
+    fx.mesh({ ...solid, geometry: inner, pos: [0, -0.035 * k, 0], tilt: u => -spin(u), rim: 0.6, emissive: 0.15 });
+    fx.mesh({ ...solid, geometry: tracery, pos: [0, -0.05 * k, 0], tilt: u => -spin(u), rim: 0.7, emissive: 0.12 });
 
     // Keep each reflection on its own piece of glass as the wheel turns beneath the light.
     for (let i = 0; i < 3; i++) {
@@ -138,17 +135,17 @@ export default defineEffect({
       fx.shape(roseGlint, {
         name: 'rimFlares', dur, color: 'core', color2: i === 1 ? 'accent' : 'primary', glow: 0.9,
         facing: 'upright',
-        pos: u => [0.87 * size(u) * Math.cos(spin(u) + offset), lift + 0.87 * size(u) * Math.sin(spin(u) + offset), 0.12 * size(u)],
+        pos: u => [0.87 * size(u) * Math.cos(spin(u) + offset), 0.87 * size(u) * Math.sin(spin(u) + offset), 0.12 * size(u)],
         rot: 0.17, size: [span, u => 0.72 * span(u)], p: { taper: 0.14 },
       });
     }
     const heart = (u: number) => size(u) * glint * (calm ? 0.38 : 0.19 + 1.15 * flare(u, crest, 0.185));
     fx.shape(roseGlint, {
       name: 'heart', dur, color: 'core', color2: 'accent', glow: 1,
-      facing: 'upright', pos: u => [0, lift, 0.13 * size(u)],
+      facing: 'upright', pos: u => [0, 0, 0.13 * size(u)],
       size: [heart, u => 0.54 * heart(u)], rot: -0.12, p: { taper: 0.17 },
     });
-    fx.light({ name: 'window', color: 'core', pos: [0, lift], radius: 3.4 * k, intensity: u => (0.35 + 0.75 * sun(u)) * env(u) });
+    fx.light({ name: 'window', color: 'core', pos: [0, 0], radius: 3.4 * k, intensity: u => (0.35 + 0.75 * sun(u)) * env(u) });
     fx.sound('shimmer', { at: 0.12, volume: 0.46 });
     fx.sound('chime', { at: dur * crest, volume: 0.66 });
   },

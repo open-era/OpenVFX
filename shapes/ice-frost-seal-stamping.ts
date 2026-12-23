@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
   float inBlock = 1.0 - smoothstep(-aa, aa, blockSdf);
   float inFace = 1.0 - smoothstep(-aa, aa, faceSdf);
   float haloAmt = exp(-max(blockSdf, 0.0) * 10.5) * 0.48 * (0.4 + 0.6 * rimeAmt)
-                * smoothstep(0.96, 0.78, max(a.x, a.y));
+                * (1.0 - smoothstep(0.78, 0.96, max(a.x, a.y)));
 
   vec3 bezelCol = c1 * (0.84 + 0.24 * (1.0 - abs(blockSdf) * 2.4));
   vec3 woodDark = mix(c0 * 0.56, c1 * 0.86, 0.35 * clamp(grainAmt * 0.6, 0.1, 0.9));
@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float alphaOut = mix(aFlat, aSoft, softK);
-  alphaOut *= smoothstep(0.96, 0.86, max(a.x, a.y));
+  alphaOut *= (1.0 - smoothstep(0.86, 0.96, max(a.x, a.y)));
   return vec4(col, clamp(alphaOut, 0.0, 1.0));
 }
 `,
@@ -170,7 +170,7 @@ vec4 shape(vec2 uv) {
 
   // ---- Soft-theme crystalline frost halo ----
   float inRing = 1.0 - smoothstep(-aa, aa * 1.4, ringD);
-  float outerAura = exp(-max(ringD, 0.0) * 10.5) * 0.55 * wScale * smoothstep(0.96, 0.78, r);
+  float outerAura = exp(-max(ringD, 0.0) * 10.5) * 0.55 * wScale * (1.0 - smoothstep(0.78, 0.96, r));
   float outerEdge = smoothstep(ringR - 0.01, ringR + bandW * 0.85, r) * inRing;
 
   vec3 colSoft = c1 * (outerAura * 0.88 + outerEdge * 0.82)
@@ -194,7 +194,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.84, r);
+  a *= (1.0 - smoothstep(0.84, 0.96, r));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,

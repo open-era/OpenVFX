@@ -49,7 +49,7 @@ TearGeom tearEval(vec2 uv, float len, float openW, float curlW, float jag, float
   float s2 = s1 + 19.0;
   float safeLen = max(len, 0.05);
   g.yn = clamp((uv.y + safeLen) / (2.0 * safeLen), 0.0, 1.0);
-  float endTaper = smoothstep(0.0, 0.14, g.yn) * smoothstep(1.0, 0.86, g.yn);
+  float endTaper = smoothstep(0.0, 0.14, g.yn) * (1.0 - smoothstep(0.86, 1.0, g.yn));
   // Wide along the middle of the rip, pinching to razor-sharp vertical slits at top and bottom.
   g.env = pow(sin(g.yn * 3.14159265), 0.56);
 

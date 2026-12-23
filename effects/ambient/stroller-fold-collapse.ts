@@ -215,6 +215,8 @@ export default defineEffect({
   id: 'ambient.stroller-fold-collapse',
   title: 'Stroller Fold Collapse',
   category: 'ambient',
+  kind: 'jolt',
+  objects: ['frame'],
   use: 'A travel pushchair or collapsible prop folds down in crisp comic steps around its central hinge, flashing glints at each click before settling into a compact bundle.',
   find: {
     en: ['stroller fold', 'pram collapse', 'hinge click', 'comic fold', 'pushchair', 'folding frame', 'mechanical click', 'compact pack'],

@@ -3,17 +3,12 @@ import type { Fx, Paint, Role, Vec2 } from '../../core/types.ts';
 
 // ---- 3D-first design: the baton is a solid turned prop (lathe parts: wrapped grip with four raised ridges,
 // ferrule, shaft and tip) swinging in the world xy plane, with the drawn ribbon strokes as the face on its
-// front and the dashed wake peeling back in depth as it ages. A mesh layer stands a play's origin on the floor,
-// so every layer is lifted by LIFT and the declared centre by the same amount, which leaves the 2D framed
-// picture where it was. Flat 2D hosts draw a solid as its own silhouette squashed FLAT in y, so the tilt
+// front and the dashed wake peeling back in depth as it ages. The baton stays centred on its play origin
+// while depth goes into z only. Flat 2D hosts draw a solid as its own silhouette squashed FLAT in y, so the tilt
 // inverts that squash: the silhouette lies along the drawn stick and inside its bands, so the drawn strokes
 // stay in front of it and the 2D picture keeps its position, size, colour and timing (the soft ribbon flanks
 // only pick up a little of the solid's colour), while in space the solid body sits just behind the drawn face.
-const EXTENT = 2;
-const LIFT = 1.28 * EXTENT / 1.45;
 const FLAT = Math.sqrt(0.75);
-const AWAY = 2 * (1 - FLAT) * LIFT;
-const PLANE = -AWAY;
 const WAKE_DEPTH = 0.3;
 const FRONT_EPS = 0.006;
 
@@ -74,7 +69,7 @@ function swing(fx: Fx, calm: boolean) {
   const shank = length - radius;
   // ---- The solid baton: lathe parts swinging in the world xy plane, with the drawn strokes just in front.
   const solids = batonSolids(thick, length, p.curl!);
-  const faceZ = (u: number): number => PLANE + 0.62 * thick * Math.sqrt(show(u)) + FRONT_EPS;
+  const faceZ = (u: number): number => 0.62 * thick * Math.sqrt(show(u)) + FRONT_EPS;
   // Flat hosts squash a solid's silhouette by FLAT in y; this tilt inverts that squash so it points along the stick.
   const tilt = (u: number): number => {
     const a = angle(progress(u));
@@ -83,7 +78,7 @@ function swing(fx: Fx, calm: boolean) {
   const solidAlpha = (u: number): number => release(u) * smooth((u - 0.06) / 0.06) * smooth((0.74 - u) / 0.04);
   const baton = (name: string, geometry: Lathe, color: Role, color2: Role, color3: Role, rim: number, emissive: number): void => {
     fx.mesh({
-      name, geometry, pos: [0, AWAY, LIFT], size: (u: number) => length * show(u), count: 1, variation: 0,
+      name, geometry, pos: [0, 0, 0], size: (u: number) => length * show(u), count: 1, variation: 0,
       rot: 0, tilt, spin: 0, speed: 0, lift: 0, gravity: 0, drag: 0,
       color, color2, color3, rim, emissive, alpha: solidAlpha, fallback: 'none',
     });
@@ -108,7 +103,7 @@ function swing(fx: Fx, calm: boolean) {
       path(s, u) {
         const a = angle(start + span * s) - offset;
         const r = reach * Math.sqrt(show(u)) * (calm ? 1 : 1 - 0.018 * age(u));
-        return [r * Math.cos(a), r * Math.sin(a) + LIFT, faceZ(u) - WAKE_DEPTH * age(u)];
+        return [r * Math.cos(a), r * Math.sin(a), faceZ(u) - WAKE_DEPTH * age(u)];
       },
       head: u => clamp((front(u) - start) / span),
       tail: u => clamp((back(u) - start) / span),
@@ -131,7 +126,7 @@ function swing(fx: Fx, calm: boolean) {
       name, segments: 5, color, glow: 0,
       path: (s, u) => {
         const q = local(from + (to - from) * s, side * thick * show(u), u);
-        return [q[0], q[1] + LIFT, faceZ(u)];
+        return [q[0], q[1], faceZ(u)];
       },
       alpha: release, width: u => width * thick * show(u),
       taper: s => 0.88 + 0.12 * Math.sin(Math.PI * s),
@@ -154,7 +149,7 @@ function swing(fx: Fx, calm: boolean) {
       path(s, u) {
         const a = s * 3.92;
         const q = local(shank + radius * Math.sin(a), radius * (Math.cos(a) - 1), u);
-        return [q[0], q[1] + LIFT, faceZ(u)];
+        return [q[0], q[1], faceZ(u)];
       },
       alpha: release, width: u => thick * show(u), taper: s => 1 - 0.98 * s ** 4,
     });
@@ -170,7 +165,7 @@ export default defineEffect({
     zh: ['挥棒留下虚线轨迹', '棍棒挥舞', '短棍划出弧线', '挥棍残影'],
   },
   events: ['attack.melee'], timing: 'once', duration: 0.84, extent: 2, extentMax: 2.6,
-  center: [0.54, LIFT], kind: 'sweep', objects: ['shaft', 'grip', 'tip'],
+  center: [0.54, 0], kind: 'sweep', objects: ['shaft', 'grip', 'tip'],
   params: {
     length: { default: 1.8, min: 1.2, max: 2.3, about: 'Reach from the grip to the striking end.' },
     thickness: { default: 0.16, min: 0.1, max: 0.24, about: 'Thickness of the rod and its wrapped handle.' },

@@ -284,7 +284,7 @@ vec4 shape(vec2 uv) {
   rollCol = mix(rollCol, c1 * 0.5, max(leadTrim, trailTrim) * 0.55);
 
   // Pull-tab surface with a subtle embossed grip line and gentle fold line where it joins the roll.
-  float inTabExt = smoothstep(0.015, -0.015, dPeel + p_curl);
+  float inTabExt = (1.0 - smoothstep(-0.015, 0.015, dPeel + p_curl));
   float grip = mix(stroke(tabRel.x + tabLen * 0.12, 0.011), step(abs(tabRel.x + tabLen * 0.12), max(0.011, PIXEL)), hard)
              * step(abs(tabRel.y), tabHalfW * 0.52);
   float foldLine = mix(stroke(dPeel + p_curl, 0.008), step(abs(dPeel + p_curl), max(0.008, PIXEL)), hard)

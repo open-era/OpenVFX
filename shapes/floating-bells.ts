@@ -15,7 +15,7 @@ vec4 shape(vec2 uv) {
   float y = p.y;
   float t = clamp((0.52 - y) / 1.02, 0.0, 1.0);
   float dome = smoothstep(0.0, 0.42, t);
-  float waist = 1.0 - 0.10 * pow(sin(clamp((t - 0.40) / 0.38, 0.0, 1.0) * 3.1415926), 2.0);
+  float waist = 1.0 - 0.10 * pow(abs(sin(clamp((t - 0.40) / 0.38, 0.0, 1.0) * 3.1415926)), 2.0);
   float skirt = 1.0 + 0.34 * p_flare * smoothstep(0.76, 1.0, t);
   float w = (0.11 + 0.34 * dome) * waist * skirt;
   vec2 bodyQ = vec2(abs(p.x) - w, max(y - 0.52, -0.50 - y));
@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
   float capMask = 1.0 - smoothstep(-0.01, 0.01, capD - dBody);
   float side = clamp(p.x / max(w, 0.06), -1.0, 1.0);
   float edgeShade = smoothstep(0.12, 1.0, abs(side));
-  float sheen = exp(-pow((p.x + 0.13 + 0.03 * p_lit) / 0.14, 2.0)) * smoothstep(-0.46, 0.18, y) * (1.0 - smoothstep(0.20, 0.50, y));
+  float sheen = exp(-pow(abs((p.x + 0.13 + 0.03 * p_lit) / 0.14), 2.0)) * smoothstep(-0.46, 0.18, y) * (1.0 - smoothstep(0.20, 0.50, y));
   vec3 bodyCol = mix(c0, c1, 0.52 * edgeShade + 0.22 * p_lit);
   bodyCol = mix(bodyCol, c2, 0.10 + 0.26 * sheen * (0.35 + 0.65 * p_lit));
   float winMask = (1.0 - smoothstep(0.045, 0.115, abs(p.x))) * smoothstep(-0.10, 0.0, y) * (1.0 - smoothstep(0.31, 0.42, y));

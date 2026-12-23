@@ -725,6 +725,29 @@ export default defineEffect({
         ripples: { size: 0.85 },
       },
     },
+    clamSpurt: {
+      about: 'A short gritty spurt of sandy water bursting from a hole in wet sand.',
+      colors: ['#c08f45', '#6b4a22', '#dcb96a', '#f4e3b0'],
+      scale: 0.95,
+      speed: 1.1,
+      glow: 0.8,
+      saturation: 0.95,
+      brightness: 0.9,
+      density: 1.35,
+      params: {
+        speed: 4.5, thickness: 0.26, gravity: 13.5, angle: 0.62,
+        drops: 2, splash: 1.8, ripples: 0.8, mist: 0.55,
+      },
+      parts: {
+        nozzle: { colors: ['#6b4a22', '#422e14', '#b08a4c', '#dcc588'], size: 0.75 },
+        stream: { colors: ['#c08f45', '#6b4a22', '#dcb96a', '#f4e3b0'], size: 1.15 },
+        splash: { colors: ['#d1a856', '#8a642e', '#b8893f', '#ecd79f'], size: 1.35, density: 1.35 },
+        drops: { colors: ['#c9a055', '#7d5a2c', '#e3c47a'], size: 1.3, density: 1.25 },
+        mist: { colors: ['#dcc588', '#b89a5c', '#f0dfa8'], opacity: 0.8 },
+        ripples: { colors: ['#9c7a3e', '#654a26', '#dcc588'], size: 0.75, opacity: 0.8 },
+        light: { colors: ['#c08f45', '#6b4a22', '#dcb96a'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

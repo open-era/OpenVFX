@@ -21,7 +21,7 @@ export const dustPlume = defineShape({
 vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
   float s = fract(PLAY * 19.73) * 17.0;
   float jx = (hash21(vec2(s, 1.3)) - 0.5) * 0.07;
   float jy = (hash21(vec2(s, 3.7)) - 0.5) * 0.07;
@@ -74,7 +74,7 @@ export const dustScuff = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Teardrop skid: fuller near the heel (+x) and tapering cleanly into a kicked dust tail toward -x.
   float L = p_length * sc;

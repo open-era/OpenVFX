@@ -44,7 +44,7 @@ vec4 shape(vec2 uv) {
   float bandY = mix(PALM_Y0, PALM_Y1, p_level);
   float dy = uv.y - bandY;
   float nearBand = exp(-abs(dy) * 8.0) * p_charge;
-  float passed = smoothstep(0.05, -0.30, dy) * p_charge;
+  float passed = (1.0 - smoothstep(-0.30, 0.05, dy)) * p_charge;
   float edge = smoothstep(-0.055, -0.004, d);
   col = mix(col, mix(c2, c0, 0.35), edge * clamp(0.16 + 0.58 * passed + 0.62 * nearBand, 0.0, 0.9));
   // Crown fronds.

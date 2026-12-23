@@ -63,7 +63,7 @@ vec4 shape(vec2 uv) {
   // ---- Soft-theme cast-iron smudge pot lit from above by its own paraffin bloom ----
   float inKettle = 1.0 - smoothstep(-aa, aa, kettleSdf);
   float haloAmt = exp(-max(kettleSdf, 0.0) * 9.5) * 0.42 * glowStr
-                * smoothstep(-0.60, 0.45, uv.y) * smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+                * smoothstep(-0.60, 0.45, uv.y) * (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
 
   // Curved cylindrical shading on the iron pot + warm top bounce light.
   float shade = 0.72 + 0.34 * (1.0 - abs(uv.x) / max(bellyHalf, 0.2));
@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.86, max(abs(uv.x), abs(uv.y)));
+  a *= (1.0 - smoothstep(0.86, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,
@@ -135,8 +135,8 @@ vec4 shape(vec2 uv) {
   // Lively organic paraffin flame silhouette: broad hot belly, asymmetric side flame tongues, whipping tip.
   float swell = 1.0 + 0.10 * sin(phase2 + h * 3.4);
   float baseProfile = 0.62 * pow(sin(clamp(h, 0.0, 1.0) * 3.14159265), 0.52) * (1.24 - 0.62 * h);
-  float leftTongue = 0.14 * exp(-pow((h - 0.44) * 5.2, 2.0)) * (0.55 + 0.45 * sin(phase2 + 0.8)) * step(x, 0.0);
-  float rightTongue = 0.14 * exp(-pow((h - 0.52) * 5.2, 2.0)) * (0.55 + 0.45 * cos(phase3 - 0.6)) * step(0.0, x);
+  float leftTongue = 0.14 * exp(-pow(abs((h - 0.44) * 5.2), 2.0)) * (0.55 + 0.45 * sin(phase2 + 0.8)) * step(x, 0.0);
+  float rightTongue = 0.14 * exp(-pow(abs((h - 0.52) * 5.2), 2.0)) * (0.55 + 0.45 * cos(phase3 - 0.6)) * step(0.0, x);
   float maxW = (baseProfile + leftTongue + rightTongue) * swell;
   float flameSdf = abs(x) - max(maxW, 0.0);
   flameSdf = max(flameSdf, max(-0.04 - uv.y, uv.y - 0.88));
@@ -153,7 +153,7 @@ vec4 shape(vec2 uv) {
   float inFlame = 1.0 - smoothstep(-aa * 1.4, aa * 1.6, flameSdf);
   float inCore = 1.0 - smoothstep(-aa * 1.6, aa * 1.6, coreSdf);
   float haloAmt = exp(-max(flameSdf, 0.0) * 7.5) * 0.58 * bloomAmt
-                * smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+                * (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
 
   vec3 flameCol = mix(c0 * (0.95 + 0.24 * bloomAmt), c1 * (1.06 + 0.22 * bloomAmt), pilotBand * (0.72 + 0.25 * pilotAmt));
   flameCol = mix(flameCol, c2 * (1.16 + 0.26 * bloomAmt), inCore * (0.92 - 0.30 * pilotBand));
@@ -177,7 +177,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.84, max(abs(uv.x), abs(uv.y)));
+  a *= (1.0 - smoothstep(0.84, 0.96, max(abs(uv.x), abs(uv.y))));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,

@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   // Subtle wet rain-washed glass interior (kept sheer so racing beads and trails pop sharply!).
   float wet = clamp(p_wetness, 0.3, 1.8);
   // Diagonal soft windscreen reflection band (accent c2) tucked in the upper-right glass corner.
-  float diag = exp(-pow((p.x * 0.65 - p.y * 0.85 - 0.16) / 0.24, 2.0)) * smoothstep(-0.28, 0.42, p.x);
+  float diag = exp(-pow(abs((p.x * 0.65 - p.y * 0.85 - 0.16) / 0.24), 2.0)) * smoothstep(-0.28, 0.42, p.x);
   float browPool = smoothstep(0.32, 0.64, p.y + 0.14 * p.x * p.x) * glassMask;
   float softGlassA = glassMask * clamp((0.14 + 0.18 * diag + 0.22 * browPool) * clamp(p_tint, 0.25, 1.2) * wet, 0.0, 0.48);
   vec3 glassCol = mix(c0 * 0.55, c1, 0.58 + 0.22 * browPool);
@@ -239,7 +239,7 @@ vec4 shape(vec2 uv) {
       }
 
       // Larger, sleeker merged teardrop bead + brief crisp coalescence shimmer at merge junction.
-      float mergeFlash = exp(-pow((cyc - 0.52) / 0.06, 2.0));
+      float mergeFlash = exp(-pow(abs((cyc - 0.52) / 0.06), 2.0));
       float mergePop = 1.0 + 0.26 * mergeFlash;
       float dBeadM = length((p - vec2(xM, yM)) * vec2(1.30, 0.62)) - br * 1.18 * mergePop;
       float bM = fillw(dBeadM, 0.15) * postOn;

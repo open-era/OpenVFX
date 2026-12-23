@@ -32,7 +32,7 @@ export const tentCorner = defineShape({
   // Cloth light from the upper left, with folds fanning out from the grommet as the strap pulls.
   float lit = clamp(0.46 + 0.38 * ((w.x + 2.35) * 0.55 - (w.y - h) * 0.34), 0.0, 1.0);
   float fold = cos(ang * 7.0 + 0.6 + rad * 2.0);
-  float foldAmt = (0.12 + 0.22 * pl) * smoothstep(0.95, 0.08, rad) * smoothstep(0.0, 0.10, inside);
+  float foldAmt = (0.12 + 0.22 * pl) * (1.0 - smoothstep(0.08, 0.95, rad)) * smoothstep(0.0, 0.10, inside);
   float tone = clamp(lit + foldAmt * fold * 0.6, 0.0, 1.0);
   vec3 paint = mix(c1, c0, tone);
 
@@ -216,7 +216,7 @@ export const pinnedSandbag = defineShape({
   float creaseAmp = 0.16 + 0.40 * smoothstep(0.05, 0.65, p_squash);
   float crease = (1.0 - smoothstep(0.014, 0.042, abs(q.y + 0.34 + 0.07 * q.x * q.x))) * creaseAmp;
   paint = mix(paint, c1 * 0.68, crease);
-  paint = mix(paint, c1 * 0.76, 0.34 * smoothstep(-0.16, -0.48, q.y));
+  paint = mix(paint, c1 * 0.76, 0.34 * (1.0 - smoothstep(-0.48, -0.16, q.y)));
 
   // Stitched seam across the top.
   float seamY = 0.17 + 0.17 * (1.0 - smoothstep(0.0, 0.50, abs(q.x - cx)));

@@ -41,7 +41,7 @@ export const dissolveEdge = defineShape({
   // Flat-topped, pointed-tip SDF for the glowing cut line (avoids a puffy rounded saucer silhouette).
   float endCap = max(p_span - p_thick, 0.0);
   float dx = max(xAbs - endCap, 0.0);
-  float localThick = p_thick * mix(0.22, 1.0, smoothstep(1.0, 0.72, xNorm));
+  float localThick = p_thick * mix(0.22, 1.0, (1.0 - smoothstep(0.72, 1.0, xNorm)));
   float dLine = length(vec2(dx, yRel)) - localThick;
 
   // Jagged perforated erosion teeth strictly above the cut line (yRel >= 0): multiple broken notches, not one mound.
@@ -53,7 +53,7 @@ export const dissolveEdge = defineShape({
     float detail = fbm(vec2(uv.x * 9.0 + seedX, (uv.y + p_progress * 2.8) * 8.0 + seedY));
     // Carve deep gaps between teeth so the fringe reads as crumbling fragments rather than a smooth cap.
     float toothShape = clamp(cols * 0.65 + notches * 0.55 - 0.18, 0.0, 1.0);
-    float fHeight = p_fringe * (0.12 + 1.15 * toothShape * (0.55 + 0.75 * detail)) * smoothstep(1.0, 0.78, xNorm);
+    float fHeight = p_fringe * (0.12 + 1.15 * toothShape * (0.55 + 0.75 * detail)) * (1.0 - smoothstep(0.78, 1.0, xNorm));
     float dY = max(-yRel, yRel - fHeight);
     float dX = xAbs - p_span * 0.96;
     dFringe = max(dY, dX);
@@ -62,7 +62,7 @@ export const dissolveEdge = defineShape({
 
   float aLine = fillw(dLine, 0.18);
   // White-hot inner filament along the cut line's centre (vivid across neon, toon and pixel).
-  float hot = stroke(yRel, max(localThick * 0.45, 0.008)) * smoothstep(1.0, 0.65, xNorm);
+  float hot = stroke(yRel, max(localThick * 0.45, 0.008)) * (1.0 - smoothstep(0.65, 1.0, xNorm));
 
   // Soft directional glow around the cut line (soft themes only; flat themes stay razor-clean with zero fuzz).
   float softEdge = smoothstep(0.08, 0.45, EDGE);

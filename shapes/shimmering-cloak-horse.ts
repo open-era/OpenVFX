@@ -84,8 +84,8 @@ vec4 shape(vec2 uv) {
   float d = min(body, min(tail, mane));
   // The far-side limbs sit in shade: inside the far legs but not the near ones.
   float farOnly = fillw(min(farFore, farHind), 0.3) * (1.0 - fillw(min(nearFore, nearHind), 0.3));
-  float under = smoothstep(0.05, -0.75, uv.y);
-  float back = smoothstep(0.55, -0.55, uv.x);
+  float under = (1.0 - smoothstep(-0.75, 0.05, uv.y));
+  float back = (1.0 - smoothstep(-0.55, 0.55, uv.x));
   vec3 coat = mix(c0, c1, clamp(0.10 + 0.42 * under + 0.30 * farOnly + 0.13 * back, 0.0, 0.92));
   // mane, tail and hooves take the accent role
   float hair = max(fillw(mane, 0.35), fillw(tail, 0.35));
@@ -169,7 +169,7 @@ export const cloakDrape = defineShape({
   float sweep = smoothstep(0.80, 1.0, 0.5 + 0.5 * sin(across * 3.2 + drop * 2.4 - wave)) * clamp(p_sheen, 0.0, 1.5);
   cloth = mix(cloth, c2, 0.30 * sweep * (0.35 + 0.65 * ridge));
   // darken the top and hem edges slightly so the drape reads against the horse
-  float edgeShade = smoothstep(0.09, 0.0, min(uv.y - hem, top - uv.y));
+  float edgeShade = (1.0 - smoothstep(0.0, 0.09, min(uv.y - hem, top - uv.y)));
   cloth = mix(cloth, c1 * 0.72, 0.35 * edgeShade);
   return vec4(inked(cloth, d * 2.2), fillw(d, 0.36));
 }

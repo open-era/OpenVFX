@@ -295,7 +295,7 @@ vec4 shape(vec2 uv) {
       float a = max(body, glowA);
       float lightD = length(p - vec2(-0.32, 0.38));
       float shade = clamp(1.08 - 0.36 * lightD, 0.65, 1.13);
-      float rimBounce = smoothstep(0.6, 0.98, length(p)) * smoothstep(0.2, -0.7, p.y) * 0.15;
+      float rimBounce = smoothstep(0.6, 0.98, length(p)) * (1.0 - smoothstep(-0.7, 0.2, p.y)) * 0.15;
       vec3 col = baseCol * (shade + rimBounce);
       acc = archOver(vec4(col, a), acc);
     }

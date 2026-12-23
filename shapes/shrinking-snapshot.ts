@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   float dCard = roundBox(lc, vec2(s + m, s + 1.5 * m), 0.04 + 0.012 * s);
   // Table: deep secondary, lit softly around the print. With table 0 the card sits on the background alone.
   float t = clamp(p_table, 0.0, 1.0);
-  vec3 table = c1 * (0.50 + 0.38 * smoothstep(2.10, 0.18, length((q - c) * vec2(0.85, 1.0))));
+  vec3 table = c1 * (0.50 + 0.38 * (1.0 - smoothstep(0.18, 2.10, length((q - c) * vec2(0.85, 1.0)))));
   // Soft cast shadow just below and right of the card, growing as the print lifts off the whole screen.
   vec2 lsh = l - vec2(0.032, -0.05);
   float dSh = roundBox(lsh + vec2(0.0, 0.5 * m), vec2(s + m, s + 1.5 * m), 0.04 + 0.012 * s);

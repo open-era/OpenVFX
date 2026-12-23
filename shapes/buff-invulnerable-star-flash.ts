@@ -37,7 +37,7 @@ export const aegisHalo = defineShape({
   float halfW = p_width * 0.5;
   float ringD = abs(dr) - halfW;
   float d = min(ringD, starD);
-  float starMask = smoothstep(0.025, -0.015, starD);
+  float starMask = (1.0 - smoothstep(-0.015, 0.025, starD));
 
   float inkD = d * max(1.0, 0.14 / max(halfW, 0.0001));
 

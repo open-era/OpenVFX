@@ -13,8 +13,8 @@ export const globe = defineShape({
   float s = uv.x * cos(p_angle) + uv.y * sin(p_angle);
   float inDay = smoothstep(-p_soft, p_soft, s - p_term) * (1.0 - smoothstep(-p_soft * 0.5, p_soft * 0.5, s - (p_term + p_band)));
   // Dusk: a warm tint hugging the trailing edge; dawn: a thinner one on the leading edge.
-  float dusk = exp(-pow((s - p_term) / (p_soft * 2.2), 2.0));
-  float dawn = exp(-pow((s - (p_term + p_band)) / (p_soft * 1.2), 2.0)) * 0.6;
+  float dusk = exp(-pow(abs((s - p_term) / (p_soft * 2.2)), 2.0));
+  float dawn = exp(-pow(abs((s - (p_term + p_band)) / (p_soft * 1.2)), 2.0)) * 0.6;
   // Slow patches of land and sea, fixed to the planet, so the day side is not a flat colour.
   float land = vnoise(uv * 3.1 + PLAY * 17.0) * 0.6 + vnoise(uv * 6.3 + 4.0) * 0.4;
   vec3 day = mix(c0, c0 * 0.62, smoothstep(p_ocean - 0.1, p_ocean + 0.1, land));

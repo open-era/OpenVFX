@@ -166,7 +166,7 @@ export const wetPuddle = defineShape({
   float smear = exp(-dot(d, d) * 1.6);
   float refl = clamp(smear * p_beam * (0.62 + 0.55 * ring), 0.0, 1.0);
   body = mix(body, mix(c2, c0, smoothstep(0.25, 0.95, refl)), 0.9 * refl);
-  float fringe = smoothstep(0.055, 0.0, abs(edge + 0.03)) * inside;
+  float fringe = (1.0 - smoothstep(0.0, 0.055, abs(edge + 0.03))) * inside;
   body = mix(body, c2, 0.34 * fringe);
   if (EDGE < 0.2) {
     body = mix(body, c2, step(0.68, rings) * step(r, 0.82));

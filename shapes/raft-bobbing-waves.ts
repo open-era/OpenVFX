@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float lip = smoothstep(0.94, 1.0, p1);
   rgb = mix(rgb, mix(c2, c0, 0.35), lip * 0.55);
   // Deep tone near the shore edge closes the patch.
-  rgb = mix(rgb, c1 * 0.7, 0.5 * smoothstep(0.0, -0.18, e));
+  rgb = mix(rgb, c1 * 0.7, 0.5 * (1.0 - smoothstep(-0.18, 0.0, e)));
   return vec4(inked(rgb, e), body);
 }`,
 });

@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
     float h = 0.06 + 0.07 * hash21(vec2(floor(gx), 5.0));
     float top = -0.12 + h * (1.0 - abs(2.0 * fract(gx) - 1.0));
     float d = max(max(w.y - top, -0.4 - w.y), abs(w.x) - (p_qx - 0.08)) / p_qx;
-    vec3 col = mix(c0, c1, smoothstep(-0.12, -0.4, w.y));
+    vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.4, -0.12, w.y)));
     return vec4(inked(col, d * 3.0), fillw(d, 0.14 / p_qx));
   }
   vec3 backCol = c0;

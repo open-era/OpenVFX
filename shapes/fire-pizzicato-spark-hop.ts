@@ -70,14 +70,14 @@ export const harpBridge = defineShape({
   vec3 woodCol = mix(c0 * (0.82 + 0.18 * grain), c2, clamp((0.28 * centerSheen + 0.52 * pinLight) * (0.45 + 0.55 * EDGE), 0.0, 1.0));
 
   // Metallic pins & plucked string in c1 (accent) flaring crisply to c2 (primary) on pluck/landing (binary threshold on flat themes avoids olive mid-mix).
-  float pinMask = smoothstep(0.015, -0.015, dPins);
-  float lHot = smoothstep(0.02, -0.02, dLeftPin) * clamp(p_leftGlow, 0.0, 1.2);
-  float rHot = smoothstep(0.02, -0.02, dRightPin) * clamp(p_rightGlow, 0.0, 1.2);
+  float pinMask = (1.0 - smoothstep(-0.015, 0.015, dPins));
+  float lHot = (1.0 - smoothstep(-0.02, 0.02, dLeftPin)) * clamp(p_leftGlow, 0.0, 1.2);
+  float rHot = (1.0 - smoothstep(-0.02, 0.02, dRightPin)) * clamp(p_rightGlow, 0.0, 1.2);
   float pinHot = lHot + rHot;
   float pinMix = mix(step(0.5, pinHot), clamp(pinHot * 0.65, 0.0, 1.0), EDGE);
   vec3 pinCol = mix(c1, c2, pinMix);
 
-  float strMask = smoothstep(0.015, -0.015, dStr);
+  float strMask = (1.0 - smoothstep(-0.015, 0.015, dStr));
   float strRing = decay * clamp(p_twang, 0.1, 1.5);
   float strMix = mix(step(0.35, strRing), clamp(0.32 + 0.55 * strRing, 0.0, 1.0), EDGE);
   vec3 strCol = mix(c1, c2, strMix);
@@ -125,7 +125,7 @@ export const sparkOrb = defineShape({
   float haloGlow = EDGE * p_bloom * 0.72 * halo(max(dStar, 0.0), 0.22) * (1.0 - smoothstep(0.72, 0.94, max(abs(uv.x), abs(uv.y))));
   float cover = max(solid, haloGlow) * keep;
 
-  float isCore = smoothstep(0.02, -0.02, dCore);
+  float isCore = (1.0 - smoothstep(-0.02, 0.02, dCore));
   vec3 body = mix(c1, c0, isCore);
   float hot = 1.0 - smoothstep(0.0, rad * 0.62, r);
   body = mix(body, c2, clamp(hot * (0.65 + 0.3 * EDGE), 0.0, 1.0));

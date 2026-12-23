@@ -77,8 +77,8 @@ vec4 shape(vec2 uv) {
 
   // Sleek directional wet sheen bands gliding across the damp timber (no blotchy patches).
   float shimmer = sin(6.2831853 * U * p_pace + px * 3.2 - v * 5.0) * 0.5 + 0.5;
-  float band1 = exp(-pow((px - 0.22 * sin(v * 2.8 + 6.2831853 * U * p_pace)) * 1.55, 2.0));
-  float band2 = exp(-pow((px + 0.58 - 0.15 * cos(v * 3.2 - 6.2831853 * U * p_pace)) * 2.4, 2.0));
+  float band1 = exp(-pow(abs((px - 0.22 * sin(v * 2.8 + 6.2831853 * U * p_pace)) * 1.55), 2.0));
+  float band2 = exp(-pow(abs((px + 0.58 - 0.15 * cos(v * 3.2 - 6.2831853 * U * p_pace)) * 2.4), 2.0));
   float sheenRaw = clamp((0.68 * band1 + 0.45 * band2) * (0.72 + 0.28 * shimmer) * (0.45 + 0.55 * v), 0.0, 1.0);
   float wetCut = clamp(0.56 - 0.18 * p_wetness, 0.18, 0.62);
   float sheenPool = smoothstep(wetCut, wetCut + mix(0.04, 0.26, soft), sheenRaw);
@@ -306,7 +306,7 @@ vec4 shape(vec2 uv) {
     float haloA = EDGE * 0.38 * halo(max(dWorld, 0.0) / SIZE.y, 0.10 * sc / SIZE.y) * on * life;
 
     // Three-role bird colouring: c0 body/inner wings, c2 swept wingtips & tail, c1 sunlit upper edge & chest.
-    float accentMask = smoothstep(0.025, -0.025, dAccent - dMain);
+    float accentMask = (1.0 - smoothstep(-0.025, 0.025, dAccent - dMain));
     float sunMask = smoothstep(-0.04, 0.14, q.y - 0.15 * dBird);
     vec3 bCol = mix(c0, c2, 0.85 * accentMask);
     bCol = mix(bCol, c1, 0.55 * sunMask * (1.0 - 0.45 * accentMask));

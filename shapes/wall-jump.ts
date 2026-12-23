@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float d2 = scuffMark(uv, halfGap, -0.11 * p_len, p_len * 0.76, w * 0.82, -0.02, -0.022, p_draw, s0 + 3.1);
   float d = min(d1, d2);
 
-  float border = smoothstep(0.98, 0.85, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.85, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float body = fill(d) * show * border;
   float glowA = EDGE * 0.38 * p_bloom * halo(max(d, 0.0), w * 1.5 + 0.022) * show * border;
@@ -112,7 +112,7 @@ export const wallKickWave = defineShape({
   float dRing = abs(r - p_radius) - arcW;
   float d = max(dRing, -q.x + 0.015);
 
-  float border = smoothstep(0.98, 0.85, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.85, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float body = fill(d) * show * border * tipMask * step(0.4 * px, rawW);
   float glowA = EDGE * 0.52 * p_bloom * halo(max(d, 0.0), rawW * 2.0 + 0.035) * show * border * smoothstep(0.02, 0.24, forwardT);

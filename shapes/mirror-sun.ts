@@ -18,7 +18,7 @@ export const mirrorPlate = defineShape({
 
   // Glass: a shaded diagonal sweep and one bright diagonal sheen band (flat tones on flat styles).
   float sweep = clamp(0.5 + 0.55 * (uv.x * 0.72 - uv.y * 0.66), 0.0, 1.0);
-  float band = exp(-pow((uv.x * 0.60 + uv.y * 0.76 - 0.18) / 0.11, 2.0));
+  float band = exp(-pow(abs((uv.x * 0.60 + uv.y * 0.76 - 0.18) / 0.11), 2.0));
   vec3 softGlass = mix(c0 * 0.42, c0, sweep);
   softGlass = mix(softGlass, c1, clamp(band * p_sheen * 0.7, 0.0, 0.82));
   vec3 crispGlass = mix(c0 * 0.5, c0, step(0.5, sweep));

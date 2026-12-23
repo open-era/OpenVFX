@@ -22,7 +22,7 @@ export const fatTyre = defineShape({
   float lugCell = fract((ang / 6.2831853 + 2.0) * studCnt);
   float lugDist = abs(lugCell - 0.5) * 2.0;
   // Chunky protruding tread knobs around the fat tyre perimeter.
-  float knobBump = smoothstep(0.62, 0.25, lugDist) * rad * 0.11;
+  float knobBump = (1.0 - smoothstep(0.25, 0.62, lugDist)) * rad * 0.11;
   float outerR = rad + knobBump;
   float innerTyreR = rad * 0.64;
   float rimInnerR = rad * 0.48;

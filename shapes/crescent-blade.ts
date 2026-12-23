@@ -93,7 +93,7 @@ export const crescentBlade = defineShape({
   float tip = clamp(abs(uv.y) / max(yH, 0.01), 0.0, 1.0);
 
   // Colour bands: c1 (accent) along the rear bevel and horns, c0 (primary) through the body, c2 (core) on the cutting edge.
-  float rearMask = EDGE > 0.2 ? smoothstep(0.55, 0.08, lead) : step(lead, 0.38);
+  float rearMask = EDGE > 0.2 ? (1.0 - smoothstep(0.08, 0.55, lead)) : step(lead, 0.38);
   float edgeMask = EDGE > 0.2 ? smoothstep(0.58, 0.94, lead) : step(0.72, lead);
   vec3 bladeCol = mix(c0, c1, clamp(rearMask * 0.88 + tip * 0.35 * (1.0 - edgeMask), 0.0, 1.0));
   bladeCol = mix(bladeCol, c2, clamp(edgeMask * (0.82 + 0.18 * EDGE) + p_flare * 0.55, 0.0, 1.0));

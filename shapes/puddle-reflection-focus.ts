@@ -15,7 +15,7 @@ vec4 shape(vec2 uv) {
   float a = atan(uv.y, uv.x + 0.00001);
   float rim = puddleRim(a);
   float d = length(uv) - rim;
-  float win = smoothstep(1.0, 0.92, max(abs(uv.x), abs(uv.y)));
+  float win = (1.0 - smoothstep(0.92, 1.0, max(abs(uv.x), abs(uv.y))));
   float body = fillw(d, 0.16);
   float damp = fillw(d - 0.032, 0.15);
   float calm = mix(1.0, 0.10, p_focus);
@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
   float a = atan(uv.y, uv.x + 0.00001);
   float rim = puddleRim(a);
   float d = length(uv) - rim;
-  float win = smoothstep(1.0, 0.92, max(abs(uv.x), abs(uv.y)));
+  float win = (1.0 - smoothstep(0.92, 1.0, max(abs(uv.x), abs(uv.y))));
   float mask = fillw(d + 0.02, 0.14) * win;
   vec2 w = vec2(uv.x, uv.y / ASPECT);
   float f = p_focus;
@@ -127,7 +127,7 @@ export const puddleRings = defineShape({
 vec4 shape(vec2 uv) {
   float a = atan(uv.y, uv.x + 0.00001);
   float rim = puddleRim(a);
-  float inside = fillw(length(uv) - rim + 0.05, 0.12) * smoothstep(1.0, 0.92, max(abs(uv.x), abs(uv.y)));
+  float inside = fillw(length(uv) - rim + 0.05, 0.12) * (1.0 - smoothstep(0.92, 1.0, max(abs(uv.x), abs(uv.y))));
   vec2 c = vec2(uv.x - p_cx, (uv.y - p_cy) / ASPECT);
   float dd = length(c);
   float ring = 0.0;

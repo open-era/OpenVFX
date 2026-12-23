@@ -120,7 +120,7 @@ vec4 shape(vec2 uv) {
 
   // Projected brass rail bars across the floor shadow.
   float slats = 0.5 + 0.5 * cos(q.x * 19.0 + sway * 4.0);
-  float slatBand = smoothstep(0.42, 0.82, slats) * smoothstep(0.26, 0.04, abs(q.y));
+  float slatBand = smoothstep(0.42, 0.82, slats) * (1.0 - smoothstep(0.04, 0.26, abs(q.y)));
 
   float shadowCover = fillw(dShadow, max(0.26, PIXEL * 1.4));
   float poolRing = fillw(dRing, max(0.14, PIXEL * 1.4));

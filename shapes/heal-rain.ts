@@ -42,15 +42,15 @@ vec4 shape(vec2 uv) {
   float isSoft = step(0.2, EDGE);
   float edgeFade = mix(1.0, (1.0 - smoothstep(0.82, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.97, abs(uv.y))), isSoft);
   // In soft themes, blend the cloud body seamlessly into its mist halo with no hard inner seam; in flat themes, keep solid fill().
-  float softBody = smoothstep(0.14, -0.10, d) * edgeFade;
+  float softBody = (1.0 - smoothstep(-0.10, 0.14, d)) * edgeFade;
   float body = mix(fill(d), softBody, EDGE);
   float mist = EDGE * p_glow * 0.62 * halo(max(d, 0.0), 0.26) * edgeFade;
   float scaleGate = mix(step(0.02, p_scale), smoothstep(0.0, 0.08, p_scale), isSoft);
   float a = max(body, mist) * scaleGate;
 
   // Luminous underbelly highlight where light drops emerge: smooth blend in soft themes, crisp cel band in flat themes.
-  float softBelly = smoothstep(0.38, -0.26, q.y) * smoothstep(0.76, 0.08, abs(q.x));
-  float flatBelly = smoothstep(0.10, -0.12, q.y) * smoothstep(0.70, 0.22, abs(q.x));
+  float softBelly = (1.0 - smoothstep(-0.26, 0.38, q.y)) * (1.0 - smoothstep(0.08, 0.76, abs(q.x)));
+  float flatBelly = (1.0 - smoothstep(-0.12, 0.10, q.y)) * (1.0 - smoothstep(0.22, 0.70, abs(q.x)));
   float belly = mix(flatBelly * 0.68, softBelly * 0.72, isSoft);
   vec3 tint = mix(c0, c1, belly);
   vec3 col = inked(tint, d);

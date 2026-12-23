@@ -36,7 +36,7 @@ export const transferSheet = defineShape({
 
   // One soft crease off-centre and a shaded corner give the sheet its size and tilt in the light.
   float foldK = clamp(p_fold, 0.0, 1.0);
-  float crease = smoothstep(0.034, 0.0, abs(q.x + 0.27)) * foldK;
+  float crease = (1.0 - smoothstep(0.0, 0.034, abs(q.x + 0.27))) * foldK;
   float corner = smoothstep(-0.45, 1.0, dot(q / b, vec2(0.55, -0.72)));
   float edgeShade = smoothstep(-0.13, 0.0, boxD + (rag - 0.5) * 0.052 * softT);
 
@@ -45,13 +45,13 @@ export const transferSheet = defineShape({
   col = mix(col, c2, crease * 0.32 + edgeShade * (0.15 + 0.30 * tint) + corner * 0.17 * foldK);
 
   // A faint damp ring where the wet transfer soaked into the fibres.
-  float damp = smoothstep(0.92, 0.12, length(iso)) * clamp(p_stain, 0.0, 1.0);
+  float damp = (1.0 - smoothstep(0.12, 0.92, length(iso))) * clamp(p_stain, 0.0, 1.0);
   col = mix(col, c2, damp * 0.10);
 
   float body = fillw(d, 0.22);
   float inkD = d * max(1.0, 0.10 / max(0.55, max(b.x, b.y)));
   vec3 fin = inked(col, inkD);
-  float shad = softT * smoothstep(0.06, 0.0, d - 0.01) * (1.0 - body) * 0.22;
+  float shad = softT * (1.0 - smoothstep(0.0, 0.06, d - 0.01)) * (1.0 - body) * 0.22;
   float a = max(body, shad) * smoothstep(0.0, 0.08, open);
   if (a < 0.002) return vec4(0.0);
   return vec4(fin, a);
@@ -109,7 +109,7 @@ export const spiralInk = defineShape({
 
   // Reveal front by radius, with a small wet bulge just behind the head.
   float frontR = r0 + span * rev;
-  float tip = exp(-pow((r - frontR) / max(1.25 * w0, 1e-4), 2.0));
+  float tip = exp(-pow(abs((r - frontR) / max(1.25 * w0, 1e-4)), 2.0));
   w *= 1.0 + 0.20 * tip;
 
   float dCurve = dist - w;

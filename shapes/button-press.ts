@@ -25,7 +25,7 @@ export const pressDisc = defineShape({
   float d = mix(dOuter, dRing, hasHole);
 
   float body = fill(d) * visible;
-  float border = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * 0.48 * p_bloom * halo(max(d, 0.0), 0.16) * border * visible;
 
   float rn = clamp(r / max(p_radius, 0.001), 0.0, 1.0);

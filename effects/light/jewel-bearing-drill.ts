@@ -67,16 +67,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
 
-  // Lift the watchmaker loupe above the floor so its solid housing barrel rests cleanly on y = 0.
-  // Offset meshes along away so the 30°-down flat silhouette aligns with the upright shapes at height.
-  const height = lensR * 0.94;
-  const back = height * (2 - Math.sqrt(3));
+  // Keep the watchmaker loupe centred on its original play point; depth goes into z only.
   const blurW = 0.06 + 0.20 * clamp01(rimBlur);
   const lensUv = Math.max(0.54, Math.min(0.74, 0.76 - blurW * 0.35));
   const facetSpin = fx.rand.range(-0.12, 0.12);
   const loupeSize = (u: number) => lensR * irisEnvelope(u, flat);
   const rubySize = (u: number) => jewelR * irisEnvelope(u, flat);
-  const plateFaceZ = -back;
+  const plateFaceZ = 0;
   const jewelFrontZ = plateFaceZ + jewelR * 0.36;
 
   // ---- 1. Machined loupe barrel, recessed watch-plate back, and 3 mounting screw bosses + upright plate artwork.
@@ -84,7 +81,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'loupeHaze',
     dur: DUR,
-    pos: [0, back, height],
+    pos: [0, 0, 0],
     geometry: housingSolid,
     size: loupeSize,
     color: 'secondary',
@@ -99,7 +96,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(jewelLoupeField, {
     name: 'loupeHaze',
     facing: 'upright',
-    pos: [0, height, plateFaceZ - 0.004],
+    pos: [0, 0, plateFaceZ - 0.004],
     dur: DUR,
     size: loupeSize,
     color: 'accent',
@@ -119,7 +116,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'rubyBearing',
     dur: DUR,
-    pos: [0, back, height],
+    pos: [0, 0, 0],
     geometry: chatonSolid,
     size: rubySize,
     color: 'accent',
@@ -134,7 +131,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'rubyBearing',
     dur: DUR,
-    pos: [0, back, height],
+    pos: [0, 0, 0],
     geometry: rubySolid,
     size: rubySize,
     color: 'primary',
@@ -149,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(jewelRubyBearing, {
     name: 'rubyBearing',
     facing: 'upright',
-    pos: [0, height, jewelFrontZ - 0.005],
+    pos: [0, 0, jewelFrontZ - 0.005],
     dur: DUR,
     size: rubySize,
     color: 'primary',
@@ -172,7 +169,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     facing: 'upright',
     pos: (u) => {
       const slide = ease.inOut(clamp01((u - 0.12) / 0.52));
-      return [0, height, jewelFrontZ + 0.025 + 0.065 * slide];
+      return [0, 0, jewelFrontZ + 0.025 + 0.065 * slide];
     },
     at: 0.24,
     dur: 1.66,
@@ -206,7 +203,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     facing: 'upright',
     at: 0.96,
     dur: 0.92,
-    pos: [-boreRimOffset * 0.62, height + boreRimOffset * 0.62, jewelFrontZ + 0.095],
+    pos: [-boreRimOffset * 0.62, boreRimOffset * 0.62, jewelFrontZ + 0.095],
     size: (u) => {
       const env = bump(0.28)(u) * (1 - ease.inCubic(clamp01((u - 0.72) / 0.26)));
       return env < (flat ? 0.28 : 0.06) ? 0 : glintMaxSize * env;
@@ -234,7 +231,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(dustN * k)),
       emit: 0.85,
       life: [0.58, 0.96],
-      from: { shape: 'disc', at: [0, height], r: lensR * 0.58 },
+      from: { shape: 'disc', r: lensR * 0.58 },
       depthOffset: (p) => plateFaceZ + 0.28 + (p.r[3] - 0.35) * (0.45 + 0.55 * p.u) * lensR * 0.6,
       spread: TAU,
       speed: [0.10, 0.30],
@@ -264,7 +261,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(fleckN * k)),
       emit: 0.72,
       life: [0.46, 0.82],
-      from: { shape: 'ring', at: [0, height], r: jewelR * 0.66 },
+      from: { shape: 'ring', r: jewelR * 0.66 },
       depthOffset: (p) => jewelFrontZ + 0.08 + (p.r[3] - 0.2) * (0.35 + 0.45 * p.u) * jewelR * 0.75,
       spread: 1.4,
       speed: [0.16, 0.44],
@@ -281,7 +278,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.light({
     name: 'rubyBearing',
-    pos: [0, height],
     at: 0.08,
     dur: 2.08,
     color: 'primary',
@@ -314,7 +310,6 @@ export default defineEffect({
   duration: DUR,
   attack: 0.26,
   extent: 1.75,
-  center: [0, 1.41],
   // At lensRadius 2.05, jewelSize 0.96, and benchDust/brassFlecks drifting gently inside the loupe, max reach stays under 2.85.
   extentMax: 2.85,
   elemental: true,

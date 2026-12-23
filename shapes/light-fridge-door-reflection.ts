@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
   float rimBand = smoothstep(-bevelIn * 1.35, -bevelIn * 0.25, dPanel) * step(dPanel, 0.004);
   float rimTop = clamp(0.42 + 0.46 * np.y - 0.24 * np.x, 0.0, 1.0);
   // Broad brushed specular band sweeping the steel sheet, catching the warm flicker.
-  float sheenBand = exp(-pow((np.x + 0.64 - 0.08 * np.y) / 0.13, 2.0)) * (0.45 + 0.55 * sweep);
+  float sheenBand = exp(-pow(abs((np.x + 0.64 - 0.08 * np.y) / 0.13), 2.0)) * (0.45 + 0.55 * sweep);
   float flatBand = step(abs(np.x + 0.64 - 0.08 * np.y), 0.11);
 
   // Soft theme colour: dark steel (c0), warm lit wash (c1), bright bevel and chrome catch (c2).
@@ -221,9 +221,9 @@ export const specularSheen = defineShape({
   float brushN = vnoise(vec2(uv.x * asp * 38.0 + seed, uv.y * 2.1 + seed * 0.6));
   float brush = mix(0.82, 1.22, brushN * grain + 0.5 * (1.0 - grain));
 
-  float main = exp(-pow(uv.x / w, 2.0)) * taper;
-  float twin = exp(-pow((uv.x - p_split) / (w * 0.52), 2.0)) * pow(along, 1.05) * 0.62;
-  float spine = exp(-pow(uv.x / (w * 0.34), 2.0)) * pow(along, 1.35);
+  float main = exp(-pow(abs(uv.x / w), 2.0)) * taper;
+  float twin = exp(-pow(abs((uv.x - p_split) / (w * 0.52)), 2.0)) * pow(along, 1.05) * 0.62;
+  float spine = exp(-pow(abs(uv.x / (w * 0.34)), 2.0)) * pow(along, 1.35);
   float s = clamp((main + twin) * brush * strength, 0.0, 1.0);
 
   vec3 col = mix(c0, c1, smoothstep(0.08, 0.62, s));

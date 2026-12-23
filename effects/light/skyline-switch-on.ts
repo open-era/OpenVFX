@@ -64,6 +64,13 @@ export default defineEffect({
     harbour: { about: 'Low warehouses throw long gold reflections across the harbour.', colors: ['#ffbc51', '#30418e', '#fff8b5'], params: { count: 6, height: 0.65, depth: 0.54, panes: 0.82 } },
     downtown: { about: 'A packed high-rise district comes alive in electric pink and blue.', colors: ['#39eaff', '#5635ac', '#ff57c7'], params: { count: 12, height: 0.97, floors: 14, delay: 0.19 } },
     hilltop: { about: 'Five isolated towers light up without water below them.', params: { count: 5, floors: 7, panes: 0.46, delay: 0.5 }, parts: { reflections: { off: true } } },
+    matchedNotches: {
+      about: 'A close, low row of even tower tops and their roof lamps all flare alight in the same instant, like matched tally notches glowing together.',
+      colors: ['#fff3c4', '#20325e', '#ff6b4a'],
+      glow: 1.4,
+      params: { count: 12, height: 0.63, floors: 6, panes: 0.84, delay: 0.22, depth: 0.18 },
+      parts: { beacons: { glow: 1.35 }, windows: { glow: 1.1 } },
+    },
   },
   build(fx) {
     const { radius, count, height, floors, panes, delay, depth } = fx.p as Record<

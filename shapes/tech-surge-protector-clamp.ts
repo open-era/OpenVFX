@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   vec2 domeP = vec2(w.x, (w.y - p_halfH * 0.12) * 0.92);
   float dBox = sdRBox(domeP, vec2(p_len * 0.94, p_halfH * 0.90), 0.16);
   float reachW = (0.24 + 0.28 * g) * (0.48 + 0.56 * br);
-  float edgeGuard = smoothstep(0.98, 0.76, abs(uv.x)) * smoothstep(0.98, 0.76, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.76, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.98, abs(uv.y)));
   float dimK = clamp(p_width / 0.045, 0.0, 1.0);
   float wallSoft = (1.0 - S) * halo(max(dBox, 0.0), reachW) * (0.26 + 0.44 * clamp(g * 0.65, 0.2, 1.35)) * (0.35 + 0.65 * br) * edgeGuard * dimK;
 

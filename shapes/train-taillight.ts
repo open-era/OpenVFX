@@ -43,7 +43,7 @@ export const railTrack = defineShape({
   float railD = across - 0.40;
   float rail = stroke(railD, 0.052);
   float bed = fillw(across - 0.78, 0.4);
-  float ends = smoothstep(-1.0, -0.82, uv.x) * smoothstep(1.0, 0.82, uv.x);
+  float ends = smoothstep(-1.0, -0.82, uv.x) * (1.0 - smoothstep(0.82, 1.0, uv.x));
   float grit = 0.58 + 0.42 * fbm(vec2(uv.x * 8.5 + p_salt * 11.0, uv.y * 4.5 - p_salt * 3.0));
   float dU = (uv.x - p_lampU) * 1.35;
   float lit = clamp(p_glow, 0.0, 1.0) * exp(-dU * dU) * ends;
@@ -80,7 +80,7 @@ export const shadowVeil = defineShape({
   if (EDGE > 0.2) {
     float a = smoothstep(-0.55 * w, 0.55 * w, d);
     float mott = 0.86 + 0.14 * fbm(uv * vec2(4.2, 3.1) + vec2(p_salt * 5.0, T * 0.12));
-    float keep = smoothstep(1.0, 0.84, uv.x) * smoothstep(1.0, 0.78, abs(uv.y));
+    float keep = (1.0 - smoothstep(0.84, 1.0, uv.x)) * (1.0 - smoothstep(0.78, 1.0, abs(uv.y)));
     return vec4(c0, a * mott * keep);
   }
   float keep = step(uv.x, 0.90) * step(abs(uv.y), 0.86);

@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   float tiltGrad = clamp(0.45 + (gy - 0.5) * 0.65 + p_tilt * 0.28 * (panelLocal - 0.5) + (panelHash - 0.5) * 0.18, 0.0, 1.0);
 
   // Tinted evening mirror glass (darkened c0 so foreground lamps and reflections contrast cleanly in all themes).
-  float horizonBand = exp(-pow((gy - 0.58 + p_tilt * 0.08) * 2.8, 2.0));
+  float horizonBand = exp(-pow(abs((gy - 0.58 + p_tilt * 0.08) * 2.8), 2.0));
   vec3 glassCol = mix(c0 * 0.36, c0 * 0.64, tiltGrad);
   glassCol = mix(glassCol, mix(c0 * 0.55, c2 * 0.68, 0.42), horizonBand * (0.22 + 0.28 * p_haze));
 
@@ -219,7 +219,7 @@ vec4 shape(vec2 uv) {
 
       // Inner warm heart of the reflected lantern.
       float coreR = length(q1 / max(r1 * vec2(0.55, 0.62), vec2(0.01)));
-      float inner = p_flat > 0.5 ? fillw((coreR - 0.72) * min(r1.x, r1.y), 0.25) : smoothstep(1.05, 0.0, coreR);
+      float inner = p_flat > 0.5 ? fillw((coreR - 0.72) * min(r1.x, r1.y), 0.25) : (1.0 - smoothstep(0.0, 1.05, coreR));
 
       float glowA = p_flat > 0.5 ? 0.0 : EDGE * (0.48 + 0.26 * p_haze) * halo(max(d1, 0.0), 0.14 + 0.12 * p_haze);
       float a1 = max(bodyA * (p_flat > 0.5 ? 1.0 : 0.86), glowA);
@@ -368,7 +368,7 @@ vec4 shape(vec2 uv) {
       float coreR = length(q / max(bodyRad * vec2(0.56, 0.68), vec2(0.01)));
       float coreMask = p_flat > 0.5
         ? fillw((coreR - 0.78) * min(bodyRad.x, bodyRad.y), 0.26)
-        : smoothstep(1.12, 0.0, coreR);
+        : (1.0 - smoothstep(0.0, 1.12, coreR));
 
       // Three crisp horizontal bamboo ribs across the lantern paper.
       float ny = q.y / max(bodyRad.y, 0.02);

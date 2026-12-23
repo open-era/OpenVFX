@@ -37,7 +37,7 @@ export const pasteSpeck = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x / 0.95, uv.y / 0.4);
   float d = (length(q) - 1.0) * 0.4;
-  float lite = smoothstep(0.4, -0.5, uv.y);
+  float lite = (1.0 - smoothstep(-0.5, 0.4, uv.y));
   vec3 col = mix(c1, c0, lite);
   float hl = max(0.0, 1.0 - length((uv - vec2(-0.26, 0.14)) / vec2(0.34, 0.14)));
   col = mix(col, c2, hl * 0.8);

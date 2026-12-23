@@ -17,7 +17,7 @@ export const pineTier = defineShape({
     float x = abs(uv.x);
     float s = x/reach;
     float t = min(s,1.08);
-    float arch = t*(0.15 + 0.035*cos(phase)) + p_bend*t*t - 0.064*pow(t,6.0);
+    float arch = t*(0.15 + 0.035*cos(phase)) + p_bend*t*t - 0.064*pow(abs(t),6.0);
     float y = uv.y - p_level + arch;
     float tip = 1.0 - smoothstep(0.70,1.04,s);
     if (p_snow < 0.5) {

@@ -141,12 +141,12 @@ vec4 shape(vec2 uv) {
     float edgeDepth = clamp(-d / max(baseR * 0.48, 0.02), 0.0, 1.0);
     float centerDome = clamp(1.0 - length(q) / max(baseR * 1.15, 0.02), 0.0, 1.0);
     float depth = mix(edgeDepth, centerDome, 0.62);
-    float belly = smoothstep(0.34, -0.50, q.y / max(baseR, 0.02));
+    float belly = (1.0 - smoothstep(-0.50, 0.34, q.y / max(baseR, 0.02)));
     float mottle = vnoise(q * (4.8 / max(baseR, 0.06)) + vec2(rnd.z * 11.0, rnd.w * 7.0));
     float poolMix = clamp(0.18 + 0.48 * belly + 0.24 * smoothstep(0.30, 0.85, depth) + 0.14 * (mottle - 0.5), 0.0, 1.0);
     vec3 bodyCol = mix(c0, c1, poolMix);
     // Wet inner-rim catchlight in c2 (accent) along the upper-left curve, placed inside toon's ink outline so it reads cleanly in every theme.
-    float rim = smoothstep(0.56, 0.14, edgeDepth) * smoothstep(-0.18, 0.72, (q.y - q.x * 0.45) / max(baseR, 0.02));
+    float rim = (1.0 - smoothstep(0.14, 0.56, edgeDepth)) * smoothstep(-0.18, 0.72, (q.y - q.x * 0.45) / max(baseR, 0.02));
     bodyCol = mix(bodyCol, c2, rim * 0.62);
     bodyCol = inked(bodyCol, d);
     float pick = step(covBest, cov) * step(0.004, cov);

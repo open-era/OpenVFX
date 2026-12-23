@@ -44,7 +44,7 @@ export const turfScuff = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_press, 0.0, 1.25);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.99, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.99, max(abs(uv.x), abs(uv.y))));
   float L = max(p_length, 0.15);
   float W = max(p_width, 0.08);
   vec2 q = (uv - vec2(-0.18, 0.0)) / vec2(L * sc, W * sc);

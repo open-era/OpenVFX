@@ -15,7 +15,6 @@ export default defineEffect({
   duration: 1.8,
   extent: 1.66,
   extentMax: 2.14,
-  center: [0, 1.28],
   kind: 'glow',
   objects: ['doors'],
   params: {
@@ -49,9 +48,7 @@ function drawCabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>
     const alpha = (u: number) => flat ? (envelope(u) > 0.05 ? 1 : 0) : envelope(u);
     const reveal = (u: number) => flat ? envelope(u) : 1;
     const corner = fx.rand.range(-1, 1) < 0 ? -1 : 1;
-    // The cabinet stands on the floor: its local drawing centre sits this far above the ground plane, and the
-    // glowing front trim sits just in front of the proudest solid part (the pulls).
-    const lift = scale * (height + 0.084);
+    // The glowing front trim sits just in front of the proudest solid part (the pulls).
     const front = scale * 0.268;
 
     // The cabinet itself, two solid models cut from bevelled prisms: the violet carcass, crown and feet, and the
@@ -60,37 +57,37 @@ function drawCabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>
     const solid = (part: 'frame' | 'doors') => cabinetSolid({ span, height, trim, inset, pull }, part);
     const bodyAlpha = (u: number) => alpha(u) * (flat ? 1 : 0.7 + 0.22 * wave(u));
     fx.mesh({
-      name: 'doors', geometry: solid('frame'), dur: 1.8, size, pos: [0, 0, lift],
+      name: 'doors', geometry: solid('frame'), dur: 1.8, size, pos: [0, 0, 0],
       color: 'secondary', color2: 'primary', color3: 'primary', rim: 0.62, emissive: 0.14, alpha: bodyAlpha,
       fallback: {
         shape: cabinetBody,
         spec: {
-          name: 'doors', dur: 1.8, size, pos: [0, lift], color: 'secondary', color2: 'primary', color3: 'accent',
+          name: 'doors', dur: 1.8, size, pos: [0, 0], color: 'secondary', color2: 'primary', color3: 'accent',
           glow: 0.12, alpha: u => flat ? (envelope(u) > 0.05 ? 1 : 0) : alpha(u) * (0.66 + 0.2 * wave(u)),
           p: { span, height, trim, inset, reveal, heat: wave },
         },
       },
     });
     fx.mesh({
-      name: 'doors', geometry: solid('doors'), dur: 1.8, size, pos: [0, 0, lift],
+      name: 'doors', geometry: solid('doors'), dur: 1.8, size, pos: [0, 0, 0],
       color: 'accent', color2: 'secondary', color3: 'core', rim: 0.55, emissive: 0.14, alpha: bodyAlpha,
       fallback: {
         shape: cabinetPanels,
         spec: {
-          name: 'doors', dur: 1.8, size, pos: [0, lift], color: 'accent', color2: 'secondary', color3: 'primary',
+          name: 'doors', dur: 1.8, size, pos: [0, 0], color: 'accent', color2: 'secondary', color3: 'primary',
           glow: 0.12, alpha: u => flat ? (envelope(u) > 0.05 ? 1 : 0) : alpha(u) * (0.66 + 0.2 * wave(u)),
           p: { span, height, inset, reveal, heat: wave },
         },
       },
     });
     fx.shape(cabinetDoors, {
-      name: 'doors', dur: 1.8, size, pos: [0, lift, front], facing: 'upright',
+      name: 'doors', dur: 1.8, size, pos: [0, 0, front], facing: 'upright',
       color: 'secondary', color2: 'primary', color3: 'accent',
       alpha: u => alpha(u) * (flat ? 1 : 0.65 + 0.27 * wave(u)), glow: 0.25,
       p: { span, height, inset, pull, reveal, width: thickness * 0.46, heat: wave },
     });
     fx.shape(cabinetRim, {
-      name: 'outline', dur: 1.8, size, pos: [0, lift, front + scale * 0.004], facing: 'upright',
+      name: 'outline', dur: 1.8, size, pos: [0, 0, front + scale * 0.004], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'core',
       glow: 0.68, alpha: u => alpha(u) * (flat ? 1 : 0.44 + 0.56 * wave(u)),
       p: { span, height, overhang: trim, reveal, width: u => thickness * (0.52 + 0.65 * wave(u)),
@@ -101,7 +98,7 @@ function drawCabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>
       fx.shape(cabinetGlint, {
         name: 'reflections', dur: 1.8, color: 'accent', color2: 'core', glow: 0.9, facing: 'camera',
         size: u => size * glint * shine(u) * (calm ? 0.42 : 1) * 1.6,
-        pos: [corner * side * (span + trim) * scale, lift + side * height * scale, front + scale * 0.008],
+        pos: [corner * side * (span + trim) * scale, side * height * scale, front + scale * 0.008],
         alpha: u => shine(u) > 0.035 ? alpha(u) : 0,
         p: { x: 0, y: 0, radius: 0.625 },
       });

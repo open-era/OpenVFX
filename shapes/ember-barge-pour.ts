@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   float row = fract((uv.y + 0.90) * 4.1);
   float seam = 1.0 - smoothstep(0.0, 0.055, min(row, 1.0 - row));
   vec3 hullCol = mix(c1 * 0.68, c0, 0.18 + 0.82 * grain);
-  hullCol = mix(hullCol, c1 * 0.55, smoothstep(0.26, -0.84, uv.y) * 0.62);
+  hullCol = mix(hullCol, c1 * 0.55, (1.0 - smoothstep(-0.84, 0.26, uv.y)) * 0.62);
   hullCol = mix(hullCol, c1 * 0.52, seam * 0.50);
   // Raised decks a little brighter, darker where they meet the hull.
   float capMask = 1.0 - smoothstep(-0.11, 0.0, min(bowD, sternD));
@@ -45,8 +45,8 @@ vec4 shape(vec2 uv) {
   float inWall = fill(holdD);
   float wallSeam = abs(fract(uv.x * 13.0 + 0.5) - 0.5);
   vec3 innerCol = mix(c1 * 0.32, c1 * 0.56, smoothstep(0.02, 0.10, wallSeam));
-  innerCol *= mix(0.70, 1.0, smoothstep(0.74, 0.16, uv.y));
-  innerCol = mix(innerCol, c0, clamp(p_warm * smoothstep(0.46, 0.13, uv.y) * 0.55, 0.0, 0.62));
+  innerCol *= mix(0.70, 1.0, (1.0 - smoothstep(0.16, 0.74, uv.y)));
+  innerCol = mix(innerCol, c0, clamp(p_warm * (1.0 - smoothstep(0.13, 0.46, uv.y)) * 0.55, 0.0, 0.62));
   float lipIn = p_warm * smoothstep(0.55, 0.75, uv.y) * smoothstep(0.30, 0.42, abs(uv.x));
   innerCol = mix(innerCol, c0, clamp(lipIn * 0.45, 0.0, 0.60));
   // Dark shadow hugging the inner lip of the opening.

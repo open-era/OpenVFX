@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
   vec2 b = abs(uv);
   float boxDist = max(b.x / 0.94, b.y / 0.92);
   float radDist = length(uv / vec2(0.98, 0.96));
-  float edgeFade = smoothstep(1.0, 0.58, max(boxDist, radDist * 0.94));
+  float edgeFade = (1.0 - smoothstep(0.58, 1.0, max(boxDist, radDist * 0.94)));
   if (edgeFade <= 0.001 || p_density <= 0.001) return vec4(c0, 0.0);
 
   // Rotate into a sweeping diagonal cosmic band; periodic 4-cell lattice wraps cleanly per drift cycle.
@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
   // tendrils and open dark voids, avoiding any circular planet silhouette.
   vec2 warpedBand = bandUv * vec2(0.68, 1.12) + vec2(wx, wy) * (0.64 * clamp(p_warp, 0.4, 1.6));
   float lobe = 0.82 + 0.42 * wx;
-  float bandMask = smoothstep(1.06, 0.08, dot(warpedBand, warpedBand) / max(lobe, 0.35)) * edgeFade;
+  float bandMask = (1.0 - smoothstep(0.08, 1.06, dot(warpedBand, warpedBand) / max(lobe, 0.35))) * edgeFade;
 
   // High-contrast 3-octave cloud density so deep starry bays open between billowing gas ridges.
   float gas = nebFbm(q, per);

@@ -269,6 +269,8 @@ export default defineEffect({
   id: 'ambient.paper-doll-chain-cut',
   title: 'Paper Doll Chain Cut',
   category: 'ambient',
+  kind: 'peel',
+  objects: ['tabletop', 'sheet', 'dolls'],
   use: 'A folded craft sheet opens along its crease and pops out a row of linked paper dolls holding hands that snap upright in turn on the tabletop. Play it where the craft reveal happens.',
   find: {
     en: ['paper dolls', 'paper doll chain', 'paper cut', 'accordion fold', 'origami chain', 'craft cutout', 'linked figures', 'unfold'],

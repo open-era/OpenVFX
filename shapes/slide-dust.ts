@@ -45,7 +45,7 @@ export const slideSkid = defineShape({
   float d = length(vec2(dxIso, y)) - baseW;
 
   // Twin heel tracks plus longitudinal grit texture.
-  float track = exp(-pow((abs(y) - baseW * 0.44) / max(0.1, baseW * 0.34), 2.0));
+  float track = exp(-pow(abs((abs(y) - baseW * 0.44) / max(0.1, baseW * 0.34)), 2.0));
   float grain = 0.62 + 0.38 * sin(phase * 1.5 + PLAY * 6.2831853) * cos(y * 7.0 + phase * 0.5);
   float speedVis = smoothstep(0.02, 0.35, spd);
 

@@ -51,7 +51,7 @@ export default defineEffect({
     en: ['hourglass flips candle markings glow', 'turn over sand timer', 'candle clock graduations light up', 'enchanted countdown candles'],
     zh: ['沙漏翻转点亮蜡烛刻度', '沙漏倒计时', '烛钟刻度发光', '计时蜡烛'],
   },
-  events: ['scene.change'], timing: 'once', duration: 3.2, center: [0, 1.24], extent: 2.1, extentMax: 2.45,
+  events: ['scene.change'], timing: 'once', duration: 3.2, extent: 2.1, extentMax: 2.45,
   kind: 'glow', objects: ['hourglass', 'candles'], elemental: true,
   params: {
     timer: { default: 1.48, min: 1.15, max: 1.62, about: 'Scale of the rotating sand timer including its frame.' },
@@ -83,8 +83,6 @@ export default defineEffect({
     const lock = 0.38 + turn;
     const strength = Math.sqrt(fx.intensity);
     const flat = fx.look.solid > 0;
-    // Lift the entire rig so the candles and flipping hourglass stand cleanly on y = 0 (fx.mesh marks the play grounded).
-    const liftY = 1.24 * strength;
     const scale = (u: number) => strength*smooth(u/0.11)*smooth((0.98-u)/0.17);
     const flip = (u: number) => smooth((u*dur-0.38)/turn);
     const rot = (u: number) => calm ? 0 : Math.PI*flip(u) - 0.13*Math.sin(Math.PI*smooth((u*dur-0.19)/0.27));
@@ -97,15 +95,15 @@ export default defineEffect({
     const solidCandle = { kind: 'lathe' as const, profile: candleProfile(wax * 0.94), segments: 12 };
     const meshAlpha = (u: number) => (flat ? (scale(u) < 0.05 ? 0 : 1) : 1);
     fx.mesh({
-      name: 'hourglass', geometry: solidHourglass, dur, pos: [0, 0, liftY], size, tilt: u => -rot(u),
+      name: 'hourglass', geometry: solidHourglass, dur, pos: [0, 0, 0], size, tilt: u => -rot(u),
       color: 'primary', color2: 'secondary', color3: 'core', rim: 0.72, emissive: flat ? 0.1 : 0.25,
       alpha: u => (flat ? meshAlpha(u) : 0.38 * smooth(u / 0.11) * smooth((0.98 - u) / 0.17)),
       fallback: 'none',
     });
-    fx.shape(clockSand, { name: 'sand', dur, pos: [0, liftY, 0], facing: 'upright', size, rot, color: 'accent', color2: 'primary', color3: 'core', glow: 0.22,
+    fx.shape(clockSand, { name: 'sand', dur, pos: [0, 0, 0], facing: 'upright', size, rot, color: 'accent', color2: 'primary', color3: 'core', glow: 0.22,
       p: { breadth, grain, tipped: u => smooth((flip(u)-0.58)/0.39), drain, calm: calm ? 1 : 0,
         flow: u => smooth((u*dur-lock+0.1)/0.16)*smooth((0.91-u)/0.06) } });
-    fx.shape(clockGlass, { name: 'hourglass', dur, pos: [0, liftY, 0.02], facing: 'upright', size, rot, color: 'primary', color2: 'secondary', color3: 'core',
+    fx.shape(clockGlass, { name: 'hourglass', dur, pos: [0, 0, 0.02], facing: 'upright', size, rot, color: 'primary', color2: 'secondary', color3: 'core',
       p: { breadth } });
     for (const side of [-1, 1]) {
       const offset = fx.rand.angle();
@@ -113,7 +111,7 @@ export default defineEffect({
       const flicker = (u: number) => calm ? 0 : 0.64*Math.sin(34*u+offset)+0.36*Math.sin(51*u+phase);
       const height = (u: number) => flame*(1+0.09*flicker(u)+(calm ? 0.05 : 0.23)*heat*flare(u));
       const cx = side * spacing * strength;
-      const cy = liftY - 0.32 * strength;
+      const cy = -0.32 * strength;
       fx.mesh({
         name: 'candles', geometry: solidCandle, dur, pos: [cx, 0, cy], size: scale,
         color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.58, emissive: 0.14,

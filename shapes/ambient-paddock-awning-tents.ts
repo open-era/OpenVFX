@@ -38,13 +38,13 @@ export const stripedAwning = defineShape({
     float wWidth = clamp(2.2 / max(p_freq, 1.0), 0.16, 0.58);
     float packet = exp(-(dist * dist) / (wWidth * wWidth));
     float k = dist * p_freq * 1.15;
-    float env = (1.0 - 0.38 * ny * ny) * smoothstep(1.06, 0.84, ny);
+    float env = (1.0 - 0.38 * ny * ny) * (1.0 - smoothstep(0.84, 1.06, ny));
     wave = (sin(k) + 0.45 * cos(k * 0.5)) * packet * p_amp * env;
     slope = (cos(k) * 1.15 - 0.35 * sin(k)) * packet * p_amp * env;
   } else {
     // Reduced-motion calm contour: a gentle static breeze swell with no rapid movement.
     float calmK = ny * p_freq * 0.85 + uv.x * 0.55;
-    float env = (1.0 - 0.45 * ny * ny) * smoothstep(1.06, 0.84, ny);
+    float env = (1.0 - 0.45 * ny * ny) * (1.0 - smoothstep(0.84, 1.06, ny));
     wave = sin(calmK) * p_amp * env;
     slope = cos(calmK) * p_amp * env;
   }
@@ -77,7 +77,7 @@ export const stripedAwning = defineShape({
   float dPoles = min(dOuterPoles, dMidPole);
 
   float d = min(dRoof, dPoles);
-  float onRoof = smoothstep(0.014, -0.014, dRoof - dPoles);
+  float onRoof = (1.0 - smoothstep(-0.014, 0.014, dRoof - dPoles));
 
   // Alternating canopy stripes that visibly bend laterally as the gust ripple rolls front-to-back.
   float bendU = uRoof + slope * 0.88 * (1.0 - 0.25 * roofT);
@@ -89,7 +89,7 @@ export const stripedAwning = defineShape({
   vec3 canvasCol = mix(cHi, cLo, stripeMix);
 
   // Contrasting team-accent scalloped front valance apron below y = -0.17 + wave for crisp 3/4 paddock livery.
-  float onValance = smoothstep(-0.14, -0.19, yShifted);
+  float onValance = (1.0 - smoothstep(-0.19, -0.14, yShifted));
   vec3 valanceCol = mix(c2, canvasCol * 0.82, 0.22);
   canvasCol = mix(canvasCol, valanceCol, onValance);
 
@@ -99,13 +99,13 @@ export const stripedAwning = defineShape({
   canvasCol = mix(canvasCol, c2, clamp(crest, 0.0, 1.0) * (0.38 + 0.30 * clamp(ctr, 0.3, 1.5)));
 
   // Crisp stitched back ridge piping, valance trim band, and subtle centre bay seam in accent colour.
-  float ridgeSeam = smoothstep(0.055, 0.01, abs(yShifted - 0.40)) * 0.88
-    + smoothstep(0.036, 0.005, abs(yShifted + 0.165)) * 0.85
-    + smoothstep(0.024, 0.0, abs(uv.x)) * 0.35 * smoothstep(-0.18, 0.1, yShifted);
+  float ridgeSeam = (1.0 - smoothstep(0.01, 0.055, abs(yShifted - 0.40))) * 0.88
+    + (1.0 - smoothstep(0.005, 0.036, abs(yShifted + 0.165))) * 0.85
+    + (1.0 - smoothstep(0.0, 0.024, abs(uv.x))) * 0.35 * smoothstep(-0.18, 0.1, yShifted);
   canvasCol = mix(canvasCol, c2, clamp(ridgeSeam * 0.78, 0.0, 0.90));
 
   // Frame poles painted in contrasting accent colour; mid pole sits slightly deeper in shadow.
-  float isMidPole = smoothstep(0.01, -0.01, dMidPole - dOuterPoles);
+  float isMidPole = (1.0 - smoothstep(-0.01, 0.01, dMidPole - dOuterPoles));
   vec3 poleCol = mix(c2 * 0.82, c2, 0.55 * smoothstep(-0.02, 0.02, abs(uv.x) - 0.82));
   poleCol *= mix(1.0, 0.76, isMidPole);
   vec3 col = mix(poleCol, canvasCol, onRoof);
@@ -167,7 +167,7 @@ export const paddockBunting = defineShape({
   dFlag = max(dFlag, abs(uv.x) - (span - 0.02));
 
   float d = min(dCord, dFlag);
-  float onFlag = smoothstep(0.012, -0.012, dFlag - dCord);
+  float onFlag = (1.0 - smoothstep(-0.012, 0.012, dFlag - dCord));
   float alt = step(0.5, fract(idx * 0.5));
   vec3 flagCol = mix(c0, c1, alt * 0.65);
   flagCol = mix(flagCol, c2, 0.36 * smoothstep(0.58, 1.0, t));

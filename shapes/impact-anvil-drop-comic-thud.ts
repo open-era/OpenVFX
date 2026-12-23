@@ -58,12 +58,12 @@ vec4 shape(vec2 uv) {
 
   // Crisp two-tone cartoon cast-iron shading: c0 main cast body, c1 upper bevel & base trim, c2 specular gleam.
   float topBevel = smoothstep(0.14, 0.28, q.y);
-  float baseTrim = smoothstep(-0.37, -0.47, q.y) * 0.65;
+  float baseTrim = (1.0 - smoothstep(-0.47, -0.37, q.y)) * 0.65;
   float trimMix = clamp(max(topBevel * 0.88, baseTrim), 0.0, 1.0);
   vec3 col = mix(c0, c1, trimMix);
 
   // Cartoon under-lip shadow band where the heavy crown overhangs the pinched waist for instant depth.
-  float overhangShadow = smoothstep(0.16, 0.04, q.y) * smoothstep(-0.18, 0.06, q.y);
+  float overhangShadow = (1.0 - smoothstep(0.04, 0.16, q.y)) * smoothstep(-0.18, 0.06, q.y);
   col *= 0.84 + 0.16 * smoothstep(-0.52, 0.44, q.y) - 0.14 * overhangShadow;
 
   // Crisp comic highlight bar running along the horn and top face.

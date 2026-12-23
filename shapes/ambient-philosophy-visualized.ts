@@ -28,7 +28,7 @@ float swapOf(float fi) {
 // A point in plank i's own frame: the planks curve up at both ends.
 vec2 inPlank(vec2 q, float fi, vec2 off, float turn) {
   vec2 r = spin(q - vec2(0.0, rowY(fi)) - off, turn);
-  r.y -= p_sheer * pow(clamp(r.x / lenOf(fi), -1.3, 1.3), 2.0);
+  r.y -= p_sheer * pow(abs(clamp(r.x / lenOf(fi), -1.3, 1.3)), 2.0);
   return r;
 }
 `;

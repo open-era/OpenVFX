@@ -205,7 +205,7 @@ export const lensStreaks = defineShape({
     float microR = rad * (0.34 - 0.16 * along);
     float mr = length(microQ) / max(microR, 0.0001);
     float microMask = mix(1.0 - smoothstep(0.75, 1.05, mr), step(mr, 1.0), hard) * inTrail * pow(1.0 - along, 0.9);
-    float microSpec = smoothstep(0.62, 0.16, length(microQ / max(microR, 0.0001) - vec2(-0.28, 0.3))) * microMask;
+    float microSpec = (1.0 - smoothstep(0.16, 0.62, length(microQ / max(microR, 0.0001) - vec2(-0.28, 0.3)))) * microMask;
 
     float refBoost = 0.55 + 0.45 * ref;
     float headA = headMask * (0.22 + 0.34 * hRim + 0.32 * hCresc * refBoost + 0.50 * hSpec * refBoost) * life;

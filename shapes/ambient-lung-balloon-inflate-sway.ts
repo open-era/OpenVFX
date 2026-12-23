@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   cloth = mix(cloth, c2, clamp(sheenBand * 0.62 + rimSheen * 0.28, 0.0, 0.86));
 
   // Tied collar band at the gathered neck.
-  float collar = smoothstep(0.055, 0.015, abs(p.y + 0.51)) * smoothstep(0.16, 0.06, abs(p.x));
+  float collar = (1.0 - smoothstep(0.015, 0.055, abs(p.y + 0.51))) * (1.0 - smoothstep(0.06, 0.16, abs(p.x)));
   cloth = mix(cloth, c1 * 0.68, collar * 0.75);
 
   vec3 solidRgb = inked(cloth, d * 1.15);
@@ -133,9 +133,9 @@ export const meadowPatch = defineShape({
 
   float isTuft = step(dTufts, dTurf + 0.015);
   float isPeg = step(dPeg, min(dTurf, dTufts) + 0.005);
-  float sunDapple = smoothstep(0.65, -0.35, ep.y) * (0.45 + 0.55 * vnoise(vec2(p.x * 3.2 + PLAY * 7.0, p.y * 6.0)));
+  float sunDapple = (1.0 - smoothstep(-0.35, 0.65, ep.y)) * (0.45 + 0.55 * vnoise(vec2(p.x * 3.2 + PLAY * 7.0, p.y * 6.0)));
 
-  vec3 turf = c0 * mix(0.42, 0.72, smoothstep(0.85, -0.6, ep.y));
+  vec3 turf = c0 * mix(0.42, 0.72, (1.0 - smoothstep(-0.6, 0.85, ep.y)));
   turf = mix(turf, c2, clamp(sunDapple * 0.36 * clamp(p_sheen, 0.4, 1.4), 0.0, 0.52));
   turf = mix(turf, c1, clamp(isTuft * 0.85 + smoothstep(0.48, 0.92, length(ep)) * 0.36, 0.0, 0.9));
   turf = mix(turf, c2 * 0.65, isPeg * 0.85);

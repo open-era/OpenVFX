@@ -278,6 +278,8 @@ export default defineEffect({
   id: 'ambient.video-store-shelf-aisle',
   title: 'Video Store Shelf Aisle',
   category: 'ambient',
+  kind: 'fog',
+  objects: ['shelves', 'tube'],
   use: 'An atmospheric neighbourhood tape-rental aisle: rows of brightly coloured VHS clamshell spines stand beneath a humming fluorescent ceiling tube, falling into soft shadow toward the back shelves until stopped.',
   source: 'video-store-shelf-aisle/clamshell-spine-row',
   find: {

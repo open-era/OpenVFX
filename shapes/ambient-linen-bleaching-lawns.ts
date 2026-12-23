@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float px = max(PIXEL, 0.014);
   float bladeFreq = mix(1.0, 0.6, step(0.035, px));
   float grassGrain = vnoise(vec2(uv.x * freq * 1.4 * bladeFreq + seedOff, uv.y * 6.5 * bladeFreq));
-  float dewSheen = exp(-pow((uv.y - 0.22) / 0.46, 2.0)) * p_dew * smoothstep(0.35, 0.85, grassGrain);
+  float dewSheen = exp(-pow(abs((uv.y - 0.22) / 0.46), 2.0)) * p_dew * smoothstep(0.35, 0.85, grassGrain);
 
   // Colour: c0 wet morning lawn surface, c1 richer damp turf bed, c2 soft dawn dew reflection
   vec3 col = mix(c0, c1, 0.50 * inTrack + 0.22 * (1.0 - grassGrain));
@@ -281,7 +281,7 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical lighting across x (-1 left dawn-lit .. +1 right shadowed)
   float nx = clamp(uv.x / max(rx, 0.05), -1.0, 1.0);
-  float ridge = exp(-pow((nx + 0.34) / 0.38, 2.0));
+  float ridge = exp(-pow(abs((nx + 0.34) / 0.38), 2.0));
   float under = smoothstep(-0.02, 0.92, nx);
 
   // Turning linen wrap seams along the cylinder

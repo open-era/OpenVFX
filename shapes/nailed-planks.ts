@@ -42,7 +42,7 @@ export const plankBoard = defineShape({
   wood = mix(wood, mix(c2, c0, 0.55), chamfer * 0.32);
 
   // Ringed saw cuts on the two square ends.
-  float cap = smoothstep(0.15, 0.05, hx - abs(pt.x));
+  float cap = (1.0 - smoothstep(0.05, 0.15, hx - abs(pt.x)));
   vec2 ec = vec2((abs(pt.x) - (hx - 0.11)) * 0.75, pt.y - knotY * 0.3);
   float er = length(ec);
   float ering = 0.5 + 0.5 * sin(er * 23.0 + 1.1 * sin(er * 6.5 + ph));

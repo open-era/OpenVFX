@@ -31,7 +31,7 @@ export const sandSteps = defineShape({
   float grit = hash21(floor(gr) + seed);
   float speck = hash21(floor(gr * 0.43 + seed * 2.0));
   float cutLine = p_cut + (fine - 0.5) * 0.05;
-  float carved = smoothstep(0.03, -0.03, cc - cutLine);
+  float carved = (1.0 - smoothstep(-0.03, 0.03, cc - cutLine));
   if (p_pass < 0.5) {
     float riser = 1.0 - smoothstep(rw * 0.72, rw, ttp);
     float lx = (ttp - rw) / 0.030;
@@ -57,7 +57,7 @@ export const sandSteps = defineShape({
     col = mix(col, face, carved * riser * (0.25 + 0.75 * p_relief));
     col = mix(col, lipCol, carved * lip * (0.35 + 0.65 * p_relief));
     // Sand just above the draining edge is the darkest and wettest.
-    float fresh = smoothstep(0.26, 0.0, cc - p_front);
+    float fresh = (1.0 - smoothstep(0.0, 0.26, cc - p_front));
     col = mix(col, c1 * 0.70, 0.32 * carved * fresh * p_relief);
     float d = edge;
     return vec4(inked(col, d), fillw(d, 0.12));
@@ -81,7 +81,7 @@ export const sandSteps = defineShape({
   float dFeat = min(dLip, min(dPool, dRiv));
   float d = max(region, dFeat);
   vec3 col = mix(c0, c1, clamp(n1 * 1.2, 0.0, 1.0));
-  col = mix(col, c1, smoothstep(0.0, -0.02, dLip));
+  col = mix(col, c1, (1.0 - smoothstep(-0.02, 0.0, dLip)));
   return vec4(col, fillw(d, 0.06) * (0.55 + 0.45 * clamp(p_gloss, 0.0, 1.0)));
 }`,
 });
@@ -106,7 +106,7 @@ export const waveWash = defineShape({
   // Ripple arcs rolling back behind the leading edge (c0 water shaded, c1 foam light).
   float ripT = behind * 6.2 + 0.4 * sin(qq.x * 4.8 + p_phase * 6.3) + T * 1.4;
   float rip = fract(ripT);
-  float bandR = smoothstep(0.44, 0.5, rip) * smoothstep(0.72, 0.6, rip);
+  float bandR = smoothstep(0.44, 0.5, rip) * (1.0 - smoothstep(0.6, 0.72, rip));
   bandR *= 0.35 + 0.65 * vnoise(vec2(qq.x * 4.2 + p_phase * 3.0, ripT * 0.4));
   sea = mix(sea, mix(c0, c1, 0.7), 0.55 * bandR);
   // Bright swash face just behind the crest.
@@ -121,7 +121,7 @@ export const waveWash = defineShape({
   vec3 col = mix(sea, c1, crest);
   // Trailing foam lace left on the back of the sheet.
   float trail = vnoise(vec2(qq.x * 6.0 - T * 0.7 + p_phase * 4.0, behind * 9.0 - T * 1.5));
-  trail = smoothstep(0.68, 0.86, trail) * smoothstep(0.2, 0.5, inW) * smoothstep(1.0, 0.72, inW);
+  trail = smoothstep(0.68, 0.86, trail) * smoothstep(0.2, 0.5, inW) * (1.0 - smoothstep(0.72, 1.0, inW));
   col = mix(col, c1, 0.5 * trail * (0.4 + 0.6 * p_foam));
   float d = inside;
   return vec4(inked(col, d), fillw(d, 0.06));

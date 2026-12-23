@@ -71,7 +71,7 @@ FissureField evalFissure(vec2 uv) {
   float normX = abs(uv.x) / max(halfLen, 0.05);
   float taper = clamp(1.0 - normX * normX, 0.0, 1.0);
   taper = pow(taper, 0.72);
-  f.along = smoothstep(1.02, 0.28, normX);
+  f.along = (1.0 - smoothstep(0.28, 1.02, normX));
 
   float spine = fissSpine(uv.x, p_jag);
   float rawDy = uv.y - spine;

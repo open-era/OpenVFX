@@ -53,19 +53,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const speed = calm ? 0 : pulseCount;
   const sweep = calm ? 0 : 1;
 
-  // Lift the gem so its lower tip sits cleanly on y = 0 in 3D while matching the flat mesh silhouette in 2D.
-  const height = S * 0.96;
-  const back = height * (2 - Math.sqrt(3));
-  const midZ = -back;
-  const frontFaceZ = midZ + S * 0.12;
-  const backFaceZ = midZ - S * 0.12;
+  // Keep the gem centred on its play point; depth goes into z only.
+  const frontFaceZ = S * 0.12;
+  const backFaceZ = -S * 0.12;
 
   // ---- 1. Soft light pool behind the crystal on glowing themes only.
   if (soft) {
     fx.shape(glow, {
       name: 'glow',
       facing: 'camera',
-      pos: [0, height, backFaceZ - S * 0.14],
+      pos: [0, 0, backFaceZ - S * 0.14],
       size: (u) => S * 1.30 * (1 + 0.025 * Math.sin(TAU * u)),
       color: 'secondary', color2: 'primary', color3: 'core',
       alpha: (u) => 0.17 + 0.05 * Math.sin(TAU * u),
@@ -78,7 +75,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Solid faceted 3D hexagonal crystal body, then its shaded inner back-face artwork.
   fx.mesh({
     name: 'crystal',
-    pos: [0, back, height],
+    pos: [0, 0, 0],
     geometry: crystalGemSolid,
     size: S,
     variation: 0,
@@ -91,7 +88,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(crystalBody, {
     name: 'crystal',
     facing: 'upright',
-    pos: [0, height, backFaceZ],
+    pos: [0, 0, backFaceZ],
     size: S,
     color: 'primary', color2: 'secondary', color3: 'core',
     glow: soft ? 0.10 : 0.10,
@@ -102,7 +99,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Luminous ribbed passages layered through depth, each paired with a 3D ribbon pulse weaving through the gem.
   for (let i = 0; i < nTunnels; i += 1) {
     const slot = SLOTS[i]!;
-    const layerZ = midZ + slot.z * S;
+    const layerZ = slot.z * S;
     const slotPhase = (phase + slot.ph + i * 0.27) % 1;
     const cosT = Math.cos(slot.tilt);
     const sinT = Math.sin(slot.tilt);
@@ -114,12 +111,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const ry = qx * sinT + qy * cosT;
       const [cx, cy] = clampInsideGem(rx, ry);
       const zCurve = slot.z + Math.sin(Math.PI * s) * slot.zArch;
-      return [cx * S, height + cy * S, midZ + zCurve * S];
+      return [cx * S, cy * S, zCurve * S];
     };
     fx.shape(crystalTunnel, {
       name: 'tunnels',
       facing: 'upright',
-      pos: [0, height, layerZ],
+      pos: [0, 0, layerZ],
       size: S,
       color: 'accent', color2: 'primary', color3: 'core',
       glow: soft ? 0.22 : 0.15,
@@ -164,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(crystalFace, {
     name: 'crystal',
     facing: 'upright',
-    pos: [0, height, frontFaceZ],
+    pos: [0, 0, frontFaceZ],
     size: S,
     color: 'core', color2: 'primary', color3: 'secondary',
     glow: soft ? 0.26 : 0.18,
@@ -179,8 +176,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       rate: glints * fx.intensity * (calm ? 0.35 : 1),
       life: [0.5, 1.0],
-      from: { shape: 'ring', at: [0, height], r: S * 0.62 },
-      depthOffset: (p) => midZ + (p.r[3] - 0.5) * 1.4 * S,
+      from: { shape: 'ring', r: S * 0.62 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * S,
       speed: calm ? [0.02, 0.08] : [0.06, 0.28],
       drag: 0.8,
       gravity: -0.35,
@@ -218,7 +215,6 @@ export default defineEffect({
   release: RELEASE,
   attack: ATTACK,
   extent: 2.7,
-  center: [0, 1.82],
   extentMax: 4.1,
   kind: 'pathpulse',
   objects: ['crystal'],

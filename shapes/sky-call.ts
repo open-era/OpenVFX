@@ -103,7 +103,7 @@ export const skyShaft = defineShape({
   float rays = 0.76 + 0.12 * rayA + 0.12 * rayB;
 
   float topSoft = smoothstep(0.0, 0.10, v);
-  float botSoft = smoothstep(1.0, 0.85, v);
+  float botSoft = (1.0 - smoothstep(0.85, 1.0, v));
   float tipSoft = smoothstep(rch + 0.06, rch - 0.18, v);
   float aSoft = (bodySoft * rays * 0.82 + auraSoft) * topSoft * botSoft * tipSoft * (0.68 + 0.32 * p_surge) * smoothstep(0.01, 0.08, wid) * smoothstep(0.01, 0.08, rch);
 
@@ -164,7 +164,7 @@ export const skyRing = defineShape({
   float dr = r - p_radius;
   float d = abs(dr) - w;
   float ang = atan(uv.y, uv.x);
-  float front = smoothstep(0.60, -0.70, uv.y);
+  float front = (1.0 - smoothstep(-0.70, 0.60, uv.y));
   float crest = 0.5 + 0.5 * cos(ang * 4.0 + p_spin);
   float edgeFade = 1.0 - smoothstep(0.86, 0.99, r);
 

@@ -89,6 +89,11 @@ export default defineEffect({
       params: { radius: 0.9, width: 0.24, wave: 0.015, roll: 1, spread: 0.62, beads: 3, echoes: 1 },
       parts: { ripples: { off: true }, beads: { off: true }, reflections: { opacity: 0.8 } },
     },
+    paintDrops: {
+      about: 'Glossy cobalt paint pools open one after another in a slow chain of smooth spreading rings.',
+      colors: ['#1e90ff', '#0b3d91', '#7ef0ff', '#ffffff'], speed: 0.55, glow: 1.35,
+      params: { radius: 0.5, width: 0.23, wave: 0.015, roll: 1.1, spread: 0.88, beads: 5, echoes: 3 },
+    },
   },
   build(fx) { ripple(fx, false); },
   reduced(fx) { ripple(fx, true); },

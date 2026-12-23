@@ -127,7 +127,7 @@ vec4 shape(vec2 point) {
 
   // Hexagons: faint in the middle, clearer toward the edge, lit up where the band passes. Fades out at the very
   // edge, where the cells would crowd into a smear.
-  float patA = body * lines * p_pattern * (0.2 + 0.6 * edge + 0.75 * band) * breath * smoothstep(0.995, 0.9, sqrt(r2));
+  float patA = body * lines * p_pattern * (0.2 + 0.6 * edge + 0.75 * band) * breath * (1.0 - smoothstep(0.9, 0.995, sqrt(r2)));
   // Solid: opaque lines, cut off before the edge; the band lights them in colour only.
   patA = mix(patA, body * linesS * step(sqrt(r2), 0.93), S);
   // Solid lines are a little deeper (toward c2), so they read on a light background; the band lights them to c1.

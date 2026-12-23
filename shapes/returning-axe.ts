@@ -47,7 +47,7 @@ vec4 shape(vec2 uv) {
   float bevel = smoothstep(-0.36, -0.18, dCut) * (1.0 - edgeBand) * headW;
   vec3 headCol = mix(c0, c1, bevel * 0.55);
   headCol = mix(headCol, c2, edgeBand * 0.95);
-  float cheek = smoothstep(0.06, -0.02, uv.x) * headW;
+  float cheek = (1.0 - smoothstep(-0.02, 0.06, uv.x)) * headW;
   headCol = mix(headCol, c1, cheek * 0.72);
   float rivet = min(length(uv - vec2(-0.075, 0.115)), length(uv - vec2(-0.075, 0.245))) - 0.028;
   headCol = mix(headCol, c2, fillw(rivet, 0.12) * headW);
@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
 
   // Gleam band that sweeps across the blade as glint runs 0 to 1.
   float sweep = -0.9 + 1.7 * p_glint;
-  float gleamBand = smoothstep(0.12, 0.0, abs(dot(uv, vec2(0.82, 0.57)) - sweep));
+  float gleamBand = (1.0 - smoothstep(0.0, 0.12, abs(dot(uv, vec2(0.82, 0.57)) - sweep)));
   col = mix(col, c2, clamp(gleamBand * p_glint * 0.85 + p_glint * 0.18, 0.0, 0.85));
 
   float cov = fillw(d, 0.34) * quadMask;
@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   // Soft spectral halo in soft themes only; flat themes show the crisp axe silhouette alone.
   float soft = smoothstep(0.18, 0.4, EDGE);
   float rUv = length(uv);
-  float rim = soft * 0.35 * halo(max(d, 0.0), 0.075) * smoothstep(0.96, 0.8, rUv);
+  float rim = soft * 0.35 * halo(max(d, 0.0), 0.075) * (1.0 - smoothstep(0.8, 0.96, rUv));
   vec3 aura = mix(c0, c2, 0.45);
   return vec4(mix(aura, bodyCol, cov), max(cov, rim));
 }`,

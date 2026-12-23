@@ -102,7 +102,7 @@ export const scrapeStone = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv;
   // A chiselled slab: narrower worn back, a forward edge that bites into the floor.
-  float back = smoothstep(0.15, -0.55, q.x);
+  float back = (1.0 - smoothstep(-0.55, 0.15, q.x));
   vec2 s = vec2(q.x + (0.055 + 0.05 * back) * q.y, q.y * (0.98 - 0.10 * back));
   vec2 b = abs(s) - vec2(0.44, 0.52);
   float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.055;

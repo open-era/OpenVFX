@@ -75,9 +75,9 @@ vec4 shape(vec2 uv) {
 
   // Sun-rippled desert sand flat (bold c1 sand bed with warm c0 dune ripples & lower shade)
   float sandMask = fill(dSand / 1.22);
-  float ripple = smoothstep(0.32, 0.16, abs(fract((p.x * 2.5 + p.y * 4.2) * 1.3) - 0.5));
+  float ripple = (1.0 - smoothstep(0.16, 0.32, abs(fract((p.x * 2.5 + p.y * 4.2) * 1.3) - 0.5)));
   float sandTop = smoothstep(-0.46, -0.32, p.y);
-  float sandBot = smoothstep(-0.54, -0.74, p.y);
+  float sandBot = (1.0 - smoothstep(-0.74, -0.54, p.y));
   vec3 sandCol = mix(c1, c0, 0.28 * ripple + 0.44 * sandBot);
   sandCol = mix(sandCol, c2, 0.26 * sandTop * (1.0 - S * 0.45));
   col = saltOver(vec4(sandCol, sandMask * mix(0.96, 1.0, S)), col);
@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float rampMask = fill(dRamp / 1.22);
   float plankTop = smoothstep(-0.02, rampHalfT, rampLocal.y);
   float cleatCell = abs(fract((rampLocal.x + rampLen * 0.5) * 6.0) - 0.5);
-  float cleat = smoothstep(0.24, 0.12, cleatCell) * step(abs(rampLocal.y), rampHalfT * 0.85) * rampMask;
+  float cleat = (1.0 - smoothstep(0.12, 0.24, cleatCell)) * step(abs(rampLocal.y), rampHalfT * 0.85) * rampMask;
   vec3 rampCol = mix(c0 * 0.78, c0, 0.50 + 0.50 * plankTop);
   rampCol = mix(rampCol, c1, cleat * 0.56);
   rampCol = mix(rampCol, c2, smoothstep(rampHalfT * 0.45, rampHalfT, rampLocal.y) * 0.50 * (1.0 - S * 0.42));
@@ -204,7 +204,7 @@ vec4 shape(vec2 uv) {
       float topBevel = smoothstep(barHalfH * 0.15, barHalfH * 0.85, bp.y);
       float botShade = smoothstep(-barHalfH * 0.2, -barHalfH * 0.9, bp.y);
       float sideShade = smoothstep(barHalfW * 0.35, barHalfW * 0.95, bp.x);
-      float strata = smoothstep(0.28, 0.14, abs(fract((bp.y + fi * 0.13) * 14.0) - 0.5)) * 0.18;
+      float strata = (1.0 - smoothstep(0.14, 0.28, abs(fract((bp.y + fi * 0.13) * 14.0) - 0.5))) * 0.18;
 
       vec3 barCol = mix(c0, c2, clamp(botShade * 0.38 + sideShade * 0.30 + strata, 0.0, 0.65));
       barCol = mix(barCol, c1, clamp(topBevel * (0.56 - 0.24 * S), 0.0, 0.72));
@@ -273,7 +273,7 @@ vec4 shape(vec2 uv) {
   float a = max(max(starMask, barMask), softGlow);
   if (a < 0.002) return vec4(0.0);
 
-  vec3 starCol = mix(c0, mix(c1, c2, S * 0.65), smoothstep(0.24, 0.0, length(gp)));
+  vec3 starCol = mix(c0, mix(c1, c2, S * 0.65), (1.0 - smoothstep(0.0, 0.24, length(gp))));
   vec3 rgb = mix(c2, starCol, clamp(starMask / max(a, 1e-4), 0.0, 1.0));
   float inkD = min(dStar, dBar) * max(1.0, 0.11 / max(min(armW, barW), 1e-4));
   return vec4(inked(rgb, inkD), a);

@@ -34,7 +34,7 @@ vec4 shape(vec2 uv) {
   if (glassD < 0.0) {
     float glint = 0.5 + 0.5 * sin((q.x * 2.6 + q.y) * 1.8 + 0.6);
     col = mix(c1 * 0.34, c2 * 0.42, 0.45 * glint);
-    col = mix(col, c0 * 0.5, 0.12 * smoothstep(0.78, 0.45, abs(q.x * 0.7 + q.y * 0.5 - 0.1)));
+    col = mix(col, c0 * 0.5, 0.12 * (1.0 - smoothstep(0.45, 0.78, abs(q.x * 0.7 + q.y * 0.5 - 0.1))));
     d = min(d, glassD);
   }
   float a = abs(q.x);

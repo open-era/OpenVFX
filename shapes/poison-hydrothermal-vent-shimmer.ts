@@ -83,9 +83,9 @@ vec4 shape(vec2 uv) {
   float ridgeCrest = smoothstep(0.48, 0.94, tierStep) * smoothstep(0.14, 0.85, ny);
   float surgeWave = 0.5 + 0.5 * sin((ny * 2.0 - p_pulse) * 6.2831853);
   float rimSheen = ridgeCrest * (0.40 + 0.34 * surgeWave) * clamp(p_fluid, 0.35, 1.6);
-  float throatMask = smoothstep(0.06, -0.02, dMouth) + 0.55 * smoothstep(0.045, -0.015, dSideMouth);
+  float throatMask = (1.0 - smoothstep(-0.02, 0.06, dMouth)) + 0.55 * (1.0 - smoothstep(-0.015, 0.045, dSideMouth));
   float upperGlow = smoothstep(0.74, 1.0, ny) * smoothstep(spireW, 0.0, abs(q.x)) * 0.38;
-  float baseShade = smoothstep(0.36, 0.0, ny) * 0.68 + (1.0 - tierStep) * 0.24;
+  float baseShade = (1.0 - smoothstep(0.0, 0.36, ny)) * 0.68 + (1.0 - tierStep) * 0.24;
 
   vec3 col = mix(c0, c2, clamp(baseShade, 0.0, 0.78));
   col = mix(col, c1, clamp(rimSheen + (throatMask + upperGlow) * (0.52 + 0.24 * p_pulse), 0.0, 1.0));
@@ -103,7 +103,7 @@ export const shimmerWave = defineShape({
   params: { width: 0.38, sway: 0.16, phase: 0, bands: 3, bloom: 0.8 },
   glsl: `vec4 shape(vec2 uv) {
   float yNorm = clamp((uv.y + 0.72) / 1.44, 0.0, 1.0);
-  float envY = smoothstep(0.0, 0.18, yNorm) * smoothstep(1.0, 0.52, yNorm);
+  float envY = smoothstep(0.0, 0.18, yNorm) * (1.0 - smoothstep(0.52, 1.0, yNorm));
   float w = clamp(p_width, 0.12, 0.68) * (0.68 + 0.56 * yNorm);
   float ph = p_phase * 6.2831853;
 

@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   // Seamless periodic upward launch wave over U using integer cycles.
   float cyc = max(1.0, floor(p_cycles + 0.5));
   float ph = fract(U * cyc);
-  float launchWave = exp(-pow((length(e) - ph * 1.15) / 0.18, 2.0)) * (1.0 - smoothstep(0.55, 0.95, ph));
+  float launchWave = exp(-pow(abs((length(e) - ph * 1.15) / 0.18), 2.0)) * (1.0 - smoothstep(0.55, 0.95, ph));
 
   // Crisp cyberspace orthogonal coordinate grid inside the floor pad.
   float dens = max(3.0, floor(p_density + 0.5));
@@ -46,9 +46,9 @@ vec4 shape(vec2 uv) {
   float gridLine = max(gx, gy);
 
   // Inner circular seal collar where the containment bubble locks into the grid.
-  float sealRing = smoothstep(0.085, 0.015, abs(length(e) - 0.64));
+  float sealRing = (1.0 - smoothstep(0.015, 0.085, abs(length(e) - 0.64)));
   // Outer octagonal hazard perimeter rim.
-  float outerRim = smoothstep(0.085, 0.012, abs(octSdf(e, 0.96)));
+  float outerRim = (1.0 - smoothstep(0.012, 0.085, abs(octSdf(e, 0.96))));
 
   float padAlpha = mix(clamp(0.28 + 0.28 * p_depth * 0.5 + 0.66 * gridLine + 0.80 * max(sealRing, outerRim), 0.0, 1.0), 1.0, hard);
   float finalA = max(bodyA * padAlpha, softHalo);
@@ -105,9 +105,9 @@ export const quarantineDomeShell = defineShape({
   float ph = fract(U * cyc);
   float hNorm = clamp((pUv.y / rad + 0.62) / 1.62, 0.0, 1.0);
   float wavePos = ph * 1.24 - 0.12;
-  float upwardPulse = exp(-pow((hNorm - wavePos) / 0.16, 2.0));
+  float upwardPulse = exp(-pow(abs((hNorm - wavePos) / 0.16), 2.0));
   // Thin curved scan-ring line riding the upward wave in flat themes (keeps dome hollow & crisp!).
-  float scanRing = smoothstep(0.055, 0.012, abs(hNorm - wavePos));
+  float scanRing = (1.0 - smoothstep(0.012, 0.055, abs(hNorm - wavePos)));
 
   // Localized boundary-test flare spots brightening the seam when tested by the rogue tenant.
   float testAng1 = 0.55 + PLAY * 1.1;
@@ -129,9 +129,9 @@ export const quarantineDomeShell = defineShape({
   float lon = atan(nq.x, z) / 3.14159265;
   float lat = asin(clamp(nq.y, -0.999, 0.999)) / 1.5707963;
   float ribN = max(3.0, floor(p_density * 0.6 + 0.5));
-  float ribLon = smoothstep(0.065, 0.018, abs(fract(lon * ribN + 0.5) - 0.5));
-  float ribLat = smoothstep(0.075, 0.020, abs(fract(lat * ribN * 0.65 + 0.5) - 0.5));
-  float wire = max(ribLon, ribLat) * smoothstep(1.02, 0.90, nr);
+  float ribLon = (1.0 - smoothstep(0.018, 0.065, abs(fract(lon * ribN + 0.5) - 0.5)));
+  float ribLat = (1.0 - smoothstep(0.020, 0.075, abs(fract(lat * ribN * 0.65 + 0.5) - 0.5)));
+  float wire = max(ribLon, ribLat) * (1.0 - smoothstep(0.90, 1.02, nr));
 
   // Translucent fresnel glass shell: clear centre, richer amberDepth warning rim & bottom seal glow.
   float fresnel = pow(clamp(nr, 0.0, 1.0), 2.1);
@@ -157,7 +157,7 @@ export const quarantineDomeShell = defineShape({
   vec3 col = mix(shellCol, c2, accentBand * 0.92);
 
   // Specular curved glass glint near upper-left shoulder (soft themes).
-  float glint = smoothstep(0.24, 0.04, length(nq - vec2(-0.36, 0.40))) * (1.0 - hard);
+  float glint = (1.0 - smoothstep(0.04, 0.24, length(nq - vec2(-0.36, 0.40)))) * (1.0 - hard);
   col = mix(col, c2, glint * 0.55);
 
   float inkD = dDome * 1.35;
@@ -193,8 +193,8 @@ export const quarantineProbeFlare = defineShape({
   float a = max(bodyA, softHalo);
   if (a < 0.002) return vec4(0.0);
 
-  float isCore = smoothstep(0.05, -0.05, dDia);
-  vec3 col = mix(c2, mix(c0, c1, isCore), smoothstep(0.08, -0.02, min(dDia, dRing)));
+  float isCore = (1.0 - smoothstep(-0.05, 0.05, dDia));
+  vec3 col = mix(c2, mix(c0, c1, isCore), (1.0 - smoothstep(-0.02, 0.08, min(dDia, dRing))));
   float inkD = dAll * 1.4;
   vec3 finalRgb = mix(c0, inked(col, inkD), bodyA / max(a, 1e-4));
   return vec4(finalRgb, a);

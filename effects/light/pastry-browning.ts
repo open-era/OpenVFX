@@ -3,8 +3,6 @@ import type { Vec2, Vec3 } from '../../core/index.ts';
 import { pastryFold } from '../../shapes/pastry-browning.ts';
 
 const duration = 2.4;
-const LIFT = 1.15;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
 type Control = 'radius' | 'puff' | 'folds' | 'bake' | 'toast' | 'gloss' | 'curl';
 
 function croissantOutline(puff: number, curl: number, halfScale: number, arcScale = 0.8, steps = 18): readonly Vec2[] {
@@ -36,7 +34,7 @@ export default defineEffect({
     zh: ['酥皮烤至金黄', '牛角包烘烤', '可颂膨胀', '蛋液亮边', '面包上色'],
   },
   events: ['pickup.item'],
-  timing: 'once', duration, center: [0, LIFT], extent: 1.65, extentMax: 2.2,
+  timing: 'once', duration, extent: 1.65, extentMax: 2.2,
   kind: 'creep', objects: ['dough'],
   params: {
     radius: { default: 1.6, min: 1, max: 2.1, about: 'Size of the crescent and its reflected light in units.' },
@@ -83,17 +81,16 @@ export default defineEffect({
     for (const s of shells) {
       fx.mesh({
         name: s.name, dur: duration, size, tilt: -tilt, rot: 0, variation: 0,
-        pos: [0, AWAY + s.back * half, LIFT],
+        pos: [0, s.back * half, 0],
         geometry: { kind: 'extrude' as const, depth: s.depth, bevel: s.bevel, outline: croissantOutline(puff, curl, s.scale) },
         color: s.color, color2: s.color2, color3: s.color3, emissive: 0, rim: s.rim,
         fallback: { shape: pastryFold, spec: { size, rot: tilt, dur: duration, glow: 0, color: s.color, color2: s.color2, color3: s.color3, p: { ...form, layer: s.layer, tinted: s.tinted } } },
       });
     }
-    const planeZ = -AWAY;
     // All three passes use the same rolled coordinates, including during oven spring.
     for (const [layer, name] of (['dough', 'crust', 'glaze'] as const).entries()) {
       const tinted = fx.recoloured(name);
-      const pos: Vec3 = [0, LIFT, planeZ + (0.082 + layer * 0.004) * half];
+      const pos: Vec3 = [0, 0, (0.082 + layer * 0.004) * half];
       fx.shape(pastryFold, {
         ...surface, name, pos, color: tinted ? 'primary' : 'gold', color2: 'secondary',
         color3: layer === 2 ? (tinted ? 'core' : 'light') : 'accent',

@@ -32,7 +32,7 @@ export const heelPrintPlank = defineShape({
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle damp wood grain running parallel to the plank length.
   float grain = 0.5 + 0.5 * sin(uv.y * 40.0 + 1.5 * sin(uv.x * 5.0 + uv.y * 6.0));
-  float plankEdgeRim = smoothstep(0.055, 0.0, abs(abs(uv.y) - plankHalfY)) * step(abs(uv.x), plankSpanX);
+  float plankEdgeRim = (1.0 - smoothstep(0.0, 0.055, abs(abs(uv.y) - plankHalfY))) * step(abs(uv.x), plankSpanX);
 
   // Dissolve mask for flat themes so the board recedes cleanly along its wood grain without rounding into an oval.
   float revealClipFlat = step(abs(uv.x), plankSpanX) * step(0.06, reveal);
@@ -77,7 +77,7 @@ vec4 shape(vec2 uv) {
   float bootFlat = step(0.0, -dBoot) * revealClipFlat;
 
   // Inner boot-stamp rim bevel (sharper with printDepth).
-  float bootRim = exp(-pow(dBoot / (0.024 + 0.015 * depthAmt), 2.0)) * smoothstep(0.0, 0.35, reveal);
+  float bootRim = exp(-pow(abs(dBoot / (0.024 + 0.015 * depthAmt)), 2.0)) * smoothstep(0.0, 0.35, reveal);
   float bootRimFlat = step(-0.034 * depthAmt, dBoot) * step(dBoot, 0.012) * revealClipFlat;
 
   // Radial frost glaze washing over the damp plank from the heel center (-0.26, 0).
@@ -136,7 +136,7 @@ const float PI = 3.14159265;
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
 
   // Stop neatly at the damp floorboard plank's parallel seam edges!
   float dPlankY = abs(uv.y) - plankHalfY;
-  float plankClipSoft = smoothstep(0.025, -0.025, dPlankY) * smoothstep(0.84, 0.68, abs(uv.x));
+  float plankClipSoft = (1.0 - smoothstep(-0.025, 0.025, dPlankY)) * (1.0 - smoothstep(0.68, 0.84, abs(uv.x)));
   float plankClipFlat = step(abs(uv.y), plankHalfY) * step(abs(uv.x), 0.82);
 
   // Origin right on the stamped heel print (-0.26, 0.0).
@@ -187,7 +187,7 @@ vec4 shape(vec2 uv) {
   float dRosette = r - rosetteR;
 
   // Frost rim collecting neatly right along the plank's edge where the crystal needles meet the seam!
-  float seamTouch = smoothstep(maxR + 0.06, maxR - 0.18, r) * smoothstep(0.10, 0.0, abs(dPlankY));
+  float seamTouch = smoothstep(maxR + 0.06, maxR - 0.18, r) * (1.0 - smoothstep(0.0, 0.10, abs(dPlankY)));
   float dSeamFrost = abs(dPlankY) - (0.032 * smoothstep(maxR + 0.04, maxR - 0.22, r));
 
   float dPrimaryStar = min(dSpine, dRosette);
@@ -200,7 +200,7 @@ vec4 shape(vec2 uv) {
 
   // Prismatic crystal facet shimmer along the needles & rosette.
   float facet = 0.5 + 0.5 * sin(r * 28.0 - localAng * 12.0 + U * TAU);
-  float coreSpine = smoothstep(0.030, -0.010, dPrimaryStar);
+  float coreSpine = (1.0 - smoothstep(-0.010, 0.030, dPrimaryStar));
 
   // Colour roles:
   // c0 = core/primary (blazing white-ice central rosette & main crystal spine cores),

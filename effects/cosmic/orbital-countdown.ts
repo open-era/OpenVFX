@@ -6,14 +6,7 @@ type Controls = 'start' | 'turns' | 'radius' | 'tilt' | 'planetSize' | 'digitSiz
 
 // ---- 3D-first design: the planet is a solid banded sphere (lathe cloud zones plus a storm patch), the orbit is
 // a real inclined circle in space whose 2D projection is the original ellipse, and the numerals ride that spatial
-// orbit with their tails. The effect now has a mesh layer, so the host stands its origin on the floor: every layer
-// is lifted by LIFT and the declared center by the same amount, which leaves the 2D framed picture where it was.
-const LIFT = 1.28 * 2.93 / 1.45;
-const FLAT_HEIGHT = Math.sqrt(0.75);
-// Away offset of the planet so its flat 2D height (scaled by 0.866) lands on the same centre as the shapes.
-const AWAY = 2 * (1 - FLAT_HEIGHT) * LIFT;
-// The orbit and planet sit at the same depth; shapes and ribbons read depth on +z, mesh pos away on -z.
-const ORBIT_Z = -AWAY;
+// orbit with their tails, all centred on the play origin.
 // Roll of the banded planet about the view axis, matching the original planet drawing's -0.22 rotation.
 const ROLL = 0.22;
 
@@ -142,11 +135,11 @@ function build(fx: Fx<Controls>) {
     const px = s * major * Math.cos(a);
     const py = s * minor * Math.sin(a);
     const pz = s * orbDepth * Math.sin(a);
-    return [0.96*px - 0.28*py, 0.28*px + 0.96*py + LIFT, pz + ORBIT_Z];
+    return [0.96*px - 0.28*py, 0.28*px + 0.96*py, pz];
   };
   // Solid banded gas giant: lathe cloud zones through the theme roles, standing in space around the orbit centre.
   const zones = Math.max(3, Math.min(6, Math.round(bands)));
-  const planetPos: readonly [number, number, number] = [0, AWAY, LIFT];
+  const planetPos: readonly [number, number, number] = [0, 0, 0];
   const planetR = (u: number): number => k * planetSize * scale(u);
   for (let i = 0; i < zones; i++) {
     const paint = bandPaint(i, zones);
@@ -211,7 +204,7 @@ export default defineEffect({
     zh: ['环绕行星的发光倒计时数字', '太空倒计时', '星球发射计时', '轨道数字', '气态巨行星'],
   },
   events: ['level.start'], timing: 'once', duration: 6.4, elemental: true,
-  extent: 2.93, extentMax: 3.85, center: [0, LIFT], kind: 'orbit', objects: ['planet'],
+  extent: 2.93, extentMax: 3.85, kind: 'orbit', objects: ['planet'],
   params: {
     start: { default: 5, min: 3, max: 9, about: 'First whole digit of the countdown to zero.' },
     turns: { default: 1, min: 0.5, max: 1.65, about: 'Revolutions completed by the last tick.' },

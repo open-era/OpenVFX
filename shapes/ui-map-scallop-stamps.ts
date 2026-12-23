@@ -114,7 +114,7 @@ export const stampDie = defineShape({
   float band = clamp(r / max(rim, 1e-3), 0.0, 1.0);
   vec3 col = mix(c0, c2, 0.12);
   // bevelled outer edge, shaded all round and lit on the upper left
-  col = mix(col, c1, 0.55 + 0.3 * smoothstep(0.3, -0.8, q.y));
+  col = mix(col, c1, 0.55 + 0.3 * (1.0 - smoothstep(-0.8, 0.3, q.y)));
   col = mix(col, mix(c0, c2, 0.12), 1.0 - smoothstep(0.74, 0.88, band));
   // pressed face outline set in from the rim
   float inset = abs(r - rim * 0.82);
@@ -124,7 +124,7 @@ export const stampDie = defineShape({
   vec2 kp = uv - vec2(0.0, 0.06);
   float kr = length(kp);
   float knob = fill(kr - 0.28);
-  vec3 knobCol = mix(mix(c2, c0, 0.25), mix(c2, c0, 0.75), smoothstep(0.28, -0.6, kp.y / 0.28));
+  vec3 knobCol = mix(mix(c2, c0, 0.25), mix(c2, c0, 0.75), (1.0 - smoothstep(-0.6, 0.28, kp.y / 0.28)));
   col = mix(col, knobCol, knob);
   col = mix(col, c1, 0.62 * (1.0 - smoothstep(0.16, 0.28, kr)) * knob);
   col = mix(col, c2, 0.75 * fill(kr - 0.11));

@@ -38,7 +38,7 @@ export const bladeSteel = defineShape({
   float e = -dBot;
   float bevel = smoothstep(0.0, 0.02, e) * (1.0 - smoothstep(0.045, 0.11, e));
   float spine = smoothstep(0.84, 0.98, t);
-  float guardLit = smoothstep(0.03, -0.02, dGuard) * (0.45 + 0.35 * (1.0 - abs(q.y) / max(hh * 1.52, 0.01)));
+  float guardLit = (1.0 - smoothstep(-0.02, 0.03, dGuard)) * (0.45 + 0.35 * (1.0 - abs(q.y) / max(hh * 1.52, 0.01)));
   col = mix(col, c2, clamp(bevel * 0.78 + spine * 0.65 + guardLit * 0.55, 0.0, 1.0));
   return vec4(inked(col, d), fillw(d, 0.26));
 }`,
@@ -62,7 +62,7 @@ export const smithChisel = defineShape({
   float hwBlade = mix(p_wide * 0.85, 0.014, blade);
   float hw = mix(p_wide, hwBlade, smoothstep(-p_len * 0.30, -p_len * 0.20, x));
   float d = max(abs(q.y) - hw, max(-p_len - x, x - p_len)) / k;
-  float collar = smoothstep(0.03, 0.0, abs(x + p_len * 0.25) - 0.048);
+  float collar = (1.0 - smoothstep(0.0, 0.03, abs(x + p_len * 0.25) - 0.048));
   float steel = smoothstep(-p_len * 0.27, -p_len * 0.23, x);
   vec3 col = mix(c1, c0, steel);
   col = mix(col, c2, collar);

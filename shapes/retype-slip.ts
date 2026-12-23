@@ -32,7 +32,7 @@ vec4 shape(vec2 uv) {
   float bw = max(p_border, 1.15 * PIXEL * S);
   float dInner = dBox + bw;
 
-  float fold = smoothstep(0.25, -0.95, q.y / max(hh, 0.04));
+  float fold = (1.0 - smoothstep(-0.95, 0.25, q.y / max(hh, 0.04)));
   vec3 paper = mix(c0, mix(c0, c1, 0.30), fold * 0.55);
   float fib = vnoise(q * vec2(24.0, 31.0) + vec2(p_seed * 9.0, p_seed * 4.0));
   paper = mix(paper, c1, (1.0 - S) * 0.06 * (fib - 0.5));
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
   float tip = fillw(max(d, uv.y + 0.42), 0.30);
   float ribD = min(abs(uv.y + 0.14), abs(uv.y + 0.27)) - 0.028;
   float ribs = fillw(max(max(d, ribD), seam), 0.12);
-  vec3 col = mix(c0, mix(c0, c1, 0.28), smoothstep(0.15, -0.65, uv.y));
+  vec3 col = mix(c0, mix(c0, c1, 0.28), (1.0 - smoothstep(-0.65, 0.15, uv.y)));
   col = mix(col, c1, sleeve * 0.96);
   col = mix(col, c2, band * 0.95);
   col = mix(col, c2, tip * 0.55);

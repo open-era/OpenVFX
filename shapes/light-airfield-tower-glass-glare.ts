@@ -148,7 +148,7 @@ vec4 shape(vec2 uv) {
   float a = max(bodyA, glowA);
 
   // Live late-sun illumination across the slanted glass and mullions as the flare sweeps left-to-right.
-  float nearFlare = exp(-pow((p.x - p_flareX) / max(p_bloomW * 1.15, 0.16), 2.0));
+  float nearFlare = exp(-pow(abs((p.x - p_flareX) / max(p_bloomW * 1.15, 0.16)), 2.0));
   float isStruct = fillw(dStruct, 0.16);
 
   // Slanted glass panes read in c1 sky-mirror blue/tint, warming toward c2 where the late sun blooms.

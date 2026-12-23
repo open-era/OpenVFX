@@ -59,13 +59,13 @@ vec4 shape(vec2 uv) {
   // Creeping vertical heat height inside the pot (rises from y=-0.48 up to y=+0.78 as kin goes 0..1)
   float heatY = mix(-0.48, 0.78, kin);
   float ventLit = smoothstep(heatY + 0.22, heatY - 0.18, p.y) * smoothstep(0.02, 0.25, kin);
-  float stackHeat = smoothstep(0.22, 0.68, p.y) * kin * smoothstep(0.2, 0.0, abs(p.x));
+  float stackHeat = smoothstep(0.22, 0.68, p.y) * kin * (1.0 - smoothstep(0.0, 0.2, abs(p.x)));
 
   // Cylindrical tin specular highlight running down the left shoulder
-  float tinSpec = exp(-pow((p.x + 0.17) * 7.5, 2.0)) * step(dMetal, 0.01);
+  float tinSpec = exp(-pow(abs((p.x + 0.17) * 7.5), 2.0)) * step(dMetal, 0.01);
 
   float dAll = min(dMetal, dThroat);
-  float edgeMask = smoothstep(0.99, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering (keep rich distinct tin pot vs glowing vents & throat flame)
   float sMetal = smoothstep(0.022 + px, -0.01, dMetal);
@@ -142,12 +142,12 @@ export const orchardFrostRing = defineShape({
   float dRim = abs(r - rimRad) - max(rimHalf, 0.0005);
 
   float dUnion = min(dRing, dPool);
-  float edgeMask = smoothstep(0.99, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering (restrained so pot & leaning smoke plume stay hero)
   float sRing = smoothstep(0.028 + px, -0.01, dRing) * 0.85;
   float sRingGlow = exp(-max(dRing, 0.0) * 14.0) * 0.34 * shrink;
-  float sPool = smoothstep(0.10, -0.08, dPool) * (0.36 + 0.34 * clamp(warm, 0.0, 1.2)) * shrink;
+  float sPool = (1.0 - smoothstep(-0.08, 0.10, dPool)) * (0.36 + 0.34 * clamp(warm, 0.0, 1.2)) * shrink;
   float sRim = smoothstep(0.026 + px, -0.006, dRim) * (0.38 + 0.32 * clamp(warm, 0.0, 1.0));
 
   vec3 softCol = c0 * (sRing + sRingGlow * 0.8)

@@ -50,7 +50,7 @@ export const flamePillar = defineShape({
   float phase = h * p_twist * 6.2831853 - tScroll + PLAY * 6.2831853;
 
   // Energetic helical S-sway along the column, rooted cleanly at the floor.
-  float swayMask = smoothstep(0.0, 0.18, h) * smoothstep(1.12, 0.75, hn);
+  float swayMask = smoothstep(0.0, 0.18, h) * (1.0 - smoothstep(0.75, 1.12, hn));
   float sway = sin(phase) * p_colW * 0.15 * swayMask;
   float x = uv.x - sway;
   float xn = x / max(p_colW, 0.01);
@@ -63,9 +63,9 @@ export const flamePillar = defineShape({
   float helix = s1 * 0.65 + s2 * 0.35;
 
   // Column profile: wide rooted base, full vertical pillar up to hn = 0.80, then roaring jagged flame crown at the top.
-  float rootFlare = 1.0 + 0.24 * smoothstep(0.18, 0.0, h);
-  float topTaper = pow(clamp(smoothstep(1.06, 0.78, hn), 0.0, 1.0), 0.65);
-  float lickMask = p_licks * smoothstep(0.0, 0.12, h) * smoothstep(1.12, 0.15, hn);
+  float rootFlare = 1.0 + 0.24 * (1.0 - smoothstep(0.0, 0.18, h));
+  float topTaper = pow(clamp((1.0 - smoothstep(0.78, 1.06, hn)), 0.0, 1.0), 0.65);
+  float lickMask = p_licks * smoothstep(0.0, 0.12, h) * (1.0 - smoothstep(0.15, 1.12, hn));
   // Carved helical ridges along the sides make the pillar visibly twist upward.
   float wOuter = p_colW * rootFlare * topTaper + p_colW * (0.32 * turb + 0.20 * s1) * lickMask;
   wOuter = max(wOuter, 0.001);
@@ -80,9 +80,9 @@ export const flamePillar = defineShape({
   float d = max(dSide, max(dBot, dTop));
 
   // Scorching twisted inner core + bright spiralling surface bands.
-  float coreW = p_colW * (0.46 + 0.12 * s2) * pow(clamp(smoothstep(0.96, 0.45, hn), 0.0, 1.0), 0.75);
+  float coreW = p_colW * (0.46 + 0.12 * s2) * pow(clamp((1.0 - smoothstep(0.45, 0.96, hn)), 0.0, 1.0), 0.75);
   float dCore = max(abs(x + sway * 0.35) - max(coreW, 0.001), max(dBot, dTop));
-  float band = smoothstep(0.12, 0.88, helix) * smoothstep(0.0, 0.12, hn) * smoothstep(1.02, 0.18, hn);
+  float band = smoothstep(0.12, 0.88, helix) * smoothstep(0.0, 0.12, hn) * (1.0 - smoothstep(0.18, 1.02, hn));
   float heat = 1.0 - p_cool * 0.72;
 
   // Keep halo strictly inside all four quad borders so quad-clipped stays near 0%.

@@ -78,7 +78,7 @@ export const blindBand = defineShape({
   vec2 qBack = vec2(dBackS, dBackV);
   float dBack = length(max(qBack, 0.0)) + min(max(dBackS, dBackV), 0.0);
 
-  float edgeGuard = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
   float frontBody = fillw(dFront, 0.30) * vis * edgeGuard;
   float backBody = fillw(dBack, 0.28) * vis * edgeGuard * (1.0 - frontBody);
 
@@ -87,11 +87,11 @@ export const blindBand = defineShape({
   float swirl = smoothstep(0.28, 0.78, nTex * 0.72 + (0.5 + 0.5 * sin(ph * 2.0 + relY * 2.8)) * 0.28);
 
   // Deep shadowed smoke core hiding the eyes (darkened c0 so it reads genuinely dark while staying 100% recolourable).
-  float eyeShadow = smoothstep(0.95, 0.08, abs(relY)) * (0.55 + 0.45 * endCap);
+  float eyeShadow = (1.0 - smoothstep(0.08, 0.95, abs(relY))) * (0.55 + 0.45 * endCap);
   vec3 deepBody = mix(c0 * 0.82, c0 * 0.38, eyeShadow);
 
   float edgeRim = fillw(abs(dFront + 0.042 * tight) - 0.040 * tight, 0.20) * frontBody;
-  float blinkSlit = (1.0 - thin) * smoothstep(0.48, 0.0, abs(relY)) * endCap * frontBody;
+  float blinkSlit = (1.0 - thin) * (1.0 - smoothstep(0.0, 0.48, abs(relY))) * endCap * frontBody;
   vec3 frontCol = mix(deepBody, c1, swirl * 0.62 * (1.0 - 0.35 * eyeShadow));
   frontCol = mix(frontCol, c2, clamp(edgeRim * 0.78 + blinkSlit * 0.95, 0.0, 0.95));
   frontCol = inked(frontCol, dFront * 0.85);

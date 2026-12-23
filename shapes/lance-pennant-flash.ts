@@ -79,7 +79,7 @@ export const lancePennant = defineShape({
 
   // Red charge flash sweeping from the hoist to the fly and blazing along its leading edge.
   float band = 1.0 - smoothstep(p_front - 0.24, p_front + 0.02, sc);
-  float lead = exp(-pow((sc - (p_front - 0.12)) / 0.085, 2.0));
+  float lead = exp(-pow(abs((sc - (p_front - 0.12)) / 0.085), 2.0));
   float heat = p_hot * (0.30 + 0.70 * band);
   cloth = mix(cloth, c2, clamp(0.82 * heat, 0.0, 0.86));
   cloth = mix(cloth, mix(c2, c0, 0.45), clamp(lead * p_hot * 0.95, 0.0, 1.0));

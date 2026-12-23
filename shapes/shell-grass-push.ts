@@ -28,7 +28,7 @@ export const shellDome = defineShape({
   float gleam = exp(-dot(sp, sp) * 5.5) * p_shine;
   col = mix(col, c2, clamp(0.55 * gleam + 0.28 * smoothstep(0.72, 1.0, dome) * smoothstep(-0.2, 0.5, -q.x), 0.0, 1.0));
   col = mix(col, c1, 0.5 * smoothstep(0.84, 1.0, r));
-  col = mix(col, c1, 0.42 * smoothstep(0.16, 0.0, q.y));
+  col = mix(col, c1, 0.42 * (1.0 - smoothstep(0.0, 0.16, q.y)));
   return vec4(inked(col, d), fillw(d, 0.42));
 }`,
 });

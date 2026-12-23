@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float n2 = fbm(p * 19.0 + vec2(SEED * 7.0, T * 0.35));
   float rag = hand + (n - 0.47) * 0.10 * grain + (n2 - 0.47) * 0.045 * grain;
   float mottle = smoothstep(0.26, 0.7, n2);
-  float shade = smoothstep(-0.05, -0.78, p.y);
+  float shade = (1.0 - smoothstep(-0.78, -0.05, p.y));
   vec3 col = mix(c0, c1, clamp(0.14 + 0.5 * mottle + 0.4 * shade, 0.0, 0.95));
   // Pale chalk dust flecks caught in the grain.
   col = mix(col, c2, smoothstep(0.64, 0.82, n) * 0.45);

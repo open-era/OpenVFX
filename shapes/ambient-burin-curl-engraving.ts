@@ -146,7 +146,7 @@ export const lozengeShank = defineShape({
   // Sliding lamp highlight travelling from ferrule (0) to the cutting edge (0.94).
   float shineAmt = clamp(p_shine, 0.0, 2.2);
   float slideDist = abs(tx - p_glintPos);
-  float slideBand = exp(-slideDist * slideDist * 30.0) * smoothstep(0.78, 0.0, abs(yn - ridgeShift * 0.65)) * clamp(0.78 * shineAmt, 0.0, 1.0);
+  float slideBand = exp(-slideDist * slideDist * 30.0) * (1.0 - smoothstep(0.0, 0.78, abs(yn - ridgeShift * 0.65))) * clamp(0.78 * shineAmt, 0.0, 1.0);
   steel = mix(steel, c2, slideBand);
 
   // Bevelled cutting face at the tip (tx > 0.76): catches the lamp brightly once the highlight settles there.

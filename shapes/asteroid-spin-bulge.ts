@@ -51,7 +51,7 @@ export const spinRock = defineShape({
   float lip = (1.0 - smoothstep(0.0, 0.22, abs(cr - 0.94))) * present * step(0.38, h);
   vec2 ldir = local / max(length(local), 1e-4);
   float side = dot(ldir, vec2(-0.58, 0.62)) + 0.28 * (1.0 - b);
-  float shade = bowl * (0.32 + 0.46 * smoothstep(0.35, -0.55, side));
+  float shade = bowl * (0.32 + 0.46 * (1.0 - smoothstep(-0.55, 0.35, side)));
   float bright = lip * (0.22 + 0.62 * smoothstep(-0.15, 0.65, side));
   vec3 N = normalize(vec3(q.x / ax, q.y / ay, max(z, 0.02)));
   float sun = dot(N, normalize(vec3(-0.52, 0.60, 0.61)));
@@ -91,7 +91,7 @@ export const spinBelt = defineShape({
   float theta = atan(e.y, e.x);
   float dash = 0.52 + 0.26 * sin(theta * 7.0 + p_turn + p_seed * 6.2831853)
                     + 0.22 * sin(theta * 13.0 + p_turn * 1.0 + 1.9 + p_seed * 4.0);
-  float nearSide = 0.62 + 0.38 * smoothstep(0.45, -0.45, e.y * 0.4);
+  float nearSide = 0.62 + 0.38 * (1.0 - smoothstep(-0.45, 0.45, e.y * 0.4));
   vec3 col = mix(c1, c0, smoothstep(0.0, 0.85, t));
   col = mix(col, c2, clamp(dash, 0.0, 1.0) * smoothstep(0.22, 0.9, t) * 0.75);
   col *= nearSide;

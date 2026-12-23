@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
     // Curved surf-band colouring: frothy crescent lip (c2 = accent), mid wash (c0 = primary), deep wake (c1 = secondary).
     float ripple = 0.5 + 0.5 * sin(bowX * 7.2 - flow * 4.2 + 0.85 * sin(q.y * 5.0 + ph));
     float lipZone = clamp(smoothstep(0.32, 0.80, bowX) + smoothstep(-0.14, -0.02, dSheet) * 0.65 * frontFactor, 0.0, 1.0);
-    float tailZone = smoothstep(0.08, -0.48, bowX);
+    float tailZone = (1.0 - smoothstep(-0.48, 0.08, bowX));
     float foamBands = smoothstep(0.62, 0.86, ripple) * smoothstep(-0.25, 0.50, bowX);
     vec3 colSoft = mix(c0, c1, tailZone * 0.88);
     colSoft = mix(colSoft, c2, clamp(max(lipZone, foamBands * 0.82), 0.0, 1.0));
@@ -161,7 +161,7 @@ vec4 shape(vec2 uv) {
     // c0 = core bright froth crest, c1 = accent seafoam body, c2 = primary underside tint.
     float distOut = length(qb) - rFoam;
     float topBand = smoothstep(-0.03, 0.055, distOut) * smoothstep(0.10, 0.85, tAlong);
-    float underBand = smoothstep(0.02, -0.08, distOut);
+    float underBand = (1.0 - smoothstep(-0.08, 0.02, distOut));
     vec3 colSoft = mix(c1, c0, clamp(0.32 + 0.68 * topBand, 0.0, 1.0));
     colSoft = mix(colSoft, c2, underBand * 0.50);
     vec3 colFlat = mix(c1, c0, step(0.46, topBand));
@@ -177,8 +177,8 @@ vec4 shape(vec2 uv) {
 
   float ty = clamp((wp.y - baseY) / max(H, 0.05), 0.0, 1.0);
   // Deep trough shadow along the heavy lower body and tucked inside the concave barrel curve.
-  float barrelShadow = smoothstep(bRad * 2.15, bRad * 0.92, length(qb)) * smoothstep(0.72, 0.18, ty);
-  float deepZone = clamp(max(smoothstep(0.42, 0.05, ty), barrelShadow * 0.86), 0.0, 1.0);
+  float barrelShadow = smoothstep(bRad * 2.15, bRad * 0.92, length(qb)) * (1.0 - smoothstep(0.18, 0.72, ty));
+  float deepZone = clamp(max((1.0 - smoothstep(0.05, 0.42, ty)), barrelShadow * 0.86), 0.0, 1.0);
 
   // Curved current striations sweeping up the muscular back wall and curving around the barrel crest.
   float rNorm = length(qb) / max(rArc, 0.12);

@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
 
   // Crests along the arm centre lines, fading into the hole and before the rim.
   float reach = smoothstep(p_hole * 0.8, p_hole * 1.9, s.r) * (1.0 - smoothstep(0.82, 0.98, s.r));
-  float crestA = max(fill((0.86 - s.wave) * 0.3), EDGE * 0.8 * pow(s.wave, 6.0)) * reach * p_crest;
+  float crestA = max(fill((0.86 - s.wave) * 0.3), EDGE * 0.8 * pow(abs(s.wave), 6.0)) * reach * p_crest;
   col = portalOver(vec4(mix(c0, c1, 0.4 * s.wave), clamp(crestA, 0.0, 1.0)), col);
 
   // A thin bright ring where the arms fall into the dark centre.

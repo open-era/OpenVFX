@@ -113,7 +113,7 @@ export const lanternFlame = defineShape({
   float r = length(q);
   float d = r - 0.8 + 0.07 * (vnoise(uv * 5.0 + vec2(p_phase, U * 2.0)) - 0.5);
   float a = max(fillw(d, 0.7), EDGE * 0.22 * halo(max(d, 0.0), 0.34));
-  float hot = smoothstep(0.9, 0.06, r);
+  float hot = (1.0 - smoothstep(0.06, 0.9, r));
   vec3 col = mix(c1, c0, hot);
   col = mix(col, c2, hot * hot * 0.85);
   return vec4(col, a);

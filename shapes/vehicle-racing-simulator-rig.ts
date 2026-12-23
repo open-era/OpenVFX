@@ -272,7 +272,7 @@ export const actuatorWhineRings = defineShape({
 
   // Lower acoustic fan cone (downward and outward beneath the actuator base); hard binary cutoff in flat themes.
   float ny = uv.y / max(r, 0.05);
-  float cone = mix(smoothstep(0.05, -0.25, ny), step(ny, -0.10), cel);
+  float cone = mix((1.0 - smoothstep(-0.25, 0.05, ny)), step(ny, -0.10), cel);
   if (cone <= 0.01) return vec4(c0, 0.0);
 
   float lead = 0.0;

@@ -15,7 +15,7 @@ export default defineEffect({
     zh: ['透明塑料膜收紧包裹', '热缩包装', '塑封饮料罐', '保鲜膜裹紧', '成组包装封膜'],
   },
   events: ['pickup.item'],
-  timing: 'once', duration, center: [0, 1.1], extent: 2, extentMax: 2.6,
+  timing: 'once', duration, extent: 2, extentMax: 2.6,
   kind: 'sweep', objects: ['cans'],
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of cans in the pack.' },
@@ -41,14 +41,11 @@ export default defineEffect({
     const size = (u: number) => 2 * Math.sqrt(fx.intensity) * smooth(u / 0.12) * (1 - smooth((u - 0.79) / 0.19));
     const pack = { n: Math.round(count), h: height, span: breadth, air };
     const r = breadth / pack.n;
-    const lift = height + 0.04 + 0.76 * slack * (calm ? 0.28 : 1);
-    const packHeight = (u: number) => lift * size(u);
-    const filmPos = (u: number) => [0, packHeight(u), 0] as const;
     const body = {
       kind: 'lathe', segments: 12,
       profile: [
-        [0.9 * r, lift - height], [0.87 * r, lift - height + 0.018], [0.973 * r, lift - height + 0.06],
-        [0.973 * r, lift + height - 0.06], [0.86 * r, lift + height - 0.016], [0.9 * r, lift + height],
+        [0.9 * r, -height], [0.87 * r, -height + 0.018], [0.973 * r, -height + 0.06],
+        [0.973 * r, height - 0.06], [0.86 * r, height - 0.016], [0.9 * r, height],
       ],
     } as const;
     for (let i = 0; i < pack.n; i++) {
@@ -57,7 +54,7 @@ export default defineEffect({
       fx.mesh({ name: 'cans', size, geometry: body, radius: x, variation: 0,
         color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0, fallback: 'none' });
       // The printed band, rolled rims and pull tab travel with this can, not the film.
-      fx.shape(packCans, { name: 'cans', size: u => 0.7 * size(u), pos: u => [x(u), packHeight(u), 0],
+      fx.shape(packCans, { name: 'cans', size: u => 0.7 * size(u), pos: u => [x(u), 0, 0],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { n: 1, h: height, span: r, air: 0 } });
     }
@@ -65,11 +62,11 @@ export default defineEffect({
       ...pack, phase, folds: Math.round(folds), gloss,
       travel: (u: number) => calm ? 0.63 : smooth((u - 0.12) / (sealTime + 0.08)),
     };
-    fx.shape(shrinkFilm, { pos: filmPos, name: 'sleeve', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    fx.shape(shrinkFilm, { name: 'sleeve', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { ...sheet, pass: 0 } });
-    fx.shape(shrinkFilm, { pos: filmPos, name: 'pleats', size, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
+    fx.shape(shrinkFilm, { name: 'pleats', size, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...sheet, pass: 1 } });
-    fx.shape(shrinkFilm, { pos: filmPos, name: 'sheen', size, color: 'core', color2: 'primary', color3: 'accent', glow: 0.12,
+    fx.shape(shrinkFilm, { name: 'sheen', size, color: 'core', color2: 'primary', color3: 'accent', glow: 0.12,
       p: { ...sheet, pass: 2 } });
     fx.sound('whoosh', { at: 0.17, volume: 0.28, pitch: 1.6 });
     fx.sound('hit', { at: duration * sealTime, volume: 0.15, pitch: 1.85 });

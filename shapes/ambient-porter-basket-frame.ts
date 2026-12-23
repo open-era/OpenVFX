@@ -20,7 +20,7 @@ export const porterEarthShadow = defineShape({
   float body = fillw(d, 0.55);
 
   // Inner dense contact umbra + subtle packed-earth rim ring in c1 (accent)
-  float umbra = smoothstep(0.95, 0.25, r) * clamp(0.45 + 0.45 * p_depth, 0.25, 1.0);
+  float umbra = (1.0 - smoothstep(0.25, 0.95, r)) * clamp(0.45 + 0.45 * p_depth, 0.25, 1.0);
   float rim = stroke((r - 0.92) * min(rx, ry) * p_shrink, 0.032 * p_shrink) * body;
 
   vec3 col = mix(c0 * 0.72, c0 * 0.44, umbra);
@@ -33,7 +33,7 @@ export const porterEarthShadow = defineShape({
   }
 
   float edgeFade = 1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y)));
-  float softDisc = smoothstep(1.12, 0.22, r) * clamp(0.55 + 0.35 * p_depth, 0.3, 0.95) * edgeFade;
+  float softDisc = (1.0 - smoothstep(0.22, 1.12, r)) * clamp(0.55 + 0.35 * p_depth, 0.3, 0.95) * edgeFade;
   float cover = max(body * 0.78, softDisc);
   return vec4(col, cover);
 }`,
@@ -114,7 +114,7 @@ export const porterCaneFrame = defineShape({
 
   // Each horizontal ring tightens slightly inward as the rising tension wave passes yn
   float wavePass = smoothstep(yn - 0.14, yn + 0.06, p_wave);
-  float ringFlash = exp(-pow((yn - p_wave) / 0.12, 2.0)) * step(0.04, p_wave) * step(p_wave, 1.15);
+  float ringFlash = exp(-pow(abs((yn - p_wave) / 0.12), 2.0)) * step(0.04, p_wave) * step(p_wave, 1.15);
   float cinch = 1.0 - 0.09 * p_tighten * wavePass;
 
   float halfW = mix(0.34, 0.6, yn) * cinch;

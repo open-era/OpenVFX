@@ -290,8 +290,8 @@ vec4 shape(vec2 uv) {
   // Guttering flame: dips sharply at uc ~ 0.08 (triggering the vision), flares brightly at uc ~ 0.32,
   // then shivers gently before the next gutter.
   float uc = precogPhase(U);
-  float dip = exp(-pow((uc - 0.08) / 0.06, 2.0)) + exp(-pow((uc - 1.08) / 0.06, 2.0));
-  float flare = exp(-pow((uc - 0.32) / 0.16, 2.0));
+  float dip = exp(-pow(abs((uc - 0.08) / 0.06), 2.0)) + exp(-pow(abs((uc - 1.08) / 0.06), 2.0));
+  float flare = exp(-pow(abs((uc - 0.32) / 0.16), 2.0));
   float shiver = p_calm > 0.5 ? 0.0 : 0.08 * sin(TURN * 4.0 * U + p_phase * TURN);
   float flameH = p_width * 2.25 * clamp(1.0 - 0.58 * p_gutter * dip + 0.45 * p_gutter * flare + shiver, 0.34, 1.6);
   float sway = p_calm > 0.5 ? 0.0 : (0.05 * sin(TURN * 2.0 * U + p_phase * TURN) + 0.08 * p_gutter * dip);

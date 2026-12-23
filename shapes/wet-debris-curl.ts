@@ -120,7 +120,7 @@ export const wetDebris = defineShape({
       float angDist = abs(cth) - 1.35 - 0.3 * sin(3.0 * cth + h1 * 6.283);
       float cd = max(ring, angDist * 0.6) * cs;
       vec3 cc = mix(c0, c1, clamp(cr - 0.3, 0.0, 1.0) * 0.75);
-      cc = mix(cc, c2, smoothstep(0.62, 0.34, cr));
+      cc = mix(cc, c2, (1.0 - smoothstep(0.34, 0.62, cr)));
       if (cd < bestChip) { bestChip = cd; chipCol = cc; }
     }
   }

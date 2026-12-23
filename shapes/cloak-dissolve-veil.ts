@@ -74,12 +74,12 @@ export const cloakDissolveVeil = defineShape({
   float seamDist = abs(p.y - cutY);
   float seamMask = smoothstep(halfSpan + 0.06, halfSpan - 0.04, abs(p.x)) * step(p.y, shoulderSlope + 0.04);
   float glowA = soft * EDGE * 0.46 * halo(max(dCloth, 0.0), 0.13)
-              + soft * EDGE * 0.48 * exp(-seamDist * 11.0) * seamMask * smoothstep(0.96, 0.78, dis);
+              + soft * EDGE * 0.48 * exp(-seamDist * 11.0) * seamMask * (1.0 - smoothstep(0.78, 0.96, dis));
   float a = clamp(max(bodyA, glowA), 0.0, 1.0) * quadSafe;
 
   // Drapery shading: deep vertical ribbon pleats (c1), luminous upper folds (c0), glowing rising dissolve rim (c2).
   float fold = 0.5 + 0.5 * sin(p.x * (pl * 3.14159) + p.y * 1.1 + seedX * 0.35);
-  float rimBand = smoothstep(0.24, 0.01, max(p.y - cutY, 0.0));
+  float rimBand = (1.0 - smoothstep(0.01, 0.24, max(p.y - cutY, 0.0)));
   vec3 col = mix(c1, c0, clamp(0.26 + 0.64 * fold * (1.0 - 0.3 * yNorm), 0.0, 1.0));
   col = mix(col, c2, clamp(rimBand * 0.92, 0.0, 1.0));
 

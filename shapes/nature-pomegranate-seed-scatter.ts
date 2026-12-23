@@ -66,8 +66,8 @@ export const pomegranateSplitBody = defineShape({
   // Crowded rows of glossy faceted pomegranate aril seeds packed inside the open chamber.
   vec2 seedGrid = fract(uv * 15.5 + vec2(0.25, 0.15)) - 0.5;
   float seedR = length(seedGrid);
-  float seedBody = smoothstep(0.45, 0.20, seedR);
-  float seedGlint = smoothstep(0.22, 0.05, length(seedGrid - vec2(-0.10, 0.12)));
+  float seedBody = (1.0 - smoothstep(0.20, 0.45, seedR));
+  float seedGlint = (1.0 - smoothstep(0.05, 0.22, length(seedGrid - vec2(-0.10, 0.12))));
 
   // Pale cream rind pith rim framing the freshly split cut edges of both halves.
   float dPith = abs(q.x * side) - (0.048 + 0.018 * op);
@@ -81,7 +81,7 @@ export const pomegranateSplitBody = defineShape({
 
   // Outer fruit shading: plump ripe rind (c0 -> c1), dry darker calyx crown (c1), bright highlight crescent.
   float shade = smoothstep(-0.32, 0.36, gp.x - gp.y * 0.45);
-  float rindSpec = smoothstep(0.18, 0.04, length(gp - vec2(-0.15, 0.12)));
+  float rindSpec = (1.0 - smoothstep(0.04, 0.18, length(gp - vec2(-0.15, 0.12))));
   vec3 outerCol = mix(c0, c1, 0.46 * shade);
   outerCol = mix(outerCol, c1, fillw(dCrown, 0.18) * 0.65);
   outerCol = mix(outerCol, c2, rindSpec * 0.40);

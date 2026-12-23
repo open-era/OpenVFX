@@ -280,8 +280,8 @@ vec4 shape(vec2 uv) {
   // Bright polished bevel along the inner slit edges of both nibs.
   float innerBevel = 1.0 - smoothstep(0.0, max(bladeThick * 0.48, 0.024), abs(ax - innerX));
   // Subtle hollow flute/ridge running down each blade's outer cheek.
-  float cheekRidge = exp(-pow(((ax - midX) / max(halfThick, 0.02) - 0.22) * 2.2, 2.0));
-  float ferruleRidge = exp(-pow((q.x + 0.05) * 9.0, 2.0));
+  float cheekRidge = exp(-pow(abs(((ax - midX) / max(halfThick, 0.02) - 0.22) * 2.2), 2.0));
+  float ferruleRidge = exp(-pow(abs((q.x + 0.05) * 9.0), 2.0));
 
   float onFerrule = step(0.32, q.y);
   float onCollar = fillw(min(dCollar1, dCollar2), 0.14);
@@ -311,7 +311,7 @@ vec4 shape(vec2 uv) {
   float inkD = dPen * 1.35;
   vec3 outCol = penFill > 0.01 ? inked(steelCol, inkD) : c2;
   float a = max(max(penFill, slitAlpha), haloA);
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(outCol, a * guard);
 }`,
 });
@@ -356,7 +356,7 @@ vec4 shape(vec2 uv) {
 
   // Specular brass highlight sweeping across the rounded cylindrical face of the turning knurled wheel.
   float wheelHit = fillw(dWheel, 0.18);
-  float cylLight = exp(-pow((wp.y - 0.14) * 4.2, 2.0));
+  float cylLight = exp(-pow(abs((wp.y - 0.14) * 4.2), 2.0));
   float cylX = 0.74 + 0.26 * cos(clamp(wp.x / 0.22, -1.0, 1.0) * 1.57);
   float ridgeFlash = pow(knurl, 2.6) * cylLight;
 
@@ -365,13 +365,13 @@ vec4 shape(vec2 uv) {
   wheelCol = mix(wheelCol, c2, clamp(0.20 * cylLight + 0.76 * ridgeFlash, 0.0, 1.0));
 
   vec3 shaftCol = mix(c1 * 0.70, c0, 0.45 + 0.42 * thread);
-  shaftCol = mix(shaftCol, c2, 0.28 * exp(-pow((p.y - 0.035) * 14.0, 2.0)));
+  shaftCol = mix(shaftCol, c2, 0.28 * exp(-pow(abs((p.y - 0.035) * 14.0), 2.0)));
 
   vec3 col = mix(shaftCol, wheelCol, wheelHit);
   float body = fillw(dAll, 0.15);
   float haloA = EDGE > 0.2 ? EDGE * 0.34 * halo(max(dWheel, 0.0), 0.16) * rev : 0.0;
 
-  float guard = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   vec3 finalRgb = body > 0.01 ? inked(col, dAll * 1.25) : c0;
   return vec4(finalRgb, max(body, haloA) * guard);
 }`,
@@ -411,8 +411,8 @@ vec4 shape(vec2 uv) {
   float tickMask = step(fracT, max(0.075, PIXEL * 2.5)) * inTickY * step(abs(uv.x), halfW - 0.07);
 
   // Reflected light pool centered right where the parted ruling-pen nibs meet the steel blade (uv.x = 0).
-  float pool = exp(-pow(uv.x / 0.28, 2.0)) * clamp(p_glint, 0.0, 1.0);
-  float rimSheen = exp(-pow(uv.x / 0.15, 2.0)) * bevelBand * clamp(p_glint, 0.0, 1.0);
+  float pool = exp(-pow(abs(uv.x / 0.28), 2.0)) * clamp(p_glint, 0.0, 1.0);
+  float rimSheen = exp(-pow(abs(uv.x / 0.15), 2.0)) * bevelBand * clamp(p_glint, 0.0, 1.0);
 
   // Brushed horizontal steel texture across the drafting rule body.
   float brush = 0.5 + 0.5 * sin(yShift * 34.0 + vnoise(vec2(fract(uv.x * 2.1 + PLAY * 3.0) * 5.0, yShift * 6.0)) * 1.6);
@@ -427,7 +427,7 @@ vec4 shape(vec2 uv) {
 
   float fillA = fillw(dRule, 0.45);
   float glowA = EDGE > 0.2 ? EDGE * 0.36 * pool * halo(max(dRule, 0.0), 0.14) * rev : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(inked(col, dRule), max(fillA, glowA) * guard);
 }`,
 });
@@ -461,7 +461,7 @@ export const nibTipGlint = defineShape({
   col = mix(col, c0, max(coreFill, 1.0 - smoothstep(0.0, 0.38, rad)));
 
   float haloA = EDGE > 0.2 ? EDGE * 0.58 * halo(max(dStar, 0.0), 0.20 * s) * s : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   vec3 finalRgb = starFill > 0.01 ? inked(col, dStar * 2.0) : mix(c1, c2, 0.45);
   return vec4(finalRgb, max(starFill, haloA) * guard);
 }`,

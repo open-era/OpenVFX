@@ -89,6 +89,8 @@ export default defineEffect({
   id: 'ambient.german-traditions',
   title: 'Turning pyramid fan',
   category: 'ambient',
+  kind: 'orbit',
+  objects: ['fan', 'figures', 'frame', 'candles'],
   use: 'A wooden Christmas pyramid on a table: candle heat turns the fan on top while carved figures walk round the tiers. Place it on the table or shelf, and stop it when the scene ends.',
   find: {
     en: ['christmas pyramid', 'candle pyramid', 'turning fan', 'german christmas', 'weihnachtspyramide', 'candle carousel', 'wooden pyramid', 'christmas market', 'windmill candles'],

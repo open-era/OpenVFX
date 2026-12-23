@@ -16,7 +16,7 @@ export const downTuft = defineShape({
   vec2 sd = (uv - anchor) * vec2(1.0, 1.1);
   float rSeed = length(sd);
   float dSeed = rSeed - 0.095;
-  vec3 seedCol = inked(mix(c1, c2, smoothstep(0.095, 0.02, rSeed)), dSeed);
+  vec3 seedCol = inked(mix(c1, c2, (1.0 - smoothstep(0.02, 0.095, rSeed))), dSeed);
   float aSeed = fillw(dSeed, 0.16);
 
   // Short stalk from the seed to the hub.

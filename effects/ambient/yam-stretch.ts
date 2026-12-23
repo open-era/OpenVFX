@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['山药泥拉丝', '捣山药', '芋泥拉伸发亮', '黏稠食物拉丝', '勺子舀起薯泥'],
   },
   events: ['ui.select', 'ui.confirm'], kind: 'deform', objects: ['bowl', 'spoon'],
-  timing: 'once', duration: 1.85, extent: 1.6, extentMax: 1.6, center: [0, 1.38],
+  timing: 'once', duration: 1.85, extent: 1.6, extentMax: 1.6,
   params: {
     height: { default: 0.76, min: 0.48, max: 0.84, about: 'How high the spoon lifts the yam above the mound.' },
     reach: { default: 0.32, min: 0.08, max: 0.4, about: 'Sideways reach of the spoon during the pull.' },
@@ -32,7 +32,6 @@ export default defineEffect({
     const curl = fx.rand.range(0.045, 0.105);
     const calm = fx.reduced;
     const k = Math.sqrt(fx.intensity);
-    const lift = 1.38 * k;
     const size = (u: number) => 1.6 * k * ease.outCubic(Math.min(u / 0.16, 1)) * (1 - smooth((u - 0.77) / 0.21));
     const pull = (u: number) => smooth((u - 0.09) / (peak - 0.09)) * (1 - smooth((u - peak - 0.06) / (0.77 - peak)));
     const p = {
@@ -62,37 +61,37 @@ export default defineEffect({
     ];
     // Solid glazed lathe bowl filled with a domed mash mound, with the pulling strand and spoon rising above it.
     fx.mesh({
-      name: 'bowl', pos: [0, 0, lift], size, fallback: 'none',
+      name: 'bowl', pos: [0, 0, 0], size, fallback: 'none',
       geometry: { kind: 'lathe', profile: bowlProfile, segments: 24 },
       color: 'accent', color2: 'secondary', color3: 'core', emissive: 0.12,
     });
     fx.mesh({
-      name: 'mash', pos: [0, 0, lift], size, fallback: 'none',
+      name: 'mash', pos: [0, 0, 0], size, fallback: 'none',
       geometry: { kind: 'lathe', profile: moundProfile, segments: 24 },
       color: 'primary', color2: 'secondary', color3: 'core', emissive: 0.18,
     });
     for (const dz of [-0.07, -0.035]) {
       fx.shape(yamPull, {
-        name: 'spoon', pos: [0, lift, dz * k], facing: 'upright', size,
+        name: 'spoon', pos: [0, 0, dz * k], facing: 'upright', size,
         color: 'secondary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, pass: 0 },
       });
     }
     fx.shape(yamPull, {
-      name: 'spoon', pos: [0, lift, 0], facing: 'upright', size,
+      name: 'spoon', pos: [0, 0, 0], facing: 'upright', size,
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 0 },
     });
     for (const dz of [-0.24, -0.12, 0.12]) {
       fx.shape(yamPull, {
-        name: 'mash', pos: [0, lift, dz * k], facing: 'upright', size,
+        name: 'mash', pos: [0, 0, dz * k], facing: 'upright', size,
         color: 'primary', color2: 'secondary', color3: 'secondary', glow: 0, p: { ...p, pass: 1 },
       });
     }
     fx.shape(yamPull, {
-      name: 'mash', pos: [0, lift, 0], facing: 'upright', size,
+      name: 'mash', pos: [0, 0, 0], facing: 'upright', size,
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 1 },
     });
     fx.shape(yamPull, {
-      name: 'shine', pos: [0, lift, 0.16 * k], facing: 'upright', size,
+      name: 'shine', pos: [0, 0, 0.16 * k], facing: 'upright', size,
       color: fx.recoloured('shine') ? 'core' : 'light', color2: 'primary', glow: 0.13, p: { ...p, pass: 2 },
     });
     fx.sound('pop', { at: 0.2, volume: 0.25, pitch: 0.78 });

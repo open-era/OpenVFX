@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   tail = min(tail, length(uv - vec2(p_bend * 0.34, -0.855)) - 0.036);
   float band = smoothstep(0.30, 0.85, cos(ty * 37.0));
   vec3 abdomen = mix(c0, c2, 0.58 * band);
-  abdomen = mix(abdomen, c1, 0.42 * smoothstep(0.55, 0.0, abs(uv.x - cx) / max(halfw, 0.001)));
+  abdomen = mix(abdomen, c1, 0.42 * (1.0 - smoothstep(0.0, 0.55, abs(uv.x - cx) / max(halfw, 0.001))));
   // thorax
   vec2 th = (uv - vec2(0.0, 0.285)) / vec2(0.128, 0.185);
   float thorax = (length(th) - 1.0) * 0.128;
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   float shell = min(min(tail, thorax), head);
   float d = min(shell, min(limbs, feel));
   vec3 col = abdomen;
-  vec3 tcol = mix(c0, c1, 0.30 + 0.55 * smoothstep(0.55, -0.45, th.y));
+  vec3 tcol = mix(c0, c1, 0.30 + 0.55 * (1.0 - smoothstep(-0.45, 0.55, th.y)));
   col = mix(col, tcol, fillw(thorax, 0.14));
   col = mix(col, mix(c0, c2, 0.45), fillw(head, 0.12));
   col = mix(col, c2, fillw(limbs, 0.06) * step(limbs, shell));
@@ -159,8 +159,8 @@ export const dragonflyReflection = defineShape({
   float body = length(vec2(q.x, q.y * 2.6) / vec2(0.110, 0.680)) - 1.0;
   // soft sheen under the insect
   float pool = halo(length(q / vec2(1.0, 0.55)), 1.10);
-  float wc = smoothstep(0.05, -0.42, wing);
-  float bc = smoothstep(0.05, -0.42, body);
+  float wc = (1.0 - smoothstep(-0.42, 0.05, wing));
+  float bc = (1.0 - smoothstep(-0.42, 0.05, body));
   float bands = 0.5 + 0.5 * sin(uv.y * 13.0 - U * 12.566 + p_phase * 3.0 + q.x * 2.0);
   float shimmer = smoothstep(0.25, 0.75, bands);
   vec3 col = mix(c0, c1, wc * 0.85);

@@ -114,7 +114,7 @@ vec4 shape(vec2 uv) {
   vec3 rim = mix(c0, c2, 0.25);
   vec3 wall = mix(c0 * 0.45, c1 * 0.85, 0.6);
   // The wall is lit from the left; the top shows a pale lip.
-  float lit = smoothstep(0.1, -0.8, uv.x / rx);
+  float lit = (1.0 - smoothstep(-0.8, 0.1, uv.x / rx));
   wall = mix(wall, c0, lit * 0.55);
   vec3 col = dTop < 0.0 ? rim : wall;
   float lip = smoothstep(-0.03, 0.0, dTop) * step(dTop, 0.0);
@@ -133,7 +133,7 @@ export const ferroMagnet = defineShape({
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - p_radius * 1.6;
   vec3 col = uv.x < 0.0 ? c0 : c1;
   col = mix(col, c2, 0.55 * smoothstep(0.25, 0.7, uv.y) * (1.0 - smoothstep(0.7, 0.95, uv.y)));
-  col = mix(col, col * 0.45, smoothstep(-0.2, -0.85, uv.y) * 0.6);
+  col = mix(col, col * 0.45, (1.0 - smoothstep(-0.85, -0.2, uv.y)) * 0.6);
   col = mix(col, c2, 1.0 - smoothstep(0.0, p_gap, abs(uv.x)));
   return vec4(inked(col, d), fill(d));
 }`,

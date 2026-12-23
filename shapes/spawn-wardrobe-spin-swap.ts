@@ -19,7 +19,7 @@ export const tabardSweep = defineShape({
   if (open <= 0.005) return vec4(0.0);
 
   // Strict border margin so nothing clips a quad edge in any theme or parameter mix.
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Vertical garment coordinate: 0 at shoulder top (+0.78), 1 at lower hem (-0.78).
@@ -33,7 +33,7 @@ export const tabardSweep = defineShape({
   // Recognisable medieval tabard anatomy: squared shoulders, cinched waist, flared skirt hem
   // with a subtle regal V-taper along the bottom edge (authentic heraldic tabard, never shorts-like).
   float shoulderW = 0.56;
-  float waistPinch = 0.11 * exp(-pow((yNorm - 0.42) / 0.19, 2.0));
+  float waistPinch = 0.11 * exp(-pow(abs((yNorm - 0.42) / 0.19), 2.0));
   float hemFlare = 0.17 * smoothstep(0.45, 1.0, yNorm);
   float topRound = 0.08 * (1.0 - smoothstep(0.0, 0.11, yNorm));
   float halfW = shoulderW - waistPinch + hemFlare - topRound;
@@ -135,7 +135,7 @@ export const claspEmblem = defineShape({
   float w = p_width;
   if (r <= 0.015 || w <= 0.005) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float cs = cos(p_spin);

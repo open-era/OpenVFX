@@ -143,7 +143,7 @@ export const rayHalo = defineShape({
   float rays = (hsp + vsp + dsp) * p_star * smoothstep(0.02, 0.28, p_brk + 0.12);
   float body = clamp(max(pow(core, 1.35), max(rays, ring)) + core * 0.5, 0.0, 1.0);
   vec3 rgb = mix(c0, c1, smoothstep(0.08, 0.85, r));
-  rgb = mix(rgb, c2, smoothstep(0.45, 0.0, r) * 0.85);
+  rgb = mix(rgb, c2, (1.0 - smoothstep(0.0, 0.45, r)) * 0.85);
   return vec4(rgb, body);
 }`,
 });

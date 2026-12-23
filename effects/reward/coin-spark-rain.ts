@@ -56,6 +56,19 @@ export default defineEffect({
         stars: { size: 1.15 },
       },
     },
+    silverJingles: {
+      about: 'Loose silver sparks shake quickly out of the air overhead with no coin stacks under them, like a tambourine rattled offscreen.',
+      glow: 1.15,
+      colors: ['#d6ebff', '#6b8fd6', '#9ffff0', '#ffffff'],
+      params: { count: 90, height: 2.42, spread: 0.92, flight: 0.4, glitter: 0.08, radius: 0.54 },
+      parts: {
+        coins: { off: true },
+        skips: { off: true },
+        glints: { off: true },
+        rain: { size: 1.08 },
+        stars: { size: 1.22 },
+      },
+    },
   },
   build(fx) {
     const { radius, height, flight, count, spread, glitter, kick } = fx.p;

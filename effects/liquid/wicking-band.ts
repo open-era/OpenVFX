@@ -59,6 +59,16 @@ export default defineEffect({
         sheen: { colors: ['#9fb9c6', '#c6dde6', '#f6fdff'] },
       },
     },
+    sandCreep: {
+      about: 'Moisture seeps slowly through fine pale sand, darkening a soft matte band along the grain.',
+      params: { radius: 2.3, breadth: 0.33, roundness: 0, grain: 23, tooth: 0.05, gloss: 0.52, spreadTime: 0.83 },
+      speed: 0.72,
+      colors: ['#e8d3a3', '#c9ab73', '#f6e9c9', '#fff8e6'],
+      parts: {
+        soak: { colors: ['#fff0c8', '#f5dca8', '#d8b070'] },
+        sheen: { colors: ['#dfd9c5', '#f0ead6', '#fcf8ea'] },
+      },
+    },
   },
   build(fx) {
     const { radius, breadth, roundness, spreadTime, tooth, grain, gloss } = fx.p as

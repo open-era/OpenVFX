@@ -65,8 +65,8 @@ vec4 shape(vec2 uv) {
   vec3 pale = mix(c1, c0, smoothstep(0.02, 0.44, fromFront));
   vec2 wg = vec2(uv.x * ASPECT * 2.8, uv.y * 4.1) + vec2(t * 0.16, ph);
   float wisp = fbm(wg + 0.5 * vec2(sin(wg.y * 1.7 + t * 0.2), cos(wg.x * 1.5 - t * 0.16)));
-  pale = mix(pale, c2, 0.20 * wisp * smoothstep(0.85, 0.06, fromFront));
-  float rim = smoothstep(0.11, 0.03, abs(body + 0.09)) * smoothstep(0.16, 0.44, uv.y);
+  pale = mix(pale, c2, 0.20 * wisp * (1.0 - smoothstep(0.06, 0.85, fromFront)));
+  float rim = (1.0 - smoothstep(0.03, 0.11, abs(body + 0.09))) * smoothstep(0.16, 0.44, uv.y);
   float glint = 0.55 + 0.45 * sin(uv.x * 8.5 + t * 1.3 + ph);
   pale = mix(pale, c0, clamp(p_gloss, 0.0, 1.2) * rim * glint * 0.75);
   float frontLine = smoothstep(lineW * 1.05, lineW * 0.22, abs(qy - lower)) * smoothstep(0.03, 0.24, clearAmt) * clamp(p_gloss, 0.0, 1.2);

@@ -86,7 +86,7 @@ export const magnetHalo = defineShape({
   // Slowly orbiting dipole flux bracket segments slightly outside the rim (integer spin guarantees seamless wrap).
   float cnt = max(floor(p_arcs + 0.5), 2.0);
   float seg = fract(ang * cnt - U * p_spin * cnt + p_phase);
-  float segMask = smoothstep(0.08, 0.18, seg) * smoothstep(0.74, 0.64, seg);
+  float segMask = smoothstep(0.08, 0.18, seg) * (1.0 - smoothstep(0.64, 0.74, seg));
   float arcR = p_radius + drawHw * 2.4 + 0.032 * p_beat;
   float arcHw = drawHw * (0.55 + 0.35 * p_beat) * segMask;
   float dArc = abs(r - arcR) - max(arcHw, 0.65 * PIXEL);

@@ -40,7 +40,7 @@ export const powderLine = defineShape({
   float spanHead = p_head - s + (grain - 0.5) * 0.065 * roughAmt;
   float spanTail = s - p_tail + (grain - 0.5) * 0.095 * roughAmt;
 
-  float endTaper = smoothstep(0.0, 0.09, s) * smoothstep(1.0, 0.91, s);
+  float endTaper = smoothstep(0.0, 0.09, s) * (1.0 - smoothstep(0.91, 1.0, s));
   float headMask = smoothstep(-0.025, 0.05, spanHead);
   float tailMask = smoothstep(-0.025, 0.07, spanTail);
   float erodeMask = mix(1.0, smoothstep(p_erode * 0.75, p_erode * 0.75 + 0.25, grain), p_erode);

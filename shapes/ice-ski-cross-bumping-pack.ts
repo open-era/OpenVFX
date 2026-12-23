@@ -31,7 +31,7 @@ vec4 shape(vec2 uv) {
 
   // Travelling shove pulse across the gate bar (periodic in p_phase 0..1)
   float wavePos = -halfW + (halfW * 2.0) * fract(p_phase);
-  float wavePulse = exp(-pow((uv.x - wavePos) / max(halfW * 0.28, 0.08), 2.0)) * clamp(p_jostle, 0.0, 2.0);
+  float wavePulse = exp(-pow(abs((uv.x - wavePos) / max(halfW * 0.28, 0.08)), 2.0)) * clamp(p_jostle, 0.0, 2.0);
   float barFlex = sin(p_phase * 6.2831853 - uv.x * 4.0) * 0.015 * clamp(p_jostle, 0.0, 1.8) * sc;
 
   // Low packed-snow launch pad strip at the base under the skis (keeps skis & poles cleanly visible!)
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   padCol = inked(padCol, dPad);
 
   // Steel bar & stanchion posts: bright top beacon caps + specular rail gleam + travelling shove flash
-  float barSpec = exp(-pow((uv.y - (barY + barH * 0.35)) / max(barH, 0.014), 2.0));
+  float barSpec = exp(-pow(abs((uv.y - (barY + barH * 0.35)) / max(barH, 0.014)), 2.0));
   float postCap = step(postMidY + postH * 0.52, uv.y);
   vec3 steelCol = mix(c0, c2, clamp(0.32 * barSpec + 0.48 * wavePulse + 0.72 * postCap, 0.0, 0.94));
   steelCol = inked(steelCol, dSteel);

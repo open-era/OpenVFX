@@ -77,7 +77,7 @@ export const propBlurDisc = defineShape({
 
   // Colour: c0 (accent) swept safety tip arcs, c1 (primary) main blade blur, c2 (core) leading edge glint.
   vec3 col = mix(c1, c0, smoothstep(0.62, 0.78, r));
-  col = mix(col, c2, smoothstep(0.28, 0.0, trailU) * 0.65);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.28, trailU)) * 0.65);
 
   float a = (EDGE > 0.2 ? softA : flatA) * step(0.03, p_open);
   return vec4(col, a);

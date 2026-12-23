@@ -17,7 +17,7 @@ export const tablePool = defineShape({
 
   // Subtle horizontal wood grain lines + soft lamp pool across the tabletop.
   float grain = 0.5 + 0.5 * sin(q.y * 28.0 + vnoise(vec2(q.x * 3.0, q.y * 6.0)) * 2.2);
-  float pool = smoothstep(0.95, 0.0, length(q - vec2(0.18, 0.02)));
+  float pool = (1.0 - smoothstep(0.0, 0.95, length(q - vec2(0.18, 0.02))));
   float rimLine = stroke(dInlay, max(0.036, PIXEL * 1.1));
   // Subtle decorative apothecary corner brass studs inside the border inlay.
   vec2 qCorner = abs(q) - vec2(0.74, 0.44);

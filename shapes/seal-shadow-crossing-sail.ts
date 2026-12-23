@@ -175,7 +175,7 @@ vec4 shape(vec2 uv) {
   float tone = 0.5 + 0.5 * grain + 0.16 * fine;
   vec3 wood = mix(c1, c0, clamp(0.42 + 0.34 * h1 + 0.16 * tone, 0.0, 1.0));
   wood = mix(wood, c2, 0.5 * smoothstep(0.55, 1.0, tone) * (0.5 + 0.5 * h2));
-  wood *= 0.84 + 0.18 * smoothstep(1.0, -1.0, uv.y);
+  wood *= 0.84 + 0.18 * (1.0 - smoothstep(-1.0, 1.0, uv.y));
   float seam = fillw(seamY - 0.012, 0.04);
   float groove = max(seam, joint);
   wood = mix(wood, c1 * 0.42, 0.9 * groove);

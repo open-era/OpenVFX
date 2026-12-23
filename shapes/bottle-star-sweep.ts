@@ -26,11 +26,11 @@ export const bottleGlass = defineShape({
   float edge = 1.0 - smoothstep(0.84, 0.99, length(uv));
 
   // Reflection band left of centre, rim light on both shoulders, a bright lip, a neck ring and a thick base.
-  float bandX = smoothstep(0.19, 0.0, abs(nx + 0.40)) * smoothstep(0.98, 0.88, t) * smoothstep(0.03, 0.12, t);
+  float bandX = (1.0 - smoothstep(0.0, 0.19, abs(nx + 0.40))) * (1.0 - smoothstep(0.88, 0.98, t)) * smoothstep(0.03, 0.12, t);
   float rimR = smoothstep(0.72, 0.90, nx) * (1.0 - smoothstep(0.94, 1.0, nx));
   float rimL = smoothstep(0.78, 0.93, -nx) * (1.0 - smoothstep(0.95, 1.0, -nx));
   float lipBand = smoothstep(0.905, 0.945, t) * (1.0 - smoothstep(0.975, 0.995, t));
-  float neckRing = smoothstep(0.014, 0.0, abs(t - 0.862)) * 0.8;
+  float neckRing = (1.0 - smoothstep(0.0, 0.014, abs(t - 0.862))) * 0.8;
   float baseBand = 1.0 - smoothstep(0.0, 0.075, t);
   float shade = smoothstep(0.55, 1.0, abs(nx));
 

@@ -40,8 +40,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const quad = S * 1.38 * k;
   const openHalf = 0.46;
   const baseW = 0.11 * archW;
-  const centreY = quad * (0.54 + baseW * 0.22);
-  const dustY = centreY - 0.04 * S;
+  const dustY = -0.04 * S;
 
   // Dolly-zoom glide progress (0 -> 1 over the tunnel's lifetime).
   const glideCurve = (u: number): number => {
@@ -69,7 +68,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(dollyColonnade, {
       name: 'recedingArches',
       dur: closeAt,
-      pos: u => [0, centreY, -setback - reach(u) * bay / 6],
+      pos: u => [0, 0, -setback - reach(u) * bay / 6],
       facing: 'upright',
       size: (u) => quad * archScale(u),
       color: own('recedingArches') ? 'primary' : 'secondary',
@@ -110,19 +109,19 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const setback = quad * 0.235;
   fx.mesh({
     name: 'nearArch', dur: closeAt,
-    pos: [0, setback, centreY],
+    pos: [0, setback, 0],
     geometry: { kind: 'extrude', outline, depth: thickness },
     size: u => quad * archScale(u) * (1 - 0.88 * shutterCurve(u)),
     alpha: u => (typeof tunnelAlpha === 'number' ? tunnelAlpha : tunnelAlpha(u)) * (1 - clamp01(shutterCurve(u) * 5)),
     color: 'primary', color2: 'secondary', color3: hot('nearArch'), rim: 0.35,
     fallback: { shape: colonnadeArch, spec: {
-      dur: closeAt, pos: [0, centreY], size: u => quad * archScale(u), color: 'primary', color2: 'secondary', color3: hot('nearArch'),
+      dur: closeAt, pos: [0, 0], size: u => quad * archScale(u), color: 'primary', color2: 'secondary', color3: hot('nearArch'),
       p: { open: openHalf, width: baseW, shutter: shutterCurve, bloom: 0 }, alpha: tunnelAlpha,
     } },
   });
   fx.shape(colonnadeArch, {
     name: 'nearArch',
-    pos: u => [0, centreY, quad * archScale(u) * thickness * 0.51 - setback],
+    pos: u => [0, 0, quad * archScale(u) * thickness * 0.51 - setback],
     facing: 'upright',
     dur: closeAt,
     size: (u) => quad * archScale(u),
@@ -148,7 +147,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   lineAngles.forEach((ang, idx) => {
     const ca = Math.cos(ang);
     const sa = Math.sin(ang);
-    const yOff = centreY - 0.14 * S;
+    const yOff = -0.14 * S;
     fx.ribbon({
       name: 'depthLines',
       at: 0.04 + idx * 0.025,
@@ -181,7 +180,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'shutterSlit',
     at: snapAt,
     dur: snapDur,
-    pos: [0, centreY - 0.02 * S, 0],
+    pos: [0, -0.02 * S, 0],
     facing: 'upright',
     size: snapSize,
     color: own('shutterSlit') ? 'primary' : 'accent',
@@ -201,7 +200,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'shutterSlit',
       at: snapAt + snapDur * 0.18,
       dur: snapDur * 0.78,
-      pos: [0, centreY - 0.02 * S, 0],
+      pos: [0, -0.02 * S, 0],
       facing: 'upright',
       size: [0.36 * S * vanish, 0.92 * S * (0.75 + 0.25 * vanish)],
       color: own('shutterSlit') ? 'primary' : 'accent',
@@ -296,7 +295,6 @@ export default defineEffect({
   events: ['teleport.out', 'teleport.in'],
   timing: 'once',
   duration: 1.3,
-  center: [0, 1.21],
   extent: 2.25,
   extentMax: 3.4,
   elemental: true,

@@ -167,8 +167,8 @@ export const shellHeap = defineShape({
   vec3 toneC = mix(c2, c1, 0.24);
   vec3 tone = mix(mix(toneA, toneB, step(0.36, h2)), toneC, step(0.70, h2));
   vec3 shell = mix(tone * 0.80, tone, 0.35 + 0.65 * smoothstep(-0.95, 0.45, rn.y));
-  shell = mix(shell, tone * 0.46, smoothstep(0.26, 0.11, abs(rn.y)) * smoothstep(0.76, 0.46, abs(rn.x)));
-  shell = mix(shell, c0, 0.72 * smoothstep(0.46, 0.10, length(rn - vec2(-0.28, 0.36))));
+  shell = mix(shell, tone * 0.46, (1.0 - smoothstep(0.11, 0.26, abs(rn.y))) * (1.0 - smoothstep(0.46, 0.76, abs(rn.x))));
+  shell = mix(shell, c0, 0.72 * (1.0 - smoothstep(0.10, 0.46, length(rn - vec2(-0.28, 0.36)))));
   shell *= mix(1.0, 0.78, smoothstep(0.72, 1.0, rad));
 
   vec3 gap = c1 * 0.48;

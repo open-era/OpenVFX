@@ -58,10 +58,10 @@ vec4 shape(vec2 uv) {
   float d = shSmin(base, min(dFingers, thumb), 0.042);
 
   // Colour zones: c2 sleeve below cuff, c0 hand body, c1 flash-lit fingertips and cuff trim.
-  float cuffMask = smoothstep(-0.44, -0.50, q.y);
-  float cuffTrim = smoothstep(0.052, 0.0, abs(q.y + 0.47));
+  float cuffMask = (1.0 - smoothstep(-0.50, -0.44, q.y));
+  float cuffTrim = (1.0 - smoothstep(0.0, 0.052, abs(q.y + 0.47)));
   float tipLight = smoothstep(-0.12, 0.48, q.y) * (0.52 + 0.38 * lit);
-  float snapRim = smoothstep(0.44, 0.02, length(q - vec2(0.22, 0.30))) * (0.48 + 0.45 * lit);
+  float snapRim = (1.0 - smoothstep(0.02, 0.44, length(q - vec2(0.22, 0.30)))) * (0.48 + 0.45 * lit);
   vec3 handCol = mix(c0, c1, clamp(tipLight + snapRim, 0.0, 0.92));
   vec3 col = mix(handCol, c2, cuffMask);
   col = mix(col, c1, cuffTrim * 0.85);
@@ -123,9 +123,9 @@ export const sparkFlash = defineShape({
 
   // Distinct colour regions so primary, accent and core all read cleanly in every theme.
   vec3 col = c0;
-  float secMask = smoothstep(0.025, -0.025, dSec - dPrimary);
+  float secMask = (1.0 - smoothstep(-0.025, 0.025, dSec - dPrimary));
   col = mix(col, c1, secMask * 0.92);
-  float coreMask = smoothstep(0.032, -0.025, dCore);
+  float coreMask = (1.0 - smoothstep(-0.025, 0.032, dCore));
   col = mix(col, c2, coreMask);
 
   float bodyA = fillw(dAll, 0.13);

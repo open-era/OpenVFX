@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
       if (cov > 0.001) {
         float sideLit = smoothstep(-0.55, 0.45, uc);
         vec3 body = mix(c0, c1, clamp(0.10 + 0.78 * sideLit + 0.16 * facing, 0.0, 1.0));
-        float shine = exp(-pow((uc + 0.30) * 2.4, 2.0));
+        float shine = exp(-pow(abs((uc + 0.30) * 2.4), 2.0));
         body = mix(body, c2, 0.20 * shine * facing);
         float ringM = 0.0;
         float grooveM = 0.0;
@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
       float cov = fillw(dHand, 0.16);
       if (cov > 0.001) {
         vec3 hc = mix(c0, c1, clamp(0.45 + 0.9 * s / max(w, 1e-3), 0.0, 1.0));
-        hc = mix(hc, c2, 0.5 * exp(-pow(s / max(0.010, 0.28 * w), 2.0)) * smoothstep(0.12, 0.35, tt));
+        hc = mix(hc, c2, 0.5 * exp(-pow(abs(s / max(0.010, 0.28 * w)), 2.0)) * smoothstep(0.12, 0.35, tt));
         hc = inked(hc, dHand * 3.0);
         col = mix(col, hc, cov);
         alpha = max(alpha, cov);
@@ -213,7 +213,7 @@ vec4 shape(vec2 uv) {
         if (cov > 0.001) {
           float tw = max(w, 1e-4);
           float shade = clamp(abs(s) / tw, 0.0, 1.0);
-          float rib = exp(-pow(s / max(0.010, 0.16 * tw), 2.0));
+          float rib = exp(-pow(abs(s / max(0.010, 0.16 * tw)), 2.0));
           vec3 lc = mix(c1, c0, 0.08 + 0.70 * shade * shade);
           lc = mix(lc, c2, clamp(0.32 * smoothstep(0.52, 1.0, tt) + 0.58 * rib, 0.0, 1.0));
           lc = inked(lc, dleaf * 3.2);

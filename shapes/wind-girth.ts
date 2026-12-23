@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
   float a = (q.x - cx) / max(w * 0.5, 0.001);
   // The leather: a lit ridge near one edge, a dark rim on the other, and creases across it while it is slack.
   vec3 rgb = c0;
-  float ridge = smoothstep(0.14, 0.0, abs(a + 0.52)) * p_ridge;
+  float ridge = (1.0 - smoothstep(0.0, 0.14, abs(a + 0.52))) * p_ridge;
   rgb = mix(rgb, c1, ridge * 0.9);
   rgb = mix(rgb, c2, smoothstep(0.62, 0.95, a) * 0.8 * p_ridge);
   float crease = smoothstep(0.78, 0.98, sin(q.y * 17.0 + p_phase * 2.0 + a * 1.3)) * clamp(p_sag, 0.0, 1.0);

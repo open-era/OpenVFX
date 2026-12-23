@@ -123,6 +123,12 @@ export default defineEffect({
       about: 'A curled red sprout snaps upright for a quick revival.',
       colors: ['#ff622e', '#912756', '#ffd661'], speed: 1.3, params: { opening: 0.32, bend: 2.8, spread: 0.75 },
     },
+    quill: {
+      about: 'A slender ink-blue quill whose pale gold leaves unfurl one by one from its tip.',
+      colors: ['#36738c', '#111f47', '#e9da92'], speed: 0.8, glow: 1.3,
+      parts: { crown: { colors: ['#c9b36a', '#f5e8a8', '#fff8d8'] } },
+      params: { height: 2.7, bend: 2.6, thickness: 0.1, length: 1.26, breadth: 0.36, spread: 1.2, opening: 0.56 },
+    },
   },
   build(fx) { grow(fx, false); },
   reduced(fx) { grow(fx, true); },

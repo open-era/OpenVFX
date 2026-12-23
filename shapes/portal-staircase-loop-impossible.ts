@@ -56,7 +56,7 @@ FlightHit evalFlight(vec2 p, vec2 a, vec2 b, float halfW, float steps, float seg
 
   // Crisp alternating riser/tread band and bright tread nose line inside each step.
   float riser = smoothstep(0.52, 0.62, stepFrac) * (1.0 - smoothstep(0.92, 0.99, stepFrac)) * inSteps;
-  float nose = smoothstep(0.14, 0.0, abs(stepFrac - 0.14)) * inSteps;
+  float nose = (1.0 - smoothstep(0.0, 0.14, abs(stepFrac - 0.14))) * inSteps;
   // Continuous perimeter coordinate 0..1 around all three flights.
   float s = (segIndex + t) / 3.0;
 
@@ -116,11 +116,11 @@ vec4 shape(vec2 uv) {
   float cover = max(solid, haloAmt);
 
   // Architectural shading: c2 on risers, inner stairwell wall and outer balustrade groove; c0 on treads; c1 on lamp & step noses.
-  float innerWall = smoothstep(-0.22, -0.78, best.across);
+  float innerWall = (1.0 - smoothstep(-0.78, -0.22, best.across));
   float outerRail = smoothstep(0.62, 0.94, best.across);
-  float cornerPad = smoothstep(0.03, -0.02, dCorner);
+  float cornerPad = (1.0 - smoothstep(-0.02, 0.03, dCorner));
   // Crisp perspective miter seam across each landing corner showing the impossible join.
-  float seamLine = smoothstep(0.028, 0.0, abs(dCorner + halfW * 0.36)) * cornerPad;
+  float seamLine = (1.0 - smoothstep(0.0, 0.028, abs(dCorner + halfW * 0.36))) * cornerPad;
 
   float shadeMix = clamp(best.riser * 0.85 + innerWall * 0.72 + cornerPad * 0.32, 0.0, 1.0);
   vec3 stairCol = mix(c0, c2, shadeMix);

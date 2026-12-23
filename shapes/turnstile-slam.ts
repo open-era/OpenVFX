@@ -97,8 +97,8 @@ export const beaconLens = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
   float d = max(r - 0.92, -0.62 - uv.y);
-  vec3 glass = mix(c1, c0, 0.3 + 0.6 * smoothstep(0.92, 0.12, r));
-  float core = smoothstep(0.42, 0.0, r);
+  vec3 glass = mix(c1, c0, 0.3 + 0.6 * (1.0 - smoothstep(0.12, 0.92, r)));
+  float core = (1.0 - smoothstep(0.0, 0.42, r));
   glass = mix(glass, c2, clamp(0.32 + 0.6 * p_hot, 0.0, 1.0) * core);
   float hl = 1.0 - smoothstep(0.05, 0.15, length(uv - vec2(-0.36, 0.32)));
   glass = mix(glass, c2, hl * 0.9);

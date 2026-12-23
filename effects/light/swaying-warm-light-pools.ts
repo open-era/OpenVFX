@@ -102,6 +102,13 @@ export default defineEffect({
       params: { count: 2, radius: 1.42, spacing: 1.05, swing: 0.85, lag: 0, focus: 0.08, depth: 0.12 },
       parts: { pools: { size: 1.3 }, reflections: { off: true } },
     },
+    workLamp: {
+      about: 'A tight tungsten work-lamp beam sweeps steadily across a grimy workshop floor with no soft reflections.',
+      colors: ['#ffcb7a', '#b98545', '#fffbe8'],
+      glow: 1.15,
+      params: { count: 2, radius: 1.02, spacing: 1.05, swing: 0.85, lag: 0, cycles: 1, slit: 1, focus: 1, depth: 0.12 },
+      parts: { pools: { size: 1.15 }, reflections: { off: true } },
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

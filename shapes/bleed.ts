@@ -60,7 +60,7 @@ export const bleedPulse = defineShape({
   float innerPulse = halo(max(r - auraRad * 0.12, 0.0), max(auraRad * 0.46, 0.05)) * pump;
 
   float waveRad = mix(0.24, 0.78, smoothstep(0.0, 0.58, beat)) * openAmt;
-  float waveBand = exp(-pow((r - waveRad) / 0.12, 2.0)) * flank * rise * (1.0 - smoothstep(0.08, 0.58, beat)) * (1.0 - p_calm);
+  float waveBand = exp(-pow(abs((r - waveRad) / 0.12), 2.0)) * flank * rise * (1.0 - smoothstep(0.08, 0.58, beat)) * (1.0 - p_calm);
 
   float alpha = clamp((0.10 + 0.34 * pump) * outerGlow + 0.24 * innerPulse + 0.30 * waveBand, 0.0, 0.58);
   alpha *= clamp(p_strength, 0.2, 1.6) * openAmt * edgeGuard;

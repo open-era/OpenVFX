@@ -116,7 +116,7 @@ export const negativePlate = defineShape({
   // Diagonal darkroom light-reversal sheen sweeping cleanly across the negative exposure.
   float diag = q.x * 0.62 + q.y * 0.78 + (PLAY - 0.5) * 0.55;
   float sheenBand = exp(-diag * diag * 4.5);
-  float subBand = exp(-pow(diag + 0.58, 2.0) * 14.0) * 0.55;
+  float subBand = exp(-pow(abs(diag + 0.58), 2.0) * 14.0) * 0.55;
   float solarised = mix(sheenBand + subBand, step(0.45, sheenBand + subBand) * 0.62, cel);
   vec3 col = mix(base, c2, clamp(solarised * (0.28 + 0.42 * p_grain), 0.0, 0.68));
 

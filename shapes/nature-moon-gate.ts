@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   float d = max(holeNear(uv), holeFar(uv));
   // Haze: bright at the top, thickening toward the ground.
   vec3 haze = mix(c2, vec3(1.0), 0.45);
-  vec3 col = mix(haze, mix(haze, c0, 0.3), smoothstep(0.1, -0.7, uv.y));
+  vec3 col = mix(haze, mix(haze, c0, 0.3), (1.0 - smoothstep(-0.7, 0.1, uv.y)));
   // Far stalks: thin and pale, sliding with the frame; near stalks: thick, sliding against it.
   vec2 qf = vec2(uv.x - p_lean * p_drift * 0.4, uv.y);
   float df = stalk(qf, p_spacing * 0.8, p_thick * 0.55, 3.0, p_sway * 0.7);

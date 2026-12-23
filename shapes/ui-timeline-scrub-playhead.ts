@@ -74,8 +74,8 @@ vec4 shape(vec2 uv) {
   float inRuler = step(rulerBot, q.y) * step(q.y, 0.80) * step(abs(q.x), 0.84);
   float tickGrid = abs(fract((q.x + 0.84) * 9.5) - 0.5);
   float majorGrid = abs(fract((q.x + 0.84) * 2.375) - 0.5);
-  float isMinor = smoothstep(0.10, 0.02, tickGrid) * step(0.66, q.y) * step(q.y, 0.77);
-  float isMajor = smoothstep(0.065, 0.012, majorGrid) * step(0.59, q.y) * step(q.y, 0.78);
+  float isMinor = (1.0 - smoothstep(0.02, 0.10, tickGrid)) * step(0.66, q.y) * step(q.y, 0.77);
+  float isMajor = (1.0 - smoothstep(0.012, 0.065, majorGrid)) * step(0.59, q.y) * step(q.y, 0.78);
   float tickMask = inRuler * max(isMinor * 0.60, isMajor);
 
   // Stacked track lanes below the ruler: y in [-0.76, 0.50].
@@ -130,7 +130,7 @@ vec4 shape(vec2 uv) {
 
       // Inner waveform / automation trace inside each clip.
       float waveY = yc + sin(q.x * (18.0 + fi * 4.5) + fi * 2.1) * halfLH * 0.28;
-      float wLine = smoothstep(0.020, 0.004, abs(q.y - waveY)) * cFill;
+      float wLine = (1.0 - smoothstep(0.004, 0.020, abs(q.y - waveY))) * cFill;
       clipWaveMask = max(clipWaveMask, wLine);
     }
   }
@@ -344,7 +344,7 @@ vec4 shape(vec2 uv) {
     float d = kfDiamond(dp, rad);
     minD = min(minD, d);
 
-    float nearNode = smoothstep(0.20, 0.0, d);
+    float nearNode = (1.0 - smoothstep(0.0, 0.20, d));
     litMax = max(litMax, lit * nearNode);
     haloMax = max(haloMax, (1.0 - S) * EDGE * (0.40 + 0.65 * lit) * glowAmt * halo(max(d, 0.0), 0.11));
   }

@@ -65,13 +65,13 @@ vec4 shape(vec2 uv) {
 
   // Fade completely before quad edges so glow never clips on any side.
   float edgeFade = (1.0 - smoothstep(0.80, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.97, abs(uv.y)));
-  float softBody = smoothstep(0.16, -0.10, d) * edgeFade;
+  float softBody = (1.0 - smoothstep(-0.10, 0.16, d)) * edgeFade;
   float body = mix(fill(d) * edgeFade, softBody, EDGE);
   float mist = EDGE * 0.52 * halo(max(d, 0.0), 0.24) * edgeFade;
   float a = p_solid > 0.5 ? fill(d) * step(0.055, shrink) : max(body, mist) * smoothstep(0.0, 0.14, shrink);
 
   // Continuous deeper inner shade across the whole cloud belly (never separate dark lobe dimples).
-  float belly = smoothstep(0.76, 0.14, length(q / vec2(0.82, 0.48))) * smoothstep(0.34, -0.20, q.y);
+  float belly = (1.0 - smoothstep(0.14, 0.76, length(q / vec2(0.82, 0.48)))) * (1.0 - smoothstep(-0.20, 0.34, q.y));
   float deepCore = belly * smoothstep(0.18, 0.78, shrink);
   vec3 deepShade = mix(c0 * 0.42, c1 * 0.65, 0.48);
   vec3 crest = mix(c0, c2, 0.22 * smoothstep(-0.06, 0.38, q.y) * smoothstep(-0.18, 0.04, d));

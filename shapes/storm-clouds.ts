@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
     float slot = fract((fi + 0.5) / 7.0 + p_phase * 0.73 + p_drift * U);
     float cx = (slot - 0.5) * spanX;
     // Shrink domes smoothly as they enter and leave the left/right edges so nothing ever clips the quad.
-    float edgeFade = smoothstep(0.02, 0.22, slot) * smoothstep(0.98, 0.78, slot);
+    float edgeFade = smoothstep(0.02, 0.22, slot) * (1.0 - smoothstep(0.78, 0.98, slot));
     float hVar = 0.5 + 0.5 * sin(fi * 2.17 + ph * 1.3);
     float cy = 0.0 + 0.24 * hVar + 0.07 * sin(uAng + fi * 1.9);
     float rx = (0.21 + 0.09 * hVar) * p_band * (0.28 + 0.72 * edgeFade);
@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
     vec2 q = (uv - vec2(cx, cy)) / vec2(max(rx, 0.04), max(ry, 0.04));
     float dDome = (length(q) - 1.0) * min(rx, ry);
     dCloud = sminCloud(dCloud, dDome, 0.14);
-    domeHi = max(domeHi, smoothstep(0.18, -0.22, dDome) * (0.55 + 0.45 * hVar));
+    domeHi = max(domeHi, (1.0 - smoothstep(-0.22, 0.18, dDome)) * (0.55 + 0.45 * hVar));
   }
 
   // Heavy sagging lower storm shelf underneath the billowing domes.
@@ -139,7 +139,7 @@ export const stormSheetFlash = defineShape({
   float zig = 0.11 * sin(uv.x * 14.0 + ph * 2.1) + 0.055 * cos(uv.x * 29.0 - ph * 1.3);
   float veinD = abs(q.y - zig) + max(0.0, abs(q.x) - rad * 0.92);
   float branchD = abs((q.y - zig) - 0.55 * (q.x - 0.08)) + max(0.0, abs(q.x - 0.12) - rad * 0.45);
-  float vein = smoothstep(0.14, 0.0, min(veinD, branchD)) * pw;
+  float vein = (1.0 - smoothstep(0.0, 0.14, min(veinD, branchD))) * pw;
   float inner = smoothstep(max(rad * 1.1, 0.01), 0.0, length(q));
 
   vec3 col = mix(c2, c1, clamp(inner * 1.1, 0.0, 1.0));

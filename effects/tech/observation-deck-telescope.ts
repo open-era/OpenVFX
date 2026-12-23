@@ -55,8 +55,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Connected telescope assembly: sturdy pedestal + side coin box on right flank, viewing barrel on upper post!
   const axisX = -0.104 * H;
-  const axisY = 1.53 * H;
-  const setback = 0.41 * H;
+  const axisY = 0.478 * H;
+  const setback = (2 - Math.sqrt(3)) * axisY;
   const slotZ = 0.18 * H - setback;
   const coinZ = 0.36 * H - setback;
   const boxX = 0.08 * H;
@@ -355,7 +355,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.3,
-  center: [0.1, 1.59],
+  center: [0.1, 0.2],
   // At dropHeight 2.3, housingSize 1.75, coinSize 0.56, capSwing 1.6, chuteRattle 1.8.
   extentMax: 3.7,
   elemental: true,

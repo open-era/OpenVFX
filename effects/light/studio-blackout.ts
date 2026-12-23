@@ -46,6 +46,11 @@ export default defineEffect({
       colors: ['#f762af', '#7232ae', '#ffb490', '#fff5fa'],
       params: { height: 2.3, span: 4.7, count: 5, aim: 0, spread: 0.81 }, parts: { pools: { off: true } },
     },
+    operatingRoom: {
+      about: 'Six tightly clustered cool green-white surgical lamps on a high rig fade out one after another.',
+      colors: ['#b6fff0', '#1d7f78', '#d6fff6', '#ffffff'],
+      params: { count: 6, span: 4.6, height: 4.4, spread: 0.82, aim: 0.28, sweep: 1.76, cooling: 0.38 },
+    },
   },
   build(fx) {
     const { count, span, height, spread, aim, sweep, cooling, reverse } = fx.p as Record<

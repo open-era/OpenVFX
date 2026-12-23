@@ -142,9 +142,9 @@ vec4 shape(vec2 uv) {
   vec3 litCol = mix(c0, c2, 0.42 + 0.54 * litHot);
 
   // Centre bulb: flares bright c2 before blow-out, then drops into dark shadowed c1 glass with bright c2 crack glint.
-  float crackLine = smoothstep(0.014, 0.0, dCrack) * p_blown;
+  float crackLine = (1.0 - smoothstep(0.0, 0.014, dCrack)) * p_blown;
   float glassRim = smoothstep(-bR * 0.38, 0.0, deadBulbD) * p_blown;
-  float specDot = smoothstep(0.46, 0.14, length(deadLoc - vec2(-0.34, 0.26))) * p_blown;
+  float specDot = (1.0 - smoothstep(0.14, 0.46, length(deadLoc - vec2(-0.34, 0.26)))) * p_blown;
   float glintBoost = clamp(0.45 + 0.55 * p_glint, 0.2, 1.5);
   vec3 darkGlass = mix(c1 * 0.55, c1, glassRim * 0.85);
   darkGlass = mix(darkGlass, c2, clamp((crackLine * 0.82 + specDot * 0.72) * glintBoost, 0.0, 1.0));

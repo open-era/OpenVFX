@@ -134,8 +134,8 @@ export const solderBead = defineShape({
   body = mix(body, c2, smoothstep(0.42, 0.92, sweep) * 0.66);
   float spec = fillw(length(uv - vec2(-0.26, 0.02)) - 0.34, 0.35);
   body = mix(body, c2, spec * 0.85);
-  body = mix(body, c2, smoothstep(0.13, 0.0, -d) * 0.55);
-  body = mix(body, c1 * 0.72, smoothstep(0.18, 0.0, h) * 0.55);
+  body = mix(body, c2, (1.0 - smoothstep(0.0, 0.13, -d)) * 0.55);
+  body = mix(body, c1 * 0.72, (1.0 - smoothstep(0.0, 0.18, h)) * 0.55);
   return vec4(inked(body, d), fill(d));
 }`,
 });

@@ -176,7 +176,7 @@ vec4 shape(vec2 uv) {
       vec2 pc = vec2(Z + 3.2, Y - 0.3);
       float dF = max(abs(pc.x) - 0.72, abs(pc.y) - 0.55);
       float inside = rbCover(-dF, fw);
-      vec3 canvas = mix(mix(c2, c0, 0.35), mix(c1, c0, 0.35), smoothstep(0.45, -0.35, pc.y));
+      vec3 canvas = mix(mix(c2, c0, 0.35), mix(c1, c0, 0.35), (1.0 - smoothstep(-0.35, 0.45, pc.y)));
       float hill = pc.y - (-0.22 + 0.22 * sin(pc.x * 3.1 + 1.2) + 0.1 * sin(pc.x * 7.3));
       canvas = mix(canvas, mix(c1, c0, 0.15), rbCover(hill, fw) * 0.85);
       float sun = rbCover(0.12 - length(vec2(pc.x - 0.26, pc.y - 0.2)), fw);
@@ -217,7 +217,7 @@ vec4 shape(vec2 uv) {
     float lx = X0 + 0.22;
     float lz = -2.15;
     float pd = length(vec2((X - lx) / max(wr * 1.45, 0.1), (Z - lz) / 1.35));
-    float pool = mix(smoothstep(1.0, 0.35, pd), step(pd, 0.94), rbFl);
+    float pool = mix((1.0 - smoothstep(0.35, 1.0, pd)), step(pd, 0.94), rbFl);
     float light = pool * lit * clamp(glow, 0.0, 1.6);
     floorCol = mix(floorCol, c2, clamp(light * 0.72, 0.0, 0.88));
     float sh = min(abs(X - lx), abs(Z - lz - 0.05) * 0.9);
@@ -370,7 +370,7 @@ vec4 shape(vec2 uv) {
     vec2 pc = vec2(px - (-1.25 + (seed - 0.5) * 0.22), py - 0.36);
     float dPic = max(abs(pc.x) - 0.68, abs(pc.y) - 0.52);
     float picIn = rbCover(-dPic, fw);
-    vec3 canv = mix(mix(c2, c0, 0.35), mix(c1, c0, 0.4), smoothstep(0.45, -0.35, pc.y));
+    vec3 canv = mix(mix(c2, c0, 0.35), mix(c1, c0, 0.4), (1.0 - smoothstep(-0.35, 0.45, pc.y)));
     float hill = pc.y - (-0.14 + 0.16 * sin(pc.x * 3.4 + 1.2) + 0.1 * sin(pc.x * 7.3));
     canv = mix(canv, mix(c1, c0, 0.18), rbCover(hill, fw) * 0.85);
     float dsun = length(vec2(pc.x - 0.25, pc.y - 0.18)) - 0.12;
@@ -496,8 +496,8 @@ vec4 shape(vec2 uv) {
   float dEnd = max(y - 0.86, -y - 0.84);
   float d = max(dSide, dEnd);
   float cover = fsCover(-d, fw * 1.4);
-  vec3 poolCol = mix(c1, c0, smoothstep(0.45, 0.05, t));
-  poolCol = mix(poolCol, c0, smoothstep(0.3, 0.0, length(vec2(x * 1.15, (y - 0.5) * 1.2))) * 0.4);
+  vec3 poolCol = mix(c1, c0, (1.0 - smoothstep(0.05, 0.45, t)));
+  poolCol = mix(poolCol, c0, (1.0 - smoothstep(0.0, 0.3, length(vec2(x * 1.15, (y - 0.5) * 1.2)))) * 0.4);
   poolCol = mix(poolCol, c2, smoothstep(0.62, 1.0, t) * 0.55);
   float barX = 0.18 + 0.08 * p_seed;
   float barY = 0.05 + 0.15 * p_seed;
@@ -543,7 +543,7 @@ vec4 shape(vec2 uv) {
     float wid = 0.1 + 0.03 * sin(ph * 0.8 + fi);
     float dx = abs(uv.x - bx - wob);
     float band = hvCover(wid - dx, fw) * hvCover(0.78 - abs(uv.y), fw * 2.0);
-    float fadeV = mix(smoothstep(1.0, 0.3, abs(uv.y)), 1.0, rbFl);
+    float fadeV = mix((1.0 - smoothstep(0.3, 1.0, abs(uv.y))), 1.0, rbFl);
     float cov = band * fadeV;
     vec3 bc = mix(c2, c1, 0.08 + 0.22 * fi / 4.0);
     col = mix(col, bc, clamp(cov, 0.0, 1.0));

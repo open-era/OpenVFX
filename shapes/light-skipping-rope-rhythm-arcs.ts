@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
   float wholeTurns = floor(p_turns + 0.5);
   float theta = TURN * (wholeTurns * U + p_phase);
   float slap = pow(max(0.0, cos(theta)), 4.0);
-  float strikeLine = exp(-pow(uv.y / 0.24, 2.0)) * (1.0 - smoothstep(0.35, 0.78, abs(uv.x))) * slap;
+  float strikeLine = exp(-pow(abs(uv.y / 0.24), 2.0)) * (1.0 - smoothstep(0.35, 0.78, abs(uv.x))) * slap;
 
   vec3 col = mix(c0 * 0.78, c0, 0.45 + 0.25 * ribs + 0.20 * (1.0 - yT));
   col = mix(col, c1, clamp(borderMask * 0.66 + strikeLine * 0.74, 0.0, 0.88));
@@ -87,7 +87,7 @@ vec4 shape(vec2 uv) {
   float theta = TURN * (wholeTurns * U + p_phase);
   float ang = atan(ep.y, ep.x);
   float sweep = 0.5 + 0.5 * cos(ang + theta + 1.570796);
-  float apex = exp(-pow((ep.y - 0.80) / 0.42, 2.0));
+  float apex = exp(-pow(abs((ep.y - 0.80) / 0.42), 2.0));
 
   float softA = (1.0 - smoothstep(-0.04, 0.22, dRing)) * (0.18 + 0.82 * verticalArc) * (0.28 + 0.52 * sweep + 0.24 * apex);
   // Flat themes: sleek upper & lower cel crescent motion arcs framing the turning rope

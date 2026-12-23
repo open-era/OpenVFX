@@ -38,21 +38,20 @@ function build(fx: Fx) {
     return smooth((1 + planet - d) / (2 * planet)) * (1 - 0.35 * Math.min(1, d * d));
   };
   const flux = (u: number) => 1 - dimming * obscured(u);
-  const height = 0.9 * R;
   const body = (u: number) => R * planet * smooth((u - 0.065) / 0.09) * smooth((0.92 - u) / 0.09);
   // The mesh camera projects up by cos(30°) and away by sin(30°). Resolve
   // the orbit's depth from the original chord so its flat projection stays exact.
   const rise = R * (1.12 + planet) * Math.sin(tilt) / Math.max(0.62, travel);
-  const altitude = (u: number) => height + R * impact * Math.cos(tilt) + (2 * u - 1) * rise;
+  const altitude = (u: number) => R * impact * Math.cos(tilt) + (2 * u - 1) * rise;
   const orbit = (u: number) => 2 * (Math.sqrt(0.75) - 1) * altitude(u);
   const starDepth = -R * (0.56 + planet);
   fx.shape(transitCorona, {
-    pos: [0, height, starDepth - 0.04 * R],
+    pos: [0, 0, starDepth - 0.04 * R],
     name: 'corona', dur, size: u => 2 * size(u), color: 'secondary', color2: 'accent', glow: 0.6,
     p: { rays: Math.round(rays), reach, flux, phase: u => phase + (calm ? 0 : 0.14 * u) },
   });
   fx.shape(transitSun, {
-    pos: [0, height, starDepth],
+    pos: [0, 0, starDepth],
     name: 'star', dur, size: u => size(u) / 0.92, color: 'core', color2: 'primary', color3: 'accent', glow: 0,
     p: { flux: u => 0.24 + 0.76 * flux(u), phase: u => phase + (calm ? 0 : u * 0.14) },
   });
@@ -80,7 +79,6 @@ export default defineEffect({
     zh: ['行星凌日', '行星遮挡恒星', '恒星亮度下降', '日偏食', '系外行星剪影'],
   },
   events: ['achievement'], timing: 'once', duration: 3.6, extent: 2.28, extentMax: 3.5,
-  center: [0, 0.99],
   kind: 'glow', objects: ['star', 'planet'], elemental: true,
   params: {
     radius: { default: 1.1, min: 0.78, max: 1.35, about: 'Stellar radius in world units.' },

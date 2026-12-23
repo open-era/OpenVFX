@@ -26,9 +26,9 @@ export const cradleBody = defineShape({
   float rim = smoothstep(0.36, 0.45, y);
   float band = smoothstep(0.3, 0.62, sin(y * 14.0 + 0.4 * sin(x * 6.0)));
   col = mix(col, c2, 0.72 * max(rim, 0.82 * band * (0.45 + 0.55 * p_weave)));
-  col = mix(col, c2, 0.62 * smoothstep(-0.14, -0.38, y));
+  col = mix(col, c2, 0.62 * (1.0 - smoothstep(-0.38, -0.14, y)));
   // Darker base and a flash glint along the rim.
-  col = mix(col, c1, 0.3 * smoothstep(-0.12, -0.42, y));
+  col = mix(col, c1, 0.3 * (1.0 - smoothstep(-0.42, -0.12, y)));
   col = mix(col, c2, 0.5 * p_glow * (0.4 + 0.6 * rim));
   return vec4(inked(col, d), fill(d));
 }`,

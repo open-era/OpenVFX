@@ -72,11 +72,11 @@ vec4 shape(vec2 uv) {
   float d = best;
 
   float light = dot(nrm, normalize(vec2(-0.55, 0.82)));
-  float shade = smoothstep(0.55, -0.5, light);
+  float shade = (1.0 - smoothstep(-0.5, 0.55, light));
   vec3 body = mix(c0 * 0.92, c0 * 0.42, shade);
   body = mix(body, c1, smoothstep(0.15, 0.9, light) * 0.52);
   // Rim accent along the shadow side.
-  float rim = smoothstep(-0.055, 0.0, d) * smoothstep(0.25, -0.25, light);
+  float rim = smoothstep(-0.055, 0.0, d) * (1.0 - smoothstep(-0.25, 0.25, light));
   body = mix(body, c2, rim * 0.5);
   // Elbow crease: a short arc on the inner bend, and a band across the wrist.
   vec2 fromJ = p - J;
@@ -88,7 +88,7 @@ vec4 shape(vec2 uv) {
   float wAlong = dot(p - W, wDir);
   float wPerp = dot(p - W, vec2(-wDir.y, wDir.x));
   float cuff = smoothstep(0.0, 0.012, wAlong + 0.012) * smoothstep(0.0, 0.012, 0.03 - wAlong);
-  float cuffMask = step(abs(wPerp), r2 * 0.96) * smoothstep(0.02, 0.0, d);
+  float cuffMask = step(abs(wPerp), r2 * 0.96) * (1.0 - smoothstep(0.0, 0.02, d));
   body = mix(body, c2, cuff * cuffMask * 0.7);
 
   float border = (1.0 - smoothstep(0.9, 0.995, abs(uv.x))) * (1.0 - smoothstep(0.9, 0.995, abs(uv.y)));

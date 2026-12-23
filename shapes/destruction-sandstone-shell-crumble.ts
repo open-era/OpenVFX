@@ -18,7 +18,7 @@ export const sandstoneShell = defineShape({
   float prog = clamp(p_progress, 0.0, 1.0);
   if (prog >= 0.995) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Crumble / plate separation phase (0.50..0.96): upper-right and lower-left stone halves shift slightly apart.
@@ -143,7 +143,7 @@ export const fractureGlint = defineShape({
   float w = p_width;
   if (r <= 0.02 || w <= 0.005) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Diagonal hairline glint streak aligned with the main fracture axis.

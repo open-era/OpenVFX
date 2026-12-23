@@ -43,7 +43,7 @@ export const ashWashBed = defineShape({
   if (EDGE > 0.2) {
     // Soft themes: smoky pale ash pool with a granular powder rim and soft fade before the quad edge.
     float pool = smoothstep(rad + 0.14, rad * 0.16, r) * (0.30 + 0.54 * grain);
-    float powderRing = exp(-pow((r - rad * 0.86) / 0.11, 2.0)) * (0.48 + 0.52 * fine);
+    float powderRing = exp(-pow(abs((r - rad * 0.86) / 0.11), 2.0)) * (0.48 + 0.52 * fine);
     float keep = 1.0 - smoothstep(-0.08, 0.20, erodeCut);
     cover = clamp((pool * 0.56 + powderRing * 0.44) * keep, 0.0, 1.0) * (1.0 - smoothstep(0.88, 1.0, r));
     rimMix = clamp(powderRing * 0.65 + grain * 0.30, 0.0, 1.0);
@@ -161,7 +161,7 @@ export const vellKnotSigil = defineShape({
   // 2*lobes interlaced crossings burn with warm ember accent (c1) and bright core (c2), cooling as p_ember drops.
   float onKnot = 1.0 - smoothstep(0.0, 0.025, dKnot - dRing);
   float centreLine = 1.0 - clamp(dSigil / max(wEff * 0.48, 0.002), 0.0, 1.0);
-  float crossing = exp(-pow((r - R0) / max(wEff * 2.0, 0.055), 2.0)) * (1.0 - smoothstep(0.0, 0.42, abs(cs)));
+  float crossing = exp(-pow(abs((r - R0) / max(wEff * 2.0, 0.055)), 2.0)) * (1.0 - smoothstep(0.0, 0.42, abs(cs)));
   float veinPulse = 0.72 + 0.28 * sin(a * lobes * 2.0 - U * 6.2831853 + ashNoise * 4.5);
   float emberAmt = clamp((centreLine * (0.45 + 0.55 * onKnot) + crossing * 0.92) * p_ember * veinPulse + frontier * 0.95, 0.0, 1.0);
   float coreAmt = clamp((centreLine * centreLine * 0.42 * onKnot + crossing * 0.85) * p_ember + frontier, 0.0, 1.0);

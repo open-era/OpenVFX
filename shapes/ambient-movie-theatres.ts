@@ -61,7 +61,7 @@ export const marqueeBoard = defineShape({
   col = mix(col, c2 * hum, letterCov);
 
   float body = fillw(outerUv, 0.25);
-  float edgeTaper = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeTaper = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float outerGlow = EDGE * 0.26 * halo(max(outerUv, 0.0), 0.12) * edgeTaper;
   float a = max(body, outerGlow);
   vec3 outCol = mix(c1, inked(col, outerUv), body);

@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'ambient.talking-animals',
   title: 'Talking animals market',
   category: 'ambient',
+  kind: 'peel',
+  objects: ['cobbles', 'awnings', 'animals'],
   use: 'A fable town waking up: striped market awnings unroll over a cobbled lane while hens, badgers and geese set out their baskets. Play it behind the characters on the lane; stop it when the scene ends.',
   find: {
     en: ['market stalls', 'morning market', 'talking animals', 'fable', 'awning', 'village market', 'farm animals', 'storybook town', 'hens and geese', 'cobbled lane'],

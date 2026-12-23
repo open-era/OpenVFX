@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   // Unmistakable poised humanoid silhouette (round head, slim neck, broad shoulders, arms at sides, twin legs).
   float dHead = length(q - vec2(0.0, 0.90)) - 0.128;
   float dNeck = segDist(q, vec2(0.0, 0.79), vec2(0.0, 0.71)) - 0.048;
-  float torsoR = mix(0.15, 0.105, smoothstep(0.69, 0.43, q.y));
+  float torsoR = mix(0.15, 0.105, (1.0 - smoothstep(0.43, 0.69, q.y)));
   float dTorso = segDist(q, vec2(0.0, 0.69), vec2(0.0, 0.43)) - torsoR;
   float dShoulders = segDist(qs, vec2(0.0, 0.68), vec2(0.22, 0.66)) - 0.072;
   // Arms gently lower beside the hips as the figure stands up (shorter and tucked compared to legs).
@@ -116,7 +116,7 @@ vec4 shape(vec2 uv) {
   // Clip strictly at the floor mirror plane (uv.y <= clipY) and keep well clear of quad borders.
   float dClip = uv.y - clipY;
   float d = max(dUv, dClip);
-  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, -uv.y)) * smoothstep(0.84, 0.72, uv.y);
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, -uv.y)) * (1.0 - smoothstep(0.72, 0.84, uv.y));
 
   float body = fillw(d, 0.08) * step(uv.y, clipY + px * 0.5);
   float glowA = EDGE * p_bloom * 0.46 * halo(max(d, 0.0), 0.11) * edgeFade;

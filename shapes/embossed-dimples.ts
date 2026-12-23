@@ -27,7 +27,7 @@ vec3 hideColor(vec2 q, float grain, float salt, float soft) {
   float gl = clamp(0.50 + slope * (1.55 * grain * fine + 0.55), 0.0, 1.0);
   float wrinkle = vnoise(q * vec2(2.3, 1.1) + vec2(salt * 6.1, 2.7)) - 0.5;
   float fold = fbm(q * 1.15 + vec2(salt * 8.3, 3.9));
-  float crease = smoothstep(0.045, 0.0, abs(fold - 0.52));
+  float crease = (1.0 - smoothstep(0.0, 0.045, abs(fold - 0.52)));
   float pore = smoothstep(0.89, 1.0, vnoise(p * 1.75 + 3.7)) * soft;
   float band = floor(gl * 3.0 + 0.5) / 3.0;
   float lit = mix(band, gl, soft);
@@ -112,10 +112,10 @@ vec4 shape(vec2 uv) {
   float bevel = dot(g, vec2(-0.55, 0.835));
   vec3 col = hideColor(q, p_grain, p_salt, soft);
   // Burnished cut edge: a darker rim with a lit bevel on the light-facing sides.
-  float edgeBand = smoothstep(0.12, 0.0, ins);
+  float edgeBand = (1.0 - smoothstep(0.0, 0.12, ins));
   col *= 1.0 - 0.28 * edgeBand * (0.55 + 0.45 * (1.0 - 0.5 * (bevel + 1.0)));
   col = mix(col, c2, 0.42 * edgeBand * smoothstep(0.05, 0.85, bevel) * (0.45 + 0.55 * soft));
-  col *= 1.0 - 0.30 * smoothstep(0.04, 0.0, ins);
+  col *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.04, ins));
   // Saddle stitch just inside the edge: a pressed groove with a waxed thread lying in it.
   float inset = 0.145;
   vec2 inner = ext - vec2(inset);

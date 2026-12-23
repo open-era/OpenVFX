@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   vec3 solidRgb = mix(rayRgb, c1, clamp(hotCore, 0.0, 1.0));
   // Slender ink outline on cartoon themes so the pointed tips keep bright fill.
   solidRgb = inked(solidRgb, dAll * 1.35);
-  vec3 glowRgb = mix(c0, c1, smoothstep(0.55, 0.0, r));
+  vec3 glowRgb = mix(c0, c1, (1.0 - smoothstep(0.0, 0.55, r)));
   vec3 finalRgb = mix(glowRgb, solidRgb, clamp(body / max(cover, 0.0001), 0.0, 1.0));
   return vec4(finalRgb, cover);
 }`,

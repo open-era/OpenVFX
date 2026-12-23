@@ -28,16 +28,16 @@ vec4 shape(vec2 uv) {
   float dh = abs(q.x - hx) * 0.996 - hr;
   dh = min(dh, length(q - vec2(0.06, 1.0)) - 0.036);
   dh = max(dh, 0.29 - q.y);
-  float streak = smoothstep(0.024, 0.0, abs(q.x - hx + 0.018 * (1.0 - 0.5 * h)));
+  float streak = (1.0 - smoothstep(0.0, 0.024, abs(q.x - hx + 0.018 * (1.0 - 0.5 * h))));
   vec3 hcol = mix(c2, c0, 0.4 * streak);
   acc = over(acc, vec4(inked(hcol, dh), fill(dh)));
 
   // Slim ferrule with two grooves and a highlight down one side.
   vec2 fq = abs(q - vec2(-0.005, 0.17)) - vec2(0.11, 0.08);
   float df = length(max(fq, 0.0)) + min(max(fq.x, fq.y), 0.0) - 0.035;
-  float band = max(smoothstep(0.02, 0.0, abs(q.y - 0.105)), smoothstep(0.02, 0.0, abs(q.y - 0.235)));
+  float band = max((1.0 - smoothstep(0.0, 0.02, abs(q.y - 0.105))), (1.0 - smoothstep(0.0, 0.02, abs(q.y - 0.235))));
   vec3 fcol = mix(c1, c2, 0.55 * band);
-  fcol = mix(fcol, c0, 0.42 * smoothstep(0.028, 0.0, abs(q.x + 0.085)) * (1.0 - band));
+  fcol = mix(fcol, c0, 0.42 * (1.0 - smoothstep(0.0, 0.028, abs(q.x + 0.085))) * (1.0 - band));
   acc = over(acc, vec4(inked(fcol, df), fill(df)));
 
   // Bristles: a fan narrowing to a point, dipped in paint near the tip, with a few darker grooves.
@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
   float db = abs(q.x - cx) / sl - w;
   db = max(db, max(q.y - 0.10, -0.92 - q.y));
   float xs = (q.x - cx) / max(w, 1e-3);
-  float groove = max(smoothstep(0.13, 0.0, abs(xs - 0.42)), max(smoothstep(0.13, 0.0, abs(xs + 0.42)), smoothstep(0.11, 0.0, abs(xs))));
+  float groove = max((1.0 - smoothstep(0.0, 0.13, abs(xs - 0.42))), max((1.0 - smoothstep(0.0, 0.13, abs(xs + 0.42))), (1.0 - smoothstep(0.0, 0.11, abs(xs)))));
   groove *= smoothstep(0.06, 0.35, t) * (1.0 - smoothstep(0.7, 0.95, t));
   vec3 bcol = mix(c0, c1, smoothstep(0.42, 0.9, t));
   bcol = mix(bcol, c2, 0.45 * groove);

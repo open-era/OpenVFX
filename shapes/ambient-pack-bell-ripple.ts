@@ -42,11 +42,11 @@ vec4 shape(vec2 uv) {
   float dStud = length(uv - vec2(studX, strapCurveY(studX, bounce))) - 0.036;
 
   // Stitched trim grooves along top & bottom edges of the leather strap.
-  float stitch = smoothstep(0.018, 0.0, abs(abs(dy) - halfThick * 0.62));
+  float stitch = (1.0 - smoothstep(0.0, 0.018, abs(abs(dy) - halfThick * 0.62)));
   // Dancing light wave travelling smoothly along the strap in exact periodic lockstep with cycles.
   float wavePos = 0.5 + 0.5 * sin(uv.x * 5.2 - phase);
   float waveSharp = pow(wavePos, 2.4) * clamp(p_glowAmt, 0.25, 2.0);
-  float crossShade = 1.0 - 0.38 * pow(clamp(dy / max(halfThick, 0.01), -1.0, 1.0), 2.0);
+  float crossShade = 1.0 - 0.38 * pow(abs(clamp(dy / max(halfThick, 0.01), -1.0, 1.0)), 2.0);
 
   // Deep c1 leather base -> c0 brass studs & stitched trim -> c2 dancing strap light ripple.
   vec3 col = c1 * (0.76 + 0.3 * crossShade);
@@ -127,8 +127,8 @@ vec4 shape(vec2 uv) {
       if (dBell < dMin) {
         dMin = dBell;
         // Bright c0 bell dome contrasting sharply against the c1 leather strap, with luminous c2 shiver glints!
-        float spec = exp(-pow((loc.x + 0.038) * 14.0, 2.0));
-        float sideShade = 1.0 - 0.35 * pow(clamp(loc.x / max(bellR, 0.02), -1.0, 1.0), 2.0);
+        float spec = exp(-pow(abs((loc.x + 0.038) * 14.0), 2.0));
+        float sideShade = 1.0 - 0.35 * pow(abs(clamp(loc.x / max(bellR, 0.02), -1.0, 1.0)), 2.0);
         float lipMask = 1.0 - smoothstep(-0.01, 0.01, dLip - dDome);
         float clapMask = 1.0 - smoothstep(-0.01, 0.01, dClapper - min(dDome, dLip));
         float loopMask = 1.0 - smoothstep(-0.01, 0.01, dLoop - dDome);

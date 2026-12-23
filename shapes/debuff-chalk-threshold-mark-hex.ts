@@ -38,13 +38,13 @@ vec4 shape(vec2 uv) {
 
   // Weathered flagstone grain, worn foot-hollow dip in the middle, and one diagonal hairline crack.
   float grain = 0.88 + 0.24 * vnoise(uv * vec2(14.0, 14.0) + p_seed * 7.3);
-  float wear = 1.0 - 0.18 * exp(-pow(uv.x / 0.44, 2.0)) * exp(-pow((uv.y + 0.10) / 0.25, 2.0));
+  float wear = 1.0 - 0.18 * exp(-pow(abs(uv.x / 0.44), 2.0)) * exp(-pow(abs((uv.y + 0.10) / 0.25), 2.0));
   float crackLine = abs((uv.x - 0.14) * 0.82 - (uv.y + 0.10) * 0.56 + 0.03 * sin(uv.y * 16.0));
   float crack = (1.0 - smoothstep(0.008, 0.024, crackLine)) * step(abs(uv.x - 0.14), 0.26) * step(abs(uv.y + 0.10), 0.32);
 
   // Subtle sunlit top bevel on the front edge of the stone step & dark under-door gap seam.
-  float bevel = exp(-pow((uv.y + 0.44) / 0.032, 2.0)) * step(abs(uv.x), 0.73);
-  float underDoorSeam = exp(-pow((uv.y - 0.24) / 0.026, 2.0)) * step(abs(uv.x), 0.66);
+  float bevel = exp(-pow(abs((uv.y + 0.44) / 0.032), 2.0)) * step(abs(uv.x), 0.73);
+  float underDoorSeam = exp(-pow(abs((uv.y - 0.24) / 0.026), 2.0)) * step(abs(uv.x), 0.66);
 
   vec3 c0Dark = mix(vec3(dot(c0, VFX_LUMA)), c0, 0.72) * 0.42;
   vec3 c0Mid = mix(c0Dark, c0 * 0.86, 0.44) * grain * wear;

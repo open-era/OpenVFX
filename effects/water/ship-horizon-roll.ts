@@ -1,9 +1,6 @@
 import { defineEffect, TAU, type Fx } from '../../core/index.ts';
 import { rollingSea, seaGlitter, seaSky, shipPort } from '../../shapes/water-ship-horizon-roll.ts';
 
-// Both projections measure the view from the foot of the frame.
-const mount = 2.83;
-
 function build(fx: Fx) {
   const { radius, roll, heave, chop, rows, sun, rim, dwell } = fx.p as Record<
     'radius' | 'roll' | 'heave' | 'chop' | 'rows' | 'sun' | 'rim' | 'dwell', number>;
@@ -20,11 +17,8 @@ function build(fx: Fx) {
   const wave = (u: number) => phase + calm * 1.8 * Math.sin(2 * cycle(u) - 0.3);
   const view = { roll: tilt, heave: lift };
   const scale = radius * Math.sqrt(fx.intensity);
-  // A flat mesh is projected from 30 degrees above the floor. Set the
-  // setback once so the projected centre agrees with the upright artwork.
-  const setback = 2 * mount * (1 - Math.cos(Math.PI / 6));
   const frame = {
-    facing: 'upright' as const, pos: [0, mount, -setback] as const,
+    facing: 'upright' as const, pos: [0, 0, 0] as const,
     size: scale, glow: 0,
     close: fx.reduced
       ? { p: { aperture: (u: number) => Math.max(0, 1 - 1.35 * u) },
@@ -43,7 +37,7 @@ function build(fx: Fx) {
       }
     }
     fx.mesh({
-      name: 'porthole', pos: [0, setback, mount], size: scale, close: { size: frame.close.size },
+      name: 'porthole', pos: [0, 0, 0], size: scale, close: { size: frame.close.size },
       geometry: { kind: 'extrude', outline, depth: thickness, bevel: rim * 0.13 },
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.35, fallback: 'none',
     });
@@ -57,8 +51,8 @@ function build(fx: Fx) {
   const delay = fx.reduced ? 0 : 0.01;
   const spatial = {
     sprite: 'disc' as const, at: delay * fx.duration, dur: fx.duration, life: fx.duration, alphaOver: 1,
-    from: { shape: 'point' as const, at: [0, mount] as const },
-    flight: { from3d: { shape: 'sphere' as const, at: [0, mount, -setback] as const, r: 0 } },
+    from: { shape: 'point' as const, at: [0, 0] as const },
+    flight: { from3d: { shape: 'sphere' as const, at: [0, 0, 0] as const, r: 0 } },
     close: { size: (u: number) => Math.max(0, 1 - 10 * u) },
   };
   // Keep the layout stable across loop boundaries, including in the calm build.
@@ -112,7 +106,7 @@ function build(fx: Fx) {
     },
   });
   fx.shape(shipPort, {
-    ...frame, pos: [0, mount, -setback + scale * thickness * 0.51],
+    ...frame, pos: [0, 0, scale * thickness * 0.51],
     name: 'porthole', color: 'secondary', color2: 'primary', color3: 'accent', p: { rim },
   });
   fx.sound('rain', { loop: true, volume: 0.16, pitch: 0.64 });
@@ -126,7 +120,7 @@ export default defineEffect({
     zh: ['船上海平线缓慢摇晃', '舷窗外的海面', '船舱视角', '海平线起伏'],
   },
   events: ['weather.storm'], timing: 'loop', duration: 6, release: 0.65,
-  extent: 3, extentMax: 4, center: [0, mount], kind: 'reflect', objects: ['sky', 'porthole'],
+  extent: 3, extentMax: 4, kind: 'reflect', objects: ['sky', 'porthole'],
   params: {
     radius: { default: 3, min: 1.8, max: 4, about: 'Outer radius of the shipboard view in units.' },
     roll: { default: 0.24, min: 0.065, max: 0.42, about: 'Maximum port or starboard tilt in radians.' },

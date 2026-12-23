@@ -32,9 +32,9 @@ export const stoneBed = defineShape({
   float fine = 1.0 - smoothstep(0.02, 0.22, abs(f1 - 1.25));
   web = clamp(web + 0.5 * fine, 0.0, 1.0) * p_caustics;
   if (PIXEL > 0.0) web = smoothstep(0.3, 0.75, web);
-  float lit = web * (0.5 + 0.5 * body) * smoothstep(1.04, 0.5, r);
+  float lit = web * (0.5 + 0.5 * body) * (1.0 - smoothstep(0.5, 1.04, r));
   rgb = mix(rgb, c2, 0.85 * lit);
-  rgb *= 0.78 + 0.22 * smoothstep(1.0, 0.42, r);
+  rgb *= 0.78 + 0.22 * (1.0 - smoothstep(0.42, 1.0, r));
   return vec4(rgb, fillw(d, 0.5));
 }`,
 });

@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
   float lx = fract(cx);
   // Scalloped leafy rim, one bump per blossom, rounded off where the planted square ends.
   float bump = 0.86 + 0.14 * sin(3.14159265 * lx * 2.0 + row * 1.3 + PLAY * 6.2831853);
-  float cap = smoothstep(0.0, 0.035, c.x) * smoothstep(1.0, 0.965, c.x);
+  float cap = smoothstep(0.0, 0.035, c.x) * (1.0 - smoothstep(0.965, 1.0, c.x));
   float hh = p_width * 0.5 / R * bump * p_grow * cap;
   if (hh < 0.002) return vec4(0.0);
   float d = abs(lv) - hh;
@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float vein = smoothstep(0.5, 0.92, 1.0 - abs(vx - 0.5) * 2.0);
   col = mix(col, c1, 0.48 * vein * (0.55 + 0.45 * (1.0 - t * t)));
   // A dark seam runs down the middle of the row.
-  col = mix(col, c0 * 0.32, 0.55 * smoothstep(0.18, 0.02, abs(t)));
+  col = mix(col, c0 * 0.32, 0.55 * (1.0 - smoothstep(0.02, 0.18, abs(t))));
   // A hint of sunlit tips on the bright side of each bump.
   float tip = smoothstep(0.80, 1.0, t) * smoothstep(0.35, 0.8, 1.0 - abs(lx - 0.5) * 2.0);
   col = mix(col, c2, 0.18 * tip);

@@ -69,9 +69,9 @@ vec4 shape(vec2 uv) {
 
   // Metallic directional sheen across the curved gold shank + bezel bevel (c0 -> c1), glowing hex & seam (c2).
   float bevel = smoothstep(bandW, -bandW * 0.3, abs(rLen - ringR)) * (0.45 + 0.55 * smoothstep(-0.5, 0.6, p.y - p.x * 0.3));
-  float bezelFace = smoothstep(0.01, -0.02, dBezel) * smoothstep(bezR, 0.0, length(bp));
+  float bezelFace = (1.0 - smoothstep(-0.02, 0.01, dBezel)) * smoothstep(bezR, 0.0, length(bp));
   vec3 col = mix(c0, c1, clamp(max(bevel * 0.85, bezelFace * 0.75), 0.0, 1.0));
-  float sigilSel = smoothstep(0.014, -0.012, dSigil) * smoothstep(0.02, -0.02, dBezel);
+  float sigilSel = (1.0 - smoothstep(-0.012, 0.014, dSigil)) * (1.0 - smoothstep(-0.02, 0.02, dBezel));
   float glowMask = clamp(max(sigilSel * (0.55 + 0.45 * sm), seamLine * 0.92), 0.0, 1.0);
   col = mix(col, c2, glowMask);
 
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
 
   float tipT = smoothstep(tipR + wingLen, tipR - 0.02, q.x);
   vec3 col = mix(c0, c1, clamp(tipT * 0.78, 0.0, 1.0));
-  col = mix(col, c2, clamp(smoothstep(0.014, -0.014, dTip) * 0.92, 0.0, 1.0));
+  col = mix(col, c2, clamp((1.0 - smoothstep(-0.014, 0.014, dTip)) * 0.92, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.12 / max(chevW, 1e-4));
   return vec4(inked(col, inkD), a);

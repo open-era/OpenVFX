@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
   float inside = fillw(d, 1.0);
   float a = inside;
   if (soft > 0.5) a = inside * (0.58 + 0.14 * p_pulse * (0.5 + 0.5 * sin(ph + uv.y * 3.2)));
-  float edgeWin = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeWin = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloA = soft * halo(max(d, 0.0), 0.22) * (0.14 + 0.26 * aura) * edgeWin;
   float outA = a + haloA * (1.0 - a);
   vec3 outRgb = mix(c2, rgb, clamp(a / max(outA, 1e-3), 0.0, 1.0));
@@ -129,7 +129,7 @@ vec4 shape(vec2 uv) {
   float inside = fillw(d, 1.0);
   float a = inside;
   if (soft > 0.5) a = inside * (0.92 - 0.14 * fa * (0.35 + 0.65 * flick));
-  float edgeWin = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeWin = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloA = soft * halo(max(d, 0.0), 0.16) * (0.24 + 0.08 * (1.0 - flick) * fa + 0.14 * p_dissolve) * edgeWin;
   float outA = a + haloA * (1.0 - a);
   vec3 outRgb = mix(c0, rgb, clamp(a / max(outA, 1e-3), 0.0, 1.0));

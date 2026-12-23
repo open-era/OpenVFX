@@ -15,8 +15,6 @@ type Params =
 // Two-second period: whole frames in both 12 fps and 15 fps themes, and every particle max life (0.5 s) divides it evenly.
 const PERIOD = 2;
 const RELEASE = 0.65;
-// Post snow collar bottom is at local uv.y = -0.74; lift default gate so posts stand flush on z = 0 in 3D.
-const BASE_LIFT = 0.74 * 1.25 * 0.92;
 
 const POST_PROFILE: readonly [number, number][] = [
   [0, 0],
@@ -112,9 +110,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const halfSpan = span * 0.5;
   const postQuad = postH * 0.92;
-  const postLift = 0.74 * postQuad;
-  // Optical lens sits at z = 0.97 in 3D (projected ~0.84 in flat mesh silhouette); 0.905 stays inside the lens in both views.
-  const lensY = postQuad * 0.905;
+  const postDrop = 0.74 * postQuad;
+  // Optical lens sits at z = 0.97 - 0.74 = 0.23 in 3D (matching the photocellPost lens at +0.25 in 2D).
+  const lensY = postQuad * 0.23;
   const emitterX = -halfSpan;
   const receiverX = halfSpan;
   const emitterLensX = emitterX + postQuad * 0.135;
@@ -164,7 +162,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0, 0],
+    pos: [emitterX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: POST_PROFILE, segments: 12 },
     color: own('emitterPost') ? 'primary' : 'secondary',
@@ -178,7 +176,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       spec: {
         name: 'emitterPost',
         dur: PERIOD,
-        pos: [emitterX, postLift],
+        pos: [emitterX, 0],
         size: postQuad,
         color: 'primary',
         color2: own('emitterPost') ? 'primary' : 'secondary',
@@ -200,7 +198,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0, 0],
+    pos: [emitterX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'extrude', outline: EMITTER_HEAD, depth: 0.28, bevel: 0.025 },
     color: own('emitterPost') ? 'primary' : 'secondary',
@@ -214,7 +212,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0, 0],
+    pos: [emitterX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: BAND1_PROFILE, segments: 12 },
     color: 'primary',
@@ -228,7 +226,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0, 0],
+    pos: [emitterX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: BAND2_PROFILE, segments: 12 },
     color: own('emitterPost') ? 'primary' : 'accent',
@@ -242,7 +240,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0, 0],
+    pos: [emitterX, 0, -postDrop],
     size: postQuad,
     geometry: sideCylinder(0.18, 0.25, 0.97, 0.108 * lens, 12),
     color: 'primary',
@@ -258,7 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0, 0],
+    pos: [receiverX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: POST_PROFILE, segments: 12 },
     color: own('receiverPost') ? 'primary' : 'secondary',
@@ -272,7 +270,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       spec: {
         name: 'receiverPost',
         dur: PERIOD,
-        pos: [receiverX, postLift],
+        pos: [receiverX, 0],
         size: postQuad,
         color: 'primary',
         color2: own('receiverPost') ? 'primary' : 'secondary',
@@ -294,7 +292,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0, 0],
+    pos: [receiverX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'extrude', outline: RECEIVER_HEAD, depth: 0.28, bevel: 0.025 },
     color: own('receiverPost') ? 'primary' : 'secondary',
@@ -308,7 +306,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0, 0],
+    pos: [receiverX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: BAND1_PROFILE, segments: 12 },
     color: 'primary',
@@ -322,7 +320,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0, 0],
+    pos: [receiverX, 0, -postDrop],
     size: postQuad,
     geometry: { kind: 'lathe', profile: BAND2_PROFILE, segments: 12 },
     color: own('receiverPost') ? 'primary' : 'accent',
@@ -336,7 +334,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0, 0],
+    pos: [receiverX, 0, -postDrop],
     size: postQuad,
     geometry: sideCylinder(-0.25, -0.18, 0.97, 0.108 * lens, 12),
     color: 'primary',
@@ -462,7 +460,6 @@ export default defineEffect({
   release: RELEASE,
   attack: 0,
   extent: 2.0,
-  center: [0, BASE_LIFT],
   extentMax: 3.3,
   kind: 'lightcast',
   objects: ['emitterPost', 'receiverPost'],

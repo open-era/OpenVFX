@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   float fringe = 0.020 * vnoise(vec2(wx * 6.0, fy * 9.0 - lp * 0.4));
   d += fringe;
   float duv = d * s * 0.78;
-  float rimEdge = smoothstep(0.085, 0.0, -duv);
+  float rimEdge = (1.0 - smoothstep(0.0, 0.085, -duv));
   vec3 col = mix(c0, c1, rimEdge * 0.8);
   float soft = step(0.2, EDGE);
   float a = fillw(duv, 0.35) * mix(1.0, 0.94, soft) * step(0.5, p_body);
@@ -184,7 +184,7 @@ vec4 shape(vec2 uv) {
   float s = max(p_open, 0.0001);
   float d = kneelBody(q / s, p_lean) * s;
   float duv = d * p_scale / max(SIZE.y, 0.05);
-  float edge = smoothstep(0.085, 0.0, -duv);
+  float edge = (1.0 - smoothstep(0.0, 0.085, -duv));
   float lit = clamp(0.35 + 0.70 * (q.x / 0.8 - q.y / 1.6), 0.0, 1.0);
   vec3 col = mix(c0, c1, 0.12 + edge * 0.80);
   col = mix(col, c2, edge * edge * lit * 0.9);
@@ -204,7 +204,7 @@ vec4 shape(vec2 uv) {
   float s = max(p_open, 0.0001);
   float d = kneelArm(q / s, p_lean) * s;
   float duv = d * p_scale / max(SIZE.y, 0.05);
-  float edge = smoothstep(0.085, 0.0, -duv);
+  float edge = (1.0 - smoothstep(0.0, 0.085, -duv));
   float lit = clamp(0.35 + 0.70 * (q.x / 0.8 - q.y / 1.6), 0.0, 1.0);
   vec3 col = mix(c0, c1, 0.12 + edge * 0.80);
   col = mix(col, c2, edge * edge * lit * 0.9);

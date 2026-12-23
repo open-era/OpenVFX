@@ -20,10 +20,10 @@ export const scorchDisc = defineShape({
   float pitR = edge * 0.78;
   float dPit = r - pitR;
   float mask = fill(dOuter);
-  float bound = smoothstep(0.97, 0.82, r);
+  float bound = (1.0 - smoothstep(0.82, 0.97, r));
   float rimSoft = EDGE * 0.28 * halo(max(dOuter, 0.0), 0.12) * bound * (1.0 - p_erode);
   // Mostly dark charred pit c0 with a narrow ragged displaced-dirt rim c1 and a brief central c2 flash.
-  float inPit = smoothstep(0.06, -0.05, dPit);
+  float inPit = (1.0 - smoothstep(-0.05, 0.06, dPit));
   vec3 earth = mix(c1, c0, inPit * 0.92);
   float hotCore = smoothstep(edge * 0.55, 0.0, r) * p_heat;
   vec3 col = mix(earth, c2, hotCore * 0.85);
@@ -62,12 +62,12 @@ export const dirtColumn = defineShape({
   float liftCut = smoothstep(0.0, 0.55, p_erode) * (1.0 - clamp(hn, 0.0, 1.0)) * 0.42;
   float d = dBase + p_erode * (0.36 + 0.48 * pocket) + liftCut;
   float body = fill(d);
-  float bound = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float bound = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   float dustEdge = EDGE * 0.25 * halo(max(d, 0.0), 0.13) * bound * (1.0 - p_erode);
   // Earthy c0 striations through the jet shifting upward into dark smoke c1; tiny brief heat c2 at floor.
   float shade = clamp(0.14 + 0.48 * hn + 0.24 * (1.0 - streak), 0.0, 0.72);
   vec3 earth = mix(c0, c1, shade);
-  float baseHeat = p_heat * smoothstep(0.24, 0.0, h) * smoothstep(halfW * 1.05, 0.0, abs(uv.x));
+  float baseHeat = p_heat * (1.0 - smoothstep(0.0, 0.24, h)) * smoothstep(halfW * 1.05, 0.0, abs(uv.x));
   vec3 col = mix(earth, c2, baseHeat * 0.85);
   float a = max(body, dustEdge) * step(0.01, 1.0 - p_erode);
   return vec4(inked(col, d), a);

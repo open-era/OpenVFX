@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   float bedHH = 0.052 * open;
   float dBed = dcRoundBox(vec2(uv.x, uv.y - (baseY - bedHH + 0.016 * open)), vec2(bedHW, bedHH), 0.014 * open);
   float bedFill = fillw(dBed, 0.14) * smoothstep(0.02, 0.14, open);
-  float bedTopRim = smoothstep(0.04, 0.0, abs(uv.y - baseY)) * step(abs(uv.x), bedHW);
+  float bedTopRim = (1.0 - smoothstep(0.0, 0.04, abs(uv.y - baseY))) * step(abs(uv.x), bedHW);
   vec3 bedCol = mix(c1, c2, clamp(bedTopRim * (0.45 + 0.45 * knock), 0.0, 0.90));
   vec4 outCol = vec4(inked(bedCol, dBed), bedFill);
 
@@ -84,11 +84,11 @@ vec4 shape(vec2 uv) {
   float stripeFill = smoothstep(0.46, 0.54, stripeCell);
   // Crisp vertical fold seam lines between each fold panel.
   float seamDist = min(stripeCell, 1.0 - stripeCell) * (hw / max(nFolds, 1.0));
-  float seamLine = smoothstep(0.024, 0.005, seamDist) * step(abs(lx), 0.96) * step(abs(ly), 0.90);
+  float seamLine = (1.0 - smoothstep(0.005, 0.024, seamDist)) * step(abs(lx), 0.96) * step(abs(ly), 0.90);
 
   // Horizontal compression rib lines that intensify as the platen presses down.
   float hRibDist = abs(fract((ly * 0.5 + 0.5) * (2.0 + 2.0 * sq)) - 0.5) * hh;
-  float hRib = smoothstep(0.026, 0.006, hRibDist) * (0.28 + 0.72 * sq) * step(abs(lx), 0.92);
+  float hRib = (1.0 - smoothstep(0.006, 0.026, hRibDist)) * (0.28 + 0.72 * sq) * step(abs(lx), 0.92);
 
   // Corner fold brackets & dense centre stamp seal that lock in cleanly as the tile packs square.
   float cornerDist = max(abs(lx), abs(ly));
@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float centerSeal = fillw(dcRoundBox(p, vec2(hw * 0.34, hh * 0.34), 0.018 * open), 0.12) * smoothstep(0.45, 0.95, sq);
 
   float topSheen = smoothstep(0.45, 0.95, ly) * 0.45;
-  float sweepSheen = exp(-pow((lx - (1.0 - 2.0 * knock)) * 2.8, 2.0)) * knock * 0.75;
+  float sweepSheen = exp(-pow(abs((lx - (1.0 - 2.0 * knock)) * 2.8), 2.0)) * knock * 0.75;
 
   // ---- Colour composition using c0 (primary), c1 (secondary), c2 (accent)
   float stripeMix = mix(0.32, 0.92, clamp(stripeFill * (0.55 + 0.45 * contrast), 0.0, 1.0));
@@ -183,10 +183,10 @@ vec4 shape(vec2 uv) {
   float body = fill(dUv) * smoothstep(0.025, 0.14, open);
 
   // Hot underside contact lip right along the bottom edge of the platen (q.y = -0.33).
-  float contactLip = smoothstep(0.11, 0.0, abs(q.y + 0.33)) * step(abs(q.x), hw * 0.98);
+  float contactLip = (1.0 - smoothstep(0.0, 0.11, abs(q.y + 0.33))) * step(abs(q.x), hw * 0.98);
   float capArea = fillw(dCap * open, 0.12);
   float pistonArea = fillw(dPistons * open, 0.12);
-  float notch = smoothstep(0.026, 0.006, abs(q.y - 0.13)) * capArea * step(abs(q.x), hw * 0.56);
+  float notch = (1.0 - smoothstep(0.006, 0.026, abs(q.y - 0.13))) * capArea * step(abs(q.x), hw * 0.56);
 
   // Colouring: c0 (secondary heavy body), c1 (primary pistons & beveled manifold), c2 (hot contact underside).
   vec3 col = c0;

@@ -2,9 +2,6 @@ import { defineEffect } from '../../core/index.ts';
 import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { creamPeak, creamTurn, sundaeCup } from '../../shapes/cream-swirl-cup.ts';
 
-const LIFT = 1.02;
-const awayOf = (y: number) => (2 - Math.sqrt(3)) * y;
-
 function smooth(t: number) {
   const x = Math.min(1, Math.max(0, t));
   return x*x*(3-2*x);
@@ -52,8 +49,7 @@ function pipe(fx: Fx, calm: boolean) {
   const fill = (u: number) => (u*dur - 0.22) / piping;
   const step = height / (count - 1);
   const thickness = 0.21 + step * 0.78;
-  const cupMidY = LIFT - 0.508 * k;
-  const cupAway = awayOf(cupMidY);
+  const cupMidY = -0.508 * k;
   const cupLathe = { kind: 'lathe' as const, segments: 20, profile: buildCupProfile(width, taper) };
   const { profile: creamProfile, midY: creamMid } = buildCreamProfile(count, width, step);
   const creamLathe = { kind: 'lathe' as const, segments: 18, profile: creamProfile };
@@ -61,14 +57,14 @@ function pipe(fx: Fx, calm: boolean) {
 
   // Turned 3D paper tub centered behind the painted front and mouth layers.
   fx.mesh({
-    name: 'cup', dur, geometry: cupLathe, pos: [0, cupAway, cupMidY], size: scale,
+    name: 'cup', dur, geometry: cupLathe, pos: [0, 0, cupMidY], size: scale,
     variation: 0, rot: 0, color: 'accent', color2: 'secondary', color3: 'core',
     emissive: 0, rim: 0.2, close: cupClose,
     fallback: { shape: sundaeCup, spec: { size: [width, 0.9], color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { front: 1, stripes: Math.round(stripes), taper } } },
   });
   const cup = (front: number) => fx.shape(sundaeCup, {
     name: 'cup', dur,
-    pos: u => [0, LIFT - 0.58 * scale(u), -cupAway + (front > 0.5 ? 0.54 * width : -0.08 * width) * scale(u)],
+    pos: u => [0, -0.58 * scale(u), (front > 0.5 ? 0.54 * width : -0.08 * width) * scale(u)],
     facing: 'upright',
     size: [u => width*scale(u), u => 0.9*scale(u)],
     color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
@@ -77,12 +73,11 @@ function pipe(fx: Fx, calm: boolean) {
   cup(0);
 
   // Sculpted stacked soft-serve core rises inside the finished coils so it never pokes above them early.
-  // Share cupAway so the cream stays dead-center over the cup in 3D.
   const creamStart = 0.22 + piping * 0.6;
   const creamDur = Math.max(0.2, dur - creamStart);
-  const creamMidY = LIFT + creamMid * k;
+  const creamMidY = creamMid * k;
   fx.mesh({
-    name: 'swirl', at: creamStart, dur: creamDur, geometry: creamLathe, pos: [0, cupAway, creamMidY],
+    name: 'swirl', at: creamStart, dur: creamDur, geometry: creamLathe, pos: [0, 0, creamMidY],
     size: u => {
       const t = u * creamDur + creamStart;
       const g = smooth(Math.min(1, Math.max(0, (t - creamStart) / (piping * 0.35))));
@@ -98,8 +93,8 @@ function pipe(fx: Fx, calm: boolean) {
     const f = Math.min(1, s);
     const a = f * count * Math.PI * 2 + phaseOff;
     const r = width * (0.99 - 0.49 * f * f - 0.08 * f) * 0.74 * scale(u);
-    const y = LIFT + (-0.08 + f * height) * scale(u);
-    return [Math.cos(a) * r, y, -cupAway + Math.sin(a) * r];
+    const y = (-0.08 + f * height) * scale(u);
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
   };
   for (const [phaseOff, color] of [[0, 'primary'], [Math.PI, 'accent']] as const) {
     fx.ribbon({
@@ -131,8 +126,8 @@ function pipe(fx: Fx, calm: boolean) {
         name: 'swirl', dur, size: [u => 0.92*w*backSize(u), u => thickness*backSize(u)],
         facing: 'upright',
         pos: u => [offset*scale(u) + (calm ? 0 : 0.92*w*(0.965-cap))*(scale(u)-backSize(u)),
-          LIFT + (base + step*(calm ? back(u)*0.62 : 0.62))*scale(u),
-          -cupAway - 0.24 * w * scale(u)],
+          (base + step*(calm ? back(u)*0.62 : 0.62))*scale(u),
+          -0.24 * w * scale(u)],
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
         p: { cap, bend: -0.11, rise: 0.15, direction: -1, head: u => calm ? 1 : back(u) },
       });
@@ -142,7 +137,7 @@ function pipe(fx: Fx, calm: boolean) {
       fx.shape(creamPeak, {
         name: 'peak', dur, size: [u => 0.383*width*tip(u), u => 0.44*tip(u)],
         facing: 'upright',
-        pos: u => [offset*scale(u), LIFT + base*scale(u) + (0.18 + 0.36*thickness + 0.16*bend)*tip(u), -cupAway + 0.04 * width * scale(u)],
+        pos: u => [offset*scale(u), base*scale(u) + (0.18 + 0.36*thickness + 0.16*bend)*tip(u), 0.04 * width * scale(u)],
         color: 'primary', color2: 'accent', color3: 'core', glow: 0, p: { curl },
       });
     }
@@ -150,8 +145,8 @@ function pipe(fx: Fx, calm: boolean) {
       name: 'swirl', dur, size: [u => w*size(u), u => thickness*size(u)],
       facing: 'upright',
       pos: u => [offset*scale(u) - (calm ? 0 : w*(0.965-cap))*(scale(u)-size(u)),
-        LIFT + (base - step*(1-grow(u))*(calm ? 0.78 : 0.31))*scale(u),
-        -cupAway + 0.34 * w * scale(u)],
+        (base - step*(1-grow(u))*(calm ? 0.78 : 0.31))*scale(u),
+        0.34 * w * scale(u)],
       color: i%2 ? 'accent' : 'primary', color2: i%2 ? 'primary' : 'accent', color3: 'core', glow: 0,
       p: { cap, bend, rise: 0.19, head: u => calm ? 1 : smooth(local(u)/0.71) },
     });
@@ -172,7 +167,7 @@ export default defineEffect({
     zh: ['彩色奶油螺旋装杯', '旋转软冰淇淋', '挤奶油', '冰激凌杯', '甜品制作完成'],
   },
   events: ['pickup.item', 'reward.big'],
-  timing: 'once', duration: 2.25, center: [0, LIFT], extent: 1.68, extentMax: 2.05,
+  timing: 'once', duration: 2.25, extent: 1.68, extentMax: 2.05,
   kind: 'growth', objects: ['cup'],
   params: {
     turns: { default: 4, min: 3, max: 5, about: 'Number of coils laid down in the cup.' },

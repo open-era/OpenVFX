@@ -26,7 +26,7 @@ export const signBoard = defineShape({
   float tone = hash21(vec2(boardIdx + 0.7, 4.3));
   float grain = fbm(vec2(q.x * 2.1 + boardIdx * 6.3, q.y * 7.5 + tone * 2.0));
   vec3 col = mix(c0, c1, 0.14 + 0.28 * tone + 0.26 * grain);
-  col = mix(col, c1, 0.26 * smoothstep(0.25, -1.0, Y));
+  col = mix(col, c1, 0.26 * (1.0 - smoothstep(-1.0, 0.25, Y)));
   float seamDist = (0.5 - abs(fract(cell) - 0.5)) * (2.0 * halfW / cols);
   col = mix(col, c1 * 0.5, 0.72 * (1.0 - smoothstep(0.0, 0.035, seamDist)));
 
@@ -45,7 +45,7 @@ export const signBoard = defineShape({
   // Iron frame, bevel line and corner rivets.
   float fr = p_frame;
   float dBand = abs(dBox + fr * 0.5) - fr * 0.5;
-  vec3 iron = mix(c2, mix(c2, c0, 0.55), smoothstep(0.4, -0.6, Y + 0.35 * X));
+  vec3 iron = mix(c2, mix(c2, c0, 0.55), (1.0 - smoothstep(-0.6, 0.4, Y + 0.35 * X)));
   col = mix(col, iron, 0.97 * fillw(dBand * sc, 0.3));
   float bevel = abs(dBox + fr + 0.018) - 0.018;
   col = mix(col, mix(c2, c0, 0.45), 0.55 * fillw(bevel * sc, 0.2));

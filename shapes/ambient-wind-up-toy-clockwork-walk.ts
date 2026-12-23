@@ -208,7 +208,7 @@ export const brassWindingKey = defineShape({
   // Specular highlight stripe along the shaft and upper wing rim.
   float dSpecShaft = abs(uv.y - 0.032) - 0.024;
   float specShaft = fillw(max(dSpecShaft, abs(uv.x + 0.14) - 0.34), 0.14);
-  float wingGlint = smoothstep(0.45, 0.96, absC) * smoothstep(0.04, 0.40, uv.y) * smoothstep(0.60, 0.14, uv.x);
+  float wingGlint = smoothstep(0.45, 0.96, absC) * smoothstep(0.04, 0.40, uv.y) * (1.0 - smoothstep(0.14, 0.60, uv.x));
   float spec = max(specShaft * 0.74, wingGlint * 0.88) * clamp(p_sheen * 0.85, 0.3, 1.0);
   col = mix(col, c2, clamp(spec, 0.0, 0.92));
   col = inked(col, dKey);

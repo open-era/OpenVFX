@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
   float d = max(band, ends);
   float pen = p_thick * 1.3 + 0.06;
   float inner = p_thick * 0.55 + 0.02;
-  float guard = smoothstep(1.0, 0.94, abs(uv.x)) * smoothstep(1.0, 0.9, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.94, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.9, 1.0, abs(uv.y)));
   return shadowFinish(d, pen, inner, guard);
 }`,
 });
@@ -77,7 +77,7 @@ vec4 shape(vec2 uv) {
   float d = max(band, endD);
   float pen = p_thick * 1.3 + 0.06;
   float inner = p_thick * 0.6 + 0.02;
-  float guard = smoothstep(1.0, 0.94, abs(uv.x)) * smoothstep(1.0, 0.92, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.94, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.92, 1.0, abs(uv.y)));
   return shadowFinish(d, pen, inner, guard);
 }`,
 });
@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
   float d = best - p_thick;
   float pen = p_thick * 1.3 + 0.06;
   float inner = p_thick * 0.6 + 0.02;
-  float guard = smoothstep(1.0, 0.94, abs(uv.x)) * smoothstep(1.0, 0.92, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.94, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.92, 1.0, abs(uv.y)));
   return shadowFinish(d, pen, inner, guard);
 }`,
 });
@@ -135,7 +135,7 @@ vec4 shape(vec2 uv) {
   float d = length(vec2(px, yl) - ab * h) - p_thick;
   float pen = p_thick * 1.3 + 0.06;
   float inner = p_thick * 0.6 + 0.02;
-  float guard = smoothstep(1.0, 0.94, abs(uv.x)) * smoothstep(1.0, 0.9, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.94, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.9, 1.0, abs(uv.y)));
   return shadowFinish(d, pen, inner, guard);
 }`,
 });

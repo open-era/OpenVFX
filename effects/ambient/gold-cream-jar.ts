@@ -14,7 +14,6 @@ export default defineEffect({
   kind: 'liquid',
   objects: ['glass', 'lid', 'reflection'],
   timing: 'loop', duration: 4, release: 0.42,
-  center: [0, 1.2],
   extent: 1.55, extentMax: 2.05,
   params: {
     size: { default: 1.5, min: 0.95, max: 2, about: 'Half-size of the complete pot and its contents.' },
@@ -35,12 +34,11 @@ export default defineEffect({
       'size' | 'breadth' | 'level' | 'blendSpan' | 'swell' | 'flutes' | 'gleam', number>;
     const phase = (u: number) => Math.PI * 2 * u;
     const S = size * Math.sqrt(fx.intensity);
-    const lift = 0.78 * S;
     const flat = fx.look.solid > 0;
     const shared = { breadth, level, blendSpan, swell, phase, flutes, gleam };
     const close = { size: fall(0, ease.outCubic) };
-    const body = { size: S, pos: [0, lift] as const, close, glow: 0 };
-    const meshBase = { size: S, pos: [0, 0, lift] as [number, number, number], close, fallback: 'none' as const };
+    const body = { size: S, pos: [0, 0] as const, close, glow: 0 };
+    const meshBase = { size: S, pos: [0, 0, 0] as [number, number, number], close, fallback: 'none' as const };
     const glassLathe = {
       kind: 'lathe' as const, segments: 24,
       profile: [[breadth * 0.82, -0.78], [breadth * 0.95, -0.66], [breadth * 0.95, 0.34], [breadth * 0.78, 0.53]] as const,

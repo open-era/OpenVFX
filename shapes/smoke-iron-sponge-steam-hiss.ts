@@ -20,13 +20,13 @@ export const spongePad = defineShape({
   float meshA = sin((uv.x * 28.0 + uv.y * 22.0) + SEED * 6.2831853);
   float meshB = sin((uv.x * 24.0 - uv.y * 28.0));
   float pores = 0.5 + 0.5 * meshA * meshB;
-  float dampZone = smoothstep(0.68, 0.10, length(uv * vec2(0.85, 1.5)));
+  float dampZone = (1.0 - smoothstep(0.10, 0.68, length(uv * vec2(0.85, 1.5))));
 
   // Bright hot iron-tip kiss spot right at the centre of the damp pad.
   vec2 tipP = uv * vec2(0.9, 1.45);
   float rTip = length(tipP);
-  float hotSpot = smoothstep(0.32, 0.03, rTip) * clamp(p_heat, 0.0, 1.5);
-  float kissRim = smoothstep(0.06, 0.0, abs(rTip - 0.22)) * clamp(p_heat, 0.0, 1.2) * 0.6;
+  float hotSpot = (1.0 - smoothstep(0.03, 0.32, rTip)) * clamp(p_heat, 0.0, 1.5);
+  float kissRim = (1.0 - smoothstep(0.0, 0.06, abs(rTip - 0.22))) * clamp(p_heat, 0.0, 1.2) * 0.6;
 
   float bodyA = fillw(d, 0.2);
   float tipHalo = EDGE * 0.5 * p_bloom * clamp(p_heat, 0.0, 1.4) * halo(max(rTip - 0.14, 0.0), 0.14);
@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   d = smin(d, d5, 0.11);
 
   float topMask = smoothstep(-0.22, 0.24, uv.y);
-  float coreMask = smoothstep(0.36, 0.0, length(uv - vec2(tilt * 0.5, lift)));
+  float coreMask = (1.0 - smoothstep(0.0, 0.36, length(uv - vec2(tilt * 0.5, lift))));
 
   float bodyA = fillw(d, 0.24);
   float haloA = EDGE * 0.45 * p_bloom * halo(max(d, 0.0), 0.12);

@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   // Each louver slat: lit upper face, deeper underside, a thin highlight along the top lip.
   vec3 slatCol = mix(c1, c0, smoothstep(0.0, 0.55, sl));
   slatCol = mix(slatCol, c2, 0.32 * smoothstep(0.78, 1.0, sl) * (1.0 - 0.45 * hard));
-  slatCol *= 1.0 - 0.17 * smoothstep(0.35, 0.0, sl);
+  slatCol *= 1.0 - 0.17 * (1.0 - smoothstep(0.0, 0.35, sl));
   // Timber frame with a bevelled inner edge.
   vec3 frameCol = mix(c1, c0, 0.5 + 0.5 * smoothstep(0.93, 1.0, ax));
   frameCol = mix(frameCol, c2, 0.3 * smoothstep(0.92, 0.96, ax) * (1.0 - smoothstep(0.96, 1.0, ax)));

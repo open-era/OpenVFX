@@ -227,7 +227,7 @@ vec4 shape(vec2 uv) {
   float flatA = stroke(rDist, max(w, 0.85 * PIXEL)) * step(0.75 * px, w);
   // Crisp jewel ping highlight on the cabochon crown as the warmth wave sweeps across the top of the ring!
   vec2 crownQ = p - vec2(-0.08, 0.56);
-  float crownPass = exp(-pow(mod(headAng - 1.5707963 + 3.14159265, 6.2831853) - 3.14159265, 2.0) * 1.4) * lifeEnv;
+  float crownPass = exp(-pow(abs(mod(headAng - 1.5707963 + 3.14159265, 6.2831853) - 3.14159265), 2.0) * 1.4) * lifeEnv;
   float pingR = (0.045 + 0.04 * min(p_sheen, 1.5)) * crownPass;
   float dPing = length(crownQ) - pingR;
   float dCross = min(

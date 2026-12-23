@@ -141,7 +141,7 @@ export const syncHalo = defineShape({
 
   float lit = step(a, p_progress + 0.001);
   float headDist = abs(a - p_progress);
-  float head = smoothstep(0.14, 0.0, min(headDist, 1.0 - headDist));
+  float head = (1.0 - smoothstep(0.0, 0.14, min(headDist, 1.0 - headDist)));
   vec3 segRgb = mix(c1, c0, lit);
   segRgb = mix(segRgb, c2, head * 0.75 * lit);
 

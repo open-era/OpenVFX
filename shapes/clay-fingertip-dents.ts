@@ -84,7 +84,7 @@ export const clayDents = defineShape({
     float rOn = clamp(p_ridges, 0.0, 6.0);
     float rings = e2 * (0.8 + rOn * 0.72) + 0.16 * (vnoise(dv * 16.0 + fi * 5.7 + PLAY * 9.0) - 0.5);
     float cyc = abs(fract(rings) - 0.5);
-    float ridge = (1.0 - smoothstep(0.1, 0.25, cyc)) * smoothstep(0.86, 0.66, e2) * smoothstep(0.1, 0.26, e2);
+    float ridge = (1.0 - smoothstep(0.1, 0.25, cyc)) * (1.0 - smoothstep(0.66, 0.86, e2)) * smoothstep(0.1, 0.26, e2);
     ridge *= smoothstep(0.0, 0.5, rOn);
     pit = mix(pit, c2, ridge * 0.62);
     // The rolled lip squeezed up round the hollow.

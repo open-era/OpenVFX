@@ -7,11 +7,9 @@ import { figure } from '../../shapes/ambient-name-card.ts';
 // face. A flat 2D host looks down on the floor at 30 degrees, so it projects an upright solid's height by cos 30
 // degrees; the silhouette, lettering and shards are lifted by the same factor to stay on the card in both views.
 const FLAT = Math.sqrt(3) / 2;
-const CARD_BASE = 1.6; // how far the card's bottom edge stands above the floor, in effect units
 const CARD_DEPTH = 0.28;
 const BAND_DEPTH = 0.36;
 const BEVEL = 0.03;
-const CENTER_Y = FLAT * (CARD_BASE + 1.3);
 
 type Pt = readonly [number, number];
 
@@ -72,8 +70,7 @@ export default defineEffect({
   timing: 'once',
   needs: ['text'],
   duration: 3.5,
-  // The card stands above the floor, so its centre (and the framing of both views) rises with it.
-  center: [0, CENTER_Y],
+  center: [0, 0.1],
   extent: 4.8,
   // At reach 5.4, cardHeight 2.1 and figureSize 1.8 together the card's diagonal and the figure's height both grow.
   extentMax: 6.6,
@@ -132,9 +129,6 @@ export default defineEffect({
     const bodyGeometry: MeshSpec['geometry'] = { kind: 'extrude', outline: outlines.body, depth: CARD_DEPTH, bevel: BEVEL };
     const topGeometry: MeshSpec['geometry'] = { kind: 'extrude', outline: outlines.top, depth: BAND_DEPTH, bevel: BEVEL };
     const bottomGeometry: MeshSpec['geometry'] = { kind: 'extrude', outline: outlines.bottom, depth: BAND_DEPTH, bevel: BEVEL };
-    // Height of the card's centre in the 2D projection, where the lettering, the burst and the figure all sit.
-    const lift = FLAT * (CARD_BASE + cardHeight);
-    const cardTopY = CARD_BASE + cardHeight;
 
     // The card: a slanted zigzag plate with its top band and bottom stripe standing proud of the face. It slashes
     // open from the left edge over `inkSpeed`, holds, then tears apart in noise over `tearSpeed`. Its back face
@@ -147,7 +141,7 @@ export default defineEffect({
     };
     const figH = (cardHeight + 1) * fx.p.figureSize;
     const card = {
-      name: 'card', at: 0, dur: tOpen, pos: [-reach, 0, cardTopY] as const,
+      name: 'card', at: 0, dur: tOpen, pos: [-reach, 0, 0] as const,
       size: (u: number): number => ease.outCubic(clamp01((u * tOpen) / inkSpeed)),
       erode: (u: number): number => ease.in(clamp01(((u * tOpen) - tTear) / tearSpeed)),
       fallback: 'none' as const,
@@ -156,7 +150,7 @@ export default defineEffect({
     // from it in depth at 45 degrees.
     fx.shape(figure, {
       name: 'figure', at: tTear, dur: tearSpeed + linger, size: [figH * 0.62, figH],
-      pos: [0, lift, -0.42], facing: 'upright', color: 'secondary', color2: 'secondary',
+      pos: [0, 0, -0.42], facing: 'upright', color: 'secondary', color2: 'secondary',
       alpha: figureAlpha, glow: 0.12,
     });
     fx.mesh({
@@ -183,7 +177,7 @@ export default defineEffect({
       name: 'title', text: left, dur: tTear, size: letterSize, color: 'core',
       pos: (u) => {
         const t = u * tTear;
-        return [lerp(-edgeIn, -leftGap, ease.outCubic(clamp01(t / inkSpeed))), lift + 0.02];
+        return [lerp(-edgeIn, -leftGap, ease.outCubic(clamp01(t / inkSpeed))), 0.02];
       },
       alpha: (u) => titleAlpha(u * tTear),
     });
@@ -191,14 +185,14 @@ export default defineEffect({
       name: 'title', text: right, dur: tTear, size: letterSize, color: 'core',
       pos: (u) => {
         const t = u * tTear;
-        return [lerp(edgeIn, rightGap, ease.outCubic(clamp01(t / inkSpeed))), lift + 0.02];
+        return [lerp(edgeIn, rightGap, ease.outCubic(clamp01(t / inkSpeed))), 0.02];
       },
       alpha: (u) => titleAlpha(u * tTear),
     });
 
     // Ink shards shed from the card's own leading edge as it slashes in: the edge's own path over `inkSpeed`, cut
     // into short pieces, each shedding its share as the edge sweeps over it. Part of the card itself.
-    const shardY = lift + FLAT * cardHeight * 0.6;
+    const shardY = FLAT * cardHeight * 0.6;
     const edgeX = (k: number): number => lerp(-edgeIn, reach * 0.1, ease.outCubic(k)) + slant * (FLAT * cardHeight * 0.6);
     const EDGE_PIECES = 5;
     for (let i = 0; i < EDGE_PIECES; i += 1) {
@@ -217,12 +211,12 @@ export default defineEffect({
     // The tear: a jagged burst at the card's centre as the silhouette rips through, the shards it throws and the
     // brief flash as it rips the card open. One part, one moment.
     fx.shape(burst, {
-      name: 'tear', at: tTear, dur: 0.22, pos: [0, lift, 0.12], size: ramp(0.3, 1.6 + figH * 0.5, ease.outExpo), rot: fx.rand.angle(),
+      name: 'tear', at: tTear, dur: 0.22, pos: [0, 0, 0.12], size: ramp(0.3, 1.6 + figH * 0.5, ease.outExpo), rot: fx.rand.angle(),
       color: 'core', color2: 'accent', alpha: fall(0.35), glow: 1, p: { spikes: 7, sharp: 2.2 },
     });
     fx.sprites({
       name: 'tear', sprite: 'shard', count: Math.round(fx.p.sparks * 0.8) * fx.intensity, at: tTear, life: [0.25, 0.5],
-      from: { shape: 'point', at: [0, lift] }, spread: Math.PI * 2, speed: [2, 6], gravity: 5, drag: 1.5, size: [0.05, 0.12],
+      from: { shape: 'point', at: [0, 0] }, spread: Math.PI * 2, speed: [2, 6], gravity: 5, drag: 1.5, size: [0.05, 0.12],
       aspect: [1.5, 3], sizeOver: fall(0.4), color: ['accent', 'primary', 'secondary'], glow: 0.9,
       depthOffset: (p) => (p.r[3] - 0.5) * 2.2 * p.u,
     });
@@ -233,7 +227,7 @@ export default defineEffect({
     // The silhouette: it tears through at `tTear`, stands through the tear, then fades with the linger.
     fx.shape(figure, {
       name: 'figure', at: tTear, dur: tearSpeed + linger, size: [figH * 0.62, figH], color: 'secondary', color2: 'core',
-      pos: [0, lift, 0.3], facing: 'upright', alpha: figureAlpha, glow: 0.3,
+      pos: [0, 0, 0.3], facing: 'upright', alpha: figureAlpha, glow: 0.3,
     });
 
     fx.sound('whoosh', { volume: 0.7 });

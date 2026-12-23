@@ -104,9 +104,9 @@ export const conduitPackets = defineShape({
 
   // Normalized coordinate along the span, 0 at origin .. 1 at target.
   float t = (p.x + span) / fullSpan;
-  float bodyClip = p_flat > 0.5 ? step(0.0, t) * step(t, 1.0) : smoothstep(-0.01, 0.025, t) * smoothstep(1.01, 0.975, t);
+  float bodyClip = p_flat > 0.5 ? step(0.0, t) * step(t, 1.0) : smoothstep(-0.01, 0.025, t) * (1.0 - smoothstep(0.975, 1.01, t));
   // Soft glow tapers gently into the terminals so no vertical glow edge appears at the sockets.
-  float glowClip = smoothstep(-0.02, 0.08, t) * smoothstep(1.02, 0.92, t);
+  float glowClip = smoothstep(-0.02, 0.08, t) * (1.0 - smoothstep(0.92, 1.02, t));
 
   // Flow coordinate s: 0 at launch end, 1 at receive end.
   float bidir = step(abs(p_dir), 0.5);
@@ -133,7 +133,7 @@ export const conduitPackets = defineShape({
     float along = w / slots;
     float uTail = clamp(along / max(L, 0.01), 0.0, 1.0);
     float dx = max(max(-along, 0.0), max(along - L, 0.0)) * scaleX;
-    float taper = (1.0 - 0.78 * pow(uTail, 0.85)) * smoothstep(1.0, 0.86, uTail);
+    float taper = (1.0 - 0.78 * pow(uTail, 0.85)) * (1.0 - smoothstep(0.86, 1.0, uTail));
     float halfW = (p_dashWidth * 0.5 * breathe * taper) / sy;
     float dUv = (length(vec2(dx, p.y)) / sy) - halfW;
     if (dUv < bestD) {
@@ -152,7 +152,7 @@ export const conduitPackets = defineShape({
   float cover = max(dashA, bloomA);
 
   // White-hot leading tip (c0) -> bright primary dash (c1) -> deeper secondary trailing tip (c2).
-  float hotHead = smoothstep(0.48, 0.0, bestTail) * smoothstep(max(bestHalfW * 1.15, 0.02), 0.0, abs(p.y) / sy);
+  float hotHead = (1.0 - smoothstep(0.0, 0.48, bestTail)) * smoothstep(max(bestHalfW * 1.15, 0.02), 0.0, abs(p.y) / sy);
   vec3 bodyCol = mix(c1, c2, smoothstep(0.42, 0.96, bestTail));
   bodyCol = mix(bodyCol, c0, clamp(hotHead * 0.95, 0.0, 1.0));
   vec3 rgb = mix(mix(c1, c0, hotHead * 0.5), inked(bodyCol, bestD), clamp(dashA / max(cover, 1e-4), 0.0, 1.0));

@@ -183,7 +183,7 @@ vec4 shape(vec2 uv) {
 
   float curl = smoothstep(0.44, 0.70, fbm(uv * 4.2 + vec2(-drift * 1.1, 0.4)));
   float crest = smoothstep(0.02, 0.42, uv.y) * (1.0 - smoothstep(-0.20, 0.02, dBase));
-  float lowerBand = smoothstep(0.06, -0.26, uv.y);
+  float lowerBand = (1.0 - smoothstep(-0.26, 0.06, uv.y));
   float accentAmt = clamp(lowerBand * 0.85 + curl * 0.32, 0.0, 1.0);
   accentAmt = mix(smoothstep(0.38, 0.64, accentAmt), accentAmt, EDGE);
 
@@ -223,7 +223,7 @@ vec4 shape(vec2 uv) {
   // Sweeping wavy vapour-seal crest rising smoothly from bottom (-0.64) to top (+0.64).
   float ripple = 0.042 * sin(uv.x * 7.5 + U * 8.0);
   float waveY = mix(-0.74, 0.76, sw) + ripple;
-  float waveBand = exp(-pow((uv.y - waveY) / 0.075, 2.0));
+  float waveBand = exp(-pow(abs((uv.y - waveY) / 0.075), 2.0));
   float belowWave = smoothstep(waveY + 0.08, waveY - 0.14, uv.y);
   float sealPresence = 1.0 - smoothstep(0.84, 1.04, sw);
 
@@ -231,7 +231,7 @@ vec4 shape(vec2 uv) {
   float rows = max(p_courses, 2.0);
   float courseT = clamp((uv.y + 0.64) / 1.28, 0.0, 1.0) * rows;
   float seamDist = abs(fract(courseT) - 0.5) * 2.0;
-  float nearWave = exp(-pow((uv.y - waveY + 0.14) / 0.34, 2.0));
+  float nearWave = exp(-pow(abs((uv.y - waveY + 0.14) / 0.34), 2.0));
   float seamLine = smoothstep(0.86, 0.99, seamDist) * step(0.15, courseT) * step(courseT, rows - 0.15) * nearWave;
 
   float edgeFade = 1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y)));

@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   float a = p_f - di;
   float on = step(0.0, idx) * step(0.0, a) * step(di, p_h) * step(di, p_drop - 0.12);
   float t = clamp(a / 0.45, 0.0, 1.0);
-  float back = 1.0 + 2.70158 * pow(t - 1.0, 3.0) + 1.70158 * pow(t - 1.0, 2.0);
+  float back = 1.0 + 2.70158 * pow(t - 1.0, 3.0) + 1.70158 * pow(abs(t - 1.0), 2.0);
   float g = gapAt(di);
   float cx = swayAt(di);
   float len = (g + p_thick) * back;

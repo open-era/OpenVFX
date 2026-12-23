@@ -116,7 +116,7 @@ export const chevronChaseLamps = defineShape({
   // Seamless periodic chase wave sweeping from idx = 0 -> count - 1 -> wrap
   float normIdx = (idx + 0.5) / count;
   float diff = fract(p_phase - normIdx + 1.0);
-  float trail = exp(-diff * 3.4) * smoothstep(1.0, 0.88, diff);
+  float trail = exp(-diff * 3.4) * (1.0 - smoothstep(0.88, 1.0, diff));
   float lead = exp(-pow(min(diff, 1.0 - diff) / 0.14, 2.0));
   float lit = clamp(max(trail, lead), 0.0, 1.0);
 

@@ -86,9 +86,9 @@ vec4 shape(vec2 uv) {
   float head = length(q - vec2(0.0, 0.46)) - 0.23;
   float d = inkSmin(inkSmin(body, neck, 0.16), head, 0.1);
   float cut = -(uv.y + 0.8);
-  float rimBand = smoothstep(0.07, 0.0, -d);
+  float rimBand = (1.0 - smoothstep(0.0, 0.07, -d));
   vec3 col = mix(c0, c1, rimBand);
-  col = mix(col, c2, smoothstep(-0.45, -0.85, q.y) * 0.8);
+  col = mix(col, c2, (1.0 - smoothstep(-0.85, -0.45, q.y)) * 0.8);
   return vec4(inked(col, d), fill(max(d, cut)));
 }`,
 });

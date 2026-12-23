@@ -92,7 +92,7 @@ export const brochureRack = defineShape({
 
   // Soft sunlit lobby aura on soft themes only, strongest along the front light-catching face.
   float outerFade = (1.0 - smoothstep(0.86, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.92, 1.0, abs(uv.y)));
-  float frontLight = exp(-pow(uv.x / max(rackR * 0.8, 0.1), 2.0) * 1.5);
+  float frontLight = exp(-pow(abs(uv.x / max(rackR * 0.8, 0.1)), 2.0) * 1.5);
   float haloAmt = EDGE * p_bloom * (0.2 + 0.36 * frontLight * clamp(p_sheen, 0.3, 1.8)) * halo(max(dAll, 0.0), 0.12) * outerFade * step(0.04, rackR);
   float cover = max(bodyCov, haloAmt);
 
@@ -104,13 +104,13 @@ export const brochureRack = defineShape({
   vec3 panelBase = mix(c0, c1, isOdd * 0.85);
   // Top 36% brochure header banner in c2 (accent) + crisp printed text rules below it.
   float headerBand = smoothstep(0.2, 0.32, bestCardY);
-  float copyLines = smoothstep(0.15, 0.04, abs(fract(bestCardY * 3.0) - 0.5)) * (1.0 - headerBand) * step(abs(bestCardX), 0.72);
+  float copyLines = (1.0 - smoothstep(0.04, 0.15, abs(fract(bestCardY * 3.0) - 0.5))) * (1.0 - headerBand) * step(abs(bestCardX), 0.72);
   vec3 cardCol = mix(panelBase, c2, headerBand * 0.94);
   cardCol = mix(cardCol, mix(c0, c2, 0.55), copyLines * 0.42);
 
   // Crisp window-light sheen sliding across each glossy leaflet as it faces the viewer.
   float facing = clamp(bestZ * 0.5 + 0.5, 0.32, 1.0);
-  float cardSheen = exp(-pow((bestCardX - (1.0 - facing) * 0.75) * 1.7, 2.0)) * smoothstep(0.28, 0.95, bestZ) * clamp(p_sheen, 0.3, 1.8);
+  float cardSheen = exp(-pow(abs((bestCardX - (1.0 - facing) * 0.75) * 1.7), 2.0)) * smoothstep(0.28, 0.95, bestZ) * clamp(p_sheen, 0.3, 1.8);
   vec3 litCard = cardCol * (0.8 + 0.25 * facing);
   vec3 sheenTint = clamp(mix(c2, c0, 0.4) * (1.2 + 0.22 * EDGE), vec3(0.0), vec3(1.0));
   litCard = mix(litCard, sheenTint, clamp(cardSheen * 0.62, 0.0, 0.82));

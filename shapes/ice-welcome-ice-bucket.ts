@@ -48,18 +48,18 @@ export const silverBucket = defineShape({
 
   // Curved metallic shading across x + creeping chilled frost along the lower/middle bucket wall.
   float nx = p.x / max(halfW, 0.1);
-  float frostBand = clamp(p_frost, 0.0, 2.0) * smoothstep(0.95, 0.12, yT) * (0.35 + 0.45 * (1.0 - abs(nx) * 0.6));
+  float frostBand = clamp(p_frost, 0.0, 2.0) * (1.0 - smoothstep(0.12, 0.95, yT)) * (0.35 + 0.45 * (1.0 - abs(nx) * 0.6));
   // Diagonal specular glint sweeping across the curved metal as ice shifts inside.
   float glintPos = mix(-0.78, 0.78, clamp(p_sweep, 0.0, 1.0));
   float glintW = 0.18 + 0.12 * clamp(p_shimmer, 0.2, 2.0);
-  float spec1 = exp(-pow((nx - glintPos - (yT - 0.5) * 0.22) / max(glintW, 0.08), 2.0));
+  float spec1 = exp(-pow(abs((nx - glintPos - (yT - 0.5) * 0.22) / max(glintW, 0.08)), 2.0));
   // Secondary steady hotel-lamp specular highlight along the left shoulder of the silver wall.
-  float spec2 = 0.45 * exp(-pow((nx + 0.44) / 0.2, 2.0));
+  float spec2 = 0.45 * exp(-pow(abs((nx + 0.44) / 0.2), 2.0));
   float spec = clamp((spec1 * clamp(p_shimmer, 0.2, 2.0) + spec2) * step(dVessel, dHandle + 0.004), 0.0, 1.0);
 
   vec3 col = mix(c0, c1, clamp(frostBand * 0.65, 0.0, 0.85));
   // Bright rim highlight & moving specular glint flash in c2.
-  float isRim = smoothstep(0.02, -0.02, dRim);
+  float isRim = (1.0 - smoothstep(-0.02, 0.02, dRim));
   col = mix(col, c1, isRim * 0.55);
   col = mix(col, c2, clamp(spec * 0.88 + isRim * 0.35, 0.0, 1.0));
 
@@ -110,7 +110,7 @@ export const settledIcePile = defineShape({
       dMin = dCube;
       facetTone = smoothstep(-halfC, halfC, q.x + q.y * 0.6);
       // Facet edge highlight flashes brightly while cubes are still sliding against each other.
-      float edgeGlow = smoothstep(0.07, 0.0, abs(dCube + 0.03));
+      float edgeGlow = (1.0 - smoothstep(0.0, 0.07, abs(dCube + 0.03)));
       float flash = 0.35 + 0.65 * clamp(p_shimmer, 0.2, 2.0) * (0.35 + 0.65 * sin(fi * 2.1 + set * 9.0 + PLAY * 6.283));
       glintHot = edgeGlow * clamp(flash, 0.0, 1.0);
     }

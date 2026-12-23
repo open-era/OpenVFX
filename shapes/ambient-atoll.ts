@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   float k = mod(floor(x), p_n);
   float arc = sin(th * 3.0 + k * 2.3 + PLAY * 6.2831853) + 0.8 * sin(th * 5.0 - k * 1.7 + 1.0);
   float mask = EDGE > 0.2 ? smoothstep(-0.9, -0.2, arc) : step(-0.6, arc);
-  float outer = smoothstep(1.0, 0.55, rr) * (0.55 + 0.45 * smoothstep(rr0 + 0.3, rr0, rr));
+  float outer = (1.0 - smoothstep(0.55, 1.0, rr)) * (0.55 + 0.45 * smoothstep(rr0 + 0.3, rr0, rr));
   float inside = rr < rr0 ? smoothstep(0.0, 1.0, rr / rr0) : 1.0;
   float hw = p_swell * outer * inside;
   float a = fillw(dist - hw, 0.1) * mask;

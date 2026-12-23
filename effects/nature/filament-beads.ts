@@ -196,6 +196,14 @@ export default defineEffect({
       parts: { spores: { speed: 1.25, size: 1.3 }, glints: { glow: 1.25 } },
       params: { beads: 8, beadSize: 0.09, thickness: 0.072, bend: 0.38, growTime: 0.45, branches: 0.95, spores: 30 },
     },
+    morningGlints: {
+      about: 'Warm sunrise glints running and fading along a thin dew-strung wire, with small golden pearls catching the dawn light.',
+      colors: ['#ffd27a', '#6e4d2e', '#fff6d8'],
+      glow: 1.5,
+      speed: 0.9,
+      parts: { glints: { glow: 1.9, size: 1.28, brightness: 1.1 }, spores: { glow: 0.8, size: 0.9 } },
+      params: { beads: 8, beadSize: 0.076, thickness: 0.024, bend: 0.07, growTime: 1.32, branches: 0.08, spores: 8 },
+    },
   },
   build(fx) {
     make(fx, false);

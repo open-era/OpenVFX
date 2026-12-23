@@ -61,9 +61,9 @@ vec4 shape(vec2 uv) {
   float gap = fogNoise(vec2(sx * 1.25 - sc1 * 4.0 * U + p_phase * 4.0 + 1.9, ny * 0.9 + 0.22 * sin(ang) + p_seed * 2.9), 4.0);
   // Undulating top silhouette (billowing hills and valleys) plus organic feathered ends so there is never a boxy edge.
   float arch = clamp(1.0 - pow(abs(uv.x), 2.0) * (0.48 + 0.52 * ny), 0.0, 1.0);
-  float xEdge = smoothstep(0.96, 0.42, abs(uv.x) + (0.5 - n1) * 0.22);
+  float xEdge = (1.0 - smoothstep(0.42, 0.96, abs(uv.x) + (0.5 - n1) * 0.22));
   float botSoft = smoothstep(0.02 + n2 * 0.06, 0.24 + n1 * 0.08, ny);
-  float topSoft = smoothstep(0.96, 0.18, ny);
+  float topSoft = (1.0 - smoothstep(0.18, 0.96, ny));
   float envelope = xEdge * botSoft * topSoft * (0.35 + 0.65 * arch);
 
   // Density peaks low near the ground and falls away upward, sculpted by rolling billows and parting clearings.

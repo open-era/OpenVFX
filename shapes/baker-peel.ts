@@ -66,7 +66,7 @@ export const crustLoaf = defineShape({
   vec2 cell = floor(q * 8.0 + p_cuts * 5.0);
   float speck = step(0.82, hash21(cell));
   crust = mix(crust, c2, speck * top * p_flour * 0.35);
-  crust = mix(crust, c1 * 0.42, smoothstep(-0.28, -0.82, q.y) * 0.85);
+  crust = mix(crust, c1 * 0.42, (1.0 - smoothstep(-0.82, -0.28, q.y)) * 0.85);
   return vec4(inked(crust, d * 1.2), fillw(d, 0.35));
 }`,
 });

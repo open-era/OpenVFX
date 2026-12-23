@@ -14,7 +14,7 @@ export const warmHalo = defineShape({
   float glowA = pow(x, p_power);
   vec3 col = mix(c0, c1, x * x);
   float disc = fillw(r - p_radius * 0.86, 0.5);
-  vec3 flatCol = mix(c0, c1, smoothstep(0.95, 0.1, r));
+  vec3 flatCol = mix(c0, c1, (1.0 - smoothstep(0.1, 0.95, r)));
   return vec4(mix(flatCol, col, soft), mix(disc, glowA, soft));
 }`,
 });
@@ -35,8 +35,8 @@ export const warmPatch = defineShape({
   float grain = 0.78 + 0.22 * vnoise(uv * 2.6 + PLAY * 5.0);
   float disc = fillw(d, 0.5);
   float body = pow(m, 1.25) * grain;
-  float ring = exp(-pow((r - 0.58 * edge) / 0.3, 2.0));
-  float centre = exp(-pow(r / (0.36 * edge), 2.0));
+  float ring = exp(-pow(abs((r - 0.58 * edge) / 0.3), 2.0));
+  float centre = exp(-pow(abs(r / (0.36 * edge)), 2.0));
   vec3 col = mix(c0, c1, clamp(0.5 + 0.5 * smoothstep(0.0, 0.55, m) + 0.2 * ring, 0.0, 1.0));
   col = mix(col, c2, clamp(0.62 * centre + 0.18 * ring, 0.0, 1.0));
   float alpha = mix(disc, disc * clamp(0.62 * body + 0.5 * centre, 0.0, 1.0), soft);

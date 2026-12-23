@@ -83,7 +83,7 @@ export const colorFlash = defineShape({
   float a = fillw(d, max(p_radius * 0.25, 0.06));
   if (soft > 0.5) {
     // Luminous halo around the flash rays, tapered smoothly to zero well inside the quad edge.
-    float edgeGuard = smoothstep(0.96, 0.72, r);
+    float edgeGuard = (1.0 - smoothstep(0.72, 0.96, r));
     float softBloom = EDGE * 0.6 * p_bloom * halo(max(dStar, 0.0), 0.18) * edgeGuard;
     a = max(a, softBloom);
   }

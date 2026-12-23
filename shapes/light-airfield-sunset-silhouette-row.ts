@@ -30,7 +30,7 @@ export const airfieldSunsetSky = defineShape({
   // Smooth radial dome falloff above the horizon (y = -0.34) so there are zero boxy quad corners.
   float belowCut = smoothstep(-0.42, -0.28, q.y);
   float domeR = length(vec2(uv.x * 1.05, max(0.0, uv.y + 0.34) * 1.02));
-  float domeFade = smoothstep(0.96, 0.18, domeR) * belowCut;
+  float domeFade = (1.0 - smoothstep(0.18, 0.96, domeR)) * belowCut;
   float hDist = max(0.0, q.y + 0.32);
 
   float sunHalo = halo(max(dSun, 0.0), 0.72) * clamp(0.65 + 0.35 * p_strength, 0.3, 1.35) * domeFade;
@@ -93,7 +93,7 @@ export const airfieldGrassStrip = defineShape({
   rgb = mix(rgb, c2, clamp(rimLine * 0.85, 0.0, 0.9));
 
   float cov = fillw(dLens, 0.40) * step(abs(uv.x), 0.90);
-  float edgeFade = smoothstep(0.96, 0.82, abs(uv.x)) * smoothstep(0.96, 0.72, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.82, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.96, abs(uv.y)));
   float glowA = EDGE * 0.22 * p_bloom * sunProx * halo(max(dLens, 0.0), 0.16) * edgeFade;
   float a = max(cov, glowA);
   if (flatStyle > 0.5) {
@@ -215,7 +215,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, starCov);
 
   float cov = max(fillw(dAll, 0.45), starCov);
-  float edgeFade = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float rimGlow = EDGE * 0.54 * p_bloom * rStr * (
     cowlSide * halo(max(dCowl, 0.0), 0.18) +
     starScale * halo(max(dStar, 0.0), 0.22)

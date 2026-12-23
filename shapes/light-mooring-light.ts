@@ -286,7 +286,7 @@ export const mooringReflection = defineShape({
   barCol = mix(barCol, c1, clamp(crest * (0.38 + 0.62 * b), 0.0, 0.95));
 
   if (EDGE > 0.2) {
-    float barA = smoothstep(0.055, -0.045, dBarX) * slice * vEnv * (0.58 + 0.42 * b);
+    float barA = (1.0 - smoothstep(-0.045, 0.055, dBarX)) * slice * vEnv * (0.58 + 0.42 * b);
     float shimmerGlow = halo(max(barDist, 0.0), 0.11 + 0.08 * b) * vEnv * (0.32 + 0.50 * b);
     float a = clamp(max(poolA, max(barA, shimmerGlow)) * borderFade, 0.0, 0.96);
     vec3 outCol = mix(mix(c2, c0, 0.45), barCol, clamp(barA / max(a, 1e-4), 0.0, 1.0));

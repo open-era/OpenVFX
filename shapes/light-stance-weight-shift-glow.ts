@@ -42,7 +42,7 @@ export const packedEarthPrint = defineShape({
 vec4 shape(vec2 uv) {
   const float TURN = 6.2831853;
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float r = length(uv);
   float ang = atan(uv.y, uv.x);
@@ -83,7 +83,7 @@ vec4 shape(vec2 uv) {
   bedCol = mix(bedCol, c1, printRim * 0.82);
 
   // Soft outer fade in soft themes so the packed earth blends seamlessly into the courtyard floor.
-  float softOuter = mix(smoothstep(0.84, 0.46, r + edgeWobble * 0.5), 1.0, S);
+  float softOuter = mix((1.0 - smoothstep(0.46, 0.84, r + edgeWobble * 0.5)), 1.0, S);
   float outA = bedA * mix(0.86 * softOuter, 1.0, S);
   return vec4(inked(bedCol, dBed), clamp(outA * edgeFade, 0.0, 1.0));
 }`,
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   const float TURN = 6.2831853;
   float S = clamp(p_solid, 0.0, 1.0);
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float wMul = max(p_width, 0.0);
   float on = step(mix(0.005, 1.4 * px, S), wMul);
@@ -168,7 +168,7 @@ vec4 shape(vec2 uv) {
   float radOuter = min(0.36 + 0.28 * clamp(pres * 0.65, 0.25, 1.05) * (0.7 + 0.3 * linger * 0.6), max(r1, 0.44));
   float inRadSpan = smoothstep(0.24, 0.29, r) * (1.0 - smoothstep(radOuter - 0.06, radOuter, r));
   float radW = max(0.014 * wMul * (0.65 + 0.35 * pres), 0.85 * PIXEL);
-  float waveHit = max(exp(-pow((ro - r1) / 0.14, 2.0)) * env1, exp(-pow((ro - r2) / 0.12, 2.0)) * env2);
+  float waveHit = max(exp(-pow(abs((ro - r1) / 0.14), 2.0)) * env1, exp(-pow(abs((ro - r2) / 0.12), 2.0)) * env2);
   float radA = max(stroke(dAng, radW), (1.0 - S) * EDGE * 0.48 * halo(dAng, 0.035)) * inRadSpan * mix(0.45 + 0.55 * waveHit, 0.92, S) * step(0.14, wMul);
   vec3 radCol = mix(c2, c1, clamp(waveHit * 0.85, 0.0, 1.0));
   acc = swsOver(vec4(radCol, clamp(radA * (0.62 + 0.35 * clamp(p_damp, 0.2, 1.6)), 0.0, 1.0)), acc);
@@ -196,7 +196,7 @@ export const dampCatchSheen = defineShape({
   glsl: `${SWS_HELPERS}
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   float wMul = max(p_width, 0.0);
   float dHeel = swsEllipse(uv - vec2(-0.02, -0.08), vec2(0.28 * wMul, 0.31 * wMul));
   float dArch = swsEllipse(rot2(-0.18) * (uv - vec2(0.05, 0.16)), vec2(0.20 * wMul, 0.22 * wMul));

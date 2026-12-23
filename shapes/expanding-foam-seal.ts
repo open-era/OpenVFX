@@ -52,10 +52,10 @@ vec4 shape(vec2 uv) {
   // short hairline fractures and chipped plates across the scar
   float fx1 = foamSeg(uv, vec2(-0.62, foamSpine(-0.62, p_jag) - 0.20), vec2(-0.38, foamSpine(-0.38, p_jag) + 0.22));
   float fx2 = foamSeg(uv, vec2(0.42, foamSpine(0.42, p_jag) + 0.24), vec2(0.68, foamSpine(0.68, p_jag) - 0.16));
-  float hair = smoothstep(0.02, 0.0, min(fx1, fx2));
+  float hair = (1.0 - smoothstep(0.0, 0.02, min(fx1, fx2)));
   rock = mix(rock, c1 * 0.32, 0.55 * hair * p_open);
   // Chipped rim just outside the crack catches light; shoulders darken toward the scar edge.
-  float rim = smoothstep(0.065, 0.0, dMain) * step(0.0, dMain);
+  float rim = (1.0 - smoothstep(0.0, 0.065, dMain)) * step(0.0, dMain);
   rock = mix(rock, c2, 0.52 * rim * (0.55 + 0.45 * p_open));
   float shoulder = smoothstep(-0.22, 0.0, scarD);
   rock = mix(rock, c1, 0.48 * shoulder);
@@ -107,8 +107,8 @@ vec4 shape(vec2 uv) {
   float rad = 0.27 + 0.11 * hash21(cell + 3.7);
   float bubD = length(o) - rad;
   float bAmt = clamp(p_bubbles, 0.0, 1.6);
-  float bIn = mix(0.5, smoothstep(0.02, -0.05, bubD), clamp(bAmt, 0.0, 1.0));
-  float bEdge = smoothstep(0.08, 0.0, abs(bubD)) * bAmt;
+  float bIn = mix(0.5, (1.0 - smoothstep(-0.05, 0.02, bubD)), clamp(bAmt, 0.0, 1.0));
+  float bEdge = (1.0 - smoothstep(0.0, 0.08, abs(bubD))) * bAmt;
   float glint = (1.0 - smoothstep(0.0, 0.10, length(o - vec2(-0.09, 0.09)))) * bAmt;
   float sheen = 1.0 - 0.6 * clamp(p_settle, 0.0, 1.0);
   float tone = clamp(0.30 + 0.60 * surf + 0.26 * lump + 0.14 * lump2, 0.0, 1.0);

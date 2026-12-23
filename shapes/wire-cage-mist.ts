@@ -22,7 +22,7 @@ float hoopLine(vec2 q, float r) {
 }
 float hoopNear(vec2 q, float r) {
   float b = max(0.018, r * 0.315);
-  return smoothstep(0.55, -0.55, q.y / b);
+  return (1.0 - smoothstep(-0.55, 0.55, q.y / b));
 }
 vec4 shape(vec2 uv) {
   vec2 p = uv / 0.74;
@@ -40,7 +40,7 @@ vec4 shape(vec2 uv) {
       float yc = clamp(y1, 0.0, 1.0);
       float rc = cageRadius(yc);
       float d = length(vec2(p.x - rc * st, 1.72 * (y1 - yc)));
-      if (d < ribD) { ribD = d; ribNear = smoothstep(0.62, -0.62, ct); }
+      if (d < ribD) { ribD = d; ribNear = (1.0 - smoothstep(-0.62, 0.62, ct)); }
     }
   }
   float hoopD = 1e3;

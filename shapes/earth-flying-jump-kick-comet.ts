@@ -75,7 +75,7 @@ export const matCracks = defineShape({
 
   // Warm glow emanating directly out of the seams, sector-guarded so halo never shows pie-slice edges.
   float glowAmt = clamp(p_glow, 0.0, 2.0);
-  float sectorGuard = smoothstep(0.49, 0.30, abs(cellFrac));
+  float sectorGuard = (1.0 - smoothstep(0.30, 0.49, abs(cellFrac)));
   float radHaloW = min(p_width * 1.45 + 0.028, max(r, 0.14) * stepA * 0.32);
   float radHalo = halo(max(dRadial, 0.0), radHaloW) * sectorGuard;
   float coreHalo = halo(max(dFault, 0.0), p_width * 1.8 + 0.045);

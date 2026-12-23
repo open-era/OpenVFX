@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   float vScan = 0.5 + 0.5 * sin(uv.x * 42.0);
   float hScan = 0.5 + 0.5 * sin(uv.y * 28.0 - U * 6.2831853);
   float ny = clamp((uv.y + hh) / max(2.0 * hh, 0.08), 0.0, 1.0);
-  float sweepWave = exp(-pow((uv.y - revealBot) * 7.0, 2.0)) * (1.0 - smoothstep(0.85, 1.0, lit));
+  float sweepWave = exp(-pow(abs((uv.y - revealBot) * 7.0), 2.0)) * (1.0 - smoothstep(0.85, 1.0, lit));
   float rimDist = max(0.0, -dField);
   float innerRim = exp(-rimDist * 9.5) * (0.45 + 0.35 * gMul);
 
@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   softCol = mix(softCol, c2, clamp(innerRim * 0.55 + sweepWave * 0.85 + hScan * 0.14 * str, 0.0, 0.95));
 
   vec3 flatCol = mix(c1, c0, clamp(0.22 + 0.42 * smoothstep(0.18, 0.86, ny), 0.0, 0.72));
-  flatCol = mix(flatCol, c2, clamp(0.32 * smoothstep(0.42, 0.92, ny) + sweepWave * 0.85 + smoothstep(0.11, 0.0, rimDist) * 0.58, 0.0, 0.90));
+  flatCol = mix(flatCol, c2, clamp(0.32 * smoothstep(0.42, 0.92, ny) + sweepWave * 0.85 + (1.0 - smoothstep(0.0, 0.11, rimDist)) * 0.58, 0.0, 0.90));
 
   float edgeGuard = (1.0 - smoothstep(0.72, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.96, abs(uv.y)));
   float softAlpha = mask * clamp((0.36 + 0.28 * str) * (0.72 + 0.28 * vScan) + innerRim * 0.35, 0.18, 0.86) * edgeGuard;

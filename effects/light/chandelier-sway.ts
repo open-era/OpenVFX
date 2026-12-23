@@ -4,11 +4,6 @@ import { SPINDLE_PROFILE, taperCup, wickLight } from '../../shapes/light-chandel
 
 type Param = 'pairs' | 'span' | 'chain' | 'swing' | 'beats' | 'drop' | 'flame' | 'scroll';
 
-/** The hook's height above the floor the chandelier hangs over, in effect units. */
-const HOOK_Y = 3.45;
-/** The effect's visual centre, which sits below the hook by the old offset. */
-const CENTRE_Y = HOOK_Y - 1.65;
-
 /** Azimuth of each matched arm pair around the vertical axis; its cosine keeps the 2D left-right spread. */
 function pairAzimuth(rank: number, count: number): number {
   if (count <= 2) return (rank > 0.5 ? 1 : -1) * (Math.PI / 6);
@@ -31,7 +26,7 @@ function chandelier(calm: boolean) {
     // turns the fixture about the depth axis, so x and y turn together while z stays put.
     const plane = (x: number, depth: number, u: number): Vec2 => {
       const a = angle(u);
-      return [x * Math.cos(a) + depth * Math.sin(a), HOOK_Y + x * Math.sin(a) - depth * Math.cos(a)];
+      return [x * Math.cos(a) + depth * Math.sin(a), x * Math.sin(a) - depth * Math.cos(a)];
     };
     const place = (x: number, depth: number, z: number, u: number): Vec3 => {
       const [px, py] = plane(x, depth, u);
@@ -49,11 +44,11 @@ function chandelier(calm: boolean) {
     // meet the ribbon arms and garlands in both views.
     fx.mesh({
       name: 'spindle', geometry: { kind: 'lathe', profile: SPINDLE_PROFILE, segments: 10 },
-      size: 1, pos: [0, 0, HOOK_Y], tilt: (u: number): number => -angle(u), variation: 0,
+      size: 1, pos: [0, 0, 0], tilt: (u: number): number => -angle(u), variation: 0,
       color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.5, emissive: 0.08,
       close: fade, fallback: 'none',
     });
-    fx.shape(ring, { name: 'spindle', pos: [0, HOOK_Y, 0], size: [0.15, 0.18], color: 'primary', color2: 'accent',
+    fx.shape(ring, { name: 'spindle', pos: [0, 0, 0], size: [0.15, 0.18], color: 'primary', color2: 'accent',
       p: { radius: 0.62, width: 0.33, bloom: 0 }, close });
     fx.ribbon({ ...wire, name: 'spindle', segments: 8, width: 0.132 * gauge,
       path: (s, u): Vec3 => place(0, 0.05 + (hub - 0.05) * s, 0, u),
@@ -133,7 +128,7 @@ export default defineEffect({
   },
   kind: 'glow', objects: ['spindle', 'arms', 'garlands', 'crystals', 'candles'],
   events: ['fire.burn'], timing: 'loop', duration: 5, release: 0.55,
-  center: [0, CENTRE_Y], extent: 2.41, extentMax: 3.3,
+  center: [0, -1.65], extent: 2.41, extentMax: 3.3,
   params: {
     pairs: { default: 2, min: 2, max: 3, about: 'Number of matched pairs of candle arms.' },
     span: { default: 1.57, min: 1.23, max: 1.95, about: 'Half the spread of the outer candles.' },

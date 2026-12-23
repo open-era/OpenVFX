@@ -60,13 +60,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const duckCore: Role = own('duckTray') ? 'primary' : 'core';
   const sqCore: Role = own('squeakWave') ? 'primary' : 'core';
 
-  // Lift the conveyor bed so the steel rollers rest cleanly on y = 0 in the 3D scene.
-  // Offset meshes along away so their 30°-down flat silhouette aligns with the upright shapes.
-  const height = B * 0.44 + 0.1;
-  const beltCenterY = height - 0.1;
-  const back = height * (2 - Math.sqrt(3));
-  const midZ = -back;
-  const duckFrontZ = midZ + 0.148 * D;
+  const duckFrontZ = 0.148 * D;
   const hopPeriod = PERIOD / squeaks;
   const hopLift = (4 * hop) / hopPeriod;
   const hopGravity = (8 * hop) / (hopPeriod * hopPeriod);
@@ -97,71 +91,70 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const duckX = (u: number): number => (calm ? 0 : 0.12 * Math.sin(u * Math.PI * 2));
   const duckTilt = calm ? 0 : (u: number) => -0.09 * Math.sin(((u * squeaks) % 1) * Math.PI * 2);
   const duckBaseY = 0.08 * D;
-  const duckWorldBaseY = height + duckBaseY;
 
   // ---- 1. Opening roll-in (0..OPEN): solid conveyor deck, rollers, tray, and duck pop smoothly into view.
   const openBeltSize = (u: number) => B * k * (0.32 + 0.68 * ease.outCubic(u));
   const openDuckSize = (u: number) => D * k * (0.28 + 0.72 * ease.outBack(u));
   fx.mesh({
-    name: 'belt', loop: false, dur: OPEN, pos: [0, back, beltCenterY], geometry: conveyorBeltSolid,
+    name: 'belt', loop: false, dur: OPEN, pos: [0, 0, -0.1], geometry: conveyorBeltSolid,
     size: openBeltSize, variation: 0,
     color: 'secondary', color2: 'accent', color3: beltCore, rim: 0.45, emissive: soft ? 0.18 : 0.04, fallback: 'none',
   });
   fx.shape(conveyorBelt, {
-    name: 'belt', facing: 'upright', loop: false, dur: OPEN, pos: [0, beltCenterY, midZ], size: openBeltSize,
+    name: 'belt', facing: 'upright', loop: false, dur: OPEN, pos: [0, -0.1, 0], size: openBeltSize,
     color: 'secondary', color2: 'accent', color3: beltCore, glow: soft ? 0.72 : 0,
     p: { open: 1, speed: rollerSpd, beam: ramp(beam * 0.4, beam, ease.out) },
   });
   fx.mesh({
-    name: 'duckTray', loop: false, dur: OPEN, pos: [0, back, duckWorldBaseY], geometry: securityTraySolid,
+    name: 'duckTray', loop: false, dur: OPEN, pos: [0, 0, duckBaseY], geometry: securityTraySolid,
     size: openDuckSize, variation: 0,
     color: 'secondary', color2: 'primary', color3: duckCore, rim: 0.45, emissive: soft ? 0.16 : 0.04, fallback: 'none',
   });
   fx.mesh({
-    name: 'duckTray', loop: false, dur: OPEN, pos: [0, back, duckWorldBaseY], geometry: rubberDuckSolid,
+    name: 'duckTray', loop: false, dur: OPEN, pos: [0, 0, duckBaseY], geometry: rubberDuckSolid,
     size: openDuckSize, variation: 0,
     color: 'primary', color2: 'secondary', color3: duckCore, rim: 0.55, emissive: soft ? 0.28 : 0.06, fallback: 'none',
   });
   fx.shape(rubberDuckTray, {
-    name: 'duckTray', facing: 'upright', loop: false, dur: OPEN, pos: [0, duckWorldBaseY, duckFrontZ], size: openDuckSize,
+    name: 'duckTray', facing: 'upright', loop: false, dur: OPEN, pos: [0, duckBaseY, duckFrontZ], size: openDuckSize,
     color: 'primary', color2: 'secondary', color3: duckCore, glow: soft ? 0.68 : 0,
     p: { open: 1, squash: 0, squeak: ramp(0.6, 0) },
   });
 
   // ---- 2. Standing looping belt, hopping 3D rubber duck in bevelled tray, and synced squeak rings.
   fx.mesh({
-    name: 'belt', at: OPEN, pos: [0, back, beltCenterY], geometry: conveyorBeltSolid,
+    name: 'belt', at: OPEN, pos: [0, 0, -0.1], geometry: conveyorBeltSolid,
     size: B * k, variation: 0,
     color: 'secondary', color2: 'accent', color3: beltCore, rim: 0.45, emissive: soft ? 0.18 : 0.04, fallback: 'none',
     close: { size: beltOff },
   });
   fx.shape(conveyorBelt, {
-    name: 'belt', facing: 'upright', at: OPEN, pos: [0, beltCenterY, midZ], size: B * k,
+    name: 'belt', facing: 'upright', at: OPEN, pos: [0, -0.1, 0], size: B * k,
     color: 'secondary', color2: 'accent', color3: beltCore, glow: soft ? 0.72 : 0,
     p: { open: 1, speed: rollerSpd, beam },
     close: { size: beltOff },
   });
   fx.shape(squeakWave, {
-    name: 'squeakWave', facing: 'upright', at: OPEN, pos: (u) => [duckX(u), duckWorldBaseY + 0.1, duckFrontZ + 0.05], size: D * 1.36 * k,
+    name: 'squeakWave', facing: 'upright', at: OPEN, pos: (u) => [duckX(u), duckBaseY + 0.1, duckFrontZ + 0.05], size: D * 1.36 * k,
     color: 'accent', color2: 'primary', color3: sqCore, glow: soft ? 0.78 : 0,
     p: { open: 1, squeaks },
     close: { size: beltOff },
   });
   fx.mesh({
-    name: 'duckTray', at: OPEN, dur: hopPeriod, loop: true, pos: [0, back, duckWorldBaseY], geometry: securityTraySolid,
+    name: 'duckTray', at: OPEN, dur: hopPeriod, loop: true, pos: [0, 0, duckBaseY], geometry: securityTraySolid,
     size: D * k, variation: 0, speed: 0, lift: hopLift, gravity: hopGravity, tilt: duckTilt,
     color: 'secondary', color2: 'primary', color3: duckCore, rim: 0.45, emissive: soft ? 0.16 : 0.04, fallback: 'none',
     close: { size: beltOff },
   });
   fx.mesh({
-    name: 'duckTray', at: OPEN, dur: hopPeriod, loop: true, pos: [0, back, duckWorldBaseY], geometry: rubberDuckSolid,
+    name: 'duckTray', at: OPEN, dur: hopPeriod, loop: true, pos: [0, 0, duckBaseY], geometry: rubberDuckSolid,
     size: D * k, variation: 0, speed: 0, lift: hopLift, gravity: hopGravity, tilt: duckTilt,
     color: 'primary', color2: 'secondary', color3: duckCore, rim: 0.55, emissive: soft ? 0.28 : 0.06, fallback: 'none',
     close: { size: beltOff },
   });
   fx.shape(rubberDuckTray, {
     name: 'duckTray', facing: 'upright', at: OPEN,
-    pos: (u) => [duckX(u), duckWorldBaseY + hopAt(u), duckFrontZ],
+    pos: (u) => [duckX(u), duckBaseY + hopAt(u), duckFrontZ],
     size: D * k,
     rot: duckTilt,
     color: 'primary', color2: 'secondary', color3: duckCore, glow: soft ? 0.78 : 0,
@@ -182,8 +175,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.sprites({
       name: 'sparkles', sprite: 'flare', rate: sparkRate, life: [0.32, 0.5],
-      from: { shape: 'line', from: [-D * 0.58, beltCenterY], to: [D * 0.58, beltCenterY] },
-      depthOffset: (p) => midZ + (p.r[3] - 0.5) * 0.9 * D,
+      from: { shape: 'line', from: [-D * 0.58, -0.1], to: [D * 0.58, -0.1] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * D,
       dir: UP, spread: 2.2, speed: calm ? [1.1, 2.0] : [2.0, 3.6],
       gravity: 5.2, drag: 1.5,
       size: pixel ? [0.085, 0.135] : [0.095, 0.16],
@@ -195,8 +188,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Cheerful final sparkle pop when the scanner belt stops.
     fx.sprites({
       name: 'sparkles', when: 'stop', sprite: 'flare', count: Math.max(4, Math.round(sparkRate * 0.4)), emit: 0.08,
-      life: [0.22, 0.36], from: { shape: 'ring', r: D * 0.45, at: [0, duckWorldBaseY] },
-      depthOffset: (p) => midZ + (p.r[3] - 0.5) * 0.95 * D,
+      life: [0.22, 0.36], from: { shape: 'ring', r: D * 0.45, at: [0, duckBaseY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.95 * D,
       dir: UP, spread: 2.4, speed: calm ? [1.0, 1.8] : [1.8, 3.2], gravity: 4.8, drag: 2.0,
       size: [0.08, 0.13], sizeOver: sparkSizeOver, alphaOver: sparkAlpha,
       color: sparkColor, glow: 0.95,
@@ -214,8 +207,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.sprites({
       name: 'scanMotes', sprite: 'mote', rate: moteRate, life: [0.45, 1.0],
-      from: { shape: 'box', w: B * 1.15, h: 0.35, at: [0, height - 0.15] },
-      depthOffset: (p) => midZ + (p.r[3] - 0.5) * 0.72 * B,
+      from: { shape: 'box', w: B * 1.15, h: 0.35, at: [0, -0.15] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * B,
       dir: UP, spread: 1.2, speed: calm ? [0.35, 0.75] : [0.6, 1.25],
       gravity: -1.6, drag: 1.8, wobble: { amp: calm ? 0.04 : 0.16, freq: 1.7 },
       size: pixel ? [0.07, 0.11] : [0.065, 0.11],
@@ -226,11 +219,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 5. Squeak-synced scanner light and playful conveyor/squeak loop audio.
   fx.light({
-    name: 'light', at: 0, dur: OPEN, pos: [0, duckWorldBaseY], color: 'accent',
+    name: 'light', at: 0, dur: OPEN, pos: [0, duckBaseY], color: 'accent',
     intensity: ramp(0, 1.05, ease.out), radius: B * 2.2 * k,
   });
   fx.light({
-    name: 'light', at: OPEN, pos: [0, duckWorldBaseY], color: 'accent',
+    name: 'light', at: OPEN, pos: [0, duckBaseY], color: 'accent',
     intensity: (u) => 0.8 + 0.55 * squeakAt(u),
     radius: B * 2.2 * k,
     close: { alpha: keys([0, 1], [0.78, 0]) },
@@ -263,7 +256,7 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 2.35,
-  center: [0, 1.06],
+  center: [0, 0.15],
   // At max beltWidth (2.6), duckSize (1.35), bounceHeight (0.8), sparkles (36), scanMotes (26).
   extentMax: 3.9,
   elemental: true,

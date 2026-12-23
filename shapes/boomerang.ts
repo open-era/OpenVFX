@@ -39,8 +39,8 @@ export const boomerangBlade = defineShape({
   // Soft-theme halo and aerodynamic spin-blur ring around the wingtips; zero on hard-edged themes to avoid flat-theme haze.
   float rUv = length(uv);
   float softMask = smoothstep(0.18, 0.38, EDGE);
-  float spinRing = softMask * p_whirl * 0.3 * exp(-pow((rUv - 0.64) / 0.09, 2.0)) * smoothstep(0.92, 0.78, rUv);
-  float glowA = softMask * 0.48 * halo(max(d, 0.0), 0.13) * smoothstep(0.95, 0.8, rUv);
+  float spinRing = softMask * p_whirl * 0.3 * exp(-pow(abs((rUv - 0.64) / 0.09), 2.0)) * (1.0 - smoothstep(0.78, 0.92, rUv));
+  float glowA = softMask * 0.48 * halo(max(d, 0.0), 0.13) * (1.0 - smoothstep(0.8, 0.95, rUv));
   float outA = max(bodyA, max(glowA, spinRing));
   vec3 auraCol = mix(c0, c2, 0.45);
   vec3 outRgb = mix(auraCol, bodyRgb, bodyA);

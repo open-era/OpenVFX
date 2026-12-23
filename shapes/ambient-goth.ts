@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
     float shimmer = 0.78 + 0.22 * sin(6.2831853 * (U * 2.0 + along * 1.4 + hsh(i)));
     float body = fillw(d, 0.03);
     float bloom = EDGE * 0.45 * halo(max(d, 0.0), hw * 3.0 + 0.03);
-    float edgeFade = smoothstep(1.0, 0.8, uv.y) * (1.0 - smoothstep(0.82, 0.98, abs(uv.x)));
+    float edgeFade = (1.0 - smoothstep(0.8, 1.0, uv.y)) * (1.0 - smoothstep(0.82, 0.98, abs(uv.x)));
     float a = max(body, bloom) * edgeFade * inside * mix(haze * shimmer, 1.0, solidTheme) * step(i + 0.5, p_count);
     float core = 1.0 - clamp(abs(perp) / hw, 0.0, 1.0);
     col += mix(c1, c0, core * core) * a;

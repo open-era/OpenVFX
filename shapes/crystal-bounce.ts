@@ -40,9 +40,9 @@ export const crystalFacet = defineShape({
 
   // Internal facet planes: upper-left catches primary/accent, lower-right holds deep secondary.
   float lightDot = dot(uv / max(r, 1e-4), vec2(-0.56, 0.83));
-  float shadowFacet = smoothstep(0.22, -0.28, lightDot);
+  float shadowFacet = (1.0 - smoothstep(-0.28, 0.22, lightDot));
   float rightSide = smoothstep(-0.04, 0.12, uv.x / max(r, 1e-4));
-  float lowerSide = smoothstep(0.08, -0.14, uv.y / max(r, 1e-4));
+  float lowerSide = (1.0 - smoothstep(-0.14, 0.08, uv.y / max(r, 1e-4)));
 
   // Crisp bevel ridge glints along the central vertical axis and shoulder diagonal.
   float px = max(PIXEL, 0.018);

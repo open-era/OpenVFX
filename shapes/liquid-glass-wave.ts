@@ -65,7 +65,7 @@ export const glassCaustic = defineShape({
   glsl: `${LGW_HELPERS}
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
   float g = clamp(p_glow, 0.2, 2.0);
   float sx = clamp(p_shift, -1.0, 1.0) * 0.22;
 
@@ -127,7 +127,7 @@ export const glassVessel = defineShape({
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float g = clamp(p_glow, 0.2, 2.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   vec2 p = rot2(p_tilt) * (uv - vec2(0.0, -0.04)) + vec2(0.0, -0.04);
 
@@ -235,7 +235,7 @@ export const liquidWave = defineShape({
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float g = clamp(p_glow, 0.2, 2.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   vec2 p = rot2(p_glassTilt) * (uv - vec2(0.0, -0.04)) + vec2(0.0, -0.04);
 
@@ -307,7 +307,7 @@ vec4 shape(vec2 uv) {
   // Animated internal swirling amber current bands.
   float swirl = 0.5 + 0.5 * sin(xn * 5.2 + depth * 6.5 - p_phase * 1.1 + 0.6 * sin(p.y * 7.0 + p_phase));
   // Backlit translucent caustic core glowing through the middle-upper body.
-  float backlit = exp(-pow(p.x - tilt * 0.14, 2.0) / 0.17) * (1.0 - smoothstep(0.16, 0.86, depth));
+  float backlit = exp(-pow(abs(p.x - tilt * 0.14), 2.0) / 0.17) * (1.0 - smoothstep(0.16, 0.86, depth));
   // Bright luminous upper wave rim right below the curving crest.
   float upperGlow = (1.0 - smoothstep(0.0, 0.25, depth)) * (0.58 + 0.42 * wallRamp);
 

@@ -346,7 +346,7 @@ vec4 shape(vec2 uv) {
         ivoryCol = mix(ivoryCol, mix(c2, c1, 0.35), pipCov * 0.85);
 
         // Crisp specular sweep across the active cap on impact & rebound.
-        float glintBand = smoothstep(0.30, 0.0, abs(qTop.x + qTop.y * 0.65 - (0.55 - 1.15 * p_flash)));
+        float glintBand = (1.0 - smoothstep(0.0, 0.30, abs(qTop.x + qTop.y * 0.65 - (0.55 - 1.15 * p_flash))));
         ivoryCol = mix(ivoryCol, c0, isAct * p_flash * glintBand * 0.65);
 
         keyRgb = mix(keyRgb, ivoryCol, inTop);

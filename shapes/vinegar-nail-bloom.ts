@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
   float whorl = fbm(rot2(0.35 + 0.5 * a + k * 0.3) * uv * 2.4 + vec2(k, -a * 0.8));
   float dense = edge - (whorl - 0.5) * 0.5;
   float body = fill(edge);
-  float core = smoothstep(-0.04, -0.44, dense);
+  float core = (1.0 - smoothstep(-0.44, -0.04, dense));
   float lip = smoothstep(-0.28, -0.03, edge);
   vec3 rgb = mix(c1, c2 * 0.86, clamp(0.85 * core * p_relief, 0.0, 1.0));
   rgb = mix(rgb, c0, clamp(lip * 0.72 + (whorl - 0.44) * 0.7 * p_relief, 0.0, 1.0));
@@ -135,7 +135,7 @@ vec4 shape(vec2 uv) {
   }
   float cover = fill(d);
   // Shaded iron: dark shaft with a bright lit edge and a warm glint on the head.
-  float lit = smoothstep(0.5, -0.85, local.x / max(halfw, 1e-3));
+  float lit = (1.0 - smoothstep(-0.85, 0.5, local.x / max(halfw, 1e-3)));
   float topness = clamp((local.y / max(p_h, 1e-4) - 0.6) * 2.5, 0.0, 1.0);
   vec3 rgb = mix(c0, c1, clamp(lit * 0.85 + topness * 0.3, 0.0, 1.0));
   rgb = mix(rgb, c2, clamp(lit * topness * 0.8 + pow(lit, 3.0) * 0.3, 0.0, 1.0));

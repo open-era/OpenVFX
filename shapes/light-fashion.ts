@@ -85,8 +85,8 @@ export const gown = defineShape({
   float head = (length(vec2(x * 0.95, y - 0.82)) - 0.12);
   float d = min(body, min(neck, head));
   // Cloth shades from c0 at the waist to c1 at the hem; a sheen runs down the side the light comes from.
-  vec3 col = mix(c0, c1, smoothstep(-0.65, -0.95, y));
-  float sheen = smoothstep(0.35, 0.0, abs(x - half_ * 0.45 * sign(0.0001 + cos(p_turn))) ) * step(y, 0.58);
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.95, -0.65, y)));
+  float sheen = (1.0 - smoothstep(0.0, 0.35, abs(x - half_ * 0.45 * sign(0.0001 + cos(p_turn))))) * step(y, 0.58);
   col = mix(col, mix(col, vec3(1.0), 0.45), 0.5 * sheen * (1.0 - smoothstep(-0.9, -0.2, -y)));
   // Head in the lit cloth colour; trim: a front panel and neckline, seen only from the front.
   float front = smoothstep(0.15, 0.7, face);

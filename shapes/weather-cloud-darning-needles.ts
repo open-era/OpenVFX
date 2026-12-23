@@ -242,7 +242,7 @@ export const darningNeedle = defineShape({
   // leaving generous room for the tip glint and soft halo without ever touching the quad edge.
   float t = clamp((uv.x + 0.64) / 1.30, 0.0, 1.0);
   float headRound = smoothstep(0.0, 0.07, t);
-  float eyeSwell = 0.62 * exp(-pow((t - 0.18) / 0.11, 2.0));
+  float eyeSwell = 0.62 * exp(-pow(abs((t - 0.18) / 0.11), 2.0));
   float tipTaper = clamp(1.0 - pow(max(0.0, (t - 0.24) / 0.76), 1.25), 0.0, 1.0);
   float halfW = p_thick * headRound * (0.68 + eyeSwell) * (0.06 + 0.94 * tipTaper);
   float dxEnd = max(-0.64 - uv.x, uv.x - 0.66);

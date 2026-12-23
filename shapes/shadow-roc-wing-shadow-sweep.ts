@@ -98,7 +98,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle feather-vane & barley-furrow texture inside the wing shadow, deepened by shadeDepth.
   float vanes = 0.5 + 0.5 * sin(p.y * 28.0 + p.x * 10.0);
-  float backEdge = smoothstep(0.2, -0.36, q.x);
+  float backEdge = (1.0 - smoothstep(-0.36, 0.2, q.x));
   vec3 umbraRgb = mix(c0, c1, clamp(vanes * 0.14 * (2.0 - depthK) + backEdge * 0.1, 0.0, 0.32));
   vec3 penRgb = mix(c1, c2, backEdge * 0.32);
   vec3 haloRgb = mix(c0, c1, 0.45);

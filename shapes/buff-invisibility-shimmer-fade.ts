@@ -74,14 +74,14 @@ vec4 shape(vec2 uv) {
   float solidPart = mix(flatRemain, remain, smoothstep(0.08, 0.3, EDGE));
 
   // Residual faint glassy tint below the frontier before the cloak completely clears (controlled by 1 - p_tintDrop).
-  float glassResidue = (1.0 - p_tintDrop) * smoothstep(-0.68, 0.0, front) * (1.0 - solidPart) * smoothstep(1.18, 0.82, p_sweep);
+  float glassResidue = (1.0 - p_tintDrop) * smoothstep(-0.68, 0.0, front) * (1.0 - solidPart) * (1.0 - smoothstep(0.82, 1.18, p_sweep));
   float flatGlass = step(0.26, glassResidue) * (1.0 - solidPart) * smoothstep(0.15, 0.85, plume);
   float belowA = mix(flatGlass * 0.85, glassResidue * 0.64, smoothstep(0.08, 0.3, EDGE));
 
   // Bright luminous shimmer band riding right along the rising dissolve edge.
   float bandW = 0.068 + 0.03 * clamp(p_shimmer, 0.2, 2.0);
-  float band = exp(-front * front / max(bandW * bandW, 0.0008)) * smoothstep(1.16, 0.92, p_sweep) * smoothstep(-0.04, 0.08, p_sweep);
-  float flatBand = fillw(abs(front) - bandW * 0.44, 0.06) * smoothstep(1.12, 0.95, p_sweep) * smoothstep(-0.02, 0.06, p_sweep);
+  float band = exp(-front * front / max(bandW * bandW, 0.0008)) * (1.0 - smoothstep(0.92, 1.16, p_sweep)) * smoothstep(-0.04, 0.08, p_sweep);
+  float flatBand = fillw(abs(front) - bandW * 0.44, 0.06) * (1.0 - smoothstep(0.95, 1.12, p_sweep)) * smoothstep(-0.02, 0.06, p_sweep);
   float edgeBand = mix(flatBand, band * clamp(0.68 + 0.34 * p_shimmer, 0.0, 1.2), smoothstep(0.08, 0.3, EDGE));
 
   float a = inCloak * clamp(max(solidPart, max(belowA, edgeBand)), 0.0, 1.0);
@@ -127,7 +127,7 @@ vec4 shape(vec2 uv) {
 
   // Specular refractive glints sliding up the rim, brightest along the shoulders.
   float glint = pow(0.5 + 0.5 * sin(uv.y * 14.0 - p_phase * 12.56637 + uv.x * 5.0 + ph), 4.0);
-  float shoulderBoost = exp(-pow((h - 0.66) / 0.22, 2.0));
+  float shoulderBoost = exp(-pow(abs((h - 0.66) / 0.22), 2.0));
   vec3 rimCol = mix(c0, c1, clamp(glint * 0.72 + shoulderBoost * 0.35, 0.0, 1.0));
   vec3 col = mix(c2, rimCol, clamp(strokeA / max(a, 1e-4), 0.0, 1.0));
   return vec4(col, a);
@@ -170,8 +170,8 @@ export const shoulderWisp = defineShape({
 
   float flatA = fillw(d, max(PIXEL * 1.2, 0.05)) * step(0.14, env);
   float softA = max(
-    exp(-pow((q.y - arcY1) / max(w1 * 1.45 + 0.036, 0.02), 2.0)) * xFade1,
-    exp(-pow((q.y - arcY2) / max(w2 * 1.45 + 0.032, 0.02), 2.0)) * xFade2 * 0.88
+    exp(-pow(abs((q.y - arcY1) / max(w1 * 1.45 + 0.036, 0.02)), 2.0)) * xFade1,
+    exp(-pow(abs((q.y - arcY2) / max(w2 * 1.45 + 0.032, 0.02)), 2.0)) * xFade2 * 0.88
   ) * env * clamp(0.48 + 0.36 * p_strength, 0.0, 0.96);
   float a = mix(flatA, softA, smoothstep(0.08, 0.3, EDGE));
 
@@ -203,7 +203,7 @@ vec2 warp(vec2 uv) {
   vec2 q = (world - vec2(0.0, p_lift)) / max(p_size, 0.05);
   if (abs(q.x) > 1.1 || abs(q.y) > 1.1) return vec2(0.0);
   float d = cloakSdf(q);
-  float inside = smoothstep(0.14, -0.06, d);
+  float inside = (1.0 - smoothstep(-0.06, 0.14, d));
   if (inside <= 0.001) return vec2(0.0);
   float h = clamp((q.y + 0.84) / 1.62, 0.0, 1.0);
   float keep = smoothstep(p_fadeUp - 0.16, p_fadeUp + 0.1, h);

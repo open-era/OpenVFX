@@ -41,7 +41,7 @@ export const chalkCircle = defineShape({
   chalk = mix(chalk, c2, 0.66 * fleck);
   chalk = mix(chalk, c2, 0.24 * p_lit);
   chalk = mix(chalk, c2, 0.88 * hotTip);
-  chalk = mix(chalk, c2, p_lit * 0.5 * smoothstep(0.9, 0.1, abs(rr) / max(h, 1e-4)));
+  chalk = mix(chalk, c2, p_lit * 0.5 * (1.0 - smoothstep(0.1, 0.9, abs(rr) / max(h, 1e-4))));
   return vec4(inked(chalk, d * 6.0), fillw(d, 0.09));
 }`,
 });

@@ -24,7 +24,6 @@ function build(fx: Fx<Controls>): void {
   const k = Math.sqrt(fx.intensity);
   const ew = shellWidth * k;
   const eh = shellHeight * k;
-  const lift = eh;
   const start = fx.rand.range(0, TAU);
   const phase = fx.rand.range(0, TAU);
   const open = (u: number) => ease.outCubic(clamp01(u / 0.075));
@@ -39,16 +38,16 @@ function build(fx: Fx<Controls>): void {
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
 
-  // Solid turned eggshell standing on the floor; shaded upright face sits inside it in 3D and carries shell shading in 2D.
+  // Solid turned eggshell centred on the play point; shaded upright face sits inside it in 3D and carries shell shading in 2D.
   const shellGeo = { kind: 'lathe' as const, profile: eggProfile(ew, eh, taper), segments: 24 };
   fx.mesh({
     name: 'shell', geometry: shellGeo, variation: 0,
-    pos: [0, 0, lift], size: (u) => scale(u) * 0.99,
+    pos: [0, 0, 0], size: (u) => scale(u) * 0.99,
     color: 'primary', color2: 'secondary', color3: 'core',
     rim: 0.48 + 0.18 * gloss, emissive: soft ? 0.14 : 0, fallback: 'none',
   });
   fx.shape(waxEgg, {
-    name: 'shell', facing: 'upright', pos: [0, lift, 0],
+    name: 'shell', facing: 'upright', pos: [0, 0, 0],
     size: [(u) => ew * 1.12 * scale(u), (u) => eh * 1.08 * scale(u)],
     color: 'primary', color2: 'secondary', color3: 'core', glow: 0.1,
     p: { taper, gloss },
@@ -62,7 +61,7 @@ function build(fx: Fx<Controls>): void {
     ));
     const rEgg = ew * (1 - taper * ny) * Math.sqrt(Math.max(0.03, 1 - ny * ny));
     const rad = rEgg * pad * (1 + wv * 0.22) * sc;
-    return [rad * Math.cos(th), lift + ny * eh * sc, rad * Math.sin(th)];
+    return [rad * Math.cos(th), ny * eh * sc, rad * Math.sin(th)];
   };
 
   const ribW = width * eh * 1.14;
@@ -130,7 +129,6 @@ export default defineEffect({
   events: ['item.drop', 'pickup.item'],
   timing: 'once',
   duration: 2.8,
-  center: [0, 1.24],
   extent: 1.45,
   extentMax: 2.55,
   kind: 'trace',

@@ -49,6 +49,11 @@ export default defineEffect({
       colors: ['#cfeaf7', '#2f5575', '#ffffff'], speed: 2,
       params: { radius: 1.85, height: 0.78, clearTime: 1.7, oval: 1.04, roughness: 0.04, feather: 0.07, grain: 5.2, dropSize: 0.34 },
     },
+    condenseInward: {
+      about: 'Pale condensation creeps in from the window edges and closes over the centre until the glass is fully misted.',
+      colors: ['#dfeaf2', '#5d7d96', '#ffffff'], speed: 0.9, reverse: true,
+      params: { radius: 2.15, height: 0.86, clearTime: 2, oval: 1.06, roughness: 0.26, feather: 0.27, grain: 5.8, dropSize: 0.27 },
+    },
   },
   build(fx) {
     const { radius, height, clearTime, oval, roughness, feather, grain, dropSize } = fx.p as Record<Controls, number>;

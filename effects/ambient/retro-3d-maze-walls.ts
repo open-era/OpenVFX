@@ -20,7 +20,7 @@ const FLOOR = SLAB + TILE;
 const LEN = 1.42;      // corridor length
 const DEPTH = 1.0;     // near-mouth position in effect units in front of the centre
 const DOOR_TOP = 0.62; // doorway height
-const CENTRE_Y = 1.0;  // height of the painted view's centre and the effect centre in the grounded scene
+const SHIFT_Y = 1.0;   // vertical offset aligning the floor-built corridor shell around the play origin
 
 function geo(): Geo { return { positions: [], indices: [] }; }
 function tri(g: Geo, a: number[], b: number[], c: number[]): void {
@@ -146,12 +146,12 @@ function corridorFx(still: boolean): Parameters<typeof defineEffect>[0]['build']
       travel: (u: number) => start + (still ? 0 : 4 * u + pace * Math.sin(2 * Math.PI * u)),
       eye: (u: number) => sway * Math.sin(phase + (still ? 0 : 2 * Math.PI * u)),
     };
-    // The passage is built in units of `size`, and stands on the floor at the near mouth DEPTH in front of
-    // the origin; the painted view stands upright at its far end as the continuation of the passage.
+    // The passage is built in units of `size`, centred on the play origin with the near mouth DEPTH in
+    // front; the painted view stands upright at its far end as the continuation of the passage.
     const parts = corridor(gap, rows, lamp);
-    const pos: [number, number, number] = [0, -DEPTH, 0];
+    const pos: [number, number, number] = [0, -DEPTH, -SHIFT_Y];
     const farZ = DEPTH - LEN * size + 0.04;
-    const viewPos: [number, number, number] = [0, CENTRE_Y, farZ];
+    const viewPos: [number, number, number] = [0, 0, farZ];
     // Stopping shrinks the painted view; the shell shrinks from the near mouth and is gone before the
     // shrinking painting could uncover it in a flat host.
     const shellClose = { size: fall(0.02), alpha: keys([0, 1], [0.25, 0]) };
@@ -217,7 +217,7 @@ export default defineEffect({
   },
   events: ['portal.open'],
   timing: 'loop', duration: 4, release: 0.58,
-  extent: 3.2, extentMax: 4.4, center: [0, CENTRE_Y],
+  extent: 3.2, extentMax: 4.4,
   kind: 'lamprow', objects: ['walls', 'tiles'],
   params: {
     radius: { default: 3.2, min: 2.2, max: 4.4, about: 'Half-width of the maze display in world units.' },

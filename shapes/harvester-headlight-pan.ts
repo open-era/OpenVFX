@@ -21,7 +21,7 @@ export const wheatBed = defineShape({
   float lit = exp(-lx * lx) * p_lit;
 
   // Soil and furrow ridges.
-  float furrow = smoothstep(0.30, 0.06, rf);
+  float furrow = (1.0 - smoothstep(0.06, 0.30, rf));
   vec3 soil = mix(c1 * 0.52, c1 * 0.30, clamp(rf, 0.0, 1.0));
   soil = mix(soil, c1 * 0.16, furrow * 0.45);
   soil = mix(soil, c0 * 0.72, lit * 0.55);
@@ -73,9 +73,9 @@ export const lightPool = defineShape({
   vec2 gf = fract(g) - 0.5;
   float speck = step(0.66, hash21(gi + p_seed * 7.0));
   float glint = speck * (1.0 - smoothstep(0.06, 0.24, length(gf * vec2(1.0, 1.35))));
-  glint *= smoothstep(1.0, 0.35, r);
-  vec3 col = mix(c0, c1, smoothstep(1.0, 0.40, r));
-  col = mix(col, c2, smoothstep(0.80, 0.10, r) * (1.0 - 0.55 * flatPaint) + glint * 0.75);
+  glint *= (1.0 - smoothstep(0.35, 1.0, r));
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(0.40, 1.0, r)));
+  col = mix(col, c2, (1.0 - smoothstep(0.10, 0.80, r)) * (1.0 - 0.55 * flatPaint) + glint * 0.75);
   return vec4(col, clamp(body + glint * 0.55 * fill(d) * (1.0 - flatPaint), 0.0, 1.0));
 }`,
 });

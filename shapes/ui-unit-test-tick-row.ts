@@ -158,12 +158,12 @@ vec4 shape(vec2 uv) {
   vec3 litCol = mix(litBot, litTop, clamp(ny * 0.5 + 0.5, 0.0, 1.0));
 
   // Brief bright flush crest as the wavefront passes through the tile.
-  float flash = exp(-pow((lit - 0.34) * 4.5, 2.0)) * wipe;
+  float flash = exp(-pow(abs((lit - 0.34) * 4.5), 2.0)) * wipe;
   litCol = mix(litCol, mix(hiCol, c0, 0.3), flash * (0.55 - 0.2 * isPix));
 
   // All-pass completion diagonal sheen across the finished row.
   float diagPos = (q.x / max(halfSpan, 1e-4)) * 0.5 + 0.5 - ny * 0.08;
-  float sheenBand = exp(-pow((diagPos - (p_shimmer * 1.4 - 0.2)) * 7.5, 2.0)) * step(0.005, p_shimmer) * step(p_shimmer, 0.995);
+  float sheenBand = exp(-pow(abs((diagPos - (p_shimmer * 1.4 - 0.2)) * 7.5), 2.0)) * step(0.005, p_shimmer) * step(p_shimmer, 0.995);
   litCol = mix(litCol, hiCol, sheenBand * (0.52 - 0.22 * isPix) * lit);
 
   vec3 faceCol = mix(unlitCol, litCol, wipe);
@@ -188,12 +188,12 @@ vec4 shape(vec2 uv) {
   float tickMask = fillw(dTick - tickW, max(hs * 0.32, 0.08)) * step(0.05, tickShow) * wipe;
   // Keep checkmark crisp even on 1-colour recolours where accent is close to primary, while preserving pure c2 in multi-colour lists.
   float contrastDiff = length(hiCol - c0);
-  vec3 tickCol = mix(hiCol, vec3(1.0), smoothstep(0.48, 0.16, contrastDiff) * 0.68 + 0.12 * (1.0 - p_lightBg) * (1.0 - p_recol));
+  vec3 tickCol = mix(hiCol, vec3(1.0), (1.0 - smoothstep(0.16, 0.48, contrastDiff)) * 0.68 + 0.12 * (1.0 - p_lightBg) * (1.0 - p_recol));
   faceCol = mix(faceCol, tickCol, tickMask * 0.96);
 
   // Outer pass halo around lit tiles (soft glow in soft themes; solid rim in toon; clean solid pixels in pixel themes — never fractional alpha).
   float haloR = hs * (0.38 + 0.40 * p_glowAmt);
-  float edgeGuard = smoothstep(1.0, 0.80, abs(uv.x)) * smoothstep(1.0, 0.78, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.78, 1.0, abs(uv.y)));
   float softHalo = EDGE * 0.50 * clamp(p_glowAmt, 0.0, 2.2) * lit * halo(max(dTile, 0.0), max(haloR, 0.05)) * edgeGuard;
   float flatRimW = max(hs * (0.045 + 0.06 * clamp(p_glowAmt, 0.0, 2.0)), PIXEL * 0.52);
   float toonRim = (1.0 - step(0.2, EDGE)) * (1.0 - isPix) * step(0.35, lit) * stroke(dTile - flatRimW * 0.85, flatRimW * 0.55) * step(0.45, p_glowAmt);
@@ -239,7 +239,7 @@ export const runnerLance = defineShape({
 
   float d = min(dBar, dDia);
   float cov = fillw(d, 0.30);
-  float edgeGuard = smoothstep(1.0, 0.76, abs(uv.x)) * smoothstep(1.0, 0.76, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.76, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.76, 1.0, abs(uv.y)));
   float glowA = EDGE * 0.65 * p_open * halo(max(d, 0.0), 0.30 * p_open + 0.04) * edgeGuard;
   float hot = fillw(dDia + diaR * 0.38, 0.18);
 
@@ -286,7 +286,7 @@ vec4 shape(vec2 uv) {
     float hx = max(0.5 * (rightX - leftX), 0.08 * bw);
     float d = sdBoxG(q - vec2(cx, 0.0), vec2(hx, bh * 0.45), bh * 0.22);
     float spread = (0.34 + 0.26 * p_glowAmt + 0.14 * p_pulse) * p_open;
-    float edgeGuard = smoothstep(1.0, 0.78, abs(uv.x)) * smoothstep(1.0, 0.74, abs(uv.y));
+    float edgeGuard = (1.0 - smoothstep(0.78, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.74, 1.0, abs(uv.y)));
     float h = halo(max(d, 0.0), max(spread, 0.08)) * edgeGuard;
     float strength = (0.28 + 0.24 * clamp(p_glowAmt, 0.0, 2.2) + 0.22 * p_pulse) * p_open * smoothstep(0.0, 0.12, prog);
     float edgeT = clamp(max(d, 0.0) / max(spread, 0.08), 0.0, 1.0);

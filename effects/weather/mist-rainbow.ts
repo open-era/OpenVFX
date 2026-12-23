@@ -62,6 +62,18 @@ export default defineEffect({
         wisps: { offset: [-1, 3.03], size: 0.72 },
       },
     },
+    sprayReflection: {
+      about: 'A vivid low bow spills rainbow reflections across fast, sparkling banks of bow spray for a sunlit boat wake.',
+      colors: ['#ff2f7a', '#ffb52e', '#2ccfff', '#b56cff'],
+      speed: 1.2, opacity: 0.98, glow: 1.35, saturation: 1.15,
+      stretch: [1.05, 0.94],
+      params: { rise: 0.68, band: 0.24, depth: 0.32, drift: 2.6, billows: 8, opening: 0.18 },
+      parts: {
+        rainbow: { colors: ['#ff2f7a', '#ffb52e', '#2ccfff', '#b56cff'], glow: 1.6, saturation: 1.35 },
+        mist: { colors: ['#00c8ff', '#00c8ff', '#ff2d95', '#ffe23d'], glow: 1.4, saturation: 1.9, brightness: 0.98, size: 1.12 },
+        wisps: { colors: ['#ffe23d', '#ff2d95', '#00c8ff', '#ffe23d'], glow: 1.5, saturation: 1.9, size: 1.08 },
+      },
+    },
   },
   build(fx) {
     const { radius, rise, band, depth, drift, billows, opening } = fx.p;

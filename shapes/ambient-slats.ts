@@ -31,7 +31,7 @@ export const slatLight = defineShape({
   a *= vignette;
 
   // The spot of passing light, in c2. The lower bars are c1; flat themes have no gradient, so there it is a step.
-  float spot = exp(-pow((uv.x - p_glareAt) / 0.32, 2.0));
+  float spot = exp(-pow(abs((uv.x - p_glareAt) / 0.32), 2.0));
   float heat = clamp(p_glare * spot, 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.0, 1.0, abs(uv.y)));
   float low = EDGE > 0.2 ? smoothstep(-0.2, 0.9, -uv.y) : step(0.15, -uv.y);
   float top = EDGE > 0.2 ? smoothstep(0.1, 0.8, uv.y) : step(0.4, uv.y);

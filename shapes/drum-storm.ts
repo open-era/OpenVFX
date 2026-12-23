@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
     vec2 q = (uv - vec2(cx, cy)) / vec2(max(rx, 0.05), max(ry, 0.05));
     float dd = (length(q) - 1.0) * min(rx, ry);
     dBank = bankJoin(dBank, dd, 0.15);
-    rim = max(rim, smoothstep(0.32, -0.2, dd) * (0.4 + 0.6 * hv));
+    rim = max(rim, (1.0 - smoothstep(-0.2, 0.32, dd)) * (0.4 + 0.6 * hv));
   }
 
   // Sagging storm belly beneath the domes, dropping further on each hit.

@@ -53,7 +53,7 @@ export const cushion = defineShape({
   // a pillow: a box with a strongly rounded top, its top sinking in the middle
   vec2 e = abs(p - vec2(0.0, -0.05)) - h + 0.2;
   float body = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.2;
-  body += 0.07 * p_dent * smoothstep(0.55, 0.0, abs(p.x)) * smoothstep(-0.1, 0.2, p.y);
+  body += 0.07 * p_dent * (1.0 - smoothstep(0.0, 0.55, abs(p.x))) * smoothstep(-0.1, 0.2, p.y);
   float dTassel = 1e3;
   for (int i = 0; i < 2; i++) {
     float sx = i == 0 ? -1.0 : 1.0;

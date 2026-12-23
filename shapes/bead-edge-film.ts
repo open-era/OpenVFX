@@ -11,7 +11,7 @@ export const beadEdgeFilm = defineShape({
   float r = length(uv);
   float a = atan(uv.y, uv.x);
   float cs = cos(a * p_lobes + p_phase);
-  float bump = pow(0.5 + 0.5 * cs, 2.0);
+  float bump = pow(abs(0.5 + 0.5 * cs), 2.0);
   float amp = p_bulge * (1.0 - p_smooth);
   float R = p_rim * (1.0 + amp * (bump - 0.42));
   float d = r - R;
@@ -32,7 +32,7 @@ export const beadEdgeFilm = defineShape({
   }
   if (p_layer < 1.5) {
     // Sheen: a curved glint sliding across, a crescent specular near the rim and a waterline glint.
-    float inFilm = smoothstep(0.0, -0.05, d);
+    float inFilm = (1.0 - smoothstep(-0.05, 0.0, d));
     float dir = uv.x * 0.78 + uv.y * 0.62 + 0.42 * (uv.x * uv.x - uv.y * uv.y);
     float bx = (dir - mix(-1.15, 1.15, p_sweep)) / (0.1 * p_gloss + 0.03);
     float band = exp(-bx * bx);

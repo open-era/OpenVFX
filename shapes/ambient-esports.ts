@@ -83,7 +83,7 @@ vec4 shape(vec2 uv) {
   float span = max(p_front + p_width * 1.5 + p_reach, 0.001);
   float body = pow(1.0 - smoothstep(0.0, span, e), p_fall);
   float w = max(p_width, 0.6 * PIXEL);
-  float crest = exp(-pow((e - p_front) / w, 2.0));
+  float crest = exp(-pow(abs((e - p_front) / w), 2.0));
   float cel = max(step(0.5, PIXEL), 1.0 - smoothstep(0.1, 0.4, EDGE));
   float bandSolid = step(abs(e - p_front), w * 0.8);
   float bodySolid = step(0.45, body) * 0.4 + step(0.12, body) * 0.2;

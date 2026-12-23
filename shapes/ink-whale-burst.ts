@@ -16,7 +16,7 @@ export const inkFog = defineShape({
   float lift = (n1 - 0.47) * 0.62 + (n2 - 0.47) * 0.26;
   float crest = 0.42 + lift - p_part * 0.32 * open - 0.1 * q.x * q.x;
   float bot = -0.88 + (n2 - 0.47) * 0.2 + 0.1 * abs(q.x);
-  float ends = smoothstep(1.0, 0.7, abs(q.x));
+  float ends = (1.0 - smoothstep(0.7, 1.0, abs(q.x)));
   float mid = (crest + bot) * 0.5;
   float thick = max(0.01, (crest - bot) * 0.5) * ends;
   float d = max(abs(q.y - mid) - thick, abs(q.x) - 0.97);
@@ -64,14 +64,14 @@ vec4 shape(vec2 uv) {
   d = whaleMix(d, whaleEll(q, vec2(-0.26, 0.25), vec2(0.17, 0.07), 2.3), 0.05);
   d = whaleMix(d, whaleEll(q, vec2(0.26, -0.2), vec2(0.26, 0.085), -2.5), 0.05);
   // pale core belly, accent back, secondary lines and eye
-  float belly = smoothstep(-0.01, -0.15, q.y);
+  float belly = (1.0 - smoothstep(-0.15, -0.01, q.y));
   vec3 rgb = mix(c1, c0, belly);
   float rim = smoothstep(-0.05, -0.008, d) * smoothstep(-0.1, 0.12, q.y);
   rgb = mix(rgb, c2, 0.7 * rim * p_gleam);
   vec2 sp = (q - vec2(0.56, 0.085)) * vec2(1.0, 2.6);
   rgb = mix(rgb, c2, 0.7 * exp(-dot(sp, sp) * 55.0) * p_gleam);
   float ly = abs(fract(q.y * 22.0 + 0.6 * sin(q.x * 4.4)) - 0.5) / 22.0;
-  float groove = fillw(ly - 0.01, 0.16) * smoothstep(0.0, -0.07, q.y) * smoothstep(0.08, 0.25, q.x) * p_pleats;
+  float groove = fillw(ly - 0.01, 0.16) * (1.0 - smoothstep(-0.07, 0.0, q.y)) * smoothstep(0.08, 0.25, q.x) * p_pleats;
   rgb = mix(rgb, c2, groove * 0.85);
   float eye = length(q - vec2(0.64, 0.075)) - 0.036;
   rgb = mix(rgb, c2, fillw(eye, 0.16));

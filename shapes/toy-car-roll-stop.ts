@@ -39,8 +39,8 @@ vec4 shape(vec2 uv) {
 
   float rise = smoothstep(0.18, 0.86, q.y);
   vec3 paint = mix(c1, c0, 0.30 + 0.66 * rise);
-  paint = mix(paint, c1 * 0.78, 0.30 * smoothstep(0.12, -0.55, q.x));
-  paint = mix(paint, mix(c1, c0, 0.16), 0.34 * smoothstep(0.36, 0.21, q.y));
+  paint = mix(paint, c1 * 0.78, 0.30 * (1.0 - smoothstep(-0.55, 0.12, q.x)));
+  paint = mix(paint, mix(c1, c0, 0.16), 0.34 * (1.0 - smoothstep(0.21, 0.36, q.y)));
   paint = mix(paint, mix(c0, c2, 0.16), 0.42 * p_shine * smoothstep(0.70, 0.86, q.y));
   vec3 col = paint;
 
@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   // Headlight lens and bezel at the nose.
   vec2 hq = q - vec2(0.575, 0.390);
   col = mix(col, mix(c1, c0, 0.25), fillw(length(hq) - 0.058, 0.06));
-  col = mix(col, mix(c2, c0, 0.62 + 0.26 * smoothstep(0.03, -0.04, hq.y)), fillw(length(hq) - 0.045, 0.05));
+  col = mix(col, mix(c2, c0, 0.62 + 0.26 * (1.0 - smoothstep(-0.04, 0.03, hq.y))), fillw(length(hq) - 0.045, 0.05));
   col = mix(col, mix(c0, c2, 0.10), 0.60 * fillw(length(hq + vec2(0.010, 0.013)) - 0.019, 0.03));
 
   // Tail light at the back.

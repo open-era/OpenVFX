@@ -187,7 +187,7 @@ vec4 shape(vec2 uv) {
 
   float barPos = (k + 0.5) / n;
   float lit = 1.0 - smoothstep(lvl - 0.12 / n, lvl + 0.12 / n, barPos);
-  float peak = exp(-pow((barPos - lvl) * n * 1.35, 2.0));
+  float peak = exp(-pow(abs((barPos - lvl) * n * 1.35), 2.0));
 
   float flatMode = 1.0 - smoothstep(0.05, 0.25, EDGE);
   float dAdj = d + flatMode * (1.0 - lit) * min(bw, bh) * 0.34;

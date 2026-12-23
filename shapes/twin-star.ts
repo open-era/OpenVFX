@@ -27,7 +27,7 @@ export const twinStar = defineShape({
   // Surface shading: c0 is the hot heart, c1 the body, c2 the cooler limb.
   float body = smoothstep(0.04, 0.5, r + 0.3 * (heat - 0.5));
   vec3 surface = mix(c2, c1, body);
-  surface = mix(surface, c0, smoothstep(0.36, 0.05, r + 0.2 * (n2 - 0.5)));
+  surface = mix(surface, c0, (1.0 - smoothstep(0.05, 0.36, r + 0.2 * (n2 - 0.5))));
   vec3 light = mix(c1, c0, 0.8);
   vec3 rgb = mix(light, surface, fillw(d, 0.42));
   float veil = halo(max(d, 0.0), 0.3) * p_glow * 0.75 * (1.0 - smoothstep(0.75, 1.0, r));

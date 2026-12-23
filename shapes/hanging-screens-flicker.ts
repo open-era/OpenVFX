@@ -111,8 +111,8 @@ vec4 shape(vec2 uv) {
         float v = clamp((q.y + gy) / max(2.0 * gy, 1e-4), 0.0, 1.0);
         float rollT = mix(U * bars, 0.37 * bars, clamp(p_calm, 0.0, 1.0));
         float pat = fract(v * bars + rollT + f * 0.27 + h2 * 0.43);
-        float bar = smoothstep(0.26, 0.04, abs(pat - 0.5));
-        float bar2 = smoothstep(0.055, 0.005, abs(fract(pat + 0.16) - 0.5));
+        float bar = (1.0 - smoothstep(0.04, 0.26, abs(pat - 0.5)));
+        float bar2 = (1.0 - smoothstep(0.005, 0.055, abs(fract(pat + 0.16) - 0.5)));
         float gAmt = p_glitch * act * smoothstep(0.34, 0.44, wv) * (1.0 - smoothstep(0.54, 0.64, wv));
         float tick = floor(wv * 14.0);
         float row = floor(v * 12.0);
@@ -156,7 +156,7 @@ vec4 shape(vec2 uv) {
         vec3 gcol = mix(dim, bright, 0.10 + 0.90 * level);
         float scan = 0.5 + 0.5 * sin(v * 44.0 + fi * 1.7 + h1 * 5.0);
         gcol = mix(gcol, mix(gcol, c0, 0.42), 0.20 * scan * (0.35 + 0.65 * level));
-        float sheen = smoothstep(0.42, 0.0, abs(q.x / max(hw, 1e-4) + q.y / max(hh, 1e-4) * 0.72 - 0.36));
+        float sheen = (1.0 - smoothstep(0.0, 0.42, abs(q.x / max(hw, 1e-4) + q.y / max(hh, 1e-4) * 0.72 - 0.36)));
         gcol = mix(gcol, mix(c0, c2, 0.5), 0.15 * sheen);
         float rimG = smoothstep(-0.055 * sc, -0.005 * sc, dGlass);
         gcol = mix(gcol, c2, 0.34 * rimG * (0.45 + 0.55 * level));

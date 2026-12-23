@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float ribFill = fillw(min(dFlueLip, dFlueRib), 0.08) * flueFill;
 
   // Cylindrical terracotta shading on the clay flue (c0 body, c1 sunlit rib highlight, c2 warm lip glow).
-  float cylShade = 0.55 + 0.45 * exp(-pow((uv.x + 0.06 * op) / max(0.14 * op, 0.02), 2.0));
+  float cylShade = 0.55 + 0.45 * exp(-pow(abs((uv.x + 0.06 * op) / max(0.14 * op, 0.02)), 2.0));
   float clayTex = vnoise(vec2(uv.x * 10.0 + seedA, uv.y * 14.0));
   vec3 flueCol = c0 * (0.68 + 0.26 * cylShade + 0.12 * clayTex);
   flueCol = mix(flueCol, c1, ribFill * 0.72);
@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   float plaster = vnoise(vec2(uv.x * 8.0 + seedA, uv.y * 8.0));
   vec3 wallCol = c0 * (0.58 + 0.22 * plaster + 0.14 * course);
   wallCol = mix(wallCol, c1 * (0.86 + 0.18 * plaster), copingFill * 0.9);
-  float centerWarm = exp(-pow(uv.x / max(0.4 * op, 0.05), 2.0)) * smoothstep(base + 0.32 * op, base + 0.56 * op, uv.y);
+  float centerWarm = exp(-pow(abs(uv.x / max(0.4 * op, 0.05)), 2.0)) * smoothstep(base + 0.32 * op, base + 0.56 * op, uv.y);
   wallCol = mix(wallCol, c2, centerWarm * 0.54 * min(ht, 1.5));
 
   // Parapet sits in front of the lower chimney shaft.

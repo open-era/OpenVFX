@@ -32,7 +32,7 @@ export const chairliftSeat: ShapeDef = {
 
       vec2 pivot = vec2(0.0, 0.70);
       vec2 q = (uv - pivot) / max(op, 0.08) + pivot;
-      float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
       // Top steel cable grip clamp stays level on the haul rope at pivot
       float gripBody = sdBox(q - pivot, vec2(0.16, 0.075)) - 0.025;
@@ -124,7 +124,7 @@ export const snowChairShadow: ShapeDef = {
       float st = clamp(p_stretch, 0.65, 1.6);
       vec2 q = uv / max(op, 0.08);
       q.x /= st;
-      float quadMask = smoothstep(0.96, 0.78, abs(uv.x)) * smoothstep(0.96, 0.78, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.78, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.96, abs(uv.y)));
 
       // Bold elongated chair-bench shadow + stem shadow projected across the snow
       float seatSh = sdBox(q - vec2(0.0, -0.06), vec2(0.46, 0.19)) - 0.085;
@@ -179,7 +179,7 @@ export const snowPisteBed: ShapeDef = {
       if (op <= 0.01) return vec4(0.0);
 
       vec2 q = uv / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.78, abs(uv.x)) * smoothstep(0.96, 0.78, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.78, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.96, abs(uv.y)));
 
       float bedD = sdSeg(q, vec2(-0.62, 0.0), vec2(0.62, 0.0)) - 0.26;
       float tr1 = abs(q.y - 0.11) - 0.028;

@@ -84,6 +84,16 @@ export default defineEffect({
       about: 'A broad golden fan catches a dense cloud of plankton in choppy shallows.',
       colors: ['#ffbe57', '#ee735b', '#fff4ad'], params: { flecks: 31, ripple: 1.32, sway: 0.32, fan: 1.16 }, speed: 1.28,
     },
+    thermocline: {
+      about: 'Sun shafts cross a broad shimmering layer deep below the surface, bending at the cold thermocline.',
+      colors: ['#ffe5a3', '#123a7a', '#3fe0e8'],
+      params: { span: 0.82, fan: 0.8, sway: 0.16, ripple: 1.36, flecks: 12 },
+      parts: {
+        ripples: { size: 0.62, stretch: [1.4, 0.86], colors: ['#d9fdff', '#5ae9f2', '#ffffff'], glow: 1.75, brightness: 1.18 },
+        caustics: { colors: ['#2a8fd6', '#0d3765', '#9ff0ff'] },
+      },
+      speed: 0.8,
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

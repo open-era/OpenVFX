@@ -16,21 +16,22 @@ const WAX_PUCK = {
   ] as readonly Vec2[],
 };
 
-// Tapered bottle cork rising from the floor and the wax cap wrapped around its lip.
+// Tapered bottle cork and the wax cap wrapped around its lip, centred around the play origin.
+const CORK_SHIFT = 0.57;
 const CORK_STOPPER = {
   kind: 'lathe' as const,
   segments: 24,
-  profile: [
+  profile: ([
     [0, 0], [0.405, 0], [0.455, 0.39], [0.5, 0.75], [0.475, 0.79], [0, 0.79],
-  ] as readonly Vec2[],
+  ] as readonly Vec2[]).map(([r, y]): Vec2 => [r, y - CORK_SHIFT]),
 };
 
 const CORK_WAX_CAP = {
   kind: 'lathe' as const,
   segments: 24,
-  profile: [
+  profile: ([
     [0, 0.68], [0.515, 0.68], [0.555, 0.725], [0.55, 0.8], [0.49, 0.84], [0, 0.84],
-  ] as readonly Vec2[],
+  ] as readonly Vec2[]).map(([r, y]): Vec2 => [r, y - CORK_SHIFT]),
 };
 
 function rimPoint(a: number, seed: number, ripple: number, s: number, inset: number, z: number): Vec3 {
@@ -101,8 +102,7 @@ export default defineEffect({
     const cracksToned = fx.recoloured('cracks');
     if (cork > 0) {
       const dyed = fx.recoloured('stopper');
-      const lift = 0.57 * scale;
-      const corkPos: Vec3 = [0, lift, 0];
+      const corkPos: Vec3 = [0, 0, 0];
       fx.mesh({
         name: 'stopper', dur: fx.duration, geometry: CORK_STOPPER, size,
         color: dyed ? 'primary' : 'gold', color2: dyed ? 'secondary' : 'bad', color3: 'core',
@@ -120,17 +120,17 @@ export default defineEffect({
         fallback: { shape: waxFracture, spec: { name: 'wax', dur: fx.duration, size, color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', glow: 0, p: { ...p, layer: 1, dyed: toned ? 1 : 0 } } },
       });
       fx.shape(waxFracture, {
-        name: 'wax', dur: fx.duration, pos: [0, lift, 0.015 * scale], facing: 'camera', size,
+        name: 'wax', dur: fx.duration, pos: [0, 0, 0.015 * scale], facing: 'camera', size,
         color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', glow: 0,
         p: { ...p, layer: 1, dyed: toned ? 1 : 0 },
       });
       fx.shape(waxFracture, {
-        name: 'sheen', dur: fx.duration, pos: [0, lift, 0.025 * scale], facing: 'camera', size,
+        name: 'sheen', dur: fx.duration, pos: [0, 0, 0.025 * scale], facing: 'camera', size,
         color: sheenToned ? 'primary' : 'bad', color2: sheenToned ? 'accent' : 'gold', color3: 'core',
         glow: 0.32, p: { ...p, layer: 2 },
       });
       fx.shape(waxFracture, {
-        name: 'cracks', dur: fx.duration, pos: [0, lift, 0.035 * scale], facing: 'camera', size,
+        name: 'cracks', dur: fx.duration, pos: [0, 0, 0.035 * scale], facing: 'camera', size,
         color: cracksToned ? 'primary' : 'bad', color2: 'secondary', color3: cracksToned ? 'accent' : 'gold',
         p: { ...p, layer: 3 },
       });
@@ -181,7 +181,7 @@ export default defineEffect({
         const x = (i - 2) * 0.21;
         fx.sprites({
           name: 'flakes', at: (onset + 0.285 + i * 0.024) * fx.duration, sprite: 'shard',
-          from: { shape: 'point', at: [x * scale, 0.75 * scale] }, depthOffset: (i - 2) * 0.09 * scale, count: 3 * cork * fx.intensity,
+          from: { shape: 'point', at: [x * scale, 0.18 * scale] }, depthOffset: (i - 2) * 0.09 * scale, count: 3 * cork * fx.intensity,
           dir: x < 0 ? 2.94 : 0.2, spread: 1.05, speed: [0.78 * scale, 1.35 * scale],
           gravity: 9.8 * scale, drag: 0.7, life: [0.32, 0.43], size: [0.045 * scale, 0.082 * scale],
           sizeOver: u => 1 - phase(u, 0.53, 1), aspect: [1.15, 1.57],

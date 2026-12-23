@@ -52,7 +52,7 @@ export const studdedTyre = defineShape({
   float treadBand = smoothstep(0.36, 0.57, r);
   vec3 rubber = mix(c1, c0, 0.35 + 0.65 * treadBand);
   // Subtle contact-bite highlight near the bottom of the tyre where studs dig into the ice.
-  float bottomGlow = smoothstep(-0.2, -0.62, uv.y) * smoothstep(0.35, 0.0, abs(uv.x));
+  float bottomGlow = (1.0 - smoothstep(-0.62, -0.2, uv.y)) * (1.0 - smoothstep(0.0, 0.35, abs(uv.x)));
   vec3 col = mix(rubber, c2, clamp(isStud * 0.94 + isRim * 0.50 + bottomGlow * 0.35, 0.0, 1.0));
   vec3 haloCol = mix(c0, c2, 0.45);
 
@@ -90,10 +90,10 @@ export const iceGroovePatch = defineShape({
   float grooveBand = 0.5 + 0.5 * cos(uv.y * rows * 5.4);
   float scratchDash = 0.5 + 0.5 * sin(uv.x * 16.0 + scrollPhase + floor(uv.y * 6.0) * 2.1);
   // Strongest scratches across the central track rut (|uv.y| < 0.46) and trailing behind x < 0.5.
-  float rutMask = smoothstep(0.58, 0.10, abs(uv.y)) * smoothstep(0.60, -0.35, uv.x);
+  float rutMask = (1.0 - smoothstep(0.10, 0.58, abs(uv.y))) * (1.0 - smoothstep(-0.35, 0.60, uv.x));
   float biteAmt = clamp(p_bite * 0.75, 0.2, 1.0);
   float whiteScratch = smoothstep(0.56 - 0.22 * biteAmt, 0.88, grooveBand * (0.55 + 0.45 * scratchDash)) * rutMask;
-  float rutDepth = smoothstep(0.42, 0.05, abs(uv.y)) * (0.35 + 0.45 * biteAmt);
+  float rutDepth = (1.0 - smoothstep(0.05, 0.42, abs(uv.y))) * (0.35 + 0.45 * biteAmt);
 
   vec3 iceCol = mix(c0, c1, clamp(0.22 + rutDepth * 0.55 + r * 0.28, 0.0, 0.85));
   iceCol = mix(iceCol, c2, clamp(whiteScratch * 0.96, 0.0, 0.96));

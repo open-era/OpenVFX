@@ -81,17 +81,17 @@ export const beadRow = defineShape({
   float alt = step(0.5, mod(k, 2.0));
   vec3 mainCol = mix(c0, c2, alt);
   vec3 bandCol = mix(c2, c0, alt);
-  float band = smoothstep(0.36, 0.20, abs(lq.x + lq.y * 0.16));
-  float holeShade = smoothstep(0.68, 0.96, abs(lq.x)) * smoothstep(0.38, 0.08, abs(lq.y));
+  float band = (1.0 - smoothstep(0.20, 0.36, abs(lq.x + lq.y * 0.16)));
+  float holeShade = smoothstep(0.68, 0.96, abs(lq.x)) * (1.0 - smoothstep(0.08, 0.38, abs(lq.y)));
   vec3 body = mix(mainCol, bandCol, band * 0.78);
   body = mix(body, bandCol * 0.55, holeShade * 0.58);
 
   // Specular dome highlight, pop-in arrival gleam, and hold shimmer wave.
-  float spec = smoothstep(0.38, 0.12, length(lq - vec2(-0.28, 0.30)));
+  float spec = (1.0 - smoothstep(0.12, 0.38, length(lq - vec2(-0.28, 0.30))));
   float flash = smoothstep(0.02, 0.18, prog) * (1.0 - smoothstep(0.28, 0.92, prog));
   float normPos = cnt > 1.5 ? k / (cnt - 1.0) : 0.5;
   float shim = p_shimmer > 0.001
-    ? exp(-pow((normPos - p_shimmer) * 4.5, 2.0)) * smoothstep(0.0, 0.15, p_shimmer) * (1.0 - smoothstep(0.85, 1.0, p_shimmer))
+    ? exp(-pow(abs((normPos - p_shimmer) * 4.5), 2.0)) * smoothstep(0.0, 0.15, p_shimmer) * (1.0 - smoothstep(0.85, 1.0, p_shimmer))
     : 0.0;
   body = mix(body, c1, clamp(spec * 0.76 + flash * 0.68 + shim * 0.52, 0.0, 1.0));
 
@@ -118,9 +118,9 @@ export const cordAnchor = defineShape({
   float dCirc = length(uv) - 0.58;
   float d = mix(dDiamond, dCirc, 0.45);
   float inner = length(uv) - 0.28;
-  vec3 col = mix(c0, c2, smoothstep(0.06, -0.06, inner));
-  float glint = smoothstep(0.32, 0.06, length(uv - vec2(-0.14, 0.16)));
-  col = mix(col, c1, clamp(glint * 0.7 + p_taut * 0.45 * smoothstep(0.28, 0.0, length(uv)), 0.0, 1.0));
+  vec3 col = mix(c0, c2, (1.0 - smoothstep(-0.06, 0.06, inner)));
+  float glint = (1.0 - smoothstep(0.06, 0.32, length(uv - vec2(-0.14, 0.16))));
+  col = mix(col, c1, clamp(glint * 0.7 + p_taut * 0.45 * (1.0 - smoothstep(0.0, 0.28, length(uv))), 0.0, 1.0));
   float body = fill(d);
   float softGate = smoothstep(0.2, 0.45, EDGE);
   float haloA = softGate * 0.45 * p_bloom * (0.4 + 0.6 * p_taut) * halo(max(d, 0.0), 0.35);

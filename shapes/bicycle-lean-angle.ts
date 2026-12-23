@@ -287,8 +287,8 @@ export const leanBike = defineShape({
   float body = fillw(dAll, max(0.095 * sc, 0.065)) * vis * step(0.35 * px, minFeat);
 
   // Pick crisp part colours: secondary tire/pedals, primary frame/bars, accent saddle/hoods/hub.
-  float wFrame = smoothstep(0.012, -0.012, dFrame - dDarkPart);
-  float wAccent = smoothstep(0.012, -0.012, dAccent - min(dFrame, dDarkPart));
+  float wFrame = (1.0 - smoothstep(-0.012, 0.012, dFrame - dDarkPart));
+  float wAccent = (1.0 - smoothstep(-0.012, 0.012, dAccent - min(dFrame, dDarkPart)));
   vec3 partCol = mix(c1, c0, wFrame);
   partCol = mix(partCol, c2, wAccent);
 

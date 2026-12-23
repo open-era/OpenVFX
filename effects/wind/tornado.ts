@@ -364,6 +364,12 @@ export default defineEffect({
       params: { height: 5.2, width: 1.6, flare: 1.35, spin: 0.85, sway: 0.5, dust: 2, streaks: 1.5, debris: 1.5 },
       parts: { baseDust: { offset: [-2.5, 0], size: 1.4, stretch: [1.1, 1.3], glow: 0.75 } },
     },
+    backlitDust: {
+      about: 'A backlit dust funnel: a dark sandy silhouette with a warm glowing rim, heavy kicked-up floor dust and dense glowing motes, without bright wind ribbons.',
+      colors: ['#2c1808', '#ffc66a', '#7f5c2f'],
+      glow: 1.5,
+      params: { height: 5.2, width: 1.05, flare: 1.15, sway: 0.45, spin: 0.8, streaks: 0, dust: 1.9, debris: 2 },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -30,7 +30,7 @@ export default defineEffect({
     zh: ['烛光沿纤维向上闪烁', '烛火照亮丝线', '丝束上的流光', '烛光爬升'],
   },
   events: ['fire.burn'], timing: 'loop', duration: 3, release: 0.56,
-  kind: 'pathpulse', objects: ['fibers', 'wax'], center: [0, 2.05], extent: 2.2, extentMax: 3.0,
+  kind: 'pathpulse', objects: ['fibers', 'wax'], extent: 2.2, extentMax: 3.0,
   params: {
     radius: { default: 2.1, min: 1.4, max: 2.7, about: 'Half-height of the bundle and candle in units.' },
     count: { default: 6, min: 3, max: 8, about: 'Number of separate strands catching the light.' },
@@ -52,10 +52,6 @@ export default defineEffect({
       'radius' | 'count' | 'spread' | 'curl' | 'thickness' | 'reach' | 'climbs' | 'flame' | 'flicker', number>;
     const k = Math.sqrt(fx.intensity);
     const scale = radius * k;
-    const lift = 0.91 * scale;
-    // Align both wax and flame mesh pivots with the shared shape pivot in the flat 30-degree projection.
-    const away = (2 - Math.sqrt(3)) * lift;
-    const planeZ = -away;
     const phase = fx.rand.range(0, tau);
     const seed = fx.rand.range(0, tau);
     const strandCount = Math.round(count);
@@ -69,25 +65,25 @@ export default defineEffect({
     const travel = (u: number) => fx.reduced ? 0.49 + 0.025 * Math.sin(tau * u) : climbCount * u;
     const source = { flame, breath, lean: (u: number) => 0.13 * breath(u) + (fx.reduced ? 0 : 0.055 * flicker * Math.sin(4 * tau * u + seed)) };
 
-    // Turned wax pillar candle and flickering flame core sharing the exact bundle pivot (base stands at y = 0).
+    // Turned wax pillar candle and flickering flame core sharing the exact bundle pivot.
     fx.mesh({
-      name: 'wax', pos: [0, away, lift], size: scale, variation: 0,
+      name: 'wax', pos: [0, 0, 0], size: scale, variation: 0,
       geometry: { kind: 'lathe', profile: WAX_PROFILE, segments: 16 },
       color: 'primary', color2: 'secondary', color3: 'core',
       rim: 0.55, emissive: 0.12, fallback: 'none', close,
     });
     fx.shape(fiberCandle, {
-      name: 'wax', facing: 'camera', pos: [0, lift, planeZ], size: scale,
+      name: 'wax', facing: 'camera', pos: [0, 0, 0], size: scale,
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: source, close,
     });
     fx.mesh({
-      name: 'flame', pos: [0, away, lift], size: scale, variation: 0,
+      name: 'flame', pos: [0, 0, 0], size: scale, variation: 0,
       geometry: { kind: 'lathe', profile: flameProfile(flame), segments: 12 },
       color: 'gold', color2: 'accent', color3: 'core',
       rim: 0.9, emissive: 0.72, fallback: 'none', close,
     });
     fx.shape(fiberCandle, {
-      name: 'flame', facing: 'camera', pos: [0, lift, planeZ], size: scale,
+      name: 'flame', facing: 'camera', pos: [0, 0, 0], size: scale,
       color: 'gold', color2: 'accent', color3: 'core', glow: 0.38, p: { ...source, lit: 1 }, close,
     });
 
@@ -110,7 +106,7 @@ export default defineEffect({
         const x = root + (side * spread - root) * mixT + sway * (Math.sin(7.2 * s + 0.51 * side + seed) + 0.68 * Math.sin(9.3 * s + p)) + draft;
         const y = foot + (endY - foot) * s;
         const z = rootZ + (fanZ - rootZ) * mixT + sway * 0.72 * Math.cos(7.2 * s + p);
-        return [x * scale, lift + y * scale, planeZ + z * scale];
+        return [x * scale, y * scale, z * scale];
       };
       const crestAt = (u: number) => (((travel(u) - lag) % 1) + 1) % 1;
       fx.ribbon({

@@ -131,6 +131,18 @@ export default defineEffect({
         trails: { size: 0.9, glow: 1.2, colors: ['#bfe88a', '#7fd06a', '#f6ffd0', '#ffffff'] },
       },
     },
+    balloonBlade: {
+      about: 'Broad puffed pink blades in a tight clump sway slowly back and forth like an inflated balloon sword.',
+      colors: ['#ff8fb3', '#c53d72', '#ffe3ee', '#fff7fb'],
+      glow: 1.4, speed: 0.45,
+      params: { count: 3, height: 2.8, spread: 0.52, bend: 1.85, width: 0.15, plume: 0.27, trail: 0.19, memory: 0.21 },
+      parts: {
+        stalks: { size: 12.0, brightness: 1.15 },
+        leaves: { off: true },
+        seedHeads: { off: true },
+        trails: { size: 1.6, colors: ['#fff0f7', '#ffd7ea', '#ffffff', '#fff7fb'], glow: 1.6 },
+      },
+    },
   },
   build(fx) { reeds(fx, false); },
   reduced(fx) { reeds(fx, true); },

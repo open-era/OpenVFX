@@ -55,10 +55,10 @@ vec4 shape(vec2 uv) {
   float d = rhSmin(base, min(dFingers, thumb), 0.044);
 
   // Colour zones: c2 sleeve below cuff, c0 hand body, c1 bloom-lit fingertips and cuff trim.
-  float cuffMask = smoothstep(-0.43, -0.49, p.y);
-  float cuffTrim = smoothstep(0.054, 0.0, abs(p.y + 0.46));
+  float cuffMask = (1.0 - smoothstep(-0.49, -0.43, p.y));
+  float cuffTrim = (1.0 - smoothstep(0.0, 0.054, abs(p.y + 0.46)));
   float tipLight = smoothstep(-0.16, 0.46, p.y) * 0.72 + smoothstep(0.16, 0.46, p.x) * 0.25;
-  float palmGlow = smoothstep(0.38, 0.02, length(p - vec2(0.04, 0.04))) * 0.48;
+  float palmGlow = (1.0 - smoothstep(0.02, 0.38, length(p - vec2(0.04, 0.04)))) * 0.48;
   vec3 handCol = mix(c0, c1, clamp(tipLight + palmGlow, 0.0, 0.88));
   vec3 col = mix(handCol, c2, cuffMask);
   col = mix(col, c1, cuffTrim * 0.85);
@@ -135,7 +135,7 @@ export const sparkBloom = defineShape({
   col = mix(col, c2, smoothstep(0.15 * op, 0.03 * op, r));
 
   float bodyA = fillw(dAll, 0.12);
-  float edgeFade = smoothstep(0.98, 0.78, r);
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, r));
   float softHalo = EDGE * 0.54 * p_glowAmt * edgeFade * halo(max(dAll, 0.0), 0.16 * op + 0.02);
   float alpha = max(bodyA, softHalo);
   return vec4(inked(col, dAll), alpha);

@@ -76,7 +76,7 @@ export const starCorona = defineShape({
   float taper = pow(1.0 - s, p_sharp);
   float edge = mix(p_inner, len, taper);
   float d = r - edge;
-  float axis = pow(1.0 - s, 2.0);
+  float axis = pow(abs(1.0 - s), 2.0);
   vec3 tint = mix(c1, c2, smoothstep(p_inner, len, r));
   tint = mix(tint, c0, clamp(axis * (1.0 - smoothstep(p_inner, len * 0.8, r)) + 0.32 * p_power, 0.0, 1.0));
   if (EDGE < 0.2) return vec4(inked(tint, d * 1.7), fillw(d, 0.35));

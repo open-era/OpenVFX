@@ -49,7 +49,7 @@ export const anchorStone = defineShape({
   float dCollar = max(abs(p.y - 0.34) - 0.048, abs(p.x - leanX) - (halfW - 0.015));
   float dBaseTrim = max(abs(p.y + 0.45) - 0.042, abs(p.x) - 0.44);
   float dRune = min(min(dDiamondLine, dStem), min(dCollar, dBaseTrim));
-  float inRune = smoothstep(0.018, -0.014, dRune);
+  float inRune = (1.0 - smoothstep(-0.014, 0.018, dRune));
 
   // Internal warming glow radiating from the stone core outward as the hum builds (p_warm).
   float warm = clamp(p_warm, 0.0, 1.0);
@@ -98,7 +98,7 @@ export const humLightPlank = defineShape({
 
   // Singing wood-grain harmonic light ripples running along the plank's length.
   float grain = 0.5 + 0.5 * sin(uv.y * 28.0 + sin(uv.x * (4.0 + p_pitch * 3.0) - U * 6.2831853) * 1.6);
-  float edgeTrim = smoothstep(0.055, 0.0, abs(d + 0.02));
+  float edgeTrim = (1.0 - smoothstep(0.0, 0.055, abs(d + 0.02)));
   float centerGlow = exp(-uv.y * uv.y * 22.0);
 
   vec3 col = mix(c0 * 0.82, c1, grain * 0.35);

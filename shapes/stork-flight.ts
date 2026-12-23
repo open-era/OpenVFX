@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   wingCol = mix(wingCol, c2, 0.26 * lead * smoothstep(0.10, 0.34, sC));
 
   // Body stays c0 with a shaded underside; beak, legs and feet are c2.
-  float warm = smoothstep(0.014, -0.014, min(dBeak, dLegs));
+  float warm = (1.0 - smoothstep(-0.014, 0.014, min(dBeak, dLegs)));
   vec3 bodyCol = mix(c0, c1, 0.34 * smoothstep(-0.05, 0.06, q.y));
   bodyCol = mix(bodyCol, c2, warm);
   float isWing = smoothstep(-0.014, 0.014, dBodyAll - dWing);

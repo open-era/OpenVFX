@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   float halo1 = EDGE * 0.55 * p_bloom * halo(max(dr, 0.0), w * 3.0 + 0.05) * (1.0 - smoothstep(0.85, 1.0, r));
   float solidA = max(fill(dRim), fill(dr));
   float a = max(max(solidA, halo1), inside);
-  vec3 col = mix(c1, c0, smoothstep(0.02, -0.02, dr - dRim));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(-0.02, 0.02, dr - dRim)));
   col = mix(c2, col, clamp(solidA / max(a, 1e-4), 0.0, 1.0));
   return vec4(col, a);
 }`,

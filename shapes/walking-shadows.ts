@@ -199,7 +199,7 @@ vec4 shape(vec2 uv) {
   float sun = clamp(dot(n, normalize(vec2(0.78, 0.62))), 0.0, 1.0);
   float lit = clamp(0.14 + 0.3 * bestF.y + 0.36 * sun, 0.0, 1.0);
   vec3 col = mix(c1, c0, lit);
-  float low = smoothstep(0.34, 0.06, bestF.y);
+  float low = (1.0 - smoothstep(0.06, 0.34, bestF.y));
   col *= 1.0 - 0.24 * low;
   float rim = smoothstep(-0.095, -0.004, best) * smoothstep(0.05, 0.6, sun);
   rim *= 0.6 + 0.4 * smoothstep(0.3, 0.95, bestF.y);
@@ -248,7 +248,7 @@ vec4 shape(vec2 uv) {
   vec3 edgeTone = mix(c0, c1, 0.35) * 0.62;
   float inner = smoothstep(-0.12, 0.0, dUse);
   vec3 col = mix(deep, edgeTone, inner * 0.5);
-  col *= 0.86 + 0.16 * smoothstep(0.95, 0.15, bestY);
+  col *= 0.86 + 0.16 * (1.0 - smoothstep(0.15, 0.95, bestY));
   return vec4(col, fillw(dUse, 0.16) * plateMask);
 }`,
 });
@@ -292,7 +292,7 @@ vec4 shape(vec2 uv) {
   float outer = smoothstep(-0.14, 0.0, dUse);
   vec3 col = mix(c1, c0, 0.4 + 0.6 * outer);
   col = mix(col, c2, 0.25 * (1.0 - outer));
-  col *= 0.88 + 0.12 * smoothstep(0.95, 0.1, bestY);
+  col *= 0.88 + 0.12 * (1.0 - smoothstep(0.1, 0.95, bestY));
   return vec4(col, fillw(dUse, 0.62) * plateMask);
 }`,
 });

@@ -60,16 +60,16 @@ vec4 shape(vec2 uv) {
   float h2 = length(vec2((t - 0.48) * 5.2, normAcross * 0.95));
   float h3 = length(vec2((t - 0.68) * 5.2, normAcross * 0.95));
   float holes = 1.0 - smoothstep(0.16, 0.28, min(h1, min(h2, h3)));
-  float nodeBand = exp(-pow((t - 0.14) / 0.025, 2.0)) + exp(-pow((t - 0.80) / 0.025, 2.0));
-  float underShade = smoothstep(0.28, -0.82, normAcross) * 0.62;
+  float nodeBand = exp(-pow(abs((t - 0.14) / 0.025), 2.0)) + exp(-pow(abs((t - 0.80) / 0.025), 2.0));
+  float underShade = (1.0 - smoothstep(-0.82, 0.28, normAcross)) * 0.62;
   float secRaw = clamp(max(max(holes * 0.95, nodeBand * 0.75), underShade), 0.0, 1.0);
   float secAmt = mix(smoothstep(0.36, 0.58, secRaw), secRaw, EDGE);
   vec3 col = mix(c0, c1, secAmt);
 
   // Freshly shaved glossy wood bevel + sliding lamplight gloss highlight (c2 core).
-  float glossBand = exp(-pow((normAcross - 0.42) / 0.30, 2.0)) * (0.28 + 0.72 * shaved);
-  float glossSweep = exp(-pow((t - clamp(cutP - 0.06, 0.0, 1.0)) / 0.18, 2.0));
-  float rimFlash = exp(-pow((t - cutP) / 0.06, 2.0)) * smoothstep(0.0, 0.8, normAcross) * (1.0 - smoothstep(0.92, 1.0, cutP));
+  float glossBand = exp(-pow(abs((normAcross - 0.42) / 0.30), 2.0)) * (0.28 + 0.72 * shaved);
+  float glossSweep = exp(-pow(abs((t - clamp(cutP - 0.06, 0.0, 1.0)) / 0.18), 2.0));
+  float rimFlash = exp(-pow(abs((t - cutP) / 0.06), 2.0)) * smoothstep(0.0, 0.8, normAcross) * (1.0 - smoothstep(0.92, 1.0, cutP));
   float glossRaw = (glossBand * (0.55 + 0.65 * glossSweep) + rimFlash * 0.9) * clamp(p_gloss, 0.2, 1.8);
   float glossAmt = clamp(glossRaw, 0.0, 1.0);
   float glossOut = mix(smoothstep(0.42, 0.66, glossAmt), glossAmt, EDGE);
@@ -137,7 +137,7 @@ vec4 shape(vec2 uv) {
 
   // 1. Turned wooden grip & collar (c1 secondary with soft highlight).
   float aGrip = fillw(dGrip, 0.14 * openS);
-  float gripRim = exp(-pow((p.x + p.y - 0.04) / 0.14, 2.0));
+  float gripRim = exp(-pow(abs((p.x + p.y - 0.04) / 0.14), 2.0));
   vec3 colGrip = inked(mix(c1, c2, 0.28 * gripRim), dGrip * 1.15);
   outCol = bladeOver(vec4(colGrip, aGrip), outCol);
 

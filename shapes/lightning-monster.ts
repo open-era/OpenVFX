@@ -29,7 +29,7 @@ export const stormSky = defineShape({
   vec3 bright = mix(c1, c2, smoothstep(0.22, 0.85, glow));
   bright = mix(bright, c1 * (0.75 + 0.5 * billow), 0.35 * (1.0 - glow));
   vec3 col = mix(base, bright, lit);
-  float rim = smoothstep(0.16, 0.0, abs(d)) * lit;
+  float rim = (1.0 - smoothstep(0.0, 0.16, abs(d))) * lit;
   col = mix(col, c2, rim * 0.65);
   col += c2 * lit * glow * 0.25;
   return vec4(inked(col, d), cloud);
@@ -54,7 +54,7 @@ export const beastEye = defineShape({
   float soft = EDGE > 0.2 ? 1.0 : 0.0;
   float on = mix(step(0.22, level), clamp(level * 1.2, 0.0, 1.0), soft);
   float core = fillw(d, 0.28);
-  float edgeFade = smoothstep(0.94, 0.66, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.66, 0.94, max(abs(uv.x), abs(uv.y))));
   float bloom = EDGE * halo(max(d, 0.0), 0.65) * 0.7 * level * edgeFade;
   vec3 col = mix(c1, c0, fillw(d + 0.16, 0.14));
   return vec4(col, clamp(core * on + bloom, 0.0, 1.0));

@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float lit = 0.78 + 0.11 * smoothstep(-0.6, 0.5, uv.y) + 0.07 * (fold - 0.5);
   vec3 cloth = mix(c0, c1, 0.30 + 0.22 * smoothstep(0.0, 0.42, uv.y) + 0.12 * (fold - 0.5)) * lit;
   // Form shading: darker toward the torso sides and along the underside of each sleeve.
-  float torsoEdge = 1.0 - 0.20 * smoothstep(0.10, 0.0, torsoW(uv.y) - ax);
+  float torsoEdge = 1.0 - 0.20 * (1.0 - smoothstep(0.0, 0.10, torsoW(uv.y) - ax));
   cloth *= mix(1.0, torsoEdge, fillw(torsoD(uv), 0.07));
   float underArm = dot(vec2(ax - 0.50, uv.y - 0.36), vec2(0.8947, 0.4474));
   cloth *= 1.0 - 0.20 * smoothstep(-0.03, 0.13, -underArm) * mSleeve;
@@ -105,9 +105,9 @@ vec4 shape(vec2 uv) {
   flap *= 0.62 + 0.38 * ridge;
   cloth = mix(cloth, flap, mRoll);
   // Dark crease at the crown of the fold, where the roll meets still-stuck cloth.
-  cloth *= 1.0 - 0.34 * smoothstep(0.034, 0.0, abs(uv.y - yb - roll));
+  cloth *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.034, abs(uv.y - yb - roll)));
   // Bright rolled lip right above the crease.
-  cloth = mix(cloth, c2, 0.48 * smoothstep(0.016, 0.0, abs(uv.y - yb - 0.004)));
+  cloth = mix(cloth, c2, 0.48 * (1.0 - smoothstep(0.0, 0.016, abs(uv.y - yb - 0.004))));
 
   float a = fillw(d, 0.09) * fillw(shellD, 0.045);
   return vec4(inked(cloth, d * 2.0), a);

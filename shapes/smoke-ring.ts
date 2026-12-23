@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
   float shadeStep = mix(smoothstep(0.24, 0.60, lit), smoothstep(0.40, 0.46, lit), step(EDGE, 0.2));
   vec3 col = mix(c1, c0, shadeStep);
 
-  float crest = smoothstep(0.70, 0.94, lit) * smoothstep(0.30, -0.45, g.tubeT);
+  float crest = smoothstep(0.70, 0.94, lit) * (1.0 - smoothstep(-0.45, 0.30, g.tubeT));
   float crestMask = mix(crest * 0.50, smoothstep(0.48, 0.55, crest) * 0.55, step(EDGE, 0.2));
   col = mix(col, c2, crestMask);
 
@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
 
   // Crisp inner vortex lip + rolling curl bands nestled inside the torus silhouette.
   float inside = fill(g.d + g.localTube * 0.16);
-  float innerRim = smoothstep(0.18, -0.58, g.tubeT) * smoothstep(0.26, 0.70, g.front);
+  float innerRim = (1.0 - smoothstep(-0.58, 0.18, g.tubeT)) * smoothstep(0.26, 0.70, g.front);
   float curlMask = inside * max(band * (0.52 + 0.48 * g.front), innerRim * 0.88) * vis;
 
   // Hard cut on flat/pixel themes so curl bands draw as crisp cel highlights, zero checkerboard dithering.

@@ -2,11 +2,10 @@ import { defineEffect, keys } from '../../core/index.ts';
 import type { Fx, MeshSpec, Vec3 } from '../../core/index.ts';
 import { ballSeams } from '../../shapes/ball-seams.ts';
 
-// 3D-first: the panelled ball is a solid lathe sphere floating above the floor, with the glowing seam channels
+// 3D-first: the panelled ball is a solid lathe sphere centred on the play point, with the glowing seam channels
 // wrapped around it as thick bands and the running lights as ribbons travelling along those seams in space.
 // The painted shader layers stand upright in front of the solid as its lit face, keeping the original drawing's
 // silhouette, colours and timing; flat 2D hosts draw only that face, so the projection stays where it was.
-const LIFT = 1.1;
 const BALL_SOLID = 0.64;
 const TAU = Math.PI * 2;
 // In flat hosts the solid silhouette is squashed by cos 30 and sits lower than the painted face; fade it out
@@ -133,18 +132,18 @@ function spinBall(fx: Fx, calm: boolean) {
 
   // ---- the glowing rim halo behind the ball
   fx.shape(ballSeams, {
-    name: 'rim', dur: 1.6, size, pos: [0, LIFT, 0], color: 'secondary', color2: 'accent', glow: 0.8, p: { ...p, layer: 0 },
+    name: 'rim', dur: 1.6, size, pos: [0, 0, 0], color: 'secondary', color2: 'accent', glow: 0.8, p: { ...p, layer: 0 },
   });
 
-  // ---- the ball body: a solid turned sphere floating above the floor, spinning about its tilted up axis
+  // ---- the ball body: a solid turned sphere spinning about its tilted up axis
   fx.mesh({
-    name: 'ball', dur: 1.6, geometry: SPHERE_SOLID, size: solid, pos: [0, 0, LIFT], rot: yaw, variation: 0,
+    name: 'ball', dur: 1.6, geometry: SPHERE_SOLID, size: solid, pos: [0, 0, 0], rot: yaw, variation: 0,
     color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.4, emissive: 0.06, alpha: 1, fallback: 'none',
   });
 
   // ---- the recessed channels wrapped around the sphere as raised glowing bands
   fx.mesh({
-    name: 'seams', dur: 1.6, geometry: seamSolid(bow, tilt), size: solid, pos: [0, 0, LIFT], rot: yaw, variation: 0,
+    name: 'seams', dur: 1.6, geometry: seamSolid(bow, tilt), size: solid, pos: [0, 0, 0], rot: yaw, variation: 0,
     color: 'accent', color2: 'secondary', color3: 'core', rim: 0.65, emissive: 0.52, alpha: 1, fallback: 'none',
   });
 
@@ -168,22 +167,22 @@ function spinBall(fx: Fx, calm: boolean) {
         const t = phase(u) + offset - arc * (1 - s);
         const P = ballPoint(trackPoint(track, t), tilt, yaw(u));
         const r = tracerRadius * size(u);
-        return [r * P[0], LIFT + r * P[1], r * P[2]];
+        return [r * P[0], r * P[1], r * P[2]];
       },
     });
   }
 
   // ---- the lit face of the ball: the original painted shader layers, upright in front of the solid
   fx.shape(ballSeams, {
-    name: 'ball', dur: 1.6, size, pos: [0, LIFT, 0.02], facing: 'upright',
+    name: 'ball', dur: 1.6, size, pos: [0, 0, 0.02], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 1 },
   });
   fx.shape(ballSeams, {
-    name: 'seams', dur: 1.6, size, pos: [0, LIFT, 0.04], facing: 'upright',
+    name: 'seams', dur: 1.6, size, pos: [0, 0, 0.04], facing: 'upright',
     color: 'accent', color2: 'secondary', glow: 0.12, p: { ...p, layer: 2 },
   });
   fx.shape(ballSeams, {
-    name: 'tracers', dur: 1.6, size, pos: [0, LIFT, 0.06], facing: 'upright',
+    name: 'tracers', dur: 1.6, size, pos: [0, 0, 0.06], facing: 'upright',
     color: 'primary', color2: 'core', color3: 'primary', glow: 0, p: { ...p, layer: 3 },
   });
   fx.sound('whoosh');
@@ -203,7 +202,6 @@ export default defineEffect({
   duration: 1.6,
   extent: 1.48,
   extentMax: 1.98,
-  center: [0, LIFT],
   kind: 'glow',
   objects: ['ball'],
   elemental: true,

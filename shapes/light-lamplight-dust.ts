@@ -16,9 +16,9 @@ export const lampCone = defineShape({
 
   if (EDGE > 0.2) {
     float rFrac = abs(lx) / max(halfW, 0.01);
-    float radial = smoothstep(1.06, 0.2, rFrac);
-    float rim = smoothstep(1.04, 0.86, rFrac) * smoothstep(0.62, 0.88, rFrac) * 0.2;
-    float topSoft = smoothstep(0.96, 0.82, uv.y);
+    float radial = (1.0 - smoothstep(0.2, 1.06, rFrac));
+    float rim = (1.0 - smoothstep(0.86, 1.04, rFrac)) * smoothstep(0.62, 0.88, rFrac) * 0.2;
+    float topSoft = (1.0 - smoothstep(0.82, 0.96, uv.y));
     float botSoft = smoothstep(-0.96, -0.62, uv.y);
     float vert = topSoft * botSoft * mix(1.0, 0.56, h * h);
     float ang = lx / max(halfW, 0.05);

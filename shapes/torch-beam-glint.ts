@@ -42,7 +42,7 @@ export const torchMetal = defineShape({
   float brush = 0.5 + 0.5 * sin((uv.x * 1.3 + uv.y * 0.5) * 26.0 + p_grain * 23.0);
   vec3 col = mix(c1, c0, clamp(0.16 + 0.52 * rim + 0.16 * brush, 0.0, 1.0));
   // A bright sheen band sliding across the face as the searching pool passes.
-  float band = smoothstep(0.34, 0.0, abs(uv.x * 0.82 + uv.y * 0.42 - p_sheen));
+  float band = (1.0 - smoothstep(0.0, 0.34, abs(uv.x * 0.82 + uv.y * 0.42 - p_sheen)));
   col = mix(col, c2, clamp(band * 0.82, 0.0, 1.0));
   // The lock floods the face and catches the bevel.
   float flood = p_hot * (0.18 + 0.82 * (1.0 - smoothstep(0.15, 0.92, edge)));

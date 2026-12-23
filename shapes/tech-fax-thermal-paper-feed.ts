@@ -135,7 +135,7 @@ export const faxThermalSheet = defineShape({
   float rowKey = fract(sin(mod(rowId, 32.0) * 12.9898 + ph * 43.0) * 758.5453);
   float colGate = step(p.x, mix(-0.08, 0.48, rowKey));
   float dotBreak = step(0.18, fract(p.x * 7.5 + rowKey * 3.0));
-  float belowHead = smoothstep(0.14, -0.06, p.y);
+  float belowHead = (1.0 - smoothstep(-0.06, 0.14, p.y));
   float printedLine = inMargin * colGate * dotBreak * belowHead * (1.0 - smoothstep(lineThickness - 0.08, lineThickness + 0.08, rowF));
 
   // Subtle unprinted guide rules entering from top feed tray (y > 0.10).
@@ -228,9 +228,9 @@ export const faxPlatenRollers = defineShape({
 
   // Vertical ribbed rubber grip segments & central glossy wear-shine stripe in c1 (accent).
   float segGroove = 1.0 - smoothstep(0.0, 0.04, abs(fract((p.x + 0.72) * 2.8) - 0.5) / 2.8);
-  float wearShine = exp(-pow(localY - 0.35, 2.0) * 9.0) * step(abs(p.x), 0.56);
+  float wearShine = exp(-pow(abs(localY - 0.35), 2.0) * 9.0) * step(abs(p.x), 0.56);
   // Bright nip compression line along the inner side facing y = 0.
-  float nipFace = exp(-pow(abs(p.y) - max(sep - drumH, 0.02), 2.0) * 65.0) * clamp(grp * 0.75, 0.25, 1.0);
+  float nipFace = exp(-pow(abs(abs(p.y) - max(sep - drumH, 0.02)), 2.0) * 65.0) * clamp(grp * 0.75, 0.25, 1.0);
 
   vec3 drumCol = mix(c0 * 0.65, c0, treadBand);
   drumCol = mix(drumCol, c1, clamp(wearShine * 0.72 + segGroove * 0.34, 0.0, 1.0));

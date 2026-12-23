@@ -120,7 +120,7 @@ export const towerMast = defineShape({
   float hw = p_width * (1.0 - 0.45 * h);
   float d = max(abs(uv.x) - hw, abs(uv.y) - 0.92);
   float g = fract(p_glint);
-  float band = exp(-pow((h - g) * 7.0, 2.0)) * sin(3.14159 * g);
+  float band = exp(-pow(abs((h - g) * 7.0), 2.0)) * sin(3.14159 * g);
   vec3 col = mix(c0, c1, clamp(band, 0.0, 1.0));
   return vec4(col, fillw(d, 0.1));
 }`,

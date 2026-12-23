@@ -148,7 +148,7 @@ vec4 shape(vec2 uv) {
   float dFlat = dCloud + (0.44 - mist) * 0.24 * R;
 
   float edgeMask = 1.0 - smoothstep(0.80, 0.96, max(abs(uv.x), abs(uv.y)));
-  float softA = smoothstep(0.24, -0.18, dOuter) * (0.5 + 0.5 * mist) * p_density * edgeMask;
+  float softA = (1.0 - smoothstep(-0.18, 0.24, dOuter)) * (0.5 + 0.5 * mist) * p_density * edgeMask;
   float flatA = fill(dFlat) * edgeMask;
   float a = mix(softA, flatA, S);
 

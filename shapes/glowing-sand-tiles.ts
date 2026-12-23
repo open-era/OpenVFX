@@ -97,7 +97,7 @@ export const sandCushion = defineShape({
   col = mix(col, c2, pocket * 0.78);
 
   // Soft themes feather smoothly into the surrounding ground; flat themes stay crisp and solid.
-  float softMask = smoothstep(0.06, -0.34, d);
+  float softMask = (1.0 - smoothstep(-0.34, 0.06, d));
   float flatMask = fill(d);
   float a = mix(flatMask, softMask, smoothstep(0.15, 0.35, EDGE));
   vec3 outCol = EDGE < 0.2 ? inked(col, d) : col;

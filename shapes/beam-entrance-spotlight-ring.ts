@@ -267,7 +267,7 @@ vec4 shape(vec2 uv) {
   float quadGuard = 1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y)));
   float poolSoft = (1.0 - smoothstep(innerR, outerR, r)) * quadGuard;
   // Subtle crisp rim glow ring when edge is tighter, softening into a wide accent halo as softness rises.
-  float rimBand = exp(-pow((r - R * 0.92) / max(0.06 + 0.14 * soft, 0.05), 2.0)) * quadGuard;
+  float rimBand = exp(-pow(abs((r - R * 0.92) / max(0.06 + 0.14 * soft, 0.05)), 2.0)) * quadGuard;
   float coreSpot = (1.0 - smoothstep(0.0, R * (0.58 + 0.12 * p_pulse), r)) * quadGuard;
 
   float softA = clamp(poolSoft * 0.88 + rimBand * 0.45, 0.0, 0.96);

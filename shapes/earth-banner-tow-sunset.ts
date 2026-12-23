@@ -34,7 +34,7 @@ vec4 shape(vec2 uv) {
   float turf = vnoise(vec2(uv.x * 5.5 + seedOff, yShift * 6.0 + seedOff * 0.5));
 
   float topRim = smoothstep(-0.02 * rev, turfH * 0.92, yShift) * clamp(p_glow, 0.25, 2.0);
-  float snapWave = clamp(p_snap, 0.0, 1.0) * smoothstep(0.32, 0.0, abs(yShift - turfH * 0.65));
+  float snapWave = clamp(p_snap, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.32, abs(yShift - turfH * 0.65)));
 
   // Low sunset disc & warm horizon dome peeking just above the left-center of the grass strip!
   vec2 pIso = vec2(uv.x * ASPECT, uv.y);
@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   turfCol = mix(turfCol, mix(c2, c1, 0.5), clamp(snapWave * 0.68, 0.0, 0.82));
 
   float turfFill = fillw(dStrip, 0.30);
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
 
   if (EDGE <= 0.2) {
     // Flat / pixel themes: crisp graphic low sunset half-disc sitting cleanly behind the grass horizon!
@@ -160,7 +160,7 @@ vec4 shape(vec2 uv) {
   vec3 col = wheelHit > 0.5 && bodyHit < 0.5 ? wheelCol : airCol;
   col = mix(propCol, inked(col, dAll * 1.25), clamp(mainA / max(mainA + propA, 1e-4), 0.0, 1.0));
   float a = max(max(mainA, propA), propHalo);
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   return vec4(col, a * guard);
 }`,
 });
@@ -191,7 +191,7 @@ export const ropeSnapFlick = defineShape({
   col = mix(col, c0, max(coreFill, 1.0 - smoothstep(0.0, 0.36, rad)));
 
   float haloA = EDGE > 0.2 ? EDGE * 0.58 * halo(max(dAll, 0.0), 0.18 * s) * s : 0.0;
-  float guard = smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.98, 0.88, abs(uv.y));
+  float guard = (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.88, 0.98, abs(uv.y)));
   vec3 finalRgb = fillA > 0.01 ? inked(col, dAll * 1.9) : c1;
   return vec4(finalRgb, max(fillA, haloA) * guard);
 }`,

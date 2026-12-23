@@ -57,7 +57,7 @@ export const plasmaShell = defineShape({
   vec3 inkedCol = inked(col, inkD);
 
   // Soft outer halo in glowing themes, fading cleanly before the quad border.
-  float edgeMask = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloR = clamp(wall * 0.65 + 0.14, 0.08, 0.26);
   float haloA = (1.0 - S) * EDGE * p_halo * 0.72 * halo(max(d, 0.0), haloR) * edgeMask * on;
 
@@ -135,7 +135,7 @@ vec4 shape(vec2 uv) {
     if (d < dMin) { dMin = d; tMin = t; }
   }
 
-  float edgeMask = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
   // Taper each arc from full root width down to a sharp crackling needle tip.
   float taper = mix(1.0, 0.24, tMin);
   float w = max(p_width * taper, 0.6 * PIXEL);

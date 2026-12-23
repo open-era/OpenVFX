@@ -111,7 +111,7 @@ export const blurVeil = defineShape({
     float d = length(q - center) - orbR;
     // Soft photographic circle of confusion: soft interior + subtle bright caustic rim.
     float orbGlow = exp(-max(d, 0.0) / max(0.06, 0.11 * p_softness)) * (0.48 + 0.42 * smoothstep(orbR * 0.3, -orbR * 0.1, d));
-    float orbRim = exp(-pow(d / max(0.028, 0.045 * p_softness), 2.0)) * 0.45;
+    float orbRim = exp(-pow(abs(d / max(0.028, 0.045 * p_softness)), 2.0)) * 0.45;
     softBokeh = max(softBokeh, (orbGlow + orbRim) * openEnv);
 
     // Flat/pixel themes: crisp unmuddied bokeh circles alternating c0 (primary) and c2 (accent) fills.
@@ -288,11 +288,11 @@ export const lensBloom = defineShape({
 
   // Soft themes: silky luminous photographic bokeh discs (no hard dark rings).
   float haloR = min(0.24, 0.075 + 0.07 * p_softness);
-  float softFillA = exp(-max(dA, 0.0) / haloR) * (0.45 + 0.35 * smoothstep(0.05, -0.04, dA));
-  float softFillB = exp(-max(dB, 0.0) / haloR) * (0.42 + 0.34 * smoothstep(0.05, -0.04, dB));
-  float softFillC = exp(-max(dC, 0.0) / haloR) * (0.48 + 0.36 * smoothstep(0.05, -0.04, dC));
+  float softFillA = exp(-max(dA, 0.0) / haloR) * (0.45 + 0.35 * (1.0 - smoothstep(-0.04, 0.05, dA)));
+  float softFillB = exp(-max(dB, 0.0) / haloR) * (0.42 + 0.34 * (1.0 - smoothstep(-0.04, 0.05, dB)));
+  float softFillC = exp(-max(dC, 0.0) / haloR) * (0.48 + 0.36 * (1.0 - smoothstep(-0.04, 0.05, dC)));
   float softFill = max(softFillA, max(softFillB, softFillC));
-  float softRim = exp(-pow(dRim / max(0.025, 0.045 * p_softness), 2.0)) * 0.58;
+  float softRim = exp(-pow(abs(dRim / max(0.025, 0.045 * p_softness)), 2.0)) * 0.58;
   float softA = clamp(max(softFill * 0.68, softRim * 0.72), 0.0, 0.78);
 
   // Flat/pixel themes: crisp inked bokeh circles sitting around the blurred ring.

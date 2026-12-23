@@ -32,7 +32,7 @@ vec4 shape(vec2 uv) {
   float dw = max(p_dentW, 0.06);
   float dx = uv.x / dw;
   float dipMask = exp(-dx * dx);
-  float lipMask = exp(-pow((abs(dx) - 1.22) / 0.44, 2.0));
+  float lipMask = exp(-pow(abs((abs(dx) - 1.22) / 0.44), 2.0));
   float feel = clamp(p_dent, 0.0, 2.0);
   float yTop = baseTop - 0.30 * feel * dipMask + 0.16 * clamp(p_lip, 0.0, 1.5) * feel * lipMask;
 
@@ -59,11 +59,11 @@ vec4 shape(vec2 uv) {
 
   // Recessed dent: the pressed hollow sits darker, the compressed shoulders catch accent.
   float below = baseTop - uv.y;
-  float recess = clamp(below / max(0.30 * feel, 0.02), 0.0, 1.0) * exp(-pow(uv.x / (dw * 1.16), 2.0));
+  float recess = clamp(below / max(0.30 * feel, 0.02), 0.0, 1.0) * exp(-pow(abs(uv.x / (dw * 1.16)), 2.0));
   recess *= step(0.002, feel);
   body = mix(body, mix(c1, c0, 0.16) * 0.76, 0.76 * recess);
 
-  float shoulder = exp(-pow((abs(dx) - 1.04) / 0.24, 2.0));
+  float shoulder = exp(-pow(abs((abs(dx) - 1.04) / 0.24), 2.0));
   float within = smoothstep(baseTop + 0.02, baseTop - 0.04, uv.y) * smoothstep(bottomY + 0.35, baseTop - 0.10, uv.y);
   body = mix(body, mix(c2, c0, 0.22), 0.78 * shoulder * within * clamp(feel, 0.0, 1.4));
 

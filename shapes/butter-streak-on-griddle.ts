@@ -30,7 +30,7 @@ export const griddlePlate = defineShape({
   top = mix(top, c2, 0.72 * stroke(dTop + 0.105, 0.034));
   top = mix(top, c0 * 0.32, 0.60 * stroke(dTop + 0.215, 0.024));
   // Dark seam where the top face rolls over the thick front lip.
-  top = mix(top, c0 * 0.26, 0.72 * smoothstep(-0.30, -0.70, q.y) * smoothstep(-0.16, -0.03, dTop));
+  top = mix(top, c0 * 0.26, 0.72 * (1.0 - smoothstep(-0.70, -0.30, q.y)) * smoothstep(-0.16, -0.03, dTop));
 
   // Front lip of the slab, a shade darker with a small highlight near its top edge.
   float lipT = smoothstep(-0.825, -0.575, q.y);
@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   float d = min(dFace, dSkirt);
   // Top face: bright butter with a soft glossy slash and a beveled edge.
   vec3 face = mix(c0, c1, 0.12 + 0.22 * smoothstep(-0.35, 0.75, q.y));
-  float slash = smoothstep(0.30, 0.08, abs(q.y - 0.30 * q.x - 0.10)) * smoothstep(0.74, 0.28, abs(q.x + 0.06));
+  float slash = (1.0 - smoothstep(0.08, 0.30, abs(q.y - 0.30 * q.x - 0.10))) * (1.0 - smoothstep(0.28, 0.74, abs(q.x + 0.06)));
   face = mix(face, c2, 0.55 * p_gloss * slash);
   float bevel = smoothstep(-0.18, -0.02, dFace) * fillw(dFace, 0.22);
   face = mix(face, c2, 0.36 * p_gloss * bevel);

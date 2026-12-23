@@ -26,7 +26,7 @@ export const bokkenBlade = defineShape({
 
   // Smooth profile: wrapped hilt, small practice guard collar at s = 0.30, gently tapered wooden blade to tip.
   float butt = smoothstep(0.0, 0.045, s);
-  float tip = smoothstep(1.0, 0.86, s);
+  float tip = (1.0 - smoothstep(0.86, 1.0, s));
   float hiltW = 0.165 * butt;
   float bladeW = mix(0.235, 0.155, smoothstep(0.32, 0.88, s)) * tip;
   float bodyW = mix(hiltW, bladeW, smoothstep(0.27, 0.33, s));
@@ -54,7 +54,7 @@ export const bokkenBlade = defineShape({
   vec3 hiltCol = mix(c1, c0, 0.25 + 0.22 * wrap);
 
   vec3 col = mix(hiltCol, bladeCol, bladeZone);
-  float guardMask = smoothstep(0.038, 0.014, abs(s - 0.30));
+  float guardMask = (1.0 - smoothstep(0.014, 0.038, abs(s - 0.30)));
   col = mix(col, c2, 0.85 * guardMask);
 
   float inkD = d * max(1.0, 0.09 / max(hw, 0.015));
@@ -85,7 +85,7 @@ export const airCutSnap = defineShape({
   if (w < 0.7 * px || w < 0.004) return vec4(0.0);
 
   float yNorm = clamp(abs(uv.y) / max(p_span, 0.1), 0.0, 1.0);
-  float taper = (1.0 - yNorm * yNorm) * smoothstep(1.0, 0.78, yNorm);
+  float taper = (1.0 - yNorm * yNorm) * (1.0 - smoothstep(0.78, 1.0, yNorm));
   float curveX = p_offset - p_bend * (uv.y * uv.y);
 
   // Leading main air-cut crescent.
@@ -95,7 +95,7 @@ export const airCutSnap = defineShape({
 
   // Finer echo ripple trailing slightly behind the leading cut.
   float dx2 = uv.x - (curveX - 0.24 - 0.4 * w);
-  float hw2 = max(w * 0.28 * taper * smoothstep(0.9, 0.4, yNorm), 0.0);
+  float hw2 = max(w * 0.28 * taper * (1.0 - smoothstep(0.4, 0.9, yNorm)), 0.0);
   float d2 = max(abs(dx2) - hw2, abs(uv.y) - p_span * 0.8);
 
   float d = min(d1, d2);

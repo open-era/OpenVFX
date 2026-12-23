@@ -12,7 +12,7 @@ export const stickerFront = defineShape({
   float d = (r - edgeR) * 0.92;
   float rim = smoothstep(0.0, 0.09, edgeR - r);
   float well = edgeR * 0.905;
-  float lip = smoothstep(0.04, 0.0, abs(r - well));
+  float lip = (1.0 - smoothstep(0.0, 0.04, abs(r - well)));
   vec3 col = mix(c1, c0, 0.32 + 0.68 * rim);
   col = mix(col, c2, 0.12 * (1.0 - rim));
   col *= 1.0 - 0.26 * lip;
@@ -71,7 +71,7 @@ export const holoFoil = defineShape({
   float tick = step(0.86, hash21(floor(uv * 17.0) + vec2(11.0, 5.0) * p_phase + floor(fract(U) * 2.0) * 4.0));
   tick *= smoothstep(0.0, 0.14, sin(3.14159265 * U)) * (1.0 - p_flat);
   col = mix(col, c2, p_sparkle * 0.5 * tick * (0.4 + 0.6 * sheen));
-  col *= 0.80 + 0.20 * smoothstep(0.0, -0.16, d);
+  col *= 0.80 + 0.20 * (1.0 - smoothstep(-0.16, 0.0, d));
 
   return vec4(inked(col, d), fill(d));
 }`,

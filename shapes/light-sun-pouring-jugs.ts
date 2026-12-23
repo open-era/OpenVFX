@@ -37,7 +37,7 @@ export const clayJug = defineShape({
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -89,10 +89,10 @@ vec4 shape(vec2 uv) {
   // c0 = secondary (glazed terracotta clay vessel),
   // c1 = primary (warm sunlit glaze highlight on shoulder & rim),
   // c2 = accent (brimming liquid light at mouth, spout flare & decorative shoulder stripe).
-  float shoulderBand = smoothstep(0.08, 0.01, abs(uv.y - 0.04)) * step(dBellyFoot, 0.02);
+  float shoulderBand = (1.0 - smoothstep(0.01, 0.08, abs(uv.y - 0.04))) * step(dBellyFoot, 0.02);
   float glazeArc = exp(-pow(length((uv - vec2(0.16, -0.02)) / vec2(0.24, 0.30)), 2.0)) * sheenAmt;
-  float rimSheen = smoothstep(-0.08, 0.02, dVessel) * smoothstep(0.04, -0.02, dVessel) * smoothstep(-0.3, 0.35, uv.x);
-  float shadeShadow = smoothstep(0.18, -0.44, uv.x);
+  float rimSheen = smoothstep(-0.08, 0.02, dVessel) * (1.0 - smoothstep(-0.02, 0.04, dVessel)) * smoothstep(-0.3, 0.35, uv.x);
+  float shadeShadow = (1.0 - smoothstep(-0.44, 0.18, uv.x));
 
   vec3 clayCol = mix(c0, mix(c0, INK, 0.42), shadeShadow * 0.55);
   float glazeMix = clamp(glazeArc * 0.72 + rimSheen * 0.55, 0.0, 0.90);
@@ -136,7 +136,7 @@ export const sunlightPour = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -150,7 +150,7 @@ vec4 shape(vec2 uv) {
   // Gravity parabola from jug lip (-0.54, +0.72) bending rightward and plunging to landing spot (+0.52, -0.74).
   float yNorm = clamp((0.72 - uv.y) / 1.46, 0.0, 1.0);
   float s = sqrt(yNorm);
-  float yCap = smoothstep(0.78, 0.68, uv.y) * smoothstep(-0.80, -0.68, uv.y);
+  float yCap = (1.0 - smoothstep(0.68, 0.78, uv.y)) * smoothstep(-0.80, -0.68, uv.y);
 
   // Curve centerline x(s): starts horizontally off lip, curves smoothly under gravity.
   float xCenter = -0.54 + 1.06 * pow(s, 0.64) * (0.85 + 0.15 * bendAmt);
@@ -168,7 +168,7 @@ vec4 shape(vec2 uv) {
   // Rounded teardrop meniscus at head and tail, pinching into glistening beads as the pour ends!
   float headTaper = smoothstep(head + 0.01, head - 0.10, s);
   float tailTaper = smoothstep(tail - 0.01, tail + 0.13, s);
-  float endRound = mix(1.0, min(headTaper, tailTaper), smoothstep(0.02, 0.25, tail) + smoothstep(0.95, 0.20, head));
+  float endRound = mix(1.0, min(headTaper, tailTaper), smoothstep(0.02, 0.25, tail) + (1.0 - smoothstep(0.20, 0.95, head)));
   float beadWave = 0.5 + 0.5 * sin(s * 24.0 - p_flow * TAU * 1.4);
   float beadPinch = smoothstep(0.28, 0.78, tail) * (1.0 - pow(beadWave, 1.4));
   float halfW = (0.095 + 0.088 * wScale) * gravitySlim * clamp(endRound, 0.22, 1.0) * (1.0 - 0.72 * beadPinch);
@@ -233,7 +233,7 @@ export const sunPool = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -265,7 +265,7 @@ vec4 shape(vec2 uv) {
   float crownFlat = step(r, crownR * 0.92) * step(0.25, splashAmt);
 
   // Warm rim meniscus framing the edge of the pool (in secondary/accent).
-  float rimBand = smoothstep(0.12, 0.0, abs(dPool)) * bodySoft;
+  float rimBand = (1.0 - smoothstep(0.0, 0.12, abs(dPool))) * bodySoft;
   float rimBandFlat = step(-0.11, dPool) * step(dPool, 0.0);
 
   // Colour roles:

@@ -121,7 +121,7 @@ export const polarRidgeLine = defineShape({
   float span = 0.78 * (0.32 + 0.68 * h);
   float tx = clamp(abs(uv.x) / max(span, 0.01), 0.0, 1.0);
   // Crisp tapered ridge silhouette without protruding flat feet at the ends.
-  float env = smoothstep(1.0, 0.62, tx);
+  float env = (1.0 - smoothstep(0.62, 1.0, tx));
 
   // Three angular faceted crag peaks (triangular ridges, not smooth rounded hills).
   float k1 = max(0.0, 1.0 - abs(uv.x + 0.4) * 2.85) * 0.58;

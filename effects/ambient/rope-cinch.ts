@@ -14,7 +14,6 @@ export default defineEffect({
   timing: 'once',
   duration: 1.6,
   extent: 1.8,
-  center: [0, 1.48],
   extentMax: 1.8,
   kind: 'cord',
   objects: ['post'],
@@ -59,8 +58,6 @@ function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
   const spacing = Math.min(0.085, Math.max(0.012, 2*clearance/(turns-1) - 2.06*thickness));
   const size = keys([0, 0], [0.055, 1.46*k], [0.11, 1.8*k], [0.755, 1.8*k], [0.815, 1.62*k], [0.9, 0.46*k], [0.955, 0]);
   const meshSize = (u: number) => (u > 0.86 ? 0 : size(u));
-  // Lift the stake so its bottom rests cleanly on the floor plane (y = 0) in 3D hosts.
-  const lift = (height + radius / 3.8 + 0.01) * 1.8;
   const pull = (u: number) => {
     const t = Math.min(1, Math.max(0, (u-0.085)/draw));
     const eased = t*t*(3-2*t);
@@ -70,7 +67,7 @@ function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
   const pitchAt = (u: number) => 2.06 * thickness + (1 - pull(u)) * spacing;
   const coil = (face: number, facing: 'camera' | 'upright') => fx.shape(cinchLine, {
     name: face === 2 ? 'tails' : 'coils', dur: 1.6, size, glow: 0,
-    pos: [0, lift, 0],
+    pos: [0, 0, 0],
     facing,
     color: 'primary', color2: 'secondary', color3: 'core',
     p: {
@@ -91,7 +88,7 @@ function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
         const sc = size(u);
         const twist = s * turns * Math.PI * 6 + strand * Math.PI;
         const r = (rCoil(u) + thickness * (0.04 + 0.1 * Math.cos(twist))) * sc;
-        const y = lift + (0.5 - s) * Math.max(0.3, turns - 0.55) * pitchAt(u) * sc + sign * thickness * 0.1 * Math.sin(twist) * sc;
+        const y = (0.5 - s) * Math.max(0.3, turns - 0.55) * pitchAt(u) * sc + sign * thickness * 0.1 * Math.sin(twist) * sc;
         return [r * Math.cos(a), y, r * Math.sin(a)];
       },
       width: (u) => thickness * (strand === 0 ? 1.55 : 0.95) * size(u),
@@ -103,7 +100,7 @@ function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
   }
   // Solid turned wooden stake gives the piling cylindrical mass beneath the grain card without peeking past it in 2D.
   fx.mesh({
-    name: 'post', dur: 1.6, pos: [0, 0, lift], size: meshSize,
+    name: 'post', dur: 1.6, pos: [0, 0, 0], size: meshSize,
     geometry: {
       kind: 'lathe',
       profile: [[0, -height * 0.98], [radius * 0.96, -height * 0.98], [radius * 0.96, height * 0.98], [radius * 0.88, height * 1.0], [0, height * 1.0]],
@@ -113,7 +110,7 @@ function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
     rim: 0.42, emissive: fx.look.solid > 0 ? 0 : 0.14, fallback: 'none',
   });
   fx.shape(cinchPost, {
-    name: 'post', dur: 1.6, pos: [0, lift, 0], facing: 'camera', size, glow: 0, color: 'secondary', color2: 'accent', color3: 'core',
+    name: 'post', dur: 1.6, pos: [0, 0, 0], facing: 'camera', size, glow: 0, color: 'secondary', color2: 'accent', color3: 'core',
     p: { radius, height },
   });
   coil(2, 'upright');

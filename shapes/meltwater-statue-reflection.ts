@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
   float inside = fillw(d, 0.12);
   float waveS = sin(a + 0.7 * g.x + p_phase * 0.8);
   float gap = 1.0 + waveS;
-  float wGap = 0.9 * pow(p_slice, 4.0);
+  float wGap = 0.9 * pow(abs(p_slice), 4.0);
   float keep = smoothstep(wGap - 0.012, wGap + 0.012, gap);
   float inPool = 1.0 - smoothstep(-0.025, 0.035, shore);
   float waterSide = 1.0 - smoothstep(-0.005, 0.025, g.y);

@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   // Sunlit top ridge & raised shoulder (c1) grades into deeper compacted torso (c0); joint seams & eye gleam (c2).
   float topLight = smoothstep(-0.42, 0.48, q.y + q.x * 0.32);
   float strata = 0.5 + 0.5 * sin(q.y * 22.0 + q.x * 3.5);
-  float seamSel = smoothstep(0.018, -0.014, dSeams) * smoothstep(0.03, -0.03, dBody);
+  float seamSel = (1.0 - smoothstep(-0.014, 0.018, dSeams)) * (1.0 - smoothstep(-0.03, 0.03, dBody));
   vec3 col = mix(c0, c1, clamp(topLight * 0.84 + strata * 0.16, 0.0, 1.0));
   col = mix(col, c2, clamp(seamSel * 0.95, 0.0, 1.0));
 
@@ -130,7 +130,7 @@ export const duneFootCone = defineShape({
   // Sunlit dune crest (c1) on the upper face, wind-carved sand ripples & bounce gleam (c2) along the spill cone.
   float crest = smoothstep(baseY + 0.04, moundY - 0.01, p.y);
   float ripple = smoothstep(0.55, 0.92, sin(p.x * 16.0 - p.y * 8.0 - sw * 3.14159)) * crest;
-  float rimGlint = smoothstep(0.07, 0.0, abs(p.y - moundY)) * smoothstep(0.55, 0.0, abs(p.x - 0.28));
+  float rimGlint = (1.0 - smoothstep(0.0, 0.07, abs(p.y - moundY))) * (1.0 - smoothstep(0.0, 0.55, abs(p.x - 0.28)));
   vec3 col = mix(c0, c1, clamp(crest * 0.85, 0.0, 1.0));
   col = mix(col, c2, clamp(max(ripple * 0.55, rimGlint * 0.88), 0.0, 1.0));
 

@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
 
   // Inner bright refraction glow near the bottom belly of the hanging drop.
   float bellyD = length((uv - vec2(0.04 * bulbR, bulbY - 0.30 * bulbR * elong)) / max(bulbR * 0.55, 0.03));
-  float belly = smoothstep(1.0, 0.1, bellyD) * (1.0 - 0.55 * S) * 0.48 * p_gloss;
+  float belly = (1.0 - smoothstep(0.1, 1.0, bellyD)) * (1.0 - 0.55 * S) * 0.48 * p_gloss;
 
   // Crisp specular highlight droplet on the upper-left side of the bulb.
   vec2 hp = (uv - vec2(-0.34 * bulbR, bulbY + 0.18 * bulbR * elong)) / max(vec2(0.22, 0.36) * bulbR * (0.75 + 0.25 * p_gloss), vec2(0.02));

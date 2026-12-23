@@ -24,8 +24,8 @@ export const duneFan = defineShape({
   float env = sqrt(max(0.0, 1.0 - xNorm * xNorm));
   float taper = pow(env, 1.35);
 
-  float leftBank = 0.56 * exp(-pow((q.x + 0.36) * 1.9, 2.0));
-  float rightFan = (0.18 + 0.16 * sp) * exp(-pow((q.x - 0.24) * 1.45, 2.0));
+  float leftBank = 0.56 * exp(-pow(abs((q.x + 0.36) * 1.9), 2.0));
+  float rightFan = (0.18 + 0.16 * sp) * exp(-pow(abs((q.x - 0.24) * 1.45), 2.0));
   float botY = -0.36 - 0.04 * env;
   float topY = botY + (leftBank + rightFan + 0.16) * taper;
 
@@ -43,24 +43,24 @@ export const duneFan = defineShape({
   float slopeDepth = topY - q.y;
   float ripWave = sin(slopeDepth * 24.0 + q.x * 5.5 - p_flow * 4.2 + 0.9 * sin(q.x * 4.0));
   float ripple = 0.5 + 0.5 * ripWave;
-  float fanZone = smoothstep(-0.22, 0.42, q.x) * smoothstep(0.26, 0.0, slopeDepth);
+  float fanZone = smoothstep(-0.22, 0.42, q.x) * (1.0 - smoothstep(0.0, 0.26, slopeDepth));
   float crestBand = smoothstep(0.60, 0.90, ripple) * (0.38 + 0.62 * fanZone);
-  float troughBand = smoothstep(0.45, 0.10, ripple) * smoothstep(0.02, 0.14, slopeDepth);
+  float troughBand = (1.0 - smoothstep(0.10, 0.45, ripple)) * smoothstep(0.02, 0.14, slopeDepth);
 
   // Sunlit crest along the upper dune ridge, rich shaded sand in troughs & leeward lower bank
-  float sunRidge = smoothstep(0.32, 0.01, slopeDepth);
-  float leeShadow = smoothstep(-0.15, -0.58, q.x) * smoothstep(0.05, 0.30, slopeDepth);
+  float sunRidge = (1.0 - smoothstep(0.01, 0.32, slopeDepth));
+  float leeShadow = (1.0 - smoothstep(-0.58, -0.15, q.x)) * smoothstep(0.05, 0.30, slopeDepth);
 
   float aa = mix(max(0.016, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   vec3 col = mix(c1, c0, 0.30 + 0.64 * sunRidge);
   col = mix(col, c1 * 0.80, clamp(troughBand * 0.58 + leeShadow * 0.35, 0.0, 0.82));
-  col = mix(col, c2, clamp(crestBand * 0.72 + smoothstep(0.08, 0.0, slopeDepth) * 0.35, 0.0, 0.88));
+  col = mix(col, c2, clamp(crestBand * 0.72 + (1.0 - smoothstep(0.0, 0.08, slopeDepth)) * 0.35, 0.0, 0.88));
 
   if (S > 0.5) {
     vec3 celCol = mix(c1, c0, step(0.44, sunRidge - troughBand * 0.30 - leeShadow * 0.25));
-    celCol = mix(celCol, c2, step(0.58, crestBand + smoothstep(0.05, 0.0, slopeDepth) * 0.35));
+    celCol = mix(celCol, c2, step(0.58, crestBand + (1.0 - smoothstep(0.0, 0.05, slopeDepth)) * 0.35));
     vec3 celOut = inked(celCol, moundD);
     return vec4(celOut, fill(moundD) * edgeFade);
   }
@@ -134,11 +134,11 @@ export const statueForearm = defineShape({
   float armD = min(min(shaftD, bracerD), handD);
 
   // Carved Velkhar geometric relief bands on bracer cuff, elbow collar & forearm flute
-  float bracerTrim = smoothstep(0.018, 0.004, abs(abs(q.x - 0.145) - 0.056)) * step(bracerD, 0.005);
-  float bracerChevron = smoothstep(0.016, 0.004, abs(abs(q.y - armMidY) * 0.7 - abs(q.x - 0.145))) * step(bracerD, 0.005);
-  float elbowBand = smoothstep(0.024, 0.006, abs(q.x + 0.42)) * step(shaftD, 0.005);
-  float fluteCrease = smoothstep(0.020, 0.004, abs(q.y - (armMidY - 0.01))) * step(-0.46, q.x) * step(q.x, 0.04);
-  float knuckleLine = smoothstep(0.016, 0.004, abs(q.y + 0.012)) * step(0.43, q.x) * step(q.x, 0.66);
+  float bracerTrim = (1.0 - smoothstep(0.004, 0.018, abs(abs(q.x - 0.145) - 0.056))) * step(bracerD, 0.005);
+  float bracerChevron = (1.0 - smoothstep(0.004, 0.016, abs(abs(q.y - armMidY) * 0.7 - abs(q.x - 0.145)))) * step(bracerD, 0.005);
+  float elbowBand = (1.0 - smoothstep(0.006, 0.024, abs(q.x + 0.42))) * step(shaftD, 0.005);
+  float fluteCrease = (1.0 - smoothstep(0.004, 0.020, abs(q.y - (armMidY - 0.01)))) * step(-0.46, q.x) * step(q.x, 0.04);
+  float knuckleLine = (1.0 - smoothstep(0.004, 0.016, abs(q.y + 0.012))) * step(0.43, q.x) * step(q.x, 0.66);
   float relief = clamp(bracerTrim + bracerChevron * 0.85 + elbowBand * 0.9 + fluteCrease * 0.45 + knuckleLine * 0.55, 0.0, 1.0);
 
   // 4. Sliding sand blanket hugging the upper curve ahead of the sweeping slip-front
@@ -150,17 +150,17 @@ export const statueForearm = defineShape({
   float combinedD = min(armD, sandD);
 
   // Bright tumbling slip-lip right along the active moving avalanche front
-  float slipBand = exp(-pow((q.x - frontX) / (0.11 + 0.04 * sh), 2.0)) * smoothstep(-0.12, 0.04, q.y - armMidY);
+  float slipBand = exp(-pow(abs((q.x - frontX) / (0.11 + 0.04 * sh)), 2.0)) * smoothstep(-0.12, 0.04, q.y - armMidY);
   float sandCover = clamp(sandZone * (1.0 - smoothstep(0.72, 0.96, unc)), 0.0, 1.0);
 
   // 3D cylindrical stone shading & wind-polished upper sheen revealed behind frontX
   float relY = clamp((q.y - armMidY) / max(armRad, 0.08), -1.0, 1.0);
   float bevel = 0.5 + 0.5 * relY;
   float polishRidge = smoothstep(0.30, 0.85, relY) * (1.0 - sandCover) * clamp(pol * 0.72, 0.12, 1.0);
-  float polishSweep = exp(-pow((q.x - (frontX - 0.24)) * 3.0, 2.0)) * smoothstep(0.14, 0.85, relY) * (1.0 - sandCover) * pol * 0.58;
+  float polishSweep = exp(-pow(abs((q.x - (frontX - 0.24)) * 3.0), 2.0)) * smoothstep(0.14, 0.85, relY) * (1.0 - sandCover) * pol * 0.58;
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // Stone base colour in rich c0 (secondary), sunlit top & polished gleam in c1/c2, carved relief in c2 (accent)
   vec3 stoneCol = c0 * mix(0.68, 1.06, bevel);

@@ -56,7 +56,7 @@ export const gutSpool = defineShape({
   // Inner wooden hub collar and rotating peg pin with a clear cross-grain notch.
   float notch = smoothstep(0.70, 0.95, abs(cos(turn * 2.0)));
   vec3 collarRgb = mix(c1, c0, 0.28 * notch);
-  vec3 pinRgb = mix(c2, c1, 0.42 * smoothstep(0.035, 0.0, abs(sin(turn)) * r - 0.025));
+  vec3 pinRgb = mix(c2, c1, 0.42 * (1.0 - smoothstep(0.0, 0.035, abs(sin(turn)) * r - 0.025)));
 
   // Composite face colours cleanly from outside in.
   vec3 face = flangeRgb;

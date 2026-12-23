@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
 
   // Front of the tilted orbit (uv.y < 0) reads warmer/closer in c0; back arc deepens cleanly into c1.
   float ang = atan(uv.y / max(b, 0.01), uv.x / max(a, 0.01));
-  float front = smoothstep(0.65, -0.75, sin(ang));
+  float front = (1.0 - smoothstep(-0.75, 0.65, sin(ang)));
 
   // Highlight wave travelling round the ring in lockstep with the stars (whole turns -> seamless loop).
   float rot = 6.2831853 * (p_turns * U + p_phase);

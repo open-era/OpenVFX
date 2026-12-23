@@ -4,19 +4,18 @@ import { needleStar } from '../../shapes/flag-stitch-glint.ts';
 type Control = 'count' | 'wave' | 'depth' | 'notch' | 'gauge' | 'reach' | 'travel';
 const duration = 2.2;
 const POLE_X = -0.79;
-const BASE_Y = 0.825;
 const FLAG_X0 = -0.765;
 const FLAG_X1 = 0.82;
 const FLAG_SPAN = FLAG_X1 - FLAG_X0;
 const poleProfile: readonly [number, number][] = [
-  [0, 0],
-  [0.042, 0],
-  [0.035, 0.05],
-  [0.035, 1.42],
-  [0.052, 1.435],
-  [0.036, 1.45],
-  [0.079, 1.54],
-  [0, 1.65],
+  [0, -0.825],
+  [0.042, -0.825],
+  [0.035, -0.775],
+  [0.035, 0.595],
+  [0.052, 0.61],
+  [0.036, 0.625],
+  [0.079, 0.715],
+  [0, 0.825],
 ];
 
 function smooth(t: number) {
@@ -45,7 +44,7 @@ function reflect(calm: boolean) {
       const wave = amplitude*s*(Math.sin(phi) + 0.22*Math.sin(2*phi + 0.6));
       const liftZ = amplitude*1.05*s*(Math.sin(phi) + 0.22*Math.sin(2*phi + 0.6));
       const sc = size(u);
-      return [POLE_X*radius + (x - POLE_X)*sc, (y + BASE_Y + wave)*sc, (liftZ + zBias)*sc];
+      return [POLE_X*radius + (x - POLE_X)*sc, (y + wave)*sc, (liftZ + zBias)*sc];
     };
     const xNotch = FLAG_X1 - notch;
     const xTip = FLAG_X1 - 0.03;
@@ -171,7 +170,7 @@ export default defineEffect({
     en: ['glint travels along flag stitching', 'light runs stitch by stitch', 'banner seam sparkle', 'embroidered pennant glimmer', 'shine along a flag hem'],
     zh: ['旗帜缝线上掠过的闪光', '旗边逐针闪亮', '燕尾旗滚边反光', '沿绣线移动的星光'],
   },
-  events: ['checkpoint', 'victory'], timing: 'once', duration, extent: 2.05, extentMax: 2.28, center: [0, 1.73],
+  events: ['checkpoint', 'victory'], timing: 'once', duration, extent: 2.05, extentMax: 2.28,
   kind: 'pathpulse', objects: ['flag', 'stitches'],
   params: {
     count: { default: 12, min: 7, max: 17, about: 'Number of stitches along the top hem.' },

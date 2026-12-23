@@ -12,11 +12,7 @@ const turntable = (calm: boolean) => function build(fx: Fx) {
   const rot = (u: number) => start - spin * u;
   const close = { size: keys([0, 1], [0.12, 1.025], [0.53, 0.29], [0.72, 0]) };
   const azimuth = 0.5 + 0.5 * fx.rand.next();
-  const height = size * 0.94;
-  // The flat mesh view projects height at 30 degrees. Offset the base along the floor
-  // so the spindle projects to the same centre as the printed face even during release.
-  const inset = height * (2 - Math.sqrt(3));
-  const face = (z: number) => ({ facing: 'upright', pos: [0, height, size * z - inset] } as const);
+  const face = (z: number) => ({ facing: 'upright', pos: [0, 0, size * z] } as const);
   // Two matching half pressings leave the spindle eye open all the way through.
   for (const side of [-1, 1]) {
     const outline: [number, number][] = [];
@@ -28,7 +24,7 @@ const turntable = (calm: boolean) => function build(fx: Fx) {
       const a = Math.PI * i / 8;
       outline.push([0.032 * Math.cos(a), side * 0.032 * Math.sin(a)]);
     }
-    fx.mesh({ name: 'vinyl', size, close, pos: [0, inset, height], color: 'secondary', color2: 'primary', color3: 'core',
+    fx.mesh({ name: 'vinyl', size, close, pos: [0, 0, 0], color: 'secondary', color2: 'primary', color3: 'core',
       geometry: { kind: 'extrude', outline, depth: 0.046, bevel: 0.004 },
       emissive: 0.06, rim: 0.28, fallback: 'none' });
   }
@@ -62,7 +58,7 @@ export default defineEffect({
   },
   events: ['ui.target'],
   timing: 'loop', duration: 3, release: 0.48, attack: 0.15,
-  center: [0, 1.46], extent: 1.65, extentMax: 2.9,
+  extent: 1.65, extentMax: 2.9,
   kind: 'sweep', objects: ['vinyl', 'label'],
   params: {
     radius: { default: 1.46, min: 0.9, max: 2.05, about: 'Outside radius of the record in effect units.' },

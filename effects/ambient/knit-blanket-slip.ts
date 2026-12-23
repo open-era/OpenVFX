@@ -1,7 +1,7 @@
 import { defineEffect, ease } from '../../core/index.ts';
 import type { Role } from '../../core/index.ts';
 import type { ChairSolid } from '../../shapes/knit-blanket-slip.ts';
-import { CHAIR_KL, chairLift, chairSolids, knitThrow } from '../../shapes/knit-blanket-slip.ts';
+import { CHAIR_KL, chairSolids, knitThrow } from '../../shapes/knit-blanket-slip.ts';
 
 const duration = 2.35;
 const limit = (n: number) => Math.min(1, Math.max(0, n));
@@ -17,7 +17,6 @@ export default defineEffect({
   },
   events: ['item.drop'],
   timing: 'once', duration, extent: 1.7, extentMax: 1.7,
-  center: [0, chairLift],
   kind: 'deform', objects: ['chair'],
   params: {
     width: { default: .37, min: .25, max: .41, about: 'Half span of the throw relative to the chair frame.' },
@@ -48,12 +47,11 @@ export default defineEffect({
     const drift = (u: number) => .085*Math.tanh(fx.look.wind*u*u*.62);
     const p = { width, folds, gauge: Math.round(gauge), phase, fringe, travel, drift,
       skew: skew*(calm ? .25 : 1), swell: Math.sqrt(fx.intensity)*(calm ? .68 : 1) };
-    // The spindle chair is a set of solid extruded parts standing on the floor, modelled in the drawing's own uv
-    // space with heights stretched by 2/sqrt(3) to cancel the 30-degree look-down of flat 2D hosts. `center` and the
-    // away offsets keep the 2D projection exactly where the drawn chair was, its feet still at the same contact point.
-    // Front legs sit at the floor origin, the seat slab in the middle, the back panel and rear legs deeper behind.
-    const L = chairLift;
-    const at = (away: number): [number, number, number] => [0, away, CHAIR_KL * (L - 0.5 * away)];
+    // The spindle chair is a set of solid extruded parts centred on the play point, modelled in the drawing's own uv
+    // space with heights stretched by 2/sqrt(3) to cancel the 30-degree look-down of flat 2D hosts. The away offsets
+    // keep the 2D projection exactly where the drawn chair was, its feet still at the same contact point.
+    // Front legs sit at the origin depth, the seat slab in the middle, the back panel and rear legs deeper behind.
+    const at = (away: number): [number, number, number] => [0, away, CHAIR_KL * (-0.5 * away)];
     const parts = chairSolids(back);
     // A taller back leans slightly further behind the seat, keeping its inlay and knobs proud of its front face.
     const backAway = 0.40 + 0.12 * (back - 0.76);
@@ -74,7 +72,7 @@ export default defineEffect({
     chair(parts.lip, -0.03, 'core', 'accent', 'core', 0.35, 0.04);
     // The knitted throw and its fringe keep the original drawings: fixed upright cards standing in space in front of
     // the chair at their own depths, so the camera turn separates cloth from seat while the 2D x/y stays as drawn.
-    const card = (z: number): [number, number, number] => [0, L, z];
+    const card = (z: number): [number, number, number] => [0, 0, z];
     fx.shape(knitThrow, { name: 'blanket', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, pos: card(0.30), facing: 'upright', p });
     fx.shape(knitThrow, { name: 'fringe', dur: duration, size, color: 'accent', color2: 'core', glow: 0, pos: card(0.42), facing: 'upright', p: { ...p, trim: 1 } });
     fx.sound('hit', { at: .08 + slide/Math.max(1,rate), volume: .14, pitch: .58 });

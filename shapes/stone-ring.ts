@@ -139,7 +139,7 @@ export const sandBank = defineShape({
   // Ripple crests catch the accent colour in broken patches; troughs darken in the second colour.
   float ridge = pow(0.5 + 0.5 * sin(rp), 3.0) * (0.55 + 0.45 * vnoise(vec2(uv.x * 2.7 + seed * 8.0, drift * 0.6)));
   sand = mix(sand, c2, 0.42 * ridge * (0.45 + 0.55 * p_wave));
-  sand = mix(sand, c1 * 0.68, 0.30 * smoothstep(0.22, 0.02, band) * (0.4 + 0.6 * p_wave));
+  sand = mix(sand, c1 * 0.68, 0.30 * (1.0 - smoothstep(0.02, 0.22, band)) * (0.4 + 0.6 * p_wave));
   // Bright lip just under the advancing crest.
   float lip = fillw(-0.070 - topD, 0.11);
   sand = mix(sand, c2, 0.56 * lip);

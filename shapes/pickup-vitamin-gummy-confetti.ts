@@ -67,7 +67,7 @@ vec4 shape(vec2 uv) {
   // Translucent gummy shading: bright sugary inner core, deeper chewy rim, accent tint along tentacle tips.
   float inner = clamp(smoothstep(0.0, -0.26 * sc, d), 0.0, 1.0);
   float rim = clamp(1.0 - inner, 0.0, 1.0);
-  float isTent = smoothstep(0.06, -0.14, q.y);
+  float isTent = (1.0 - smoothstep(-0.14, 0.06, q.y));
   vec3 gummy = mix(c1, c0, 0.36 + 0.64 * inner);
   // Rich accent tint along the plump curling tentacles and tips so 3-colour palettes shine.
   gummy = mix(gummy, c2, clamp(isTent * (0.34 + 0.52 * tipMask), 0.0, 0.82));
@@ -75,13 +75,13 @@ vec4 shape(vec2 uv) {
   // Cute subtle candy eye dimples on the dome.
   float eyeL = length(q - vec2(-0.12, 0.20));
   float eyeR = length(q - vec2(0.14, 0.20));
-  float eyes = smoothstep(0.06, 0.03, min(eyeL, eyeR));
+  float eyes = (1.0 - smoothstep(0.03, 0.06, min(eyeL, eyeR)));
   gummy = mix(gummy, c1 * 0.38, eyes * 0.78);
 
   // Wet-glossy specular highlight bean on upper-left of the gummy dome.
   vec2 sp = (q - vec2(-0.12, 0.35)) * rot2(0.55);
-  float spec = smoothstep(0.14, 0.03, length(sp * vec2(1.0, 1.85)));
-  float specDot = smoothstep(0.065, 0.015, length(q - vec2(0.06, 0.42)));
+  float spec = (1.0 - smoothstep(0.03, 0.14, length(sp * vec2(1.0, 1.85))));
+  float specDot = (1.0 - smoothstep(0.015, 0.065, length(q - vec2(0.06, 0.42))));
   float sheen = clamp((spec + specDot * 0.7) * (0.55 + 0.45 * p_gloss), 0.0, 1.0);
   vec3 hiRgb = mix(c0, vec3(1.0), 0.64);
   gummy = mix(gummy, hiRgb, sheen * 0.75);
@@ -131,14 +131,14 @@ vec4 shape(vec2 uv) {
   float bodyA = fill(d) * step(0.1, p_size);
 
   // Curved ceramic shading: lighter on top-left face, deeper underneath, accent stripe under the rim.
-  float lit = smoothstep(0.55, -0.45, q.x * 0.7 - q.y * 0.6);
-  float rimBand = smoothstep(0.04, 0.14, q.y) * smoothstep(0.28, 0.18, q.y);
+  float lit = (1.0 - smoothstep(-0.45, 0.55, q.x * 0.7 - q.y * 0.6));
+  float rimBand = smoothstep(0.04, 0.14, q.y) * (1.0 - smoothstep(0.18, 0.28, q.y));
   float topLip = smoothstep(0.13, 0.22, q.y);
   vec3 body = c0 * mix(0.44, 0.88, lit);
   body = mix(body, c1, clamp(rimBand * 0.72 + topLip * 0.35, 0.0, 0.85));
 
   // Crisp glossy streak on the curved ceramic belly.
-  float streak = smoothstep(0.12, 0.02, length((q - vec2(-0.22, -0.06)) * vec2(1.6, 0.85)));
+  float streak = (1.0 - smoothstep(0.02, 0.12, length((q - vec2(-0.22, -0.06)) * vec2(1.6, 0.85))));
   body = mix(body, c2, clamp(streak * 0.68 * p_gloss + topLip * lit * 0.35, 0.0, 0.85));
 
   vec3 solidRgb = inked(body, d);
@@ -184,7 +184,7 @@ vec4 shape(vec2 uv) {
   // Smooth polished counter tone + accent edge trim + warm catch-light where the gummy bounces.
   vec3 slab = c0 * mix(0.38, 0.74, topFace);
   slab = mix(slab, c2, edgeLine * 0.42);
-  float hitPool = exp(-pow((p.x - p_bounceX) * 2.2, 2.0)) * clamp(p_bounceGlow, 0.0, 1.4);
+  float hitPool = exp(-pow(abs((p.x - p_bounceX) * 2.2), 2.0)) * clamp(p_bounceGlow, 0.0, 1.4);
   slab = mix(slab, c1, clamp(hitPool * (0.35 + 0.55 * topFace), 0.0, 0.85));
 
   float inkD = d * max(1.4, 0.14 / max(th, 0.02));

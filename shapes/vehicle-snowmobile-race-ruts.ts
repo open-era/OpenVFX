@@ -45,7 +45,7 @@ export const startGateLamps = defineShape({
       float countdown = step(fi, litCount);
       if (EDGE >= 0.2) countdown *= 0.5 + 0.5 * smoothstep(fi, fi + 0.15, litCount);
       float lit = (1.0 - p_dark) * (isLast > 0.5 ? p_go : countdown);
-      float inLens = smoothstep(0.025, -0.025, ld);
+      float inLens = (1.0 - smoothstep(-0.025, 0.025, ld));
       if (inLens > 0.01) {
         bestLit = max(bestLit, lit * inLens);
         bestGo = max(bestGo, isLast * p_go * (1.0 - p_dark) * inLens);
@@ -99,7 +99,7 @@ export const snowStartRuts = defineShape({
   float stripD = length(max(stripQ, vec2(0.0))) + min(max(stripQ.x, stripQ.y), 0.0) - 0.05;
 
   // Crisp starting chalk stripe across the front edge of the packed snow pad.
-  float lineMask = smoothstep(0.055, 0.015, abs(q.y - 0.24));
+  float lineMask = (1.0 - smoothstep(0.015, 0.055, abs(q.y - 0.24)));
 
   // Deep parallel snowmobile track ruts carved backward from the starting line as p_carve grows 0 -> 1.
   float rn = clamp(floor(p_ruts + 0.5), 2.0, 6.0);
@@ -107,14 +107,14 @@ export const snowStartRuts = defineShape({
   float rutStep = rutSpan / max(rn - 1.0, 1.0);
   float rutDepth = 0.0;
   float rutRim = 0.0;
-  float yCut = smoothstep(0.24, -0.38, q.y) * smoothstep(-0.42, mix(0.2, -0.36, p_carve), q.y);
+  float yCut = (1.0 - smoothstep(-0.38, 0.24, q.y)) * smoothstep(-0.42, mix(0.2, -0.36, p_carve), q.y);
   for (int i = 0; i < 6; i += 1) {
     float fi = float(i);
     if (fi < rn) {
       float rx = -rutSpan * 0.5 + fi * rutStep;
       float dx = abs(q.x - rx);
-      rutDepth = max(rutDepth, smoothstep(0.082, 0.032, dx) * yCut);
-      rutRim = max(rutRim, exp(-pow((dx - 0.082) / 0.028, 2.0)) * yCut);
+      rutDepth = max(rutDepth, (1.0 - smoothstep(0.032, 0.082, dx)) * yCut);
+      rutRim = max(rutRim, exp(-pow(abs((dx - 0.082) / 0.028), 2.0)) * yCut);
     }
   }
 

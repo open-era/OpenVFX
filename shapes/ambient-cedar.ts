@@ -150,7 +150,7 @@ export const cedarTrunk = defineShape({
   params: { x: -0.3, width: 0.17, flutes: 6, dark: 0.55, lit: 1 },
   thin: '',
   glsl: `vec4 shape(vec2 uv) {
-  float foot = smoothstep(-0.35, -1.0, uv.y);
+  float foot = (1.0 - smoothstep(-1.0, -0.35, uv.y));
   float hw = p_width * (1.0 + 0.7 * foot * foot);
   float dx = uv.x - p_x - 0.03 * sin(uv.y * 2.0 + 1.0);
   float d = max(abs(dx) - hw, abs(uv.y) - 0.93);

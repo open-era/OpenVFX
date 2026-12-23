@@ -44,9 +44,8 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   const teeth = Math.round(11 - 5 * gn);
   const startAngle = 0.45;
   const housingSizeQ = housingSize * 1.06;
-  const lift = 1.02 * housingSize;
   const zStep = fx.rand.range(0.18, 0.22) * housingSizeQ;
-  const hubY = lift - 0.1 * housingSizeQ;
+  const hubY = -0.1 * housingSizeQ;
   const ratchetQ = housingSize * 0.98;
   const armReach = Math.max(0.46, Math.min(0.68, 0.42 + 0.22 * crankLength));
   const armQuad = housingSize * (0.98 + 0.34 * crankLength);
@@ -87,13 +86,13 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   // ---- 1) Cast-metal campervan awning crank housing & striped roller cassette bar
   fx.mesh({
     name: 'housing', geometry: cassetteGeo, at: GROW, variation: 0,
-    pos: [0, 0.17 * housingSizeQ, lift], size: housingSizeQ,
+    pos: [0, 0.17 * housingSizeQ, 0], size: housingSizeQ,
     color: 'primary', color2: 'secondary', color3: hiRole('housing'),
     rim: 0.55, fallback: 'none', close: solidClose,
   });
   fx.mesh({
     name: 'housing', geometry: gearboxGeo, at: GROW, variation: 0,
-    pos: [0, 0.13 * housingSizeQ, lift], size: housingSizeQ,
+    pos: [0, 0.13 * housingSizeQ, 0], size: housingSizeQ,
     color: 'secondary', color2: 'primary', color3: hiRole('housing'),
     rim: 0.5, fallback: 'none', close: solidClose,
   });
@@ -101,7 +100,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     name: 'housing', facing: 'upright',
     loop: false,
     dur: GROW,
-    pos: [0, lift, 0.015 * housingSizeQ],
+    pos: [0, 0, 0.015 * housingSizeQ],
     size: housingSizeQ,
     color: 'primary',
     color2: 'secondary',
@@ -117,7 +116,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   fx.shape(awningCrankHousing, {
     name: 'housing', facing: 'upright',
     at: GROW,
-    pos: [0, lift, 0.015 * housingSizeQ],
+    pos: [0, 0, 0.015 * housingSizeQ],
     size: housingSizeQ,
     color: 'primary',
     color2: 'secondary',
@@ -392,7 +391,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: GROW,
-    pos: [0.1 * housingSize, lift + 0.1 * housingSize],
+    pos: [0.1 * housingSize, 0.1 * housingSize],
     color: 'primary',
     radius: housingSize * 2.4,
     intensity: (u) => 0.45 + 0.35 * clickPulse(u),
@@ -424,7 +423,7 @@ export default defineEffect({
   attack: GROW,
   release: RELEASE,
   extent: 2.35,
-  center: [0, 1.05],
+  center: [0, -0.25],
   // At housingSize 1.65, crankLength 1.45, dustFall 1.8: crankArm quad reaches 2.43 from hub (-0.17) and falling dust reaches y ≈ -3.65 (3.40 below center).
   extentMax: 4.05,
   elemental: true,

@@ -56,7 +56,7 @@ export const glassRim = defineShape({
   float lipOut = halo(abs(t - 0.90), 0.16);
   float lipIn = halo(t, 0.20);
   body = mix(body, c0, clamp(sh * (0.75 * lipOut + 0.35 * lipIn), 0.0, 1.0));
-  body = mix(body, c1 * 0.5, 0.35 * smoothstep(0.35, 0.05, t));
+  body = mix(body, c1 * 0.5, 0.35 * (1.0 - smoothstep(0.05, 0.35, t)));
   if (EDGE < 0.2) {
     body = mix(c1 * 0.7, c0, step(0.34, t + 0.30 * arc));
     body = mix(body, c0, step(0.22, arc * (0.3 + 0.7 * t)));

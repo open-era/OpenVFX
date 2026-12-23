@@ -151,8 +151,8 @@ vec4 shape(vec2 uv) {
   float innerGlow = exp(-length(vec2(q.x * 0.9, q.y - 0.02)) * 2.5) * lit;
   float bowlMask = fillw(dBowl * open, 0.14);
   float ringMask = fillw(dRing * open, 0.14);
-  float wickTip = smoothstep(0.09, 0.0, length(vec2(q.x, q.y + 0.15))) * lit;
-  float rimSheen = smoothstep(0.06, 0.0, abs(q.y - 0.36)) * step(abs(q.x), 0.46);
+  float wickTip = (1.0 - smoothstep(0.0, 0.09, length(vec2(q.x, q.y + 0.15)))) * lit;
+  float rimSheen = (1.0 - smoothstep(0.0, 0.06, abs(q.y - 0.36))) * step(abs(q.x), 0.46);
 
   vec3 lampCol = c0;
   lampCol = mix(lampCol, c1, clamp(bowlMask * 0.52 + innerGlow * 0.72, 0.0, 0.88));

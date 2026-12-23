@@ -50,9 +50,9 @@ export const sandbagSack = defineShape({
   float xN = clamp(q.x / max(bodyW, 0.001), -1.0, 1.0);
   float lit = clamp(0.58 + 0.36 * yN - 0.18 * xN, 0.0, 1.0);
   vec3 paint = mix(c1 * 0.78, c0, smoothstep(0.04, 0.86, lit));
-  float crown = smoothstep(0.52, 0.98, yN) * (0.55 + 0.45 * smoothstep(0.4, -0.5, xN));
+  float crown = smoothstep(0.52, 0.98, yN) * (0.55 + 0.45 * (1.0 - smoothstep(-0.5, 0.4, xN)));
   paint = mix(paint, mix(c0, c2, 0.65), 0.58 * crown);
-  paint = mix(paint, c1 * 0.60, 0.50 * smoothstep(0.22, 0.0, yN));
+  paint = mix(paint, c1 * 0.60, 0.50 * (1.0 - smoothstep(0.0, 0.22, yN)));
   float flank = smoothstep(0.55, 1.0, abs(xN)) * (0.45 + 0.55 * (1.0 - yN));
   paint = mix(paint, c1 * 0.68, 0.50 * flank);
 

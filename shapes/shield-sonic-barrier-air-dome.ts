@@ -26,7 +26,7 @@ const float PI = 3.14159265;
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
 
   // Two smooth lute-pluck swells per 2s loop (C1-periodic at U = 0 and U = 1).
   float t2 = fract(U * 2.0 + 0.18);
-  float pluck = smoothstep(0.0, 0.12, t2) * exp(-t2 * 2.3) * smoothstep(1.0, 0.84, t2);
+  float pluck = smoothstep(0.0, 0.12, t2) * exp(-t2 * 2.3) * (1.0 - smoothstep(0.84, 1.0, t2));
   float act = 0.30 + 0.70 * pluck;
 
   // Dome arch coordinates: sharp flat ground edge at y = -0.60, dome crown at y = +0.74.
@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   float dArch = rDome - 1.0;
   float dGround = yGround - uv.y;
   float dDome = max(dArch, dGround);
-  float insideSoft = smoothstep(0.04, -0.02, dDome);
+  float insideSoft = (1.0 - smoothstep(-0.02, 0.04, dDome));
   float insideFlat = step(0.0, -dDome);
 
   // Concentric acoustic shimmer rings travelling outward strictly inside the curved air dome.
@@ -74,15 +74,15 @@ vec4 shape(vec2 uv) {
 
   // Sharp protective outer shell rim + crisp horizontal ground-contact cut edge.
   float outerThick = (0.044 + 0.026 * rimW) * (0.90 + 0.22 * act);
-  float outerRimSoft = exp(-pow(dArch / max(outerThick, 0.02), 2.0)) * smoothstep(yGround - 0.04, yGround + 0.03, uv.y);
+  float outerRimSoft = exp(-pow(abs(dArch / max(outerThick, 0.02)), 2.0)) * smoothstep(yGround - 0.04, yGround + 0.03, uv.y);
   float outerRimFlat = step(-outerThick * 1.25, dArch) * step(dArch, 0.015) * step(yGround - 0.01, uv.y);
 
   // Secondary inner cloak-shoulder lining tucked neatly behind the outer rim in flat themes.
   float cloakBandFlat = step(-outerThick * 2.45, dArch) * step(dArch, -outerThick * 1.25) * step(0.16, ny) * insideFlat;
 
   float baseThick = 0.036 + 0.022 * rimW;
-  float baseSpan = smoothstep(1.06, 0.94, abs(nx));
-  float baseLipSoft = exp(-pow((uv.y - yGround) / max(baseThick, 0.018), 2.0)) * baseSpan;
+  float baseSpan = (1.0 - smoothstep(0.94, 1.06, abs(nx)));
+  float baseLipSoft = exp(-pow(abs((uv.y - yGround) / max(baseThick, 0.018)), 2.0)) * baseSpan;
   float baseLipFlat = step(abs(uv.y - yGround), baseThick * 0.90) * step(abs(nx), 1.01);
 
   // Harmonic nodal crest glints along the outer arch (reacting to humPitch).
@@ -148,7 +148,7 @@ const float PI = 3.14159265;
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -158,7 +158,7 @@ vec4 shape(vec2 uv) {
 
   // Synced to the same two plucks per 2s period.
   float t2 = fract(U * 2.0 + 0.18);
-  float pluck = smoothstep(0.0, 0.10, t2) * exp(-t2 * 2.0) * smoothstep(1.0, 0.84, t2);
+  float pluck = smoothstep(0.0, 0.10, t2) * exp(-t2 * 2.0) * (1.0 - smoothstep(0.84, 1.0, t2));
   float act = 0.34 + 0.66 * pluck;
 
   float span = 0.74;
@@ -183,7 +183,7 @@ vec4 shape(vec2 uv) {
   float lineW = 0.030 + 0.020 * wScale;
   float str1Soft = exp(-pow(dStr1 / max(lineW, 0.018), 2.0)) * inSpanSoft;
   float str2Soft = exp(-pow(dStr2 / max(lineW * 1.15, 0.02), 2.0)) * inSpanSoft * 0.80;
-  float envGlow = smoothstep(0.07, -0.02, dEnv) * inSpanSoft * 0.32 * act;
+  float envGlow = (1.0 - smoothstep(-0.02, 0.07, dEnv)) * inSpanSoft * 0.32 * act;
 
   float str1Flat = step(dStr1, lineW * 1.15) * inSpanFlat;
   float str2Flat = step(dStr2, lineW * 0.85) * inSpanFlat;
@@ -193,7 +193,7 @@ vec4 shape(vec2 uv) {
   vec2 pR = uv - vec2(span, 0.0);
   float pinSize = 0.088 + 0.026 * wScale + 0.024 * pluck;
   float dPin = min(abs(pL.x) + abs(pL.y), abs(pR.x) + abs(pR.y)) - pinSize;
-  float pinSoft = smoothstep(0.03, -0.015, dPin);
+  float pinSoft = (1.0 - smoothstep(-0.015, 0.03, dPin));
   float pinFlat = step(0.0, -dPin);
 
   // Colour roles:
@@ -240,7 +240,7 @@ export const sonicGroundSeal = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -250,7 +250,7 @@ vec4 shape(vec2 uv) {
   float rimW = clamp(p_rim, 0.4, 2.0);
 
   float t2 = fract(U * 2.0 + 0.18);
-  float pluck = smoothstep(0.0, 0.12, t2) * exp(-t2 * 2.3) * smoothstep(1.0, 0.84, t2);
+  float pluck = smoothstep(0.0, 0.12, t2) * exp(-t2 * 2.3) * (1.0 - smoothstep(0.84, 1.0, t2));
   float act = 0.32 + 0.68 * pluck;
 
   float r = length(uv);
@@ -261,7 +261,7 @@ vec4 shape(vec2 uv) {
   float dOuter = r - edgeR;
 
   float thick = 0.044 + 0.024 * rimW;
-  float outerSoft = exp(-pow(dOuter / max(thick, 0.02), 2.0));
+  float outerSoft = exp(-pow(abs(dOuter / max(thick, 0.02)), 2.0));
   float outerFlat = step(abs(dOuter), thick * 0.92);
 
   // Nested expanding acoustic ripples travelling out to the sharp perimeter edge.

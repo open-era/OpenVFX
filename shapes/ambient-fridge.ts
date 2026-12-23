@@ -19,7 +19,7 @@ export const fridgeWedge = defineShape({
   float side = 1.0 - 0.3 * smoothstep(0.4, 1.0, ang / max(p_open, 0.01));
   float lit = mix(1.0, (0.2 + 0.8 * pow(1.0 - t, p_fall)) * side * p_lum, soft);
   float bd = (abs(fract(q.x / p_gap - p_phase + 0.5) - 0.5) - 0.5 * p_thick) * p_gap;
-  lit *= 1.0 - p_cut * soft * smoothstep(0.03, -0.01, bd) * smoothstep(0.03, 0.14, q.x);
+  lit *= 1.0 - p_cut * soft * (1.0 - smoothstep(-0.01, 0.03, bd)) * smoothstep(0.03, 0.14, q.x);
   float a = fill(d) * lit * step(0.004, p_open);
   float near = mix(step(0.4 * p_lum, t), smoothstep(0.0, 0.6, t), soft);
   float far = mix(step(0.74, t), smoothstep(0.4, 1.0, t), soft);
@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   float d = min(d0, min(d1, d2));
   float a = max(fill(d), soft * 0.5 * halo(max(d, 0.0), 0.08)) * step(0.004, p_open);
   a *= mix(1.0, 0.35 + 0.65 * g, soft);
-  return vec4(mix(c0, c1, smoothstep(0.0, -0.05, d)), a);
+  return vec4(mix(c0, c1, (1.0 - smoothstep(-0.05, 0.0, d))), a);
 }`,
 });
 

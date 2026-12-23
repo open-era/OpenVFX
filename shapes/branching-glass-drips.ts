@@ -28,7 +28,7 @@ vec4 shape(vec2 uv) {
   float n3 = vnoise(st * 11.5 + vec2(dr * 1.2, -dr * 0.8) + 2.1);
   float clouds = 0.55 * n1 + 0.30 * n2 + 0.15 * n3;
   float den = clamp(p_density, 0.0, 1.0);
-  float sheen = smoothstep(0.95, -0.55, p.y * 0.7 + p.x * 0.35);
+  float sheen = (1.0 - smoothstep(-0.55, 0.95, p.y * 0.7 + p.x * 0.35));
   float mass = clamp(0.40 + 0.68 * (clouds - 0.40) + 0.16 * p.y, 0.0, 1.0);
   float frost = smoothstep(0.60, 0.86, clouds);
   // Condensation beads: jittered cells with tiny bright crowns.

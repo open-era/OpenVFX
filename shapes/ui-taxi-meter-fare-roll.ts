@@ -54,7 +54,7 @@ export const meterBezel = defineShape({
   float trimCov = fillw(dTrim, max(trimW * 2.0, 0.05)) * step(dOut, 0.01);
 
   // Crisp upper curved glass highlight along the top bezel lip.
-  float glossBand = exp(-pow((uv.y - hy * 0.78) / max(hy * 0.16, 0.02), 2.0)) * step(dOut, 0.0) * clamp(p_gloss * 0.42, 0.0, 0.78);
+  float glossBand = exp(-pow(abs((uv.y - hy * 0.78) / max(hy * 0.16, 0.02)), 2.0)) * step(dOut, 0.0) * clamp(p_gloss * 0.42, 0.0, 0.78);
   float edgeFade = 1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y)));
   float outerGlow = EDGE * halo(max(dOut, 0.0), hy * (0.24 + 0.14 * p_glow)) * 0.46 * edgeFade;
 
@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical drum shading: deep mechanical cylinder recess with crisp specular glass ribbon near the top edge.
   float cylShade = clamp(cos(cellY * 1.3), 0.2, 1.0);
-  float glossStreak = exp(-pow((cellY - 0.66) * 6.5, 2.0)) * clamp(p_gloss * 0.5, 0.0, 0.85);
+  float glossStreak = exp(-pow(abs((cellY - 0.66) * 6.5), 2.0)) * clamp(p_gloss * 0.5, 0.0, 0.85);
   float activeDrum = fromRight < 1.5 ? 1.0 : 0.4;
   float backGlow = clamp(p_catchGlow * activeDrum * cylShade, 0.0, 1.15);
 

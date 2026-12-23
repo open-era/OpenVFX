@@ -129,7 +129,7 @@ export const waterfallRipples = defineShape({
   float isPix = step(0.0001, PIXEL);
 
   // Open pool lies in front and to the sides; soften behind the waterfall curtain.
-  float poolBias = mix(0.48, 1.0, smoothstep(0.45, -0.20, q.y));
+  float poolBias = mix(0.48, 1.0, (1.0 - smoothstep(-0.20, 0.45, q.y)));
   float shimmer = 0.022 * sin(q.x * 5.0 + 6.2831853 * U * waves) + 0.015 * cos(ang * 3.0 - 6.2831853 * U * waves);
 
   float cov = 0.0;

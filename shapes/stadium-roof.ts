@@ -42,7 +42,7 @@ export const stadiumRoof = defineShape({
   float rimIn = max(rimOut - rimW, oc + 0.06);
   float open = clamp(p_open, 0.0, 1.0);
   float grow = mix(oc + 0.002, rimIn + 0.012, open);
-  float edgeFade = smoothstep(1.0, 0.82, r);
+  float edgeFade = (1.0 - smoothstep(0.82, 1.0, r));
 
   // Radial ribs: triangular wave in angle, active between the inner ring and the unfolding front.
   float ang = a / TAU * n;

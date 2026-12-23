@@ -20,7 +20,7 @@ float sdSeg(vec2 p, vec2 a, vec2 b) {
 float sdHullBody(vec2 q) {
   // Generous curved fiberglass side panel sweeping up toward the plump rounded nose (+x).
   float bowLift = smoothstep(0.05, 0.84, q.x) * 0.14;
-  float sternLift = smoothstep(-0.18, -0.80, q.x) * 0.05;
+  float sternLift = (1.0 - smoothstep(-0.80, -0.18, q.x)) * 0.05;
   vec2 p = q - vec2(0.0, bowLift + sternLift - 0.14);
   float dMain = sdRoundBox(p, vec2(0.76, 0.34), 0.25);
   // Plump rounded bow prow bulb for unmistakable leisure pedalo silhouette.
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
   float dBowCollar = abs(length(vec2((p.x - 0.06) * 0.9, ay * 2.1)) - 0.24) - max(minPx, 0.028);
   dBowCollar = max(dBowCollar, -p.x - 0.16);
   dLines = min(dLines, dBowCollar);
-  float tailFade = smoothstep(1.45, 0.28, back) * smoothstep(-0.32, 0.02, back);
+  float tailFade = (1.0 - smoothstep(0.28, 1.45, back)) * smoothstep(-0.32, 0.02, back);
   float crest = 0.5 + 0.5 * sin(back * 10.0 - p_phase * 6.2831853);
 
   if (p_flat > 0.5 || EDGE <= 0.2) {
@@ -127,7 +127,7 @@ vec4 shape(vec2 uv) {
 
   // Rubber bumper rub-rail curving smoothly along the upper waist of the hull.
   float bowLift = smoothstep(0.05, 0.84, uv.x) * 0.14;
-  float sternLift = smoothstep(-0.18, -0.80, uv.x) * 0.05;
+  float sternLift = (1.0 - smoothstep(-0.80, -0.18, uv.x)) * 0.05;
   float railY = 0.05 + bowLift + sternLift;
   float dBumper = max(dHull - 0.012, abs(uv.y - railY) - 0.038);
 
@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
   float curveX = smoothstep(-0.75, 0.72, uv.x);
   vec3 hullCol = mix(candyDeep, candyBase, smoothstep(0.08, 0.72, curveY) * 0.86 + 0.14 * curveX);
   // Subtle lake bounce light under the rounded lower chine.
-  float waterBounce = smoothstep(0.26, 0.02, curveY) * 0.26;
+  float waterBounce = (1.0 - smoothstep(0.02, 0.26, curveY)) * 0.26;
   hullCol = mix(hullCol, c2, waterBounce);
 
   // Contrasting cockpit seats, sun canopy awning stripes, and deep rub-rail bumper.
@@ -177,7 +177,7 @@ vec4 shape(vec2 uv) {
   float inHull = fillw(dHull, 0.16);
 
   float bowLift = smoothstep(0.05, 0.84, uv.x) * 0.14;
-  float sternLift = smoothstep(-0.18, -0.80, uv.x) * 0.05;
+  float sternLift = (1.0 - smoothstep(-0.80, -0.18, uv.x)) * 0.05;
   float curveCenterY = -0.09 + bowLift + sternLift;
 
   // Broad sky-reflection horizon band hugging the curved hull side.
@@ -193,7 +193,7 @@ vec4 shape(vec2 uv) {
   // Broad sky reflection band + luminous upper clear-coat specular ridge.
   float skyBand = clamp(1.0 - abs(dy) / bandThick, 0.0, 1.0);
   skyBand = skyBand * skyBand * (3.0 - 2.0 * skyBand) * along;
-  float hotLine = exp(-pow((dy - bandThick * 0.24) / max(bandThick * 0.24, 0.01), 2.0)) * along;
+  float hotLine = exp(-pow(abs((dy - bandThick * 0.24) / max(bandThick * 0.24, 0.01)), 2.0)) * along;
 
   // Crisp 4-point star glint riding the rounded bow shoulder where the light settles.
   vec2 gp = vec2(clamp(0.42 + driftX * 0.55, -0.35, 0.68), curveCenterY + 0.08);

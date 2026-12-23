@@ -3,11 +3,9 @@ import type { Vec3 } from '../../core/index.ts';
 import { bit, rock, spoil, strata } from '../../shapes/earth-underground.ts';
 
 const UP = Math.PI / 2;
-// Lift the rock block so its base sits on the 3D floor (y = 0) while preserving the 2D layout around its middle.
-const LIFT = 1.826;
 // The block of rock, in units: its surface, the middle and half-height of its picture, and the half-height of the bit.
-const SURFACE = 1.1 + LIFT;
-const MID = -0.05 + LIFT;
+const SURFACE = 1.1;
+const MID = -0.05;
 const HALF = 1.85;
 const BIT_HALF = 0.64;
 // How far a full-depth hole goes down from the surface, in units.
@@ -39,7 +37,7 @@ export default defineEffect({
   timing: 'once',
   duration: TOTAL,
   extent: 2.2,
-  center: [0, 2.08],
+  center: [0, 0.25],
   // A block 1.35 times as wide has half-width 2.3; the bit stands about 2.5 above the surface at its highest.
   extentMax: 2.3,
   elemental: true,

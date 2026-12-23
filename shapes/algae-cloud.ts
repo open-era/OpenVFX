@@ -34,7 +34,7 @@ export const algaeCloud = defineShape({
   float arm = cos(armN * twist + ph * 2.0 + 1.2 * rr);
   float ridge = smoothstep(0.30, 0.92, 0.5 + 0.5 * arm);
   float trough = smoothstep(0.15, 0.85, 0.5 - 0.5 * arm);
-  float heart = smoothstep(0.62, 0.06, rr) * mix(0.45, 1.0, p_heart);
+  float heart = (1.0 - smoothstep(0.06, 0.62, rr)) * mix(0.45, 1.0, p_heart);
 
   // Fine granular algae cells scattered through the body.
   vec2 gq = rot2(0.6 * ph + 0.35 * rr) * uv * 7.0;
@@ -43,7 +43,7 @@ export const algaeCloud = defineShape({
   float gh = hash21(gc + vec2(floor(ph * 13.0), 3.0));
   float dotR = 0.18 + 0.1 * (1.0 - p_grain);
   float speckRaw = smoothstep(dotR, dotR * 0.45, length(gf - 0.18 * vec2(cos(gh * 6.2832), sin(gh * 6.2832)))) * step(0.5, gh);
-  speckRaw *= smoothstep(1.0, 0.55, rr);
+  speckRaw *= (1.0 - smoothstep(0.55, 1.0, rr));
   float speck = speckRaw * p_grain;
 
   float edgeFade = (1.0 - smoothstep(0.74, 0.9, abs(uv.x))) * (1.0 - smoothstep(0.74, 0.9, abs(uv.y)));

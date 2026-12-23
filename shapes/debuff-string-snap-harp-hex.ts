@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle vertical spruce wood grain along the soundboard face.
   float grainCoord = uv.x * 0.86 - uv.y * 0.50;
-  float grain = smoothstep(0.025, 0.004, abs(fract(grainCoord * 16.0) - 0.5) * 0.06);
+  float grain = (1.0 - smoothstep(0.004, 0.025, abs(fract(grainCoord * 16.0) - 0.5) * 0.06));
 
   // Soft-theme carved spruce harp shading.
   float lightBias = clamp(0.42 + 0.48 * uv.x + 0.32 * uv.y, 0.0, 1.0);
@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
   float coreW = max(0.011, 0.016 * widen);
   float seepW = (0.085 + 0.068 * glowAmt) * widen;
   float coreMask = smoothstep(coreW * 1.8, coreW * 0.25, dMinCrack) * onBoard;
-  float seepAura = smoothstep(seepW, 0.0, dMinCrack) * smoothstep(0.14, -0.02, dBoard) * clamp(0.55 + 0.42 * glowAmt, 0.35, 1.0);
+  float seepAura = smoothstep(seepW, 0.0, dMinCrack) * (1.0 - smoothstep(-0.02, 0.14, dBoard)) * clamp(0.55 + 0.42 * glowAmt, 0.35, 1.0);
   float curlLip = smoothstep(coreW * 3.8, coreW * 1.4, dMinCrack) * (1.0 - coreMask) * onBoard;
 
   vec3 softRgb = mix(c0, c2, curlLip * 0.42);

@@ -4,8 +4,6 @@ import { refillGauge } from '../../shapes/refill-gauge.ts';
 
 type Param = 'length' | 'height' | 'start' | 'sweepTime' | 'divisions' | 'band' | 'softness';
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const LIFT = 1.05;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
 
 // Exact slanted chamfered housing matching shapes/refill-gauge.ts in world units (inset for gl2).
 function buildGaugeOutline(length: number, h: number): readonly Vec2[] {
@@ -37,15 +35,14 @@ function draw(fx: Fx<Param>, calm: boolean) {
   const shared = { aspect: length / h, level, divisions: Math.round(divisions) };
   const shine = fx.rand.range(0.83, 1.08);
   const warm = !fx.recoloured('charge');
-  const planeZ = -AWAY;
-  const faceZ = (front: number) => (u: number): Vec3 => [0, LIFT, planeZ + front * meshSize(u)];
+  const faceZ = (front: number) => (u: number): Vec3 => [0, 0, front * meshSize(u)];
   const depth = 0.24;
 
   // 1. Chunky beveled 3D slanted gauge housing behind the painted track/charge/sweep planes.
   fx.mesh({
     name: 'track', dur: fx.duration,
     geometry: { kind: 'extrude' as const, depth, bevel: 0.015, outline: buildGaugeOutline(length, h) },
-    pos: [0, AWAY, LIFT], size: open,
+    pos: [0, 0, 0], size: open,
     variation: 0, rot: 0, color: 'secondary', color2: 'accent', color3: 'core',
     emissive: 0, rim: 0.24,
     fallback: {
@@ -87,7 +84,7 @@ export default defineEffect({
     zh: ['橙色进度条回满', '能量条补充', '体力槽恢复', '血条扫光'],
   },
   events: ['pickup.powerup', 'pickup.health'],
-  timing: 'once', duration: 1.4, center: [0, LIFT], extent: 2.6, extentMax: 3.4,
+  timing: 'once', duration: 1.4, extent: 2.6, extentMax: 3.4,
   kind: 'sweep', objects: ['track'],
   params: {
     length: { default: 2.5, min: 1.9, max: 3.3, about: 'Half-length of the gauge including end clearance.' },

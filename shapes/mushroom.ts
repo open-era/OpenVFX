@@ -119,7 +119,7 @@ export const mushroomCap = defineShape({
 
   // Plump, rounded mushroom crown with broad shoulders and gently curled toroidal underside lobes.
   float arch = p_curl * 0.20 * exp(-ax * ax * 3.2);
-  float lipDroop = p_curl * 0.22 * exp(-pow((ax - 0.68) / 0.34, 2.0));
+  float lipDroop = p_curl * 0.22 * exp(-pow(abs((ax - 0.68) / 0.34), 2.0));
   float qyShaped = qy - arch + lipDroop * (1.0 - smoothstep(-0.45, 0.25, qy));
 
   // Broad majestic dome top (superellipse shoulders) rather than a narrow pointed peak.

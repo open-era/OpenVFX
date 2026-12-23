@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
 
   // Diagonal metallic polish glint sweeping cleanly across the medal face.
   float diag = (p.x * 0.78 + p.y * 0.62) - p_shine;
-  float glint = smoothstep(0.24, 0.03, abs(diag)) * step(-0.01, -d);
+  float glint = (1.0 - smoothstep(0.03, 0.24, abs(diag))) * step(-0.01, -d);
   body = mix(body, c2, glint * 0.88);
 
   vec3 haloCol = mix(c0, c2, 0.35);

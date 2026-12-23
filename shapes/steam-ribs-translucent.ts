@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   // soft wispy fringe in soft themes only; flat themes keep one clean inked silhouette
   float fringe = (1.0 - hard) * halo(max(d, 0.0), 0.22) * smoothstep(0.38, 0.78, n) * 0.62;
   float edge = max(abs(uv.x), abs(uv.y));
-  float mask = mix(smoothstep(0.99, 0.84, edge), step(edge, 0.96), hard);
+  float mask = mix((1.0 - smoothstep(0.84, 0.99, edge)), step(edge, 0.96), hard);
   return vec4(inked(rgb, d), max(body, fringe) * mask);
 }
 `,

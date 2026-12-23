@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
 
   // Central rachis (shaft) extending into a bare tapered quill at the base (-0.74 to +0.65).
   float qt = clamp((q.x + 0.74) / 1.39, 0.0, 1.0);
-  float shaftW = mix(0.038, 0.018, qt) + 0.015 * smoothstep(-0.42, -0.74, q.x);
+  float shaftW = mix(0.038, 0.018, qt) + 0.015 * (1.0 - smoothstep(-0.74, -0.42, q.x));
   shaftW = max(shaftW, 0.65 * PIXEL);
   float dShaft = max(abs(q.y) - shaftW, max(q.x - 0.65, -0.74 - q.x));
 
@@ -81,13 +81,13 @@ vec4 shape(vec2 uv) {
   vec3 vaneCol = mix(c0, c1, clamp(tipEdge * (0.78 + 0.22 * stria), 0.0, 1.0));
 
   // Fluffy base down highlight in c2 (accent) near the quill root.
-  float baseDown = smoothstep(0.28, 0.0, t) * (1.0 - 0.35 * acrossV);
+  float baseDown = (1.0 - smoothstep(0.0, 0.28, t)) * (1.0 - 0.35 * acrossV);
   vaneCol = mix(vaneCol, c2, baseDown * 0.72);
 
   // Angle-shifting sheen / iridescence band sweeping smoothly along the barbs as the feather rocks.
   float sheenAmt = clamp(p_sheen, 0.0, 2.0);
   float bandCenter = 0.48 + 0.36 * sin(p_phase * 6.2831853 + p_salt * 6.2831853);
-  float band = exp(-pow((t - bandCenter) / 0.22, 2.0));
+  float band = exp(-pow(abs((t - bandCenter) / 0.22), 2.0));
   float iridesce = band * (0.35 + 0.65 * stria) * clamp(sheenAmt * 0.52, 0.0, 0.95);
   vaneCol = mix(vaneCol, c2, iridesce);
 

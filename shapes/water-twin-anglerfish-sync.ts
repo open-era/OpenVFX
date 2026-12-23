@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
 
   // Skin: primary along the back, secondary toward the belly.
   vec3 skin = mix(c1 * 0.92, c0, smoothstep(-0.52, 0.22, v.y) * 0.88 + 0.12);
-  float belly = smoothstep(-0.02, -0.50, v.y);
+  float belly = (1.0 - smoothstep(-0.50, -0.02, v.y));
   skin = mix(skin, c1, belly * 0.72);
 
   // Accent spots along the back and flank.
@@ -105,7 +105,7 @@ vec4 shape(vec2 uv) {
   // Pectoral fin with alternating ray stripes and a dark seam.
   float pecAng = atan(v.y + 0.16, v.x - 0.02);
   vec3 pecCol = mix(c1, c2, 0.30 + 0.42 * (0.5 + 0.5 * sin(pecAng * 17.0 + 0.7)));
-  pecCol = mix(pecCol, c1 * 0.55, smoothstep(-0.33, -0.44, v.y) * 0.45);
+  pecCol = mix(pecCol, c1 * 0.55, (1.0 - smoothstep(-0.44, -0.33, v.y)) * 0.45);
   skin = mix(skin, c1 * 0.35, stroke(dPec - 0.002, 0.011) * 0.85);
   skin = mix(skin, pecCol, fillw(dPec, 0.12));
 
@@ -158,7 +158,7 @@ float afTaper(vec2 p, vec2 a, vec2 b, float ra, float rb) {
 vec4 shape(vec2 uv) {
   vec2 v = vec2(uv.x * p_flip, uv.y);
   float sw = clamp(p_sway, -1.0, 1.0);
-  float bend = smoothstep(-0.52, -0.94, v.x);
+  float bend = (1.0 - smoothstep(-0.94, -0.52, v.x));
   vec2 tv = v;
   tv.x -= 0.050 * sw * bend;
   tv.y += 0.020 * sw * bend;
@@ -186,7 +186,7 @@ vec4 shape(vec2 uv) {
   float stripe = 0.5 + 0.5 * sin((tv.y + 0.13) * 38.0 + tv.x * 10.0);
   vec3 col = mix(c1 * 0.92, c0, 0.26 + 0.20 * stripe);
   col = mix(col, c2, 0.18 + 0.34 * stripe);
-  float tipMask = smoothstep(-0.84, -0.96, v.x) + smoothstep(0.40, 0.52, v.y) + smoothstep(-0.56, -0.68, v.y);
+  float tipMask = (1.0 - smoothstep(-0.96, -0.84, v.x)) + smoothstep(0.40, 0.52, v.y) + (1.0 - smoothstep(-0.68, -0.56, v.y));
   col = mix(col, c2, clamp(tipMask, 0.0, 1.0) * 0.55);
   return vec4(inked(col, d), fillw(d, 0.30));
 }
@@ -302,7 +302,7 @@ vec4 shape(vec2 uv) {
   float shimmer = 0.88 + 0.12 * sin(ang * 3.0 + p_phase * 6.2831853 - 6.2831853 * U * 2.0);
   float wPhase = fract(pulses * U + p_phase);
   float waveR = mix(0.20, 0.86, wPhase);
-  float waveBand = exp(-pow((r - waveR) / 0.14, 2.0)) * sin(3.14159265 * wPhase);
+  float waveBand = exp(-pow(abs((r - waveR) / 0.14), 2.0)) * sin(3.14159265 * wPhase);
   float edgeFade = 1.0 - smoothstep(0.84, 1.0, length(uv));
   float softA = clamp((pow(fall, 1.65) * shimmer * (0.52 + 0.26 * breath) + waveBand * 0.32) * edgeFade, 0.0, 1.0);
   vec3 inner = mix(c1, c2, 0.28 + 0.52 * warmth);

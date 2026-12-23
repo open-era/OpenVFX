@@ -25,9 +25,9 @@ export const seabed = defineShape({
   float behind = fillw(nx + 0.05, 0.5);
   a *= mix(1.0, fillw(-spot * 0.3, 0.35), behind * p_roll);
   float lip = smoothstep(0.3, 0.98, nx);
-  float tail = smoothstep(0.35, -0.4, nx);
+  float tail = (1.0 - smoothstep(-0.4, 0.35, nx));
   vec3 foam = mix(c0, c1, tail);
-  foam = mix(foam, c1, 0.45 * smoothstep(0.52, 0.78, grain) * smoothstep(0.55, 0.0, nx));
+  foam = mix(foam, c1, 0.45 * smoothstep(0.52, 0.78, grain) * (1.0 - smoothstep(0.0, 0.55, nx)));
   foam = mix(foam, c2, lip * 0.85);
   return vec4(foam, a);
 }`,

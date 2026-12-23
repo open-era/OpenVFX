@@ -2,13 +2,11 @@ import { defineEffect, keys, TAU } from '../../core/index.ts';
 import type { Vec2, Vec3 } from '../../core/index.ts';
 import { jarGlass, jarGleam } from '../../shapes/jar-pulse.ts';
 
-// The jars are turned solids standing on the floor at the effect origin. Their parts are authored in the old
-// drawing's units (bottom to top, foot at 0), lifted by FLOOR_SHIFT so the feet rest on the ground plane while the
-// `center` below keeps the 2D projection in exactly the same place. The flat 2D view looks down 30 degrees, so the
-// profile heights are stretched by 2/sqrt(3) to project to the drawing's original height.
-const FLOOR_SHIFT = 0.815;
+// The jars are turned solids centred on the play point (their feet align on a level shelf below the origin).
+// The flat 2D view looks down 30 degrees, so profile heights are stretched by 2/sqrt(3) to match the drawing.
+const JAR_MID = 0.815;
 const FLAT_STRETCH = 2 / Math.sqrt(3);
-const strung = (profile: readonly Vec2[]): Vec2[] => profile.map(([r, z]) => [r, z * FLAT_STRETCH]);
+const strung = (profile: readonly Vec2[], shift: number): Vec2[] => profile.map(([r, z]) => [r, (z - shift) * FLAT_STRETCH]);
 
 /** Outer jar wall: rounded foot, belly, shoulder, neck and rolled rim. */
 const JAR_BODY: readonly Vec2[] = [
@@ -44,7 +42,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   kind: 'lamprow', objects: ['jars'], elemental: true,
   timing: 'loop', duration: 4, release: 0.48,
-  center: [0, FLOOR_SHIFT], extent: 2.4, extentMax: 2.9,
+  extent: 2.4, extentMax: 2.9,
   params: {
     count: { default: 3, min: 1, max: 3, about: 'Number of jars across the shelf.' },
     spacing: { default: 1.45, min: 1.23, max: 1.78, about: 'Distance between the centres of neighbouring jars.' },
@@ -66,13 +64,14 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     const close = { size: keys([0, 1], [0.16, 0.92], [0.7, 0], [1, 0]) };
     const strength = Math.min(1.16, Math.sqrt(fx.intensity));
-    const body = strung(JAR_BODY);
-    const lid = strung(JAR_LID);
     for (let i = 0; i < n; i++) {
       const index = i - (n - 1) / 2;
       const h = height * (1 - Math.abs(index) * 0.16);
       const x = spacing * index;
-      const y = 0.815 * (h - height) + FLOOR_SHIFT;
+      const y = JAR_MID * (h - height);
+      const shift = JAR_MID * (height / h);
+      const body = strung(JAR_BODY, shift);
+      const lid = strung(JAR_LID, shift);
       const phase = fx.rand.range(0, TAU);
       const beat = (u: number) => (0.5 + 0.5 * Math.cos(TAU * (Math.round(beats) * u - i * stagger - 0.12))) ** 4;
       const centre = (u: number): Vec3 => [x + h * drift * Math.sin(TAU * u + phase), y + h * (drift * Math.cos(TAU * 2 * u + phase) - 0.1), 0.06 * h];

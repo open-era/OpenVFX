@@ -27,7 +27,7 @@ export const starCore = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeMask = smoothstep(0.98, 0.88, r);
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, r));
   float s = fract(SEED * 17.31);
   vec2 q = rot2(p_spin * 6.2831853) * uv;
   float ang = atan(q.y, q.x);
@@ -106,7 +106,7 @@ export const nebulaShell = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeMask = smoothstep(0.985, 0.90, r);
+  float edgeMask = (1.0 - smoothstep(0.90, 0.985, r));
   float s1 = fract(SEED * 23.17);
   float s2 = fract(SEED * 41.73 + 0.37);
   vec2 dir = uv / max(r, 0.0001);
@@ -152,7 +152,7 @@ export const nebulaShell = defineShape({
 
   // Detached wispy filaments trailing off the outer shock front on soft themes.
   float wispMask = smoothstep(rOut * 0.62, rOut * 0.90, r) * (1.0 - smoothstep(rOut * 0.94, min(0.93, rOut + 0.15), r));
-  float wisp = EDGE * 0.48 * p_bloom * (1.0 - p_dissolve) * pow(ridgeB, 2.0) * wispMask * (0.4 + 0.6 * p_tear);
+  float wisp = EDGE * 0.48 * p_bloom * (1.0 - p_dissolve) * pow(abs(ridgeB), 2.0) * wispMask * (0.4 + 0.6 * p_tear);
 
   // On flat themes, cut slivers thinner than ~1.5 pixels cleanly off so no dark ink hairlines linger.
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));

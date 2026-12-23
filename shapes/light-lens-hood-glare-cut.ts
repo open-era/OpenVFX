@@ -67,8 +67,8 @@ export const lensGlassGlare = defineShape({
   float breath = 0.5 + 0.5 * cos(U * 6.2831853) * clamp(p_breathe, 0.0, 1.0);
   float yNorm = clamp(q.y / max(rad, 0.05) * 0.5 + 0.5, 0.0, 1.0);
   // Diagonal glass coating reflection streak + curved inner lens element crescent.
-  float diag = exp(-pow((q.x * 0.45 + q.y * 0.89 - rad * (0.14 + 0.09 * breath)) / (rad * 0.34), 2.0));
-  float innerArc = exp(-pow((r - rad * 0.52) / (rad * 0.11), 2.0)) * smoothstep(-0.4, 0.7, -q.y / max(rad, 0.05));
+  float diag = exp(-pow(abs((q.x * 0.45 + q.y * 0.89 - rad * (0.14 + 0.09 * breath)) / (rad * 0.34)), 2.0));
+  float innerArc = exp(-pow(abs((r - rad * 0.52) / (rad * 0.11)), 2.0)) * smoothstep(-0.4, 0.7, -q.y / max(rad, 0.05));
 
   float glareAmt = clamp((0.18 + 0.58 * yNorm + 0.34 * diag) * (0.68 + 0.32 * clamp(p_glare, 0.3, 1.6)), 0.0, 1.0);
   float glareMask = EDGE < 0.2 ? smoothstep(0.42, 0.58, glareAmt) : smoothstep(0.20, 0.78, glareAmt);
@@ -126,7 +126,7 @@ vec4 shape(vec2 uv) {
   float inLens = fill(dOuter + 0.015);
   float cutEdgeA = EDGE < 0.2
     ? stroke(dShadow - rimW * 0.42, max(rimW * 0.78, PIXEL * 0.55)) * inLens * (0.45 + 0.55 * upperMask)
-    : exp(-pow((dShadow - rimW * 0.3) / max(rimW * 1.15, 0.011), 2.0)) * inLens * (0.35 + 0.65 * upperMask) * clamp(0.65 + 0.35 * p_glare, 0.35, 1.15);
+    : exp(-pow(abs((dShadow - rimW * 0.3) / max(rimW * 1.15, 0.011)), 2.0)) * inLens * (0.35 + 0.65 * upperMask) * clamp(0.65 + 0.35 * p_glare, 0.35, 1.15);
 
   float a = clamp(max(wedgeA, cutEdgeA), 0.0, 1.0);
   if (a < 0.002) return vec4(c0, 0.0);

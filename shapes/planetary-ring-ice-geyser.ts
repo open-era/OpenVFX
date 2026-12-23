@@ -17,7 +17,7 @@ export const ringBand = defineShape({
   float flatLook = step(0.5, p_solid);
   float ph = p_phase * 6.2831853;
   float along = uv.x;
-  float endFade = smoothstep(1.0, 0.78, abs(along));
+  float endFade = (1.0 - smoothstep(0.78, 1.0, abs(along)));
   float cy = 0.10 * sin(along * 2.6 + ph) + 0.045 * sin(along * 6.3 - ph * 1.7);
   float n = fbm(vec2(along * 4.4 + ph * 2.0, uv.y * 3.0 + PLAY * 4.0)) - 0.5;
   float halfw = (0.20 + 0.36 * clamp(p_width, 0.0, 1.4)) * (0.80 + 0.42 * n) * endFade;
@@ -197,7 +197,7 @@ export const iceShardFan = defineShape({
     float sd = (abs(s.x) / ax + abs(s.y) / ay - 1.0) * min(ax, ay);
     if (sd < best) {
       best = sd;
-      float lit = smoothstep(0.012, -0.012, s.x);
+      float lit = (1.0 - smoothstep(-0.012, 0.012, s.x));
       float ridge = 1.0 - smoothstep(0.0, ax * 0.42, abs(s.x));
       col = mix(c1, c0, lit);
       col = mix(col, c2, clamp(ridge * 0.72 + 0.24 * (1.0 - smoothstep(-0.02, 0.05, sd)), 0.0, 0.92));

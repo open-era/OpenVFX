@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
       float db = length(dp - bc) - beadR * bGrow;
       beadD = min(beadD, db);
       float sp = smoothstep(beadR * 0.55, 0.0, length(dp - (bc + vec2(-0.28, 0.3) * beadR * bGrow)));
-      beadSpec = max(beadSpec, sp * smoothstep(0.02, -0.01, db));
+      beadSpec = max(beadSpec, sp * (1.0 - smoothstep(-0.01, 0.02, db)));
     }
   }
 
@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
     float f2 = (fj + 0.5) / 4.0;
     float ang2 = mix(2.55, 0.58, f2);
     vec2 ic = vec2(cos(ang2) * 0.23, sin(ang2) * 0.2 - 0.06);
-    float ip = smoothstep(0.16, 0.0, length(dp - (ic + vec2(0.0, 0.04))));
+    float ip = (1.0 - smoothstep(0.0, 0.16, length(dp - (ic + vec2(0.0, 0.04)))));
     innerPuff = max(innerPuff, ip);
     // Delicate scattered inner dew beads nestled organically among the front moss tufts.
     vec2 ibc = ic + vec2(0.03 * cos(fj * 2.1), 0.06 + 0.055 * sin(fj * 2.5));
@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
 
   float dBody = smin(dMoss, dTufts, 0.06);
   // Crisp outer wet-leaf sheen strictly along the scalloped outer contour of the dome.
-  float outerRim = smoothstep(0.08, -0.01, abs(dBody + 0.015)) * smoothstep(-0.22, 0.12, dp.y);
+  float outerRim = (1.0 - smoothstep(-0.01, 0.08, abs(dBody + 0.015))) * smoothstep(-0.22, 0.12, dp.y);
   // Velvety organic moss stipple (strictly derived from theme roles, zero hardcoded colours).
   float grain = vnoise(dp * 18.0);
   float topLight = smoothstep(-0.3, 0.38, dp.y);
@@ -118,9 +118,9 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), mAll);
   }
 
-  float quadSafe = smoothstep(0.98, 0.76, abs(uv.x)) * smoothstep(0.98, 0.76, abs(uv.y));
-  float aBody = smoothstep(0.055, -0.025, dBody);
-  float aBead = smoothstep(0.035, -0.015, beadD);
+  float quadSafe = (1.0 - smoothstep(0.76, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.98, abs(uv.y)));
+  float aBody = (1.0 - smoothstep(-0.025, 0.055, dBody));
+  float aBead = (1.0 - smoothstep(-0.015, 0.035, beadD));
   float beadHalo = exp(-max(beadD, 0.0) * 18.0) * 0.52 * (0.62 + 0.38 * drink);
   vec3 col = mix(mossCol, c2, clamp(aBead * 0.94 + beadHalo * 0.72, 0.0, 1.0));
   col = mix(col, c2 * 1.28, clamp(beadSpec * 0.85, 0.0, 1.0));
@@ -170,10 +170,10 @@ export const bogWaterPool = defineShape({
     return vec4(inked(col, inkD), mPool);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float poolA = smoothstep(0.08, -0.04, dPool) * 0.68;
-  float rA1 = smoothstep(0.06, -0.01, dR1) * fade1 * 0.78;
-  float rA2 = smoothstep(0.055, -0.01, dR2) * fade2 * 0.68;
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float poolA = (1.0 - smoothstep(-0.04, 0.08, dPool)) * 0.68;
+  float rA1 = (1.0 - smoothstep(-0.01, 0.06, dR1)) * fade1 * 0.78;
+  float rA2 = (1.0 - smoothstep(-0.01, 0.055, dR2)) * fade2 * 0.68;
   float ripMax = clamp(max(rA1, rA2), 0.0, 1.0);
   float innerGlow = exp(-r * r * 3.2) * 0.42;
 

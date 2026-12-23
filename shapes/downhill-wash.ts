@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
       float lipA = exp(-abs(d - 0.014) / 0.036) * sideA * 0.9;
       float bleed = exp(min(d, 0.0) / 0.065) * (1.0 - smoothstep(-0.01, 0.015, d)) * sideA * 0.22;
       float softA = clamp(bodyA * 0.95 + lipA + bleed, 0.0, 1.0) * visSoft;
-      softA *= smoothstep(1.0, 0.82, abs(yy)) * (1.0 - smoothstep(0.86, 1.0, sx));
+      softA *= (1.0 - smoothstep(0.82, 1.0, abs(yy))) * (1.0 - smoothstep(0.86, 1.0, sx));
       float wHot = exp(-max(d, 0.0) / 0.10);
       float wTail = smoothstep(0.38, 1.0, clamp(d / tailLen, 0.0, 1.0));
       vec3 softRgb = mix(mix(body, lipCol, wHot), mix(c2, body, 0.75), wTail * 0.75);
@@ -143,7 +143,7 @@ vec4 shape(vec2 uv) {
   float glow = exp(-abs(dy) / (t * 0.95)) * side * 0.8;
   float core = exp(-abs(dy) / (t * 0.34)) * side;
   float softA = clamp(glow * 0.42 + core, 0.0, 1.0) * visSoft;
-  softA *= smoothstep(1.0, 0.84, abs(yy));
+  softA *= (1.0 - smoothstep(0.84, 1.0, abs(yy)));
   vec3 softRgb = mix(c0, c1, clamp(core * 1.1, 0.0, 1.0));
 
   // Flat themes: a bold wavy ribbon line with an inner hot stripe and an ink outline.
@@ -193,6 +193,6 @@ vec4 shape(vec2 uv) {
   float rim = exp(-abs(r - 0.62 * pl) / 0.13) * 0.34;
   vec3 rgb = mix(c0, c1, pow(clamp(x * 1.6, 0.0, 1.0), 1.35));
   rgb = mix(rgb, c0, clamp(rim * 1.5, 0.0, 1.0));
-  return vec4(rgb, clamp((a + rim * x) * smoothstep(1.0, 0.88, r), 0.0, 1.0));
+  return vec4(rgb, clamp((a + rim * x) * (1.0 - smoothstep(0.88, 1.0, r)), 0.0, 1.0));
 }`,
 });

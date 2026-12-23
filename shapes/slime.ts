@@ -64,7 +64,7 @@ export const slimePuddle = defineShape({
   float inkD = d * max(1.0, 0.12 / max(R, 1e-4));
   vec3 inkedCol = inked(body, inkD);
 
-  float edgeMask = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * p_halo * 0.55 * halo(max(d, 0.0), 0.18) * edgeMask * on;
 
   float a = bodyA + haloA * (1.0 - bodyA);
@@ -173,7 +173,7 @@ vec4 shape(vec2 uv) {
   float inkD = dMin * max(1.0, 0.16 / max(p_thick, 1e-4));
   vec3 inkedCol = inked(col, inkD);
 
-  float edgeMask = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * p_halo * 0.55 * halo(max(dMin, 0.0), 0.1) * edgeMask * on;
 
   float a = bodyA + haloA * (1.0 - bodyA);
@@ -224,7 +224,7 @@ export const slimeBubble = defineShape({
   float inkD = dOut * max(1.0, 0.12 / max(wall, 1e-4));
   vec3 inkedCol = inked(col, inkD);
 
-  float edgeMask = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * p_halo * 0.55 * halo(max(d, 0.0), 0.16) * edgeMask * on;
 
   float a = bodyA + haloA * (1.0 - bodyA);

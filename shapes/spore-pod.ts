@@ -51,13 +51,13 @@ vec4 shape(vec2 uv) {
   float glowA = EDGE * (0.34 + 0.26 * p_charge) * halo(max(dBody, 0.0), 0.16) * edgeFade;
 
   // Base shading: c0 on the upper cap dome, c1 on the lower rim, underside and stalk.
-  float under = smoothstep(0.18, -0.34, q.y);
-  float stalkZone = smoothstep(0.06, -0.06, dStem - dCap);
+  float under = (1.0 - smoothstep(-0.34, 0.18, q.y));
+  float stalkZone = (1.0 - smoothstep(-0.06, 0.06, dStem - dCap));
   float shade = clamp(max(under, stalkZone * 0.92), 0.0, 1.0);
   vec3 col = mix(c0, c1, shade);
 
   // Delicate underside rim band to separate dome from stalk cleanly in flat themes.
-  float rimBand = smoothstep(0.08, 0.0, abs(q.y + 0.22)) * smoothstep(0.25, 0.85, abs(q.x));
+  float rimBand = (1.0 - smoothstep(0.0, 0.08, abs(q.y + 0.22))) * smoothstep(0.25, 0.85, abs(q.x));
   col = mix(col, c1, rimBand * 0.65);
 
   // Four organic bioluminescent spots nestled on the upper dome, painted in c2 (accent).

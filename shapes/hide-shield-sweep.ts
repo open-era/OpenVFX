@@ -13,7 +13,7 @@ export const hideShield = defineShape({
   float cut = 1.0 + 0.014 * sin(ang * 3.0 + PLAY * 6.2831853) + 0.008 * sin(ang * 5.0 - PLAY * 3.14159);
   float r = length(q) / cut;
   float d = (r - 1.0) * RSH;
-  float body = fill(d) * smoothstep(0.99, 0.86, max(abs(uv.x), abs(uv.y)));
+  float body = fill(d) * (1.0 - smoothstep(0.86, 0.99, max(abs(uv.x), abs(uv.y))));
   // pebbled rawhide grain and pores
   vec2 g = q * p_grain + vec2(PLAY * 13.7, PLAY * 7.3) + p_phase;
   vec2 wv = g + 0.55 * vec2(vnoise(g * 0.47), vnoise(g * 0.47 + 5.1));
@@ -82,7 +82,7 @@ export const hideSweep = defineShape({
   float ang = atan(q.y, q.x);
   float cut = 1.0 + 0.014 * sin(ang * 3.0 + PLAY * 6.2831853) + 0.008 * sin(ang * 5.0 - PLAY * 3.14159);
   float r = length(q) / cut;
-  float disc = p_solid > 0.5 ? step(r, 0.985) : smoothstep(1.0, 0.96, r);
+  float disc = p_solid > 0.5 ? step(r, 0.985) : (1.0 - smoothstep(0.96, 1.0, r));
   vec2 dir = vec2(cos(p_slant), sin(p_slant));
   float pos = dot(q, dir);
   float w = max(p_width, 0.04);
@@ -130,7 +130,7 @@ export const hideGlint = defineShape({
   float ang = atan(q.y, q.x);
   float cut = 1.0 + 0.014 * sin(ang * 3.0 + PLAY * 6.2831853) + 0.008 * sin(ang * 5.0 - PLAY * 3.14159);
   float r = length(q) / cut;
-  float disc = p_solid > 0.5 ? step(r, 0.985) : smoothstep(1.0, 0.96, r);
+  float disc = p_solid > 0.5 ? step(r, 0.985) : (1.0 - smoothstep(0.96, 1.0, r));
   vec2 dir = vec2(cos(p_slant), sin(p_slant));
   float pos = dot(q, dir);
   float w = max(p_width, 0.04);
@@ -153,7 +153,7 @@ export const hideGlint = defineShape({
     return vec4(mix(c0, c1, rim * 0.35), cov);
   }
   float rimCatch = smoothstep(0.80, 0.83, r) * (1.0 - smoothstep(0.94, 0.98, r)) * pow(max(0.0, nearBand), 1.6);
-  float sparks = star * lit * smoothstep(0.0, 0.50, nearBand) * smoothstep(0.82, 0.78, r);
+  float sparks = star * lit * smoothstep(0.0, 0.50, nearBand) * (1.0 - smoothstep(0.78, 0.82, r));
   float a = clamp(max(rimCatch * 0.85, sparks * 0.95), 0.0, 1.0) * disc;
   vec3 col = mix(c1, c0, clamp(sparks + rimCatch * 0.7, 0.0, 1.0));
   return vec4(col, a);

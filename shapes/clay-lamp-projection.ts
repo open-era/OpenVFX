@@ -18,7 +18,7 @@ vec4 shape(vec2 uv) {
   float reach = 0.805 - 0.46*p_lamp;
   float a = p_swing * sin(t);
   float travel = p_drop*sin(a);
-  float projected = travel / sqrt(sqrt(1.0+pow(abs(travel)/reach,4.0)));
+  float projected = travel / sqrt(sqrt(1.0+pow(abs(abs(travel)/reach),4.0)));
   vec2 down = vec2(projected/p_drop, -cos(a));
   vec2 pivot = vec2(0.0, 0.86);
   vec2 base = pivot + p_drop * down;

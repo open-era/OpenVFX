@@ -58,8 +58,8 @@ vec4 shape(vec2 uv) {
   float gStr = clamp(p_grain, 0.2, 2.0);
 
   // Two pale worn grip patches near the middle (nx = -0.26 and +0.26) rubbed smooth by years of hands.
-  float wearL = exp(-pow((nx + 0.26) / 0.15, 2.0));
-  float wearR = exp(-pow((nx - 0.26) / 0.15, 2.0));
+  float wearL = exp(-pow(abs((nx + 0.26) / 0.15), 2.0));
+  float wearR = exp(-pow(abs((nx - 0.26) / 0.15), 2.0));
   float wearZone = clamp(wearL + wearR, 0.0, 1.0);
 
   // Thin bright varnish highlight sliding along the grain from one end to the other (p_glintX in -1..+1).
@@ -73,8 +73,8 @@ vec4 shape(vec2 uv) {
   float thinLine = (1.0 - smoothstep(0.05 * sw, 0.18 * sw, ridgeDist)) * (0.28 + 0.72 * slideWave);
 
   // Worn grip patches flare brightly whenever the sliding highlight crosses them!
-  float flareL = wearL * exp(-pow((p_glintX + 0.26) / (0.24 * sw + 0.12), 2.0));
-  float flareR = wearR * exp(-pow((p_glintX - 0.26) / (0.24 * sw + 0.12), 2.0));
+  float flareL = wearL * exp(-pow(abs((p_glintX + 0.26) / (0.24 * sw + 0.12)), 2.0));
+  float flareR = wearR * exp(-pow(abs((p_glintX - 0.26) / (0.24 * sw + 0.12)), 2.0));
   float gripFlare = clamp((flareL + flareR) * clamp(p_wearFlare, 0.2, 2.0), 0.0, 1.4);
 
   // Cylindrical lighting from overhead hall lamp (bright top, shaded underside).

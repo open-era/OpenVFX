@@ -65,8 +65,8 @@ vec4 shape(vec2 uv) {
   float dipBright = 1.0 + 0.14 * clamp(p_dip, 0.0, 2.0) * dipWave;
 
   // Overlap region where left and right high-beam cones cross in the centre of the road.
-  float inTop = smoothstep(0.08, -0.1, dTop);
-  float inBot = smoothstep(0.08, -0.1, dBot);
+  float inTop = (1.0 - smoothstep(-0.1, 0.08, dTop));
+  float inBot = (1.0 - smoothstep(-0.1, 0.08, dBot));
   float overlap = inTop * inBot;
 
   if (EDGE < 0.2) {
@@ -90,14 +90,14 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: velvety volumetric twin high-beam cones dissolving seamlessly into damp night fog.
-  float edgeMask = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float softW = mix(0.06, 0.17, clamp(p_fog * 0.55, 0.0, 1.0));
   float coneTop = smoothstep(softW, -softW * 0.85, dTop);
   float coneBot = smoothstep(softW, -softW * 0.85, dBot);
   float beams = clamp(coneTop + coneBot - 0.35 * coneTop * coneBot, 0.0, 1.0);
 
   // Seamless fade to zero before the far end so the cones never show a vertical cutoff edge.
-  float farFade = pow(smoothstep(0.98, 0.06, along), 0.9);
+  float farFade = pow((1.0 - smoothstep(0.06, 0.98, along)), 0.9);
   float startSoft = smoothstep(-0.04, 0.04, uv.x + 0.86);
   float haloOut = EDGE * 0.38 * clamp(p_fog * 0.65, 0.25, 1.2) * halo(max(dUnion, 0.0), 0.16) * farFade * startSoft;
   float beamA = beams * farFade * startSoft * fogMod * dipBright * 0.92;
@@ -163,7 +163,7 @@ export const headlampFlares = defineShape({
   }
 
   // Soft themes: blinding headlamp filament hearts, warm amber/accent lens ring, and soft horizontal glare.
-  float edgeMask = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float coreA = fill(r - rLamp * 0.65);
   float ringA = max(fill(dRing), EDGE * 0.75 * halo(max(dRing, 0.0), 0.14));
   float barA = max(fill(dBarH), EDGE * 0.65 * halo(max(dBarH, 0.0), 0.12)) * smoothstep(flareW * 1.25, 0.0, abs(p.x));

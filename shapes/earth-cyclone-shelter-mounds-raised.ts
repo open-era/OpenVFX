@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float crownMask = crownBand * step(uv.y, yTop + 0.025);
 
   // Compaction ripple sweeping down from the crown through the courses on each tamper blow.
-  float waveBand = exp(-pow((1.0 - h - wavePos) * 4.2, 2.0)) * impact * p_settle;
+  float waveBand = exp(-pow(abs((1.0 - h - wavePos) * 4.2), 2.0)) * impact * p_settle;
   float hiMix = clamp(crownMask * 0.78 + lipMask * 0.36 + waveBand * 0.88, 0.0, 0.96);
   baseCol = mix(baseCol, c2, hiMix);
 

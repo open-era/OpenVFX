@@ -23,7 +23,7 @@ export const spoon = defineShape({
 
   // The handle: thin in the middle, a paddle at the far end, a neck where it meets the bowl.
   float hs = 0.6 + 0.4 * fc;
-  float hw = (0.03 + 0.045 * smoothstep(-0.55, -0.95, uv.x) + 0.028 * smoothstep(-0.25, 0.12, uv.x)) * hs;
+  float hw = (0.03 + 0.045 * (1.0 - smoothstep(-0.95, -0.55, uv.x)) + 0.028 * smoothstep(-0.25, 0.12, uv.x)) * hs;
   hw = max(hw, minT * 0.6);
   float dh = max(abs(uv.y) - hw, max(-0.96 - uv.x, uv.x - 0.14));
 

@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
 
   // ---- Soft-theme warm glowing shiftling coil ----
   float haloAmt = exp(-max(r - maxR * 0.65, 0.0) * 6.5) * 0.55 * glowAmt
-                * smoothstep(0.96, 0.72, r) * (1.0 - 0.35 * unw);
+                * (1.0 - smoothstep(0.72, 0.96, r)) * (1.0 - 0.35 * unw);
   vec3 coilCol = mix(c1 * 0.92, c0 * (0.95 + 0.22 * glowAmt), groove);
   coilCol = mix(coilCol, c1 * 1.08, outerBand * (1.0 - ridge) * 0.75);
   coilCol = mix(coilCol, c2 * (1.08 + 0.25 * glowAmt), clamp(glint * 0.85 + warmCore * 0.90, 0.0, 1.0));
@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.84, r);
+  a *= (1.0 - smoothstep(0.84, 0.96, r));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,
@@ -115,7 +115,7 @@ vec4 shape(vec2 uv) {
   float inRing = 1.0 - smoothstep(-aa, aa, ringSdf);
   float inDia = 1.0 - smoothstep(-aa, aa, diaSdf);
   float inCore = 1.0 - smoothstep(-aa, aa, coreSdf);
-  float haloAmt = exp(-r * r * 5.2) * 0.56 * flash * smoothstep(0.96, 0.72, r);
+  float haloAmt = exp(-r * r * 5.2) * 0.56 * flash * (1.0 - smoothstep(0.72, 0.96, r));
 
   vec3 bodySoft = c1 * 0.96;
   bodySoft = mix(bodySoft, c0 * (0.98 + 0.25 * flash), inDia);
@@ -137,7 +137,7 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(colFlat, colSoft, softK);
   float a = mix(aFlat, aSoft, softK);
-  a *= smoothstep(0.96, 0.84, r);
+  a *= (1.0 - smoothstep(0.84, 0.96, r));
   return vec4(col, clamp(a, 0.0, 1.0));
 }
 `,

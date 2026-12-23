@@ -32,7 +32,7 @@ float clnFigure(vec2 uv) {
   // Draped standing cloak / torso with true negative interior SDF down to -0.26.
   float torsoT = clamp((uv.y + 0.68) / 0.90, 0.0, 1.0);
   float halfW = mix(0.31, 0.22, sin(torsoT * 2.4) * 0.5 + torsoT * 0.35);
-  halfW += 0.08 * smoothstep(0.68, 1.0, torsoT) + 0.035 * smoothstep(0.22, 0.0, torsoT);
+  halfW += 0.08 * smoothstep(0.68, 1.0, torsoT) + 0.035 * (1.0 - smoothstep(0.0, 0.22, torsoT));
   vec2 tp = vec2(abs(uv.x) - halfW, abs(uv.y + 0.23) - 0.45);
   float torso = length(max(tp, vec2(0.0))) + min(max(tp.x, tp.y), 0.0) - 0.03;
 
@@ -84,7 +84,7 @@ export const silhouetteBody = defineShape({
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float d = clnFigure(uv);
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float wCount = max(1.0, floor(p_waves + 0.5));
   float wave = mix(0.45, clnWave(uv.y, U, wCount, p_phase), clamp(p_breath, 0.0, 1.0));
@@ -167,7 +167,7 @@ vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
   float dFig = clnFigure(uv);
-  float edgeFade = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
 
   float wCount = max(1.0, floor(p_waves + 0.5));
   float waveRaw = clnWave(uv.y, U, wCount, p_phase);

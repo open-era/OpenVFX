@@ -58,8 +58,6 @@ const DRIP_START = 0.57;
 const DRIP_SPAN = 0.16;
 const FADE_A = 0.86;
 const FADE_B = 0.985;
-// The pan rests on the host's floor: every height is raised by this so effect y = 0 is the foot of the pan.
-const FLOOR = 1.164;
 
 /** Inverse of ease.inOut on 0..1: the fraction of a smooth ramp that has passed at progress t. */
 const invInOut = (t: number): number => (t < 0.5 ? Math.sqrt(t / 2) : 1 - Math.sqrt((1 - t) / 2));
@@ -80,11 +78,11 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
     ease.inOut(clamp01((u - ENTER_A) / (ENTER_B - ENTER_A))) *
     (1 - ease.inOut(clamp01((u - LIFT_A) / (LIFT_B - LIFT_A))));
 
-  const rodY0 = (ROD_Y + FLOOR) * s;
+  const rodY0 = ROD_Y * s;
   const attachOff = ATTACH * s;
   const loopH = LOOP_H * s;
   const margin = BEAD_MARGIN * s;
-  const surfaceY = (SURFACE_Y + FLOOR) * s;
+  const surfaceY = SURFACE_Y * s;
   const L = wickLength * s;
   const total = loopH + L + margin;
   const halfH = total / 2;
@@ -117,11 +115,11 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'vat',
     geometry: { kind: 'lathe', profile: VAT_PROFILE, segments: 28 },
-    pos: [0, 0, (VAT_BASE + FLOOR) * s],
+    pos: [0, 0, VAT_BASE * s],
     size: u => VAT_R * s * show(u),
     color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.08,
     fallback: { shape: waxPan, spec: {
-      name: 'vat', pos: [0, (VAT_CY + FLOOR) * s],
+      name: 'vat', pos: [0, VAT_CY * s],
       size: [u => 1.12 * vatHalfW * show(u), u => VAT_HALF_H * s * show(u)],
       color: 'secondary', color2: 'core', color3: 'accent', glow: 0.1,
     } },
@@ -130,7 +128,7 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'vat',
     geometry: GLAZE_BAND,
-    pos: [0, 0, (VAT_BASE + FLOOR) * s],
+    pos: [0, 0, VAT_BASE * s],
     size: u => VAT_R * s * show(u),
     color: 'accent', color2: 'accent', color3: 'core', rim: 0.4, emissive: 0.12, fallback: 'none',
   });
@@ -138,7 +136,7 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'wax',
     geometry: { kind: 'lathe', profile: WAX_DISK_PROFILE, segments: 28 },
-    pos: [0, 0, (WAX_DISK_BASE + FLOOR) * s],
+    pos: [0, 0, WAX_DISK_BASE * s],
     size: u => WAX_DISK_R * s * show(u),
     color: amber, color2: amber, color3: 'accent', rim: 0.35, emissive: 0.15, fallback: 'none',
   });
@@ -248,7 +246,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.25,
-  center: [0, 0.03 + FLOOR],
+  center: [0, 0.03],
   kind: 'drops',
   objects: ['rod', 'wick', 'vat'],
   elemental: true,

@@ -66,7 +66,7 @@ export const levelColumn = defineShape({
     float isSec = mod(float(i), 2.0);
     minD0 = min(minD0, mix(dActive, 10.0, isSec));
     minD2 = min(minD2, mix(10.0, dActive, isSec));
-    float softX = exp(-pow((uv.x - px) / max(w * 2.5, 0.02), 2.0));
+    float softX = exp(-pow(abs((uv.x - px) / max(w * 2.5, 0.02)), 2.0));
     float softY = smoothstep(lift - 0.01, lift + 0.1, h) * (1.0 - smoothstep(tip - 0.14, tip + 0.02, h));
     float g = softX * softY * (0.55 + 0.35 * abs(sin(ang))) * on;
     glow0 += g * (1.0 - isSec);
@@ -75,7 +75,7 @@ export const levelColumn = defineShape({
 
   // Soft cylindrical light veil on glowing themes only (flat themes draw pure crisp tapering shafts).
   float cylX = abs(uv.x) / max(p_width, 0.05);
-  float veil = EDGE * 0.42 * smoothstep(1.12, 0.12, cylX) * bodyMask * (0.55 + 0.45 * frontBoost);
+  float veil = EDGE * 0.42 * (1.0 - smoothstep(0.12, 1.12, cylX)) * bodyMask * (0.55 + 0.45 * frontBoost);
 
   float sharpA = fill(minD) * bodyMask;
   float glowSum = glow0 + glow2;

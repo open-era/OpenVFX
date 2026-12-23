@@ -82,7 +82,7 @@ vec4 shape(vec2 uv) {
   col = inked(col, inkD);
 
   // Soft radiant crystal halo in glowing themes only (strictly 0 in toon/pixel and inside quad border).
-  float quadEdge = smoothstep(0.97, 0.82, abs(uv.x)) * smoothstep(0.97, 0.82, abs(uv.y));
+  float quadEdge = (1.0 - smoothstep(0.82, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.97, abs(uv.y)));
   float haloA = soft * 0.65 * halo(max(dAll, 0.0), 0.18) * quadEdge * vis;
   vec3 haloRgb = mix(c1, c0, 0.55);
 
@@ -128,7 +128,7 @@ export const gemFacet = defineShape({
   float inkD = d * max(1.0, 0.12 / max(halfW, 1e-4));
   col = inked(col, inkD);
 
-  float quadEdge = smoothstep(0.97, 0.82, abs(uv.x)) * smoothstep(0.97, 0.82, abs(uv.y));
+  float quadEdge = (1.0 - smoothstep(0.82, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.97, abs(uv.y)));
   float haloA = soft * 0.55 * halo(max(d, 0.0), 0.14) * quadEdge * vis;
 
   float a = bodyA + haloA * (1.0 - bodyA);

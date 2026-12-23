@@ -52,7 +52,7 @@ vec4 shape(vec2 uv) {
     float deep = smoothstep(0.0, 1.0, depth);
     col = mix(col, c1 * 0.6 * dim(), deep * (1.0 - 0.3 * p_clarity));
     float band = 0.5 + 0.5 * sin(uv.y * 70.0 - U * k * 3.0 + uv.x * 5.0);
-    float glitter = EDGE * p_ripple * (1.0 - p_clarity) * 0.5 * band * smoothstep(0.35, 0.0, abs(uv.x - 0.28)) * dim();
+    float glitter = EDGE * p_ripple * (1.0 - p_clarity) * 0.5 * band * (1.0 - smoothstep(0.0, 0.35, abs(uv.x - 0.28))) * dim();
     col = mix(col, c2, clamp(glitter, 0.0, 0.7));
     return vec4(inked(col, dw), win);
   }

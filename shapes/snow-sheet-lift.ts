@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   rock = mix(rock, c2, 0.34 * seam);
   float crack = smoothstep(0.66, 0.90, vnoise(vec2(x * 8.5 + q.y * 3.0 + PLAY * 3.0, q.y * 7.0 - x)));
   rock = mix(rock, c1, 0.42 * crack);
-  float crest = smoothstep(0.10, 0.015, yR - q.y);
+  float crest = (1.0 - smoothstep(0.015, 0.10, yR - q.y));
   rock = mix(rock, c2, 0.78 * crest);
   float snow = smoothstep(0.68, 0.82, vnoise(vec2(x * 6.5 + PLAY * 4.0, q.y * 7.5))) * smoothstep(0.35, 0.8, r);
   rock = mix(rock, c2, 0.5 * snow * (0.4 + 0.6 * lit));
@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   // A lifted sheet shows its shaded underside along the lower band and under the curl.
   float under = clamp(blendLift * (1.0 - smoothstep(0.05, 0.55, v)) + 0.5 * fold * (0.4 + 0.6 * v), 0.0, 1.0);
   snow = mix(snow, c1, 0.68 * under);
-  float rim = smoothstep(0.09, 0.018, yTop - q.y) * (0.35 + 0.65 * t);
+  float rim = (1.0 - smoothstep(0.018, 0.09, yTop - q.y)) * (0.35 + 0.65 * t);
   snow = mix(snow, c2, 0.7 * rim);
   return vec4(inked(snow, d), fill(d));
 }`,

@@ -57,16 +57,16 @@ vec4 shape(vec2 uv) {
   // Stone plinth derived strictly from c1 (secondary), with an etched c2 (accent) rune seam.
   vec3 c1Mid = mix(vec3(dot(c1, VFX_LUMA)), c1, 0.78);
   vec3 plinthCol = mix(c1Mid * 0.56, c1 * 1.04, cylShade * 0.85) * stoneTex;
-  float runeBand = exp(-pow((uv.y + 0.65) / 0.018, 2.0)) * step(abs(uv.x), 0.54);
+  float runeBand = exp(-pow(abs((uv.y + 0.65) / 0.018), 2.0)) * step(abs(uv.x), 0.54);
   plinthCol = mix(plinthCol, c2 * 1.08, runeBand * (0.55 + 0.25 * clamp(hum, 0.3, 1.6)));
 
   // Brass collars derived from c1 (secondary) with bright c0 (primary) specular bevel & c2 (accent) rim line.
   vec3 capCol = mix(c1 * 0.72, c0 * 1.05, pow(max(cylShade, 0.0001), 2.2) * 0.58);
-  float crownRim = exp(-pow((uv.y - 0.79) / 0.018, 2.0)) * step(abs(uv.x), 0.58);
+  float crownRim = exp(-pow(abs((uv.y - 0.79) / 0.018), 2.0)) * step(abs(uv.x), 0.58);
   capCol = mix(capCol, c2 * 1.12, crownRim * 0.72);
 
   // Glass walls: bright c0 specular rim on the left side and crisp c2 refraction edge on the right.
-  float leftSide = smoothstep(-0.08, -0.35, uv.x);
+  float leftSide = (1.0 - smoothstep(-0.35, -0.08, uv.x));
   vec3 glassCol = mix(c2 * 1.04, c0 * 1.12, leftSide);
 
   float capMask = fillw(dCaps, 0.22);
@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle glassy interior wash on soft themes ONLY (zero on flat/pixel themes where EDGE is 0).
   float softInterior = clamp(EDGE * 2.0, 0.0, 1.0) * fillw(dTubeInner, 0.25);
-  float glassSheen = exp(-pow((uv.x + 0.21) / 0.075, 2.0)) * 0.24 + 0.08;
+  float glassSheen = exp(-pow(abs((uv.x + 0.21) / 0.075), 2.0)) * 0.24 + 0.08;
   float washAlpha = softInterior * glassSheen * 0.65;
 
   float edgeFade = 1.0 - smoothstep(0.88, 0.99, max(abs(uv.x), abs(uv.y)));
@@ -196,7 +196,7 @@ export const heldNodeRing = defineShape({
 
   // Analytic ellipse-distance normalization so stroke thickness stays sculptural and even all the way around.
   float gradLen = length(vec2(ep.x, ep.y * tilt)) / max(r, 0.0001);
-  float frontFactor = smoothstep(0.24, -0.24, uv.y);
+  float frontFactor = (1.0 - smoothstep(-0.24, 0.24, uv.y));
   float thick = clamp(p_thickness, 0.05, 0.22) * mix(0.84, 1.12, frontFactor);
   float dRing = abs(r - ringR) / max(gradLen, 0.5) - thick * 0.55;
 
@@ -206,7 +206,7 @@ export const heldNodeRing = defineShape({
     halfMask = smoothstep(-0.025, 0.015, uv.y);
   }
   if (p_half > 0.5) {
-    halfMask = smoothstep(0.025, -0.015, uv.y);
+    halfMask = (1.0 - smoothstep(-0.015, 0.025, uv.y));
   }
 
   // Two opposing shimmer beads travelling smoothly around the held node ring.

@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   if (a <= 0.001) return vec4(0.0);
 
   // Muscular cylindrical shading: c0 (primary) across wet dorsal skin, c1 (secondary) across a rich shaded ventral flank.
-  float flankShade = smoothstep(0.38, -0.62, bestSide) * 0.85 + (1.0 - bestS) * 0.16;
+  float flankShade = (1.0 - smoothstep(-0.62, 0.38, bestSide)) * 0.85 + (1.0 - bestS) * 0.16;
   float muscle = 0.5 + 0.5 * sin(bestS * 22.0 - U * 5.0);
   vec3 skin = mix(c0, c1, clamp(flankShade + 0.14 * muscle, 0.0, 1.0));
 
@@ -110,8 +110,8 @@ vec4 shape(vec2 uv) {
   float sCell = fract(sPos) - 0.5;
   float inBand = step(0.08, bestS) * step(bestS, 0.90);
   float cupDist = length(vec2(sCell * 0.58, (bestSide + 0.46) * 0.85));
-  float suckerMask = smoothstep(0.42, 0.18, cupDist) * inBand;
-  float suckerRim = smoothstep(0.44, 0.28, cupDist) * (1.0 - smoothstep(0.20, 0.08, cupDist)) * inBand;
+  float suckerMask = (1.0 - smoothstep(0.18, 0.42, cupDist)) * inBand;
+  float suckerRim = (1.0 - smoothstep(0.28, 0.44, cupDist)) * (1.0 - (1.0 - smoothstep(0.08, 0.20, cupDist))) * inBand;
   vec3 col = mix(skin, c2, clamp(suckerMask * 0.86 + suckerRim * 0.38, 0.0, 1.0));
 
   // Bright pale dawn rim sheen glistening along the sunlit dorsal curve.
@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, clamp(sheenBand * 0.78, 0.0, 1.0));
 
   // White foaming waterline collar where the tentacle breaks the sea surface.
-  float collar = smoothstep(0.12, 0.0, abs(uv.y - waterY)) * smoothstep(0.18, 0.0, minD);
+  float collar = (1.0 - smoothstep(0.0, 0.12, abs(uv.y - waterY))) * (1.0 - smoothstep(0.0, 0.18, minD));
   col = mix(col, c2, clamp(collar * 0.65, 0.0, 1.0));
 
   float inkD = d * max(1.0, 0.55 / max(p_vis, 0.15));

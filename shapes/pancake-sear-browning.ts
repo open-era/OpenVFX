@@ -42,7 +42,7 @@ export const pancakeFace = defineShape({
   surface = mix(surface, mix(surface, c0, 0.45), rim * 0.55);
   surface = mix(surface, c1 * 0.78, rim * rim * 0.32 * deep);
   // soft warm sheen on the upper side
-  surface += c0 * 0.06 * smoothstep(0.55, 0.0, length(uv - vec2(-0.32, 0.3)));
+  surface += c0 * 0.06 * (1.0 - smoothstep(0.0, 0.55, length(uv - vec2(-0.32, 0.3))));
   return vec4(inked(clamp(surface, 0.0, 1.0), d), fill(d));
 }`,
 });

@@ -1,13 +1,8 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { goldJarHighlights } from '../../shapes/gold-jar-highlights.ts';
 
-// Height of the vessel's centre above the floor (the default 1.12 vessel's 0.727 uv foot): the solid stands on the
-// floor, and the play's declared centre moves with it so the flat 2D framing stays exactly where it was.
-const JAR_LIFT = 0.72;
 // Flat 2D hosts draw ground solids from 30 degrees above, foreshortening height by cos 30 = sqrt(0.75).
 const FLAT_SQUASH = Math.sqrt(0.75);
-// The solid's own height offset: unscaled by sqrt(0.75) in the flat view, so its projection matches the drawn face.
-const MESH_LIFT = JAR_LIFT / FLAT_SQUASH;
 
 export default defineEffect({
   id: 'light.gold-jar-highlights',
@@ -26,7 +21,6 @@ export default defineEffect({
   release: 0.42,
   extent: 1.15,
   extentMax: 1.58,
-  center: [0, JAR_LIFT],
   params: {
     radius: { default: 1.12, min: 0.78, max: 1.55, about: 'Scale the vessel and its reflections together.' },
     breadth: { default: 1, min: 0.73, max: 1.23, about: 'Stretch the rounded shoulders and their reflections sideways.' },
@@ -61,28 +55,28 @@ function build(calm: number): Parameters<typeof defineEffect>[0]['build'] {
     const body = { kind: 'lathe', profile: jarProfile('body', mouth, breadth), segments: JAR_SEGMENTS } as const;
     const band = { kind: 'lathe', profile: jarProfile('band', mouth, breadth), segments: JAR_SEGMENTS } as const;
     fx.mesh({
-      name: 'jar', at: 0.2, dur: 3, close: solidClose, geometry: body, size, pos: [0, 0, MESH_LIFT], variation: 0,
+      name: 'jar', at: 0.2, dur: 3, close: solidClose, geometry: body, size, pos: [0, 0, 0], variation: 0,
       color: 'gold', color2: 'gold', color3: 'accent', rim: 0.5, emissive: 0.06, fallback: 'none',
     });
     fx.mesh({
-      name: 'jar', at: 0.2, dur: 3, close: solidClose, geometry: band, size, pos: [0, 0, MESH_LIFT], variation: 0,
+      name: 'jar', at: 0.2, dur: 3, close: solidClose, geometry: band, size, pos: [0, 0, 0], variation: 0,
       color: 'gold', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.06, fallback: 'none',
     });
     fx.shape(goldJarHighlights, {
       name: 'jar', size, close, dur: 3, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
-      pos: [0, JAR_LIFT, 0], facing: 'upright',
+      pos: [0, 0, 0], facing: 'upright',
       p: { ...p, pass: 0, tint: fx.recoloured('jar') ? 1 : 0 },
     });
     fx.shape(goldJarHighlights, {
       name: 'reflections', size, close, dur: 3, color: 'gold', glow: 0.24,
-      pos: [0, JAR_LIFT, 0], facing: 'upright',
+      pos: [0, 0, 0], facing: 'upright',
       color2: fx.recoloured('reflections') ? 'accent' : 'light',
       color3: fx.recoloured('reflections') ? 'primary' : 'light',
       p: { ...p, pass: 1 },
     });
     fx.shape(goldJarHighlights, {
       name: 'glints', size, close, dur: 3, color: 'gold', color2: 'accent', glow: 0.58,
-      pos: [0, JAR_LIFT, 0], facing: 'upright',
+      pos: [0, 0, 0], facing: 'upright',
       color3: fx.recoloured('glints') ? 'primary' : 'light',
       p: { ...p, pass: 2 },
     });

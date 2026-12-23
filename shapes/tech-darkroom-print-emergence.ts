@@ -24,7 +24,7 @@ vec4 shape(vec2 uv) {
   if (p_width <= 0.02) return vec4(0.0);
 
   vec2 p = uv / max(p_width, 0.02);
-  float edgeMargin = smoothstep(1.0, 0.84, abs(uv.x)) * smoothstep(1.0, 0.84, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.84, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Metal suspension cord and hooded upper cap.
@@ -87,7 +87,7 @@ export const safelightCone = defineShape({
 
   // s = 0 at the lamp top (uv.y = +0.82), s = 1 at the workbench floor (uv.y = -0.82).
   float s = clamp((0.82 - uv.y) / 1.64, 0.0, 1.0);
-  float edgeMargin = smoothstep(1.0, 0.82, abs(uv.x)) * smoothstep(1.0, 0.84, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.82, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Trapezoidal light cone widening from the lamp bulb down across the workbench toward the walls.
@@ -147,7 +147,7 @@ vec4 shape(vec2 uv) {
   if (p_width <= 0.04) return vec4(0.0);
 
   vec2 p = uv / max(p_width, 0.04);
-  float edgeMargin = smoothstep(1.0, 0.84, abs(uv.x)) * smoothstep(1.0, 0.84, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.84, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Outer developer tray body and inner liquid basin.
@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
   float seed = fract(SEED * 7.1 + PLAY * 5.3) * 11.0;
   float blotch = fbm(p * 4.2 + vec2(seed, -seed));
   float horizon = smoothstep(-0.08, 0.14, p.y + (blotch - 0.5) * 0.14);
-  float sheen = exp(-pow((p.x * 0.6 + p.y * 1.15 - 0.12 * sin(p_breath * 3.14159)) * 4.2, 2.0)) * (0.35 + 0.35 * p_breath);
+  float sheen = exp(-pow(abs((p.x * 0.6 + p.y * 1.15 - 0.12 * sin(p_breath * 3.14159)) * 4.2), 2.0)) * (0.35 + 0.35 * p_breath);
 
   vec3 rimRgb = mix(c0, c1, 0.16 * p_breath);
   vec3 bathRgb = mix(c0, c2, 0.45) * 0.72;

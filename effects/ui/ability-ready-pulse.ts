@@ -22,8 +22,6 @@ const RELEASE = 0.55;
 // Ratio of the frame half-size inside the standing quad, leaving generous room so outer glow and corner glints never clip.
 const FRAME_IN_QUAD = 0.54;
 const UP = Math.PI / 2;
-const LIFT = 1.35;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
 
 /** Point along a closed rounded-square perimeter at s in [0, 1] (works down to cornerRadius = 0). */
 function roundedSquarePt(h: number, cr: number, s: number): Vec2 {
@@ -97,8 +95,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const frameBevel = (u: number): number =>
     baseW * (0.4 + 0.55 * glowStr) * (0.55 + 0.65 * breathCurve(u));
 
-  const planeZ = -AWAY;
-  const frameDepth = (z: number) => [0, LIFT, planeZ + z] as Vec3;
+  const frameDepth = (z: number) => [0, 0, z] as Vec3;
   const rimLoopW = 0.056 * rimMul * (flat ? 1.1 : 1);
   const bezelZ = [-0.14, -0.28, -0.42] as const;
 
@@ -110,7 +107,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const sc = 0.58 + 0.42 * ease.outBack(u);
         const [lx, ly] = roundedSquarePt(half * sc, half * fx.p.cornerRadius * sc, s);
-        return [lx, LIFT + ly, planeZ + bz * sc];
+        return [lx, ly, bz * sc];
       },
       width: () => rimLoopW, taper: () => 1,
       color: 'primary', glow: 0.52,
@@ -149,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const hNow = half * (1 + (calm ? 0.012 : 0.032) * breathCurve(u));
         const [lx, ly] = roundedSquarePt(hNow, half * fx.p.cornerRadius, s);
-        return [lx, LIFT + ly, planeZ + bz];
+        return [lx, ly, bz];
       },
       width: u => rimLoopW * (0.9 + 0.25 * breathCurve(u)), taper: () => 1,
       color: 'primary', glow: 0.52,
@@ -220,7 +217,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     at: OPEN * 0.55,
     dur: Math.min(0.5, breathDur * 0.72),
-    pos: (u): Vec3 => [0, LIFT, planeZ - 0.1 + 0.36 * ease.outCubic(u)],
+    pos: (u): Vec3 => [0, 0, -0.1 + 0.36 * ease.outCubic(u)],
     facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
@@ -240,7 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pulse',
     at: OPEN,
     dur: breathDur,
-    pos: (u): Vec3 => [0, LIFT, planeZ + (calm ? -0.1 : -0.12 + 0.42 * ease.outCubic(Math.min(1, u / 0.86)))],
+    pos: (u): Vec3 => [0, 0, calm ? -0.1 : -0.12 + 0.42 * ease.outCubic(Math.min(1, u / 0.86))],
     facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
@@ -308,10 +305,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkAlphaOver = pix ? undefined : fade(0.08, 0.35);
   const edgeR = half * 1.04;
   const edges: readonly { from: Vec2; to: Vec2; dir: number }[] = [
-    { from: [-edgeR, LIFT + edgeR], to: [edgeR, LIFT + edgeR], dir: UP },
-    { from: [edgeR, LIFT - edgeR], to: [edgeR, LIFT + edgeR], dir: 0 },
-    { from: [-edgeR, LIFT - edgeR], to: [edgeR, LIFT - edgeR], dir: -UP },
-    { from: [-edgeR, LIFT - edgeR], to: [-edgeR, LIFT + edgeR], dir: Math.PI },
+    { from: [-edgeR, edgeR], to: [edgeR, edgeR], dir: UP },
+    { from: [edgeR, -edgeR], to: [edgeR, edgeR], dir: 0 },
+    { from: [-edgeR, -edgeR], to: [edgeR, -edgeR], dir: -UP },
+    { from: [-edgeR, -edgeR], to: [-edgeR, edgeR], dir: Math.PI },
   ];
 
   // Opening unlock spark shimmer from the outer corners/perimeter.
@@ -322,7 +319,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: fx.p.sparks > 0 ? Math.max(4, Math.round(fx.p.sparks * 0.55 * k)) : 0,
     emit: 0.08,
     life: [0.22, 0.34],
-    from: { shape: 'ring', r: half * 1.12, at: [0, LIFT] },
+    from: { shape: 'ring', r: half * 1.12 },
     speed: [0.85, 1.65],
     gravity: -1.4,
     drag: 2.2,
@@ -376,7 +373,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pulse',
     when: 'stop',
     dur: RELEASE * 0.62,
-    pos: (u): Vec3 => [0, LIFT, planeZ - 0.1 + 0.42 * ease.outCubic(u)],
+    pos: (u): Vec3 => [0, 0, -0.1 + 0.42 * ease.outCubic(u)],
     facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
@@ -398,7 +395,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: fx.p.sparks > 0 ? Math.max(4, Math.round(fx.p.sparks * 0.45 * k)) : 0,
     emit: 0.08,
     life: [0.18, 0.28],
-    from: { shape: 'ring', r: half * 1.1, at: [0, LIFT] },
+    from: { shape: 'ring', r: half * 1.1 },
     speed: [1.0, 1.85],
     gravity: -1.5,
     drag: 2.0,
@@ -435,7 +432,6 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  center: [0, LIFT],
   extent: 2.0,
   extentMax: 3.5,
   elemental: true,

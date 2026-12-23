@@ -18,7 +18,7 @@ export const cartWoodenRail = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
   float nCups = clamp(floor(p_count + 0.5), 3.0, 6.0);
 
@@ -64,7 +64,7 @@ export const cartWoodenRail = defineShape({
   float grainStep = mix(grain, step(0.46, grain), flatMode);
   vec3 woodRgb = mix(c1 * 0.72, c0 * (0.94 + 0.12 * grainStep), mix(yRel * 0.75 + 0.15, step(0.42, yRel) * 0.75 + 0.12, flatMode));
   // Subtle dawn specular highlight along the top bevel of the rail.
-  float topHi = smoothstep(0.04, 0.0, abs(uv.y - (barY + barHalfH))) * step(dBar, 0.01);
+  float topHi = (1.0 - smoothstep(0.0, 0.04, abs(uv.y - (barY + barHalfH)))) * step(dBar, 0.01);
   woodRgb = mix(woodRgb, c2 * 1.08, topHi * 0.55);
 
   float isPin = step(dPins, dWood + 0.004);
@@ -97,7 +97,7 @@ export const hangingTinCups = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float nCups = clamp(floor(p_count + 0.5), 3.0, 6.0);
@@ -145,7 +145,7 @@ export const hangingTinCups = defineShape({
       // Subtle organic dent on the side of each tin cup (unique per cup index!).
       float dentSide = (mod(fi, 2.0) < 0.5) ? 1.0 : -1.0;
       float dentH = 0.38 + 0.24 * fract(fi * 0.43 + 0.2);
-      float dentProfile = exp(-pow((yCup - dentH) * 5.5, 2.0)) * 0.016 * cupScale;
+      float dentProfile = exp(-pow(abs((yCup - dentH) * 5.5), 2.0)) * 0.016 * cupScale;
       float halfW = mix(0.092, 0.126, yCup) * cupScale - dentProfile * step(0.0, q.x * dentSide);
       float dBody = max(abs(q.x) - halfW, max(baseY - q.y, q.y - rimY));
 
@@ -163,15 +163,15 @@ export const hangingTinCups = defineShape({
 
         float xRel = clamp(q.x / max(halfW, 0.02), -1.0, 1.0);
         // Dawn-lit cylindrical tin reflection: bright c0 metallic band on left-front, deep c1 pewter right!
-        float cylSpec = smoothstep(0.55, -0.50, xRel) * 0.65 + exp(-pow((xRel + 0.32) * 3.8, 2.0)) * 0.55;
+        float cylSpec = (1.0 - smoothstep(-0.50, 0.55, xRel)) * 0.65 + exp(-pow(abs((xRel + 0.32) * 3.8), 2.0)) * 0.55;
         float flatSpec = mix(cylSpec, 0.25 + 0.75 * step(0.45, cylSpec), flatMode);
         // Hammered dent dimple shadow + warm brass specular catch on the dent ridge!
-        float dentSpot = exp(-pow((q.x - dentSide * halfW * 0.55) / max(0.048 * cupScale, 0.01), 2.0) - pow((yCup - dentH) * 5.2, 2.0));
+        float dentSpot = exp(-pow(abs((q.x - dentSide * halfW * 0.55) / max(0.048 * cupScale, 0.01)), 2.0) - pow(abs((yCup - dentH) * 5.2), 2.0));
 
         vec3 tinCol = mix(c1 * 0.74, c0 * 1.05, clamp(flatSpec, 0.0, 1.0));
         tinCol = mix(tinCol, c1 * 0.56, dentSpot * 0.62);
         // Horizontal tin bead groove near lower third of cup.
-        float bead = smoothstep(0.05, 0.01, abs(yCup - 0.28));
+        float bead = (1.0 - smoothstep(0.01, 0.05, abs(yCup - 0.28)));
         tinCol = mix(tinCol, c1 * 0.68, bead * 0.45);
         // Warm brass glint flashing across the hammered dents & rim when tapped!
         tinCol = mix(tinCol, c2 * (1.12 + 0.35 * hitFlash), clamp(dentSpot * 0.55 * hitFlash + 0.35 * hitFlash * yCup, 0.0, 0.9));

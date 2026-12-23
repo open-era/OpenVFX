@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   float d = bestD + billow;
 
   // Fade strictly to zero before all quad borders so quad-clipped is always 0%.
-  float border = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   // Melt smoothly into the ground pool at the base (no horizontal seam).
   float baseFade = smoothstep(0.0, 0.2, yn);
   float body = fillw(d, 0.52) * border * smoothstep(-0.02, 0.14, yn);
@@ -89,7 +89,7 @@ vec4 shape(vec2 uv) {
 
   // Dull periodic throb travelling upward from the pool once per 2 s cycle.
   float throbWave = 0.5 - 0.5 * cos(6.2831853 * U);
-  float pulseBand = exp(-pow((yn - U * 1.15) * 3.0, 2.0)) * throbWave * clamp(p_pulse, 0.0, 2.0) * 0.52 * baseFade;
+  float pulseBand = exp(-pow(abs((yn - U * 1.15) * 3.0), 2.0)) * throbWave * clamp(p_pulse, 0.0, 2.0) * 0.52 * baseFade;
 
   // Deep smoky shadow interior: stays unmistakably dark (c1) in every theme while subtly tinted by c2/c0 for recolours.
   float smokeTex = waveNoise(vec2(uv.x * 4.5, yn * 4.2), phase);
@@ -104,12 +104,12 @@ vec4 shape(vec2 uv) {
   interior = mix(interior, dye * (1.0 - 0.47 * p_darkness + 0.16 * smokeTex), p_tint);
   vec3 rimCol = mix(c0, c2, 0.18);
 
-  float rimMix = clamp(rimLine * 0.95 + pulseBand * 0.42 * smoothstep(0.18, -0.05, d), 0.0, 1.0);
+  float rimMix = clamp(rimLine * 0.95 + pulseBand * 0.42 * (1.0 - smoothstep(-0.05, 0.18, d)), 0.0, 1.0);
   vec3 col = mix(interior, rimCol, rimMix);
 
   float bodyA = body * mix(clamp(p_darkness, 0.35, 1.0), 1.0, step(EDGE, 0.2));
   float outA = clamp(max(max(bodyA, rimLine * 0.95), rimGlow), 0.0, 1.0);
-  col = mix(rimCol, col, smoothstep(0.02, -0.02, d));
+  col = mix(rimCol, col, (1.0 - smoothstep(-0.02, 0.02, d)));
   return vec4(col, outA);
 }`,
 });
@@ -138,7 +138,7 @@ export const darkPool = defineShape({
   float rad = p_radius * (0.96 + 0.04 * throb) + edgeWarp;
   float d = r - rad;
 
-  float border = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   float softFill = smoothstep(rad + 0.14, rad * 0.22, r) * border;
   float hardFill = fillw(d, 0.5) * border;
   float body = mix(hardFill, softFill, step(0.2, EDGE));
@@ -159,7 +159,7 @@ export const darkPool = defineShape({
 
   float rimFactor = clamp(rimLine * 0.82 + throb * 0.22 * smoothstep(rad * 0.3, rad, r), 0.0, 1.0);
   vec3 col = mix(coreCol, rimCol, rimFactor);
-  col = mix(rimCol, col, smoothstep(0.03, -0.03, d));
+  col = mix(rimCol, col, (1.0 - smoothstep(-0.03, 0.03, d)));
 
   float bodyA = body * mix(clamp(p_darkness, 0.35, 1.0) * 0.94, 0.96, step(EDGE, 0.2));
   float outA = clamp(max(max(bodyA, rimLine * 0.82), rimGlow), 0.0, 1.0);
@@ -181,7 +181,7 @@ export const darkPulseRing = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
   float d = r - p_radius;
-  float border = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
   float line = stroke(d, p_width * 0.5) * border;
   float glowA = EDGE * p_bloom * border * 0.6 * halo(abs(d), p_width * 2.2 + 0.03);
   float a = max(line, glowA);

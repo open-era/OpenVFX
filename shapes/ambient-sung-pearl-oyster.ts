@@ -44,7 +44,7 @@ export const oysterSandBed = defineShape({
 
   // Travelling harmonic caustic sweeping left-to-right across the sand rings
   float sweepX = -0.9 + 1.8 * fract(p_phase);
-  float caustic = exp(-pow((q.x - sweepX) * 2.2, 2.0)) * ringSharp;
+  float caustic = exp(-pow(abs((q.x - sweepX) * 2.2), 2.0)) * ringSharp;
 
   vec3 bedCol = mix(c1, c0, 0.45 + 0.48 * (1.0 - smoothstep(0.4, 1.0, r)));
   if (EDGE < 0.2) {

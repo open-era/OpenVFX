@@ -71,7 +71,7 @@ export const capstanHead = defineShape({
   // Concentric turned wood grain on the capstan head + polished lantern sweep highlight along the bars.
   float grain = 0.5 + 0.5 * sin(r * 46.0 + spinAng * 2.0);
   vec3 woodCol = mix(c0, c1, 0.22 * (1.0 - grain));
-  float barGlint = smoothstep(0.07, 0.0, abs(bp.y)) * smoothstep(0.36, barOuter, r) * (0.45 + 0.5 * clickPulse);
+  float barGlint = (1.0 - smoothstep(0.0, 0.07, abs(bp.y))) * smoothstep(0.36, barOuter, r) * (0.45 + 0.5 * clickPulse);
   woodCol = mix(woodCol, c2, clamp(barGlint * isBar * 0.80, 0.0, 0.80));
 
   // Dark iron ratchet collar (c1) with subtle sequential click sheen and bright clicking brass pawls (c2).

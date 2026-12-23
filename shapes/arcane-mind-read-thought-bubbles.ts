@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
 
   // Curved soap-film specular crescent in upper-left lobe + sparkling highlight dot.
   float dSpec = abs(length(c - vec2(-0.14, 0.14)) - 0.20) - 0.04;
-  float specArc = smoothstep(0.06, -0.01, dSpec) * smoothstep(-0.08, 0.16, c.y) * smoothstep(0.06, -0.20, c.x);
+  float specArc = (1.0 - smoothstep(-0.01, 0.06, dSpec)) * smoothstep(-0.08, 0.16, c.y) * (1.0 - smoothstep(-0.20, 0.06, c.x));
   float dotSpec = exp(-pow(length(c - vec2(0.20, 0.19)) * 8.5, 2.0));
   float popFlash = smoothstep(0.0, 0.25, p_pop) * (1.0 - smoothstep(0.55, 1.0, p_pop));
   float hi = clamp((specArc * 0.92 + dotSpec * 0.68) * (0.48 + 0.44 * sheenS) + popFlash * 0.55, 0.0, 1.0);

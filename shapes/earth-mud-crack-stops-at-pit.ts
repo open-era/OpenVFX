@@ -30,9 +30,9 @@ export const mudPit = defineShape({
   // Brief bright ripple flashing along the lip when the arriving crack jolts the rim.
   mound = mix(mound, c2, 0.55 * fillw(abs(ridge - 0.14) - 0.1, 0.2) * p_wob);
   // Shadow tucked under the lip on the upper-left, and a dark foot on the far side.
-  float lipShadow = (1.0 - smoothstep(0.0, 0.22, ridge)) * smoothstep(0.15, -0.7, lit);
+  float lipShadow = (1.0 - smoothstep(0.0, 0.22, ridge)) * (1.0 - smoothstep(-0.7, 0.15, lit));
   mound = mix(mound, c1 * 0.45, 0.55 * lipShadow);
-  mound = mix(mound, c1 * 0.55, 0.55 * smoothstep(0.7, 1.0, ridge) * smoothstep(0.1, -0.8, lit));
+  mound = mix(mound, c1 * 0.55, 0.55 * smoothstep(0.7, 1.0, ridge) * (1.0 - smoothstep(-0.8, 0.1, lit)));
 
   // Dark slick throat: the lower-right inner wall catches the light and the centre deepens.
   float depth = clamp(r / max(rIn, 1e-3), 0.0, 1.0);

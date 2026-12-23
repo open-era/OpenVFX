@@ -57,7 +57,7 @@ export const siltDeposit = defineShape({
   d = max(d, max(abs(uv.x), abs(uv.y)) - 0.95);
   float cover = mix(fillw(d, 0.34) * (0.58 + 0.42 * band), fill(d), p_flat);
   vec3 col = mix(mix(c1, c0, 0.25 + 0.65 * band), c2, smoothstep(0.55, 1.0, band) * 0.68);
-  col = mix(col, c2, smoothstep(0.35, 0.0, r) * 0.35);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.35, r)) * 0.35);
   return vec4(inked(col, d), cover);
 }`,
 });

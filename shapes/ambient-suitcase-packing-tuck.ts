@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   // Two-tone cloth shading: c0 main cotton, c1 folded sleeve flaps & yoke/crease shadows, c2 crisp crease highlights.
   vec3 col = c0;
   // Subtle collar yoke trim around the neckline.
-  float collarRing = smoothstep(0.068, 0.0, abs(dNeck - 0.025)) * step(dBody, 0.01) * (1.0 - 0.7 * bf);
+  float collarRing = (1.0 - smoothstep(0.0, 0.068, abs(dNeck - 0.025))) * step(dBody, 0.01) * (1.0 - 0.7 * bf);
   col = mix(col, c1, collarRing * 0.85);
 
   // Tucked sleeve flaps crossing over the back of the shirt show in c1 so the tuck reads unmistakably!
@@ -99,8 +99,8 @@ vec4 shape(vec2 uv) {
       float frac = fi / folds;
       float cy = mix(-bodyHalfH, bodyHalfH, frac);
       float dc = abs(qb.y - cy);
-      creaseBand = max(creaseBand, smoothstep(0.055, 0.012, dc));
-      creaseHot = max(creaseHot, smoothstep(0.024, 0.0, dc));
+      creaseBand = max(creaseBand, (1.0 - smoothstep(0.012, 0.055, dc)));
+      creaseHot = max(creaseHot, (1.0 - smoothstep(0.0, 0.024, dc)));
     }
   }
   float foldShow = smoothstep(0.08, 0.65, bf);

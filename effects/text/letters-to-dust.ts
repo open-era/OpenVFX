@@ -140,6 +140,13 @@ export default defineEffect({
       params: { drop: -1.35, drift: 0.18, stagger: 0.5, spread: 0.82, count: 46, grain: 0.68, letterSize: 1.06 },
       parts: { powder: { off: true }, dust: { off: true }, radiance: { size: 0.92, opacity: 0.88 } },
     },
+    inkFloat: {
+      about: 'Deep blue ink numbers lift free of the page and float upward, trailing thin wet blots of ink.',
+      colors: ['#4560e0', '#1b2466', '#c4dcff'],
+      speed: 0.82, glow: 0.6,
+      params: { drop: -1.35, drift: 0.17, stagger: 0.36, spread: 0.95, count: 60, grain: 0.8, letterSize: 1.12 },
+      parts: { powder: { off: true }, dust: { off: true }, radiance: { size: 0.82, opacity: 0.66 } },
+    },
     sparkGather: {
       about: 'Played backwards, bright firework sparks and dust gather upward into glowing readable lettering before lifting away.',
       reverse: true, speed: 0.82, glow: 1.5,

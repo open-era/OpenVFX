@@ -160,7 +160,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c0, 0.55 * grain);
   col = mix(col, c2, 0.22 * facet * (1.0 - nearCrack));
   col = mix(col, c0, (0.25 + 0.25 * fine) * nearCrack);
-  float band = exp(-pow((dot(uv, vec2(0.82, 0.42)) - mix(-1.15, 1.15, p_sweepPos)) / 0.24, 2.0));
+  float band = exp(-pow(abs((dot(uv, vec2(0.82, 0.42)) - mix(-1.15, 1.15, p_sweepPos)) / 0.24), 2.0));
   float spark = band * p_glint * (0.3 + 0.7 * smoothstep(0.32, 0.72, hD + 0.3 * fine));
   float tw = pow(0.5 + 0.5 * sin(T * 11.0 + hC * 46.0 + hD * 23.0), 8.0) * p_twinkle * grain;
   col = mix(col, c0, clamp(spark * 0.85 + tw * 0.5, 0.0, 0.92));

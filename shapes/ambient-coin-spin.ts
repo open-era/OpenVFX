@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
     float r = length(f);
     float lit = dot(f, Ld);
     // The lit side is the main colour and the side away from the lamp turns to the second colour.
-    col = mix(c0, c1, 0.95 * smoothstep(0.5, -0.3, lit));
+    col = mix(c0, c1, 0.95 * (1.0 - smoothstep(-0.3, 0.5, lit)));
     col = col * clamp(0.92 + 0.35 * p_shade * lit - 0.05 * p_shade, 0.0, 1.4);
     // A soft highlight on the side facing the lamp.
     col = mix(col, c0 * 1.25, 0.5 * p_shade * smoothstep(0.35, 1.0, lit) * (1.0 - r * r));

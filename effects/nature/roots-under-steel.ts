@@ -29,6 +29,9 @@ export default defineEffect({
     copperWire: { about: 'Fine copper tendrils race through the vents of a derelict machine.',
       colors: ['#ed772d', '#7a3121', '#ffc560', '#fff2b9'], parts: { grate: { colors: ['#244356', '#51677a', '#b7d2df'] } },
       params: { count: 9, width: 0.19, curl: 0.049, slot: 0.168, growth: 0.66 } },
+    rafterRoots: { about: 'New green roots thread down between the narrow gaps of overhead timber beams.',
+      colors: ['#2f9e4f', '#1b5e33', '#a8f06e', '#f4ffd0'], parts: { grate: { colors: ['#2a1a10', '#70482a', '#c79b63'] } },
+      params: { count: 9, width: 0.25, slot: 0.078, plate: 1.94, spread: 2.2, depth: 2.82, curl: 0.09, growth: 1.26 }, speed: 0.94 },
   },
   build(fx) {
     const { count, spread, depth, width, curl, growth, plate, slot } = fx.p as Record<

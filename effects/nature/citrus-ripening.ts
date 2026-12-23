@@ -28,7 +28,7 @@ export default defineEffect({
     zh: ['柑橘果皮慢慢变成金黄色', '青橘成熟', '柠檬由绿变黄', '果实转色', '橘子熟了'],
   },
   events: ['pickup.item'],
-  timing: 'once', duration: 4, extent: 1.48, extentMax: 2.3, center: [0, 1.05],
+  timing: 'once', duration: 4, extent: 1.48, extentMax: 2.3,
   kind: 'creep', objects: ['fruit', 'sprig'],
   params: {
     radius: { default: 1, min: 0.65, max: 1.3, about: 'Equatorial radius of the whole citrus fruit.' },
@@ -52,8 +52,7 @@ export default defineEffect({
     const seed = fx.rand.next() * 18;
     const rot = (fx.rand.next() - 0.5) * 0.32;
     const k = Math.sqrt(fx.intensity);
-    const lift = 1.05 * radius * k;
-    const globeY = lift - (0.095 / 0.71) * radius * k;
+    const globeY = -(0.095 / 0.71) * radius * k;
     const recess = globeY * (2 - Math.sqrt(3));
     const envelope = keys([0, 0.42], [0.045, 0.92], [0.09, 1], [0.85, 1], [0.9, 0.82], [0.96, 0.14], [0.98, 0]);
     const size = (u: number) => radius * k * envelope(u) / 0.71;
@@ -63,7 +62,7 @@ export default defineEffect({
     const body = { rot, size, dur: fx.duration, glow: 0 };
     const skin = { seed, roundness, mottle, pores, polish, ripe };
 
-    // Solid 3D lathe globe + creeping gold blush shell (standing on y = 0); 2D layers keep dimpled peel detail.
+    // Solid 3D lathe globe + creeping gold blush shell (centred on play point); 2D layers keep dimpled peel detail.
     const tintedFruit = fx.recoloured('fruit');
     const tintedBlush = fx.recoloured('blush');
     fx.mesh({
@@ -93,17 +92,17 @@ export default defineEffect({
       emissive: 0.05,
       fallback: 'none',
     });
-    fx.shape(citrusSkin, { ...body, name: 'fruit', pos: [0, lift, -recess], color: tintedFruit ? 'secondary' : 'good',
+    fx.shape(citrusSkin, { ...body, name: 'fruit', pos: [0, 0, -recess], color: tintedFruit ? 'secondary' : 'good',
       color2: tintedFruit ? 'primary' : 'gold', color3: tintedFruit ? 'accent' : 'good',
       p: { ...skin, coat: 0, tinted: tintedFruit ? 1 : 0 } });
-    fx.shape(citrusSkin, { ...body, name: 'blush', pos: [0, lift, -recess], color: tintedBlush ? 'primary' : 'gold',
+    fx.shape(citrusSkin, { ...body, name: 'blush', pos: [0, 0, -recess], color: tintedBlush ? 'primary' : 'gold',
       color2: tintedBlush ? 'secondary' : 'good', color3: tintedBlush ? 'accent' : 'core',
       p: { ...skin, coat: 1, tinted: tintedBlush ? 1 : 0 } });
-    fx.shape(citrusSkin, { ...body, name: 'sheen', pos: [0, lift, -recess],
+    fx.shape(citrusSkin, { ...body, name: 'sheen', pos: [0, 0, -recess],
       color: fx.recoloured('sheen') ? 'primary' : 'light',
       color2: 'gold', color3: 'accent', p: { ...skin, coat: 2 } });
     for (const slice of [-1, 0, 1] as const) {
-      fx.shape(citrusSprig, { ...body, name: 'sprig', facing: 'upright', pos: (u) => [0, lift, slice * 0.04 * radius * k * envelope(u) - recess],
+      fx.shape(citrusSprig, { ...body, name: 'sprig', facing: 'upright', pos: (u) => [0, 0, slice * 0.04 * radius * k * envelope(u) - recess],
         color: 'good', color2: fx.recoloured('sprig') ? 'secondary' : 'gold', color3: 'accent', p: { roundness, leaf } });
     }
     fx.sound('rise', { at: 0.32, pitch: 0.7, volume: 0.14 });

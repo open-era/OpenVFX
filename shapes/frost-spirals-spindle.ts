@@ -89,7 +89,7 @@ vec4 shape(vec2 uv) {
       float glow = EDGE * 0.55 * halo(max(reach - rad * 0.5, 0.0), rad * 1.7) * on * (0.35 + 0.65 * tw);
       float cover = max(star, glow);
       if (cover > acc.a) {
-        vec3 rgb = mix(c1, c0, smoothstep(0.55, 0.05, v));
+        vec3 rgb = mix(c1, c0, (1.0 - smoothstep(0.05, 0.55, v)));
         rgb = mix(rgb, c2, glow * 0.6);
         acc = vec4(rgb, cover);
       }

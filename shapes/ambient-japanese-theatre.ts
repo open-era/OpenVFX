@@ -27,7 +27,7 @@ export const nohMask = defineShape({
   glsl: `${SEG}
 vec4 shape(vec2 uv) {
   // The face: an oval whose chin is narrower than its brow.
-  float taper = 1.0 - 0.26 * smoothstep(-0.05, -0.7, uv.y);
+  float taper = 1.0 - 0.26 * (1.0 - smoothstep(-0.7, -0.05, uv.y));
   vec2 q = vec2(uv.x / (0.5 * taper), uv.y / 0.74);
   float d = (length(q) - 1.0) * 0.42;
 

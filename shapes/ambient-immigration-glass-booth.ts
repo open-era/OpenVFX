@@ -47,7 +47,7 @@ export const boothPane = defineShape({
   float isArch = step(archD, frameD + 0.002) * (1.0 - isGlare);
 
   // Subtle translucent glass pane tint inside the frame (soft themes only, zero flat-theme grey haze).
-  float paneInside = smoothstep(0.02, -0.04, boxD) * smoothstep(archR - 0.02, archR + 0.04, length(archP));
+  float paneInside = (1.0 - smoothstep(-0.04, 0.02, boxD)) * smoothstep(archR - 0.02, archR + 0.04, length(archP));
   float softGlass = soft * (0.14 + 0.08 * gl) * paneInside;
 
   // Colour balance: secondary outer frame, primary inner mullion & secondary glare, accent bright glare bar & arch lip.
@@ -58,7 +58,7 @@ export const boothPane = defineShape({
   col = mix(col, glareCol, isGlare);
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = soft * 0.30 * halo(max(d, 0.0), 0.11) * edgeFade;
   float a = max(body * edgeFade, max(haloA, softGlass * edgeFade));
 
@@ -108,12 +108,12 @@ export const lampReflection = defineShape({
   // Soft downward trapezoidal lamp-light cone cast below the bulb (soft themes only, zero flat-fade haze).
   vec2 cp = p - vec2(0.0, -0.44);
   float coneW = mix(0.30, 0.72, clamp((0.36 - cp.y) / 0.72, 0.0, 1.0));
-  float coneMask = smoothstep(coneW, coneW * 0.25, abs(cp.x)) * smoothstep(0.38, 0.05, cp.y) * smoothstep(-0.46, 0.08, cp.y);
+  float coneMask = smoothstep(coneW, coneW * 0.25, abs(cp.x)) * (1.0 - smoothstep(0.05, 0.38, cp.y)) * smoothstep(-0.46, 0.08, cp.y);
   float softCone = soft * (0.36 + 0.22 * clamp(p_glare, 0.3, 1.8)) * coneMask * (1.0 - 0.32 * p_ghost);
 
   float isBulb = step(bulbD * sc, min(hoodD, stemD) * sc + 0.005);
   float hoodTop = smoothstep(-0.18, 0.28, hp.y);
-  float rimSpec = smoothstep(0.11, 0.0, abs(hp.x + 0.18)) * smoothstep(-0.15, 0.25, hp.y);
+  float rimSpec = (1.0 - smoothstep(0.0, 0.11, abs(hp.x + 0.18))) * smoothstep(-0.15, 0.25, hp.y);
 
   vec3 shadeCol = mix(c1, c0, smoothstep(0.15, 0.72, hoodTop));
   shadeCol = mix(shadeCol, c2, 0.68 * rimSpec);
@@ -121,7 +121,7 @@ export const lampReflection = defineShape({
   vec3 col = mix(shadeCol, bulbCol, isBulb);
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   float bulbGlow = soft * (0.48 + 0.24 * clamp(p_glare, 0.3, 1.8)) * halo(max(bulbD * sc, 0.0), 0.28) * edgeFade;
   float a = max(body * edgeFade, max(bulbGlow, softCone * edgeFade));
 

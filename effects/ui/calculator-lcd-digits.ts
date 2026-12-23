@@ -31,7 +31,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const { keyFlashBright: bright, domeSquashDepth, keyScale: S, ringReach: reach, digitFace, ringWidth: rW, sparkCount } = fx.p as Record<Params, number>;
   const depth = domeSquashDepth * (calm ? 0.45 : 1);
   const digit = Math.round(digitFace);
-  const lift = 1.03 * S;
   const flareDepth = fx.rand.range(0.28, 0.36) * S;
   const k = Math.sqrt(fx.intensity);
 
@@ -63,14 +62,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const keyPress = (u: number): number => 1 - 0.06 * Math.min(1.4, depth) * domeCurve(u);
   const socketFrontZ = (u: number): number => (-0.12 + 0.12 * openEnv(u)) * S;
   const keyFrontZ = (u: number): number => (0.05 + 0.17 * openEnv(u) * keyPress(u)) * S;
-  fx.mesh({ name: 'socket', geometry: socketShell, dur: bodyDur, pos: [0, 0.12 * S, lift - 0.02 * S],
+  fx.mesh({ name: 'socket', geometry: socketShell, dur: bodyDur, pos: [0, 0.12 * S, -0.02 * S],
     size: u => S * openEnv(u), color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.72, fallback: 'none' });
-  fx.mesh({ name: 'keycap', geometry: keyShell, dur: bodyDur, pos: [0, -0.05 * S, lift + 0.02 * S],
+  fx.mesh({ name: 'keycap', geometry: keyShell, dur: bodyDur, pos: [0, -0.05 * S, 0.02 * S],
     size: u => S * openEnv(u) * keyPress(u), color: 'primary', color2: 'accent', color3: 'accent', rim: 0.65, fallback: 'none' });
   fx.shape(calcKeySocket, {
     name: 'socket', facing: 'upright',
     dur: bodyDur,
-    pos: (u) => [0, lift - 0.02 * S, socketFrontZ(u) + 0.014 * S],
+    pos: (u) => [0, -0.02 * S, socketFrontZ(u) + 0.014 * S],
     size: 1.16 * S,
     color: 'secondary',
     color2: 'accent',
@@ -90,7 +89,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'ring', facing: 'upright',
       at: 0.07,
       dur: 0.38,
-      pos: [0, lift, 0.04 * S],
+      pos: [0, 0, 0.04 * S],
       size: 1.12 * S * (0.85 + 0.25 * bright),
       color: 'primary',
       color2: 'core',
@@ -104,7 +103,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(calcRubberKey, {
     name: 'keycap', facing: 'upright',
     dur: bodyDur,
-    pos: (u) => [0, lift + (0.14 - 0.26 * depth * domeCurve(u)) * S, keyFrontZ(u) + 0.014 * S],
+    pos: (u) => [0, (0.14 - 0.26 * depth * domeCurve(u)) * S, keyFrontZ(u) + 0.014 * S],
     size: 0.96 * S,
     color: 'primary',
     color2: 'core',
@@ -127,7 +126,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'ring', facing: 'upright',
     at: 0.10,
     dur: 0.44,
-    pos: (u) => [0, lift + 0.04 * S, flareDepth * (0.45 + 0.55 * u)],
+    pos: (u) => [0, 0.04 * S, flareDepth * (0.45 + 0.55 * u)],
     size: ringQuad,
     color: 'core',
     color2: 'primary',
@@ -155,7 +154,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: 0.40,
       path: (s) => {
         const x = (s - 0.5) * 1.56 * S * ts.dir;
-        const y = lift + ts.ySign * 0.72 * S;
+        const y = ts.ySign * 0.72 * S;
         const z = 0.08 * S + flareDepth * 0.48 * Math.sin(s * Math.PI);
         return [x, y, z];
       },
@@ -180,7 +179,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.05,
       life: [0.22, 0.42],
       depthOffset: (p) => 0.16 * S + (p.r[3] - 0.5) * 0.9 * S * (0.45 + 0.85 * p.u),
-      from: { shape: 'ring', at: [0, lift], r: 0.76 * S },
+      from: { shape: 'ring', r: 0.76 * S },
       speed: [1.7 * S, 2.9 * S],
       gravity: 3.8,
       drag: 4.0,
@@ -199,7 +198,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.06,
       life: [0.20, 0.36],
       depthOffset: (p) => 0.2 * S + (p.r[3] - 0.5) * 0.8 * S * (0.4 + 0.8 * p.u),
-      from: { shape: 'box', at: [0, lift], w: 1.1 * S, h: 0.8 * S },
+      from: { shape: 'box', w: 1.1 * S, h: 0.8 * S },
       dir: UP,
       spread: 1.5,
       speed: [0.45 * S, 1.15 * S],
@@ -218,7 +217,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0.07,
     dur: 0.44,
-    pos: [0, lift],
     color: 'primary',
     intensity: (u) => 1.1 * bright * keys([0, 0], [0.16, 1], [1, 0])(u),
     radius: 2.6 * S,
@@ -255,7 +253,6 @@ export default defineEffect({
   events: ['ui.confirm', 'ui.select', 'ui.ready'],
   timing: 'once',
   duration: DURATION,
-  center: [0, 1.03],
   extent: 1.65,
   extentMax: 3.1,
   elemental: true,

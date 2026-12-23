@@ -115,7 +115,7 @@ export const clamshellShelfRow = defineShape({
   spineRgb = mix(spineRgb, labelCol, clamp(labelMask * 0.72 * p_tint + tagMask * 0.55, 0.0, 1.0));
 
   // Glossy vertical plastic clamshell edge highlight catching the overhead tube light.
-  float sheenStripe = smoothstep(0.32, 0.0, abs(cellU - 0.26)) * smoothstep(-0.3, 0.5, uv.y);
+  float sheenStripe = (1.0 - smoothstep(0.0, 0.32, abs(cellU - 0.26))) * smoothstep(-0.3, 0.5, uv.y);
   vec3 sheenCol = mix(c0, c2, 0.55);
   spineRgb = mix(spineRgb, sheenCol, clamp(sheenStripe * 0.42 * p_sheen * edgeDim, 0.0, 0.85));
 
@@ -126,7 +126,7 @@ export const clamshellShelfRow = defineShape({
   spineRgb *= mix(1.0, 0.48, seamDark * (PIXEL > 0.0 ? 0.55 : 0.9));
 
   // Shelf plank colour with subtle genre strip bar in the middle.
-  float genreStrip = smoothstep(0.36, 0.3, abs(uv.x)) * smoothstep(0.06, 0.02, abs(uv.y + 0.68));
+  float genreStrip = (1.0 - smoothstep(0.3, 0.36, abs(uv.x))) * (1.0 - smoothstep(0.02, 0.06, abs(uv.y + 0.68)));
   vec3 plankRgb = mix(c1, c2, genreStrip * 0.72);
 
   // Apply gentle overhead falloff toward the outer ends and lower back rows.

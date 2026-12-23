@@ -13,7 +13,7 @@ export const choirGhost = defineShape({
   vec2 q = vec2(uv.x * ASPECT, uv.y);
 
   // Flowing lean: the head barely moves, the robe trails sideways.
-  float tail = smoothstep(0.45, -0.60, q.y);
+  float tail = (1.0 - smoothstep(-0.60, 0.45, q.y));
   float lean = 0.085 * sway * sin(t) * (0.18 + 0.82 * tail);
   float hx = lean * 0.25;
 
@@ -119,7 +119,7 @@ export const floorMist = defineShape({
   // The choir's song ripple on the floor: a thin bright ring spreading outward.
   float r = length(uv);
   float ringD = abs(r - p_ring * 0.86) - (0.022 + 0.008 * EDGE);
-  float ring = fillw(ringD, 0.34) * smoothstep(0.95, 0.64, r) * clamp(p_ringAmp, 0.0, 1.0);
+  float ring = fillw(ringD, 0.34) * (1.0 - smoothstep(0.64, 0.95, r)) * clamp(p_ringAmp, 0.0, 1.0);
 
   vec3 col = mix(c0, c1, smoothstep(0.22, 0.82, n) * 0.85);
   col = mix(col, c2, smoothstep(0.68, 0.96, n) * 0.45);
@@ -127,7 +127,7 @@ export const floorMist = defineShape({
   col = mix(col, c2 * 1.25, ring * 0.9);
   float cover = fillw(d, 0.90);
   if (EDGE > 0.2) {
-    cover *= (0.46 + 0.54 * smoothstep(0.22, 0.80, n)) * smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+    cover *= (0.46 + 0.54 * smoothstep(0.22, 0.80, n)) * (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   }
   return vec4(inked(col, d), clamp(max(cover, ring), 0.0, 1.0));
 }`,
@@ -157,14 +157,14 @@ export const mistBank = defineShape({
   float d = (0.62 + 0.05 * dens - f) * 0.36;
   d = max(d, max(abs(uv.x), abs(uv.y)) - 0.92);
   d += (1.0 - thin) * 0.55;
-  float foot = exp(-uv.x * uv.x * 1.1) * smoothstep(0.6, -0.35, uv.y);
+  float foot = exp(-uv.x * uv.x * 1.1) * (1.0 - smoothstep(-0.35, 0.6, uv.y));
   float lit = clamp(0.30 + 0.65 * smoothstep(-0.60, 0.55, uv.y) + 0.42 * (n - 0.5) + 0.25 * foot * dens, 0.0, 1.0);
   vec3 col = mix(c0, c1, smoothstep(0.18, 0.80, lit));
   col = mix(col, c2, smoothstep(0.72, 0.98, lit) * 0.6);
   col *= 0.78 + 0.34 * lit;
   float cover = fillw(d, 0.85);
   if (EDGE > 0.2) {
-    cover *= (0.55 + 0.45 * smoothstep(0.18, 0.72, n)) * smoothstep(1.02, 0.84, max(abs(uv.x), abs(uv.y)));
+    cover *= (0.55 + 0.45 * smoothstep(0.18, 0.72, n)) * (1.0 - smoothstep(0.84, 1.02, max(abs(uv.x), abs(uv.y))));
     cover = max(cover, 0.24 * halo(max(d, 0.0), 0.20) * smoothstep(0.25, 0.7, n) * thin);
   }
   return vec4(inked(col, d), clamp(cover, 0.0, 1.0));

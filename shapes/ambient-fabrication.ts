@@ -33,7 +33,7 @@ export const printTower = defineShape({
   float heat = lead < 1.0 ? 1.0 : exp(-age / max(p_tau, 0.05));
   vec3 col = mix(mix(c2, c0, 0.4), c0, heat);
   col = mix(col, c1, heat * heat * 0.5);
-  float sheen = (1.0 - heat) * 0.32 * exp(-pow((wx / max(hw, 0.01) + 0.45) * 2.4, 2.0));
+  float sheen = (1.0 - heat) * 0.32 * exp(-pow(abs((wx / max(hw, 0.01) + 0.45) * 2.4), 2.0));
   col = mix(col, c1, sheen);
   float a = max(fill(d), EDGE * 0.55 * heat * halo(max(d, 0.0), 0.05)) * step(0.02, hw);
   return vec4(inked(col, d), a);

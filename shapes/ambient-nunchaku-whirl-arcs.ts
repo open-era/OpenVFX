@@ -86,8 +86,8 @@ export const foamStick = defineShape({
   float bulge = (exp(-b1 * b1) + exp(-b2 * b2)) * 0.095 * clamp(p_dent, 0.0, 1.35);
 
   // Swivel eyelet nose (s < 0.08), metal cap neck (0.08..0.14), plush foam sleeve (0.14..0.88), butt cap (0.88..1.0).
-  float foamZone = smoothstep(0.11, 0.16, s) * smoothstep(0.92, 0.87, s);
-  float eyeZone = smoothstep(0.09, 0.04, s);
+  float foamZone = smoothstep(0.11, 0.16, s) * (1.0 - smoothstep(0.87, 0.92, s));
+  float eyeZone = (1.0 - smoothstep(0.04, 0.09, s));
   float baseHw = mix(0.24, 0.38, foamZone) * mix(1.0, 0.58, eyeZone) * th;
   float hw = max(0.05, baseHw * (1.0 - 0.36 * dentProfile + bulge));
 
@@ -104,11 +104,11 @@ export const foamStick = defineShape({
 
   // Tactile padded ribs along the foam wrap.
   float rib = 0.5 + 0.5 * cos(s * 50.0);
-  float ribMask = smoothstep(0.16, 0.23, s) * smoothstep(0.86, 0.79, s);
+  float ribMask = smoothstep(0.16, 0.23, s) * (1.0 - smoothstep(0.79, 0.86, s));
 
   // Grip-wear scuff patches concentrated around the hand-hold region.
   float nWear = fbm(vec2(s * 8.5 + fract(SEED * 5.7) * 3.0, ny * 4.5 + 1.3));
-  float wearZone = smoothstep(0.18, 0.34, s) * smoothstep(0.85, 0.66, s);
+  float wearZone = smoothstep(0.18, 0.34, s) * (1.0 - smoothstep(0.66, 0.85, s));
   float scuff = smoothstep(0.34, 0.74, nWear) * clamp(p_wear, 0.0, 1.0) * wearZone;
 
   // Main foam body blended with ribs, palm-dent crease shadows, and grip-wear scuffs.
@@ -117,8 +117,8 @@ export const foamStick = defineShape({
   foam *= shade;
 
   // Swivel cap (left) & butt cap (right) in c1 with bright c2 collar bands and swivel eyelet highlight.
-  float collar1 = smoothstep(0.036, 0.012, abs(s - 0.14));
-  float collar2 = smoothstep(0.036, 0.012, abs(s - 0.89));
+  float collar1 = (1.0 - smoothstep(0.012, 0.036, abs(s - 0.14)));
+  float collar2 = (1.0 - smoothstep(0.012, 0.036, abs(s - 0.89)));
   float isCap = 1.0 - foamZone;
   vec3 col = mix(foam, mix(c1, c0, 0.26 * shade), isCap);
   col = mix(col, c2, 0.88 * max(max(collar1, collar2), eyeZone * 0.75));
@@ -126,7 +126,7 @@ export const foamStick = defineShape({
   // Longitudinal stitched seam running slightly above center along the foam sleeve.
   float seamY = abs(uv.y - 0.13 * hw);
   float dash = smoothstep(0.10, 0.62, sin(s * 84.0));
-  float seamMask = smoothstep(0.17, 0.22, s) * smoothstep(0.85, 0.80, s);
+  float seamMask = smoothstep(0.17, 0.22, s) * (1.0 - smoothstep(0.80, 0.85, s));
   float seamLine = smoothstep(0.068 * th + PIXEL, 0.014 * th, seamY) * dash * seamMask;
   col = mix(col, c2, 0.92 * seamLine);
 
@@ -162,7 +162,7 @@ export const gripPressureWave = defineShape({
   if (w < 0.75 * px || w < 0.005) return vec4(0.0);
 
   float xNorm = clamp(abs(uv.x) / max(p_span, 0.12), 0.0, 1.0);
-  float taper = (1.0 - xNorm * xNorm) * smoothstep(1.0, 0.72, xNorm);
+  float taper = (1.0 - xNorm * xNorm) * (1.0 - smoothstep(0.72, 1.0, xNorm));
   float curveY = p_spread - 0.24 * (uv.x * uv.x);
 
   float dy = abs(abs(uv.y) - curveY);

@@ -106,7 +106,7 @@ vec4 shape(vec2 uv) {
   ) * smoothstep(0.02, 0.16, lift);
 
   float uRoll = clamp((s - (curlCenter - curlHalf)) / max(curlHalf * 2.0, 0.02), 0.0, 1.0);
-  float cylHi = exp(-pow((uRoll - 0.34) / (0.28 / sqrt(tight)), 2.0));
+  float cylHi = exp(-pow(abs((uRoll - 0.34) / (0.28 / sqrt(tight))), 2.0));
   float cylShade = mix(0.58, 1.20, clamp(0.44 + 0.68 * cylHi - 0.46 * uRoll * uRoll, 0.0, 1.0));
   vec3 curlCol = mix(c2, c0, 0.22 * (1.0 - uRoll)) * mix(cylShade, 0.82 + 0.26 * step(uRoll, 0.54), S * 0.72);
   float creaseDark = (1.0 - smoothstep(0.0, 0.12, abs(uRoll - 0.78))) * 0.36 * tight;

@@ -177,6 +177,13 @@ export default defineEffect({
       params: { hold: 0.14, balance: 0.55, curve: 1.6, feather: 0.4, rays: 12, rim: 0.42 },
       parts: { wash: { off: true } },
     },
+    inkFlood: {
+      about: 'A rising tide of dark ink: deep indigo-black ink surging up from the lower edge with a firm wet sheen crest and no sunbeams.',
+      colors: ['#0c1830', '#03060f', '#3c78b8', '#0a1424'],
+      speed: 0.95,
+      params: { hold: 0.22, balance: 0.62, curve: 1.8, centerY: -0.75, feather: 0.22, rays: 0, rim: 0.45 },
+      parts: { heart: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

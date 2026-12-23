@@ -34,14 +34,14 @@ export const decklePaper = defineShape({
 
   // Subtle edge depth near the deckled border so the sheet reads cleanly on both dark and light backdrops.
   float borderShade = smoothstep(-0.14, 0.01, boxD + deckle);
-  float dampDim = smoothstep(0.72, 0.0, length(q)) * clamp(p_stain, 0.0, 1.0) * 0.12;
+  float dampDim = (1.0 - smoothstep(0.0, 0.72, length(q))) * clamp(p_stain, 0.0, 1.0) * 0.12;
 
   float tMix = clamp(p_tintMix, 0.0, 0.5);
   vec3 col = mix(c0, c1, tMix * (0.45 + 1.1 * grain));
   col = mix(col, c2, borderShade * (0.14 + 0.45 * tMix) + dampDim);
 
   float body = fill(d);
-  float shad = EDGE >= 0.2 ? smoothstep(0.08, 0.0, d - 0.012) * (1.0 - body) * 0.22 : 0.0;
+  float shad = EDGE >= 0.2 ? (1.0 - smoothstep(0.0, 0.08, d - 0.012)) * (1.0 - body) * 0.22 : 0.0;
   vec3 finalCol = body > 0.01 ? inked(col, d) : c2;
   float a = max(body, shad) * smoothstep(0.0, 0.10, open);
   return vec4(finalCol, a);
@@ -99,7 +99,7 @@ export const inkCapillaryHalo = defineShape({
     : 0.0;
 
   // Delicate tide-line pigment separation at the advancing moisture boundary.
-  float tide = smoothstep(0.08, 0.0, abs(dOut + 0.02));
+  float tide = (1.0 - smoothstep(0.0, 0.08, abs(dOut + 0.02)));
   vec3 col = mix(c1, c0, smoothstep(innerR, edgeR, r));
   col = mix(col, c2, tide * clamp(p_chroma, 0.0, 0.78));
 
@@ -168,7 +168,7 @@ export const inkPaperBlot = defineShape({
   // Dense inner carbon core (c1) -> feathered fibrous bleed outer zone (c0) -> subtle chromatographic rim (c2).
   float rn = r / max(edgeR, 0.02);
   float outerMask = smoothstep(clamp(p_coreMix, 0.24, 0.80), 0.96, rn + (fibH + fibV) * 0.18);
-  float rimBand = smoothstep(0.14, 0.0, abs(d + 0.04)) * clamp(p_chromaRim, 0.0, 0.85);
+  float rimBand = (1.0 - smoothstep(0.0, 0.14, abs(d + 0.04))) * clamp(p_chromaRim, 0.0, 0.85);
 
   vec3 col = mix(c1, c0, outerMask);
   col = mix(col, c2, rimBand);
@@ -211,9 +211,9 @@ export const inkWetPool = defineShape({
   float body = fill(d);
   // Crisp curved meniscus highlight on the upper-left of the glistening wet ink drop.
   vec2 gUv = (uv - vec2(-0.24, 0.22) * effR) / max(effR, 0.05);
-  float glintA = smoothstep(0.24, 0.05, length(gUv * vec2(0.95, 1.85)));
+  float glintA = (1.0 - smoothstep(0.05, 0.24, length(gUv * vec2(0.95, 1.85))));
   vec2 gUv2 = (uv - vec2(-0.06, 0.34) * effR) / max(effR, 0.05);
-  float glintB = smoothstep(0.13, 0.03, length(gUv2));
+  float glintB = (1.0 - smoothstep(0.03, 0.13, length(gUv2)));
   float gloss = clamp(p_gloss, 0.0, 1.0) * clamp(glintA * 0.78 + glintB * 0.42, 0.0, 1.0);
 
   vec3 col = mix(c1, c0, smoothstep(0.55 * effR, effR, r));

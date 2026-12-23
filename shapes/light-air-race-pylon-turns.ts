@@ -58,13 +58,13 @@ vec4 shape(vec2 uv) {
   float bandIdx = floor(bandCoord);
   float bandF = fract(bandCoord);
   // Crisp painted ring occupies the middle 56% of each stripe slot.
-  float inBand = smoothstep(0.14, 0.22, bandF) * smoothstep(0.86, 0.78, bandF) * step(0.06, wrapY) * step(wrapY, 0.90);
+  float inBand = smoothstep(0.14, 0.22, bandF) * (1.0 - smoothstep(0.78, 0.86, bandF)) * step(0.06, wrapY) * step(wrapY, 0.90);
 
   // Sequential illumination from base upward: band i lights when climb passes (i + 0.5) / nStripes.
   float bandPos = (bandIdx + 0.5) / nStripes;
   float lit = smoothstep(bandPos - 0.12, bandPos + 0.04, p_climb);
   // Extra leading-edge highlight right as each ring clicks on.
-  float clickEdge = exp(-pow((bandPos - p_climb) * 8.5, 2.0)) * smoothstep(0.0, 0.1, p_climb) * (1.0 - smoothstep(0.95, 1.05, p_climb));
+  float clickEdge = exp(-pow(abs((bandPos - p_climb) * 8.5), 2.0)) * smoothstep(0.0, 0.1, p_climb) * (1.0 - smoothstep(0.95, 1.05, p_climb));
 
   // Unlit nylon pylon body (deep c1) + muted unlit painted stripes + glowing lit stripes (c0 -> c2).
   vec3 nylon = c1 * mix(0.32, 0.72, sideLight);
@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   vec3 bandRgb = mix(unlitRing, litRing, lit);
   vec3 col = mix(nylon, bandRgb, inBand);
   // Subtle vertical specular highlight running down the taut inflated nylon flank.
-  float specStripe = exp(-pow((xN + 0.34) * 4.5, 2.0)) * 0.24 * (0.6 + 0.4 * p_glow);
+  float specStripe = exp(-pow(abs((xN + 0.34) * 4.5), 2.0)) * 0.24 * (0.6 + 0.4 * p_glow);
   col = mix(col, c2, clamp(specStripe + p_flash * inBand * 0.45, 0.0, 0.85));
 
   vec3 solidRgb = inked(col, d * 1.8);
@@ -134,7 +134,7 @@ export const pylonRings = defineShape({
     float ry = rx * 0.24;
 
     float lit = smoothstep(frac - 0.12, frac + 0.04, p_climb) * used;
-    float click = exp(-pow((frac - p_climb) * 8.5, 2.0)) * used;
+    float click = exp(-pow(abs((frac - p_climb) * 8.5), 2.0)) * used;
     float str = lit * clamp((0.55 + 0.45 * p_glow) * (0.72 + 0.58 * p_flash + 0.35 * click), 0.0, 1.5);
 
     vec2 ep = vec2(p.x / max(0.08, rx), (p.y - yLevel) / max(0.03, ry));
@@ -145,7 +145,7 @@ export const pylonRings = defineShape({
     float onRing = step(mix(0.04, 0.25, hard), lit) * used;
 
     // Emphasise the front-facing half of each ellipse slightly so the rings wrap convincingly around the pylon.
-    float frontHalf = smoothstep(0.35, -0.35, ep.y);
+    float frontHalf = (1.0 - smoothstep(-0.35, 0.35, ep.y));
     float lineA = fill((dEll - wLine) * 3.0) * onRing * mix(clamp(str * (0.62 + 0.32 * frontHalf), 0.0, 0.92), 1.0, hard);
     float hA = EDGE * halo(max(dEll - wLine, 0.0), 0.08 + 0.045 * p_flash) * onRing * clamp(str * 0.46, 0.0, 0.7);
 
@@ -185,7 +185,7 @@ export const pylonPad = defineShape({
 
   // Subtle asphalt grain + painted outer safety stripe + dashed turn-direction ticks.
   float grain = vnoise(p * 10.0 + vec2(PLAY * 7.0, 1.9));
-  float rimBand = smoothstep(0.76, 0.84, r) * smoothstep(0.98, 0.92, r);
+  float rimBand = smoothstep(0.76, 0.84, r) * (1.0 - smoothstep(0.92, 0.98, r));
   float ang = atan(ep.y, ep.x);
   float ticks = step(0.25, sin(ang * 8.0)) * rimBand;
 

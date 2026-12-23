@@ -155,7 +155,7 @@ export const hangingLamp = defineShape({
   float dFrame = min(min(dCap, dBail), min(dCollar, dBase));
   float d = min(dFrame, dGlass);
   // Warm glass, brightening toward the flame.
-  float glow = smoothstep(0.30, 0.02, length((uv - vec2(0.0, -0.12)) * vec2(1.15, 1.0)));
+  float glow = (1.0 - smoothstep(0.02, 0.30, length((uv - vec2(0.0, -0.12)) * vec2(1.15, 1.0))));
   vec3 glassCol = mix(c0, c2, glow * 0.72);
   vec3 col = c1;
   float aGlass = fillw(dGlass, 0.45);

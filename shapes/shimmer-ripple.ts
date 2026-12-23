@@ -53,7 +53,7 @@ export const shimmerVeil = defineShape({
   float ph = mod(p_phase, 19.0);
   float tm = mod(T, 31.0);
   float bandPos = (p_radius - r) / max(p_trail, 0.01);
-  float env = smoothstep(0.0, 0.22, bandPos) * smoothstep(1.0, 0.24, bandPos);
+  float env = smoothstep(0.0, 0.22, bandPos) * (1.0 - smoothstep(0.24, 1.0, bandPos));
   float p1 = vnoise(uv * vec2(13.0, 13.0) + vec2(ph, tm * 1.25));
   float p2 = vnoise(uv * vec2(30.0, 10.0) + vec2(-tm * 1.75, ph * 1.7));
   float pat = mix(p1, p1 * 0.38 + p2 * 0.72, p_shimmer);
@@ -67,6 +67,6 @@ export const shimmerVeil = defineShape({
     a = fillw(sd, 0.032);
   }
   vec3 col = mix(c1, mix(c0, c2, smoothstep(0.38, 0.84, pat)), smoothstep(0.0, 0.85, env));
-  return vec4(col, a * smoothstep(0.98, 0.72, p_erosion));
+  return vec4(col, a * (1.0 - smoothstep(0.72, 0.98, p_erosion)));
 }`,
 });

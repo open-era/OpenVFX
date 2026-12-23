@@ -45,14 +45,14 @@ export const cylinderPost = defineShape({
   vec3 wallCol = mix(c0, c1, cylShade * 0.72);
 
   // Subtle vertical highlight strip along the lit flank of the cylinder.
-  float spec = exp(-pow((nx + 0.36) * 3.8, 2.0)) * smoothstep(hh + capRy, hh - 0.05, uv.y);
+  float spec = exp(-pow(abs((nx + 0.36) * 3.8), 2.0)) * smoothstep(hh + capRy, hh - 0.05, uv.y);
   wallCol = mix(wallCol, c1, 0.28 * spec);
 
   // Elliptical top cap with crisp bevel rim so the round cylinder cross-section is unmistakable.
-  float onTop = smoothstep(0.014, -0.014, dTop);
+  float onTop = (1.0 - smoothstep(-0.014, 0.014, dTop));
   float capGrad = clamp(0.54 - 0.24 * et.x - 0.16 * et.y, 0.12, 0.85);
   vec3 capCol = mix(c0, c1, capGrad * 0.8);
-  float rimLine = smoothstep(0.028, 0.004, abs(dTop)) * smoothstep(-0.02, 0.02, -d);
+  float rimLine = (1.0 - smoothstep(0.004, 0.028, abs(dTop))) * smoothstep(-0.02, 0.02, -d);
   capCol = mix(capCol, c2, 0.42 * rimLine);
 
   vec3 bodyCol = mix(wallCol, capCol, onTop);
@@ -61,7 +61,7 @@ export const cylinderPost = defineShape({
   // Warm wrap bounce-light climbing up the cylinder flanks as the glowing thread winds upward.
   float litMask = smoothstep(p_litTop + 0.24, p_litTop - 0.14, uv.y)
     * smoothstep(-hh - capRy, -hh + 0.12, uv.y);
-  float rimBounce = pow(1.0 - nz, 1.7) * 0.6 + 0.4 * exp(-pow((uv.y - p_litTop) * 4.8, 2.0));
+  float rimBounce = pow(1.0 - nz, 1.7) * 0.6 + 0.4 * exp(-pow(abs((uv.y - p_litTop) * 4.8), 2.0));
   float bounce = clamp(litMask * rimBounce * p_litStrength, 0.0, 1.0);
   bodyCol = mix(bodyCol, c2, bounce * 0.48);
 

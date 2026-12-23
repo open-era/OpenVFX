@@ -339,6 +339,15 @@ export default defineEffect({
         dust: { size: 0.7 },
       },
     },
+    waveFoam: {
+      about: 'Wind dragging pale sea foam in long smooth undulating bands across broad rolling wave crests.',
+      colors: ['#f6feff', '#1687b3', '#8fdff2'],
+      params: { width: 9.0, strength: 1.05, debris: 26, streaks: 8, curl: 0.05, spread: 2.8, thickness: 0.26, ripple: 1.8 },
+      parts: {
+        leaves: { sprite: 'disc', size: 1.4, rotation: -0.18 },
+        dust: { sprite: 'disc', size: 1.5, rotation: -0.18 },
+      },
+    },
   },
   build(fx) {
     gust(fx, false);

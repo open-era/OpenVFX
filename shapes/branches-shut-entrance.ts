@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
     + vnoise(vec2(along * 6.5 + 4.0, (d + 3.0) * 7.5)) * 0.3;
   vec3 col = mix(c0, c1, 0.42);
   col = mix(col, c0 * 0.55, 0.5 * smoothstep(0.55, 0.86, grain));
-  col = mix(col, c1, 0.4 * smoothstep(0.46, 0.16, grain));
+  col = mix(col, c1, 0.4 * (1.0 - smoothstep(0.16, 0.46, grain)));
   // Accent sap rim along the inner edge of the doorway.
   col = mix(col, c2, 0.78 * (1.0 - smoothstep(0.0, 0.11, dIn)));
 

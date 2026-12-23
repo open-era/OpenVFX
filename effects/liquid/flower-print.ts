@@ -27,6 +27,13 @@ export default defineEffect({
     cherry: { about: 'A pink five-petal seal with deep notches and a slender rim for a spring letter.', colors: ['#f683ab', '#a22656', '#ffa758'], params: { notch: 0.13, bleed: 0.035, breadth: 1.06 } },
     cornflower: { about: 'A narrow blue star of nine petals for a botanical notebook.', colors: ['#6496f5', '#342269', '#b479f8'], params: { petals: 9, breadth: 0.69, heart: 0.24, notch: 0.025 } },
     wetPoppy: { about: 'Four broad red lobes leak a heavy wash into damp paper.', colors: ['#fa6645', '#932033', '#ffc437'], params: { petals: 4, breadth: 1.08, bleed: 0.105, soakTime: 1.6, heart: 0.4 } },
+    marbledInk: {
+      about: 'A slow indigo ink blossom with bright turquoise veins and a wet speckled halo that unfurl slowly into the paper.',
+      colors: ['#1c3a8c', '#0b1638', '#48d2c8'],
+      speed: 0.8,
+      params: { radius: 1.86, petals: 6, breadth: 1, notch: 0.05, bleed: 0.105, soakTime: 1.65, heart: 0.33, grain: 0.72 },
+      parts: { bleed: { delay: 0.1 } },
+    },
   },
   build(fx) {
     const { radius, petals, breadth, notch, bleed, soakTime, heart, grain } = fx.p as Record<

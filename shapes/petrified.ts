@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
 
   // Rough strata veins & leading crust band carry c2 (dark slate strata in plain stone; 3rd colour when recoloured).
   float strata = smoothstep(0.5, 0.62, vnoise(vec2(uv.x * 2.4 + 1.1, uv.y * 5.6 + PLAY * 5.0)));
-  float edgeBand = p_progress >= 0.99 ? 0.0 : smoothstep(0.22, 0.0, abs(dCut));
+  float edgeBand = p_progress >= 0.99 ? 0.0 : (1.0 - smoothstep(0.0, 0.22, abs(dCut)));
   col = mix(col, c2, clamp(strata * 0.88 + edgeBand * 0.85, 0.0, 0.92));
 
   // Hardening matte cracks running across the shell.

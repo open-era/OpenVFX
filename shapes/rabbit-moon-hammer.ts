@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
   metal = mix(metal, c0 * 0.55, 0.5 * band);
   vec3 col = mix(handle, metal, fillw(dm, 0.35));
   float gl = clamp(p_glint, 0.0, 1.0);
-  float glint = gl * smoothstep(0.26, 0.02, length((q - vec2(0.78, 0.15)) * vec2(1.0, 1.35)));
+  float glint = gl * (1.0 - smoothstep(0.02, 0.26, length((q - vec2(0.78, 0.15)) * vec2(1.0, 1.35))));
   col = mix(col, c2, glint);
   col = inked(col, d);
   return vec4(col, fillw(d, 0.55));

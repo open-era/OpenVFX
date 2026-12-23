@@ -240,7 +240,7 @@ vec4 shape(vec2 uv) {
 
   // Per-coil ink scaling so flat themes keep vibrant colours inside every swirling band.
   vec3 subCol = mix(c2, inked(c2, dSub * max(1.0, 0.14 / max(wSub, 0.004))), isFlat);
-  vec3 mainCol = mix(c0, c1, smoothstep(0.65, 0.18, rn) * 0.55);
+  vec3 mainCol = mix(c0, c1, (1.0 - smoothstep(0.18, 0.65, rn)) * 0.55);
   mainCol = mix(mainCol, inked(mainCol, dMain * max(1.0, 0.14 / max(wMain, 0.004))), isFlat);
   vec3 eyeCol = mix(c1, inked(c1, dEye * max(1.0, 0.14 / max(eyeW, 0.004))), isFlat);
 

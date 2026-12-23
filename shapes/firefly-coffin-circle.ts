@@ -96,7 +96,7 @@ export const coffinGround = defineShape({
   float d = r - edge;
 
   // Packed earth, dimmer toward the rim.
-  vec3 earth = mix(c0 * 0.28, c0 * 0.52, smoothstep(0.86, 0.10, r));
+  vec3 earth = mix(c0 * 0.28, c0 * 0.52, (1.0 - smoothstep(0.10, 0.86, r)));
   // Worn path ring where the coffins stand (radius 0.705 of the patch).
   float path = fillw(abs(r - 0.705) - 0.075, 0.2) * fillw(d + 0.04, 0.4);
   earth = mix(earth, c0 * 0.24, path * 0.70);

@@ -23,8 +23,6 @@ const DURATION = 0.72;
 function make(fx: Fx<Params>, calm: boolean): void {
   const { rayCount, rayLength: rayLen, fadeSpeed: fadeSpd, fanSpread: spread, rayThickness: thick, padRecoil: recoil, sparkCount, dustCount } = fx.p as Record<Params, number>;
   const rays = Math.max(4, Math.round(rayCount));
-  const height = 1.36;
-  const inset = height * (2 - Math.sqrt(3));
   const k = Math.sqrt(fx.intensity);
 
   const flat = fx.look.solid > 0;
@@ -42,13 +40,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shieldPosAt = (u: number): Vec3 => {
     const push = 0.12 * recoil * keys([0, 0], [0.08, 1], [0.35, 0.82], [1, 0.48])(u);
     const vib = calm ? 0 : (u > 0.04 && u < 0.28 ? Math.sin(u * 90) * 0.018 * recoil : 0);
-    return [0.28 + push + vib, height, 0.14 * padScale(u) - inset];
+    return [0.28 + push + vib, 0, 0.14 * padScale(u)];
   };
   const padScale = (u: number) => (0.24 + 0.76 * sceneOpen(u)) * shapeSizeEnv(u);
   const shieldDent = keys([0, 0.15], [0.07, 1], [0.32, 0.72], [0.82, 0.2], [1, 0]);
   fx.mesh({
     name: 'paddedShield', dur: DURATION, color: 'secondary', fallback: 'none',
-    pos: [0, inset, height], radius: u => shieldPosAt(u)[0]!, rot: 0, variation: 0,
+    pos: [0, 0, 0], radius: u => shieldPosAt(u)[0]!, rot: 0, variation: 0,
     size: padScale, alpha: u => shapeAlphaEnv(u) * sceneOpen(u),
     geometry: { kind: 'extrude', depth: 0.27, bevel: 0.035, outline: [
       [-0.19, -0.52], [-0.12, -0.64], [0.15, -0.64], [0.24, -0.54], [0.3, -0.23], [0.32, 0],
@@ -81,12 +79,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Thrusts sharply forward to contact right against the shield face at u = 0.06, stops dead, then withdraws.
     const thrust = keys([0, -0.32], [0.06, 0], [0.64, -0.02], [0.86, -0.22], [1, -0.26])(u);
     const jar = calm ? 0 : (u > 0.06 && u < 0.24 ? Math.sin(u * 105) * 0.015 : 0);
-    return [-0.62 + thrust, height + jar, 0.05 * staffScale(u) - inset];
+    return [-0.62 + thrust, jar, 0.05 * staffScale(u)];
   };
   const staffScale = (u: number) => (0.22 + 0.78 * sceneOpen(u)) * shapeSizeEnv(u);
   fx.mesh({
     name: 'boStaff', dur: DURATION, color: 'primary', fallback: 'none',
-    pos: [-1, inset, height], radius: u => 1 + staffPosAt(u)[0]!, rot: 0, variation: 0,
+    pos: [-1, 0, 0], radius: u => 1 + staffPosAt(u)[0]!, rot: 0, variation: 0,
     size: staffScale, alpha: u => shapeAlphaEnv(u) * sceneOpen(u),
     geometry: { kind: 'extrude', depth: 0.09, bevel: 0.018,
       outline: [[-0.69, -0.06], [0.63, -0.038], [0.63, 0.038], [-0.69, 0.06]] },
@@ -121,7 +119,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const exp = ease.outCubic(u);
     const x = xOff + (0.08 + 0.18 * recoil) * exp + bowAmt * (1 - t * t);
     const y = t * spanY * (0.62 + 0.44 * exp);
-    return [x, height + y, 0.16 + bowAmt * (1 - t * t) * exp - inset];
+    return [x, y, 0.16 + bowAmt * (1 - t * t) * exp];
   };
   fx.ribbon({
     name: 'shockArc',
@@ -163,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'radialRays',
       at: 0.02,
       dur: rayDur,
-      pos: [0, height, 0.07 - inset], facing: [turn, -turn * 0.6, 1],
+      pos: [0, 0, 0.07], facing: [turn, -turn * 0.6, 1],
       size: (u) => fanQuad * fanSizeEnv(u),
       color: 'core',
       color2: 'primary',
@@ -188,7 +186,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'impactFlash',
     at: 0.01,
     dur: flashDur,
-    pos: [0.02, height, 0.15 - inset], facing: 'upright',
+    pos: [0.02, 0, 0.15], facing: 'upright',
     size: (u) => (0.56 + 0.18 * rayLen) * keys([0, 1], [0.82, 1], [0.95, 0])(u),
     color: 'core',
     color2: 'primary',
@@ -205,7 +203,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'impactFlash',
     at: 0.01,
     dur: Math.min(0.45, rayDur),
-    pos: [0, height],
+    pos: [0, 0],
     color: 'core',
     intensity: (u) => 1.35 * keys([0, 0.4], [0.12, 1], [1, 0])(u) * fx.intensity,
     radius: 2.2 * rayLen,
@@ -222,8 +220,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(sparkCount * 0.6 * k)),
       emit: 0.03,
       life: [sparkLifeMax * 0.55, sparkLifeMax],
-      from: { shape: 'point', at: [0, height] },
-      depthOffset: p => 0.07 - inset + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
+      from: { shape: 'point', at: [0, 0] },
+      depthOffset: p => 0.07 + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
       dir: Math.PI,
       spread: Math.min(4.8, 3.2 * spread),
       speed: [2.2 * rayLen, 4.4 * rayLen],
@@ -243,8 +241,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(sparkCount * 0.4 * k)),
       emit: 0.03,
       life: [sparkLifeMax * 0.5, sparkLifeMax * 0.92],
-      from: { shape: 'point', at: [0, height] },
-      depthOffset: p => 0.07 - inset + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
+      from: { shape: 'point', at: [0, 0] },
+      depthOffset: p => 0.07 + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
       dir: Math.PI,
       spread: Math.min(4.8, 3.0 * spread),
       speed: [1.8 * rayLen, 3.8 * rayLen],
@@ -270,8 +268,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(dustCount * 0.55 * k)),
       emit: 0.05,
       life: [dustLifeMax * 0.55, dustLifeMax],
-      from: { shape: 'line', from: [0.10, height - 0.40], to: [0.10, height + 0.40] },
-      depthOffset: p => 0.14 - inset + (p.r[3]! - 0.5) * recoil * 0.4 * p.u,
+      from: { shape: 'line', from: [0.10, -0.40], to: [0.10, 0.40] },
+      depthOffset: p => 0.14 + (p.r[3]! - 0.5) * recoil * 0.4 * p.u,
       dir: Math.PI,
       spread: 2.0,
       speed: [0.95 * recoil, 1.85 * recoil],
@@ -290,8 +288,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(dustCount * 0.45 * k)),
       emit: 0.06,
       life: [dustLifeMax * 0.5, dustLifeMax * 0.9],
-      from: { shape: 'disc', r: 0.24, at: [0.08, height] },
-      depthOffset: p => 0.1 - inset + (p.r[3]! - 0.5) * recoil * 0.52 * p.u,
+      from: { shape: 'disc', r: 0.24, at: [0.08, 0] },
+      depthOffset: p => 0.1 + (p.r[3]! - 0.5) * recoil * 0.52 * p.u,
       dir: Math.PI,
       spread: 2.6,
       speed: [1.0 * recoil, 2.1 * recoil],
@@ -319,7 +317,6 @@ export default defineEffect({
   title: 'Speed Lines Impact Burst',
   category: 'impact',
   kind: 'spray',
-  center: [0, 1.36],
   objects: ['paddedShield', 'boStaff'],
   source: 'speed-lines-impact-burst/bo-staff-tip-radial-rays',
   use: 'A bo staff tip stops dead against a padded shield and snaps out a stepped fan of thin radial speed rays that rapidly thin away; play for blocked strikes, counters, or crisp comic hits.',

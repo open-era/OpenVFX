@@ -33,9 +33,9 @@ vec4 shape(vec2 uv) {
   float d = ewSmin(d1, d2, 0.042 * p_open);
 
   // Colouring: c2 trailing bevel, c0 luminous wedge body, c1 hot leading elbow tip and inner edge band.
-  float tipHot = smoothstep(0.56, 0.04, length(uv - tip));
+  float tipHot = (1.0 - smoothstep(0.04, 0.56, length(uv - tip)));
   float outerRidge = smoothstep(-0.16, 0.46, uv.x);
-  float trail = smoothstep(0.24, -0.40, uv.x);
+  float trail = (1.0 - smoothstep(-0.40, 0.24, uv.x));
   vec3 col = mix(c0, c2, trail * 0.72);
   col = mix(col, c1, clamp(tipHot * (0.56 + 0.42 * p_charge) + outerRidge * 0.22 * p_charge, 0.0, 1.0));
 

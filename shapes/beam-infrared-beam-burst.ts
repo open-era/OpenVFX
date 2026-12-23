@@ -36,7 +36,7 @@ export const irEmitterDome = defineShape({
   float inCup = fillw(dCup, 0.14);
 
   // Sweeping circuit-wake shimmer band sliding from the housing base out to the glass tip.
-  float sweepBand = exp(-pow((uv.x - p_sweep) / 0.24, 2.0));
+  float sweepBand = exp(-pow(abs((uv.x - p_sweep) / 0.24), 2.0));
   float wakeAmt = clamp(p_wake, 0.25, 1.6);
 
   // Curved glass rim reflection on the upper-front arc of the dome.

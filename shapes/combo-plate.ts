@@ -22,7 +22,7 @@ export const comboStreaks = defineShape({
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
   float r = length(uv);
-  float edgeFade = smoothstep(0.98, 0.84, r);
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, r));
 
   float count = max(3.0, floor(p_streaks + 0.5));
   float turn = atan(uv.y, uv.x) / 6.2831853 + fract(PLAY * 11.7);
@@ -64,7 +64,7 @@ export const comboBar = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Italic parallelogram plate so the HUD banner matches the slanted combo counter.
   vec2 q = vec2(uv.x - uv.y * 0.28, uv.y);
@@ -105,7 +105,7 @@ export const comboSlash = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Italic speed-wedge tapering out to sharp wing tips on left and right.
   vec2 q = vec2(uv.x - uv.y * 0.36, uv.y);

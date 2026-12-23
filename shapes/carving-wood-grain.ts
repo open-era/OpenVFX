@@ -68,7 +68,7 @@ export const woodGrain = defineShape({
   float fibW = 0.085 + 0.105 * vnoise(vec2(q.x * 5.0 - sp, floor(f2 + 0.5) * 2.3));
   float fibC = fillw((cell2 - fibW) / 11.0, 0.03) * 0.95;
   // Tight rings around the knot.
-  float ringC = fillw(abs(fract(kr * 9.5 + 0.35) - 0.5) / 9.5 - 0.034, 0.035) * smoothstep(0.42, 0.22, kr);
+  float ringC = fillw(abs(fract(kr * 9.5 + 0.35) - 0.5) / 9.5 - 0.034, 0.035) * (1.0 - smoothstep(0.22, 0.42, kr));
   vec3 darkCol = mix(c0 * 0.24, c2 * 0.20, 0.35);
   vec3 fibreCol = mix(c1, c2, 0.42);
   vec3 ringCol = mix(darkCol, c1, 0.58);
@@ -116,12 +116,12 @@ vec4 shape(vec2 uv) {
   vec3 floorCol = mix(c0, c1, clamp(0.46 + 0.30 * gn2 + 0.14 * gn, 0.0, 1.0));
   // Far wall shaded, near wall lit, chatter across the channel floor.
   float far = smoothstep(0.16, 0.92, across);
-  float near = smoothstep(-0.16, -0.92, across);
+  float near = (1.0 - smoothstep(-0.92, -0.16, across));
   vec3 shadeCol = mix(c2 * 0.46, c2 * 0.82, clamp(across, 0.0, 1.0));
   vec3 bodyCol = mix(floorCol, shadeCol, clamp(far * (0.62 + 0.34 * p_depth), 0.0, 1.0));
   bodyCol = mix(bodyCol, c1, near * 0.78);
   float chatter = sin(across * 9.0 + gn * 2.4 + p_phase) * 0.5 + 0.5;
-  bodyCol = mix(bodyCol, shadeCol, chatter * 0.15 * smoothstep(0.9, 0.2, abs(across)) * p_depth);
+  bodyCol = mix(bodyCol, shadeCol, chatter * 0.15 * (1.0 - smoothstep(0.2, 0.9, abs(across))) * p_depth);
   float gCov = fillw(sdfG, 0.06);
   // Torn bright lip along the near rim.
   float lipD = max(abs(perp + 1.34 * ww) - 0.34 * ww, max(x0 - uv.x, uv.x - cutX));

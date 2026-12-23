@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   float band = step(0.0, mouth) * step(mouth, 0.07);
   float teeth = band * step(0.5, fract(length(p - vec2(0.0, 0.28)) * 12.0)) * step(cut, 0.0) * step(0.001, p_open);
   float eye = step(length(p - vec2(0.12, 0.17)), 0.04);
-  float belly = smoothstep(-0.04, -0.2, p.x) * step(p.y, 0.3);
+  float belly = (1.0 - smoothstep(-0.2, -0.04, p.x)) * step(p.y, 0.3);
   vec3 col = mix(c0, c1, belly * 0.85);
   col = mix(col, c2, max(teeth, eye * step(cut, 0.0)));
   return vec4(inked(col, cut), fill(cut) * dry);

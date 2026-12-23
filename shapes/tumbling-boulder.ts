@@ -95,7 +95,7 @@ export const groundDust = defineShape({
   d += (n2 - 0.5) * 0.055;
   float keep = step(0.20 + 0.30 * p_breakup, fbm(uv * 4.3 + vec2(5.7, SEED * 5.0)));
   vec3 dust = mix(c1, c0, clamp(0.45 + 0.5 * n - 0.55 * q.y + 0.18 * q.x, 0.0, 1.0));
-  dust = mix(dust, c2, 0.4 * smoothstep(0.55, 0.9, n) * smoothstep(0.1, -0.2, q.y));
+  dust = mix(dust, c2, 0.4 * smoothstep(0.55, 0.9, n) * (1.0 - smoothstep(-0.2, 0.1, q.y)));
   return vec4(inked(dust, d), fillw(d, 0.5) * keep);
 }`,
 });

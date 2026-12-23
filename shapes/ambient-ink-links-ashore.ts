@@ -96,7 +96,7 @@ export const inkShore = defineShape({
   float y = p.y;
   float ry = abs(y - p_landY);
   float front = ry - rev * 1.12;
-  float ends = smoothstep(0.88, 0.72, abs(y));
+  float ends = (1.0 - smoothstep(0.72, 0.88, abs(y)));
 
   // The coastline passes exactly through its base x at the landing line so the chain can meet it.
   float dy = y - p_landY;
@@ -191,7 +191,7 @@ export const inkWaterMarks = defineShape({
 
   float alt = step(0.5, fract(sin(ci * 7.3 + ri * 3.1 + ph) * 91.7));
   vec3 col = mix(c0, c1, alt);
-  float crest = smoothstep(0.04, 0.0, abs(dy - wave - 0.02)) * (1.0 - alt * 0.5);
+  float crest = (1.0 - smoothstep(0.0, 0.04, abs(dy - wave - 0.02))) * (1.0 - alt * 0.5);
   col = mix(col, c2, clamp(crest * 0.45, 0.0, 1.0));
   return vec4(col, cov);
 }`,

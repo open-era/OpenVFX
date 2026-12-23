@@ -23,7 +23,7 @@ export const clayCounterPlinth = defineShape({
 
   // Subtle carved stone grain across the merchant counter surface.
   float grain = vnoise(uv * 8.5 + vec2(PLAY * 7.0, 2.3));
-  float ringGroove = smoothstep(0.05, 0.0, abs(rad - r * 0.84));
+  float ringGroove = (1.0 - smoothstep(0.0, 0.05, abs(rad - r * 0.84)));
   float shadowDist = length(uv - vec2(0.06, -0.04)) - clamp(p_shadow, 0.15, 0.65);
   float castShadow = 1.0 - smoothstep(-0.08, 0.16, shadowDist);
 
@@ -115,7 +115,7 @@ export const clayAccountingToken = defineShape({
 
   // Cylindrical side-wall shading: lit softly on the upper-left, deeper clay shadow on the right & base.
   float sideLight = clamp(0.55 - 0.48 * (uv.x / max(rxe, 0.1)), 0.0, 1.0);
-  float rimRidge = smoothstep(0.055, 0.0, abs(dTop)) * bodyA;
+  float rimRidge = (1.0 - smoothstep(0.0, 0.055, abs(dTop))) * bodyA;
   float glowK = clamp(p_stampGlow, 0.25, 1.6);
 
   vec3 sideCol = mix(c1 * 0.52, mix(c1, c0, 0.32), sideLight * (0.75 + 0.25 * clayGrain));

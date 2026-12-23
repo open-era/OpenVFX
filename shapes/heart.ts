@@ -30,7 +30,7 @@ export const heartMark = defineShape({
 
   float d = mix(dHeart, dPlus, clamp(p_medkit, 0.0, 1.0));
   float body = fill(d);
-  float bound = smoothstep(0.96, 0.74, length(uv));
+  float bound = (1.0 - smoothstep(0.74, 0.96, length(uv)));
   float glowA = EDGE * 0.6 * halo(max(d, 0.0), 0.22 * s + 0.03) * bound;
 
   // Bright inner plus glint (subtle on heart, crisp centre glow on medkit).

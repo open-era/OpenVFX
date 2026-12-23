@@ -67,7 +67,7 @@ export const sunStar = defineShape({
   glsl: `vec4 shape(vec2 uv) {
     float r = length(uv);
     float wave = 0.5+0.5*cos(atan(uv.y,uv.x+0.00001)*p_rays);
-    float d = r-0.36-p_flare*(0.5*pow(wave,9.0)+0.19*pow(1.0-wave,6.0));
+    float d = r-0.36-p_flare*(0.5*pow(wave,9.0)+0.19*pow(abs(1.0-wave),6.0));
     vec3 col = mix(c1,c0,1.0-smoothstep(0.26,0.44,r));
     float a = fillw(d,0.28);
     if (EDGE > 0.2) a = max(a,0.72*halo(max(0.0,r-0.28),0.38));

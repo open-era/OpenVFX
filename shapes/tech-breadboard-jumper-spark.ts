@@ -82,7 +82,7 @@ export const breadboardTieGrid = defineShape({
   float holePos = (holeCol + 0.5) / cols;
   float passed = smoothstep(holePos - 0.14, holePos + 0.04, crawlPos);
   float trailDecay = exp(-max(0.0, crawlPos - holePos) * mix(1.8, 0.85, p_calm));
-  float headNear = exp(-pow((holePos - crawlPos) / 0.16, 2.0));
+  float headNear = exp(-pow(abs((holePos - crawlPos) / 0.16), 2.0));
   float activeHoleLight = isActiveRow * passed * (0.45 + 0.55 * trailDecay) * sweepEnv * clamp(p_holeGlow, 0.3, 2.0);
 
   // Glowing copper tie-bar bus strip connecting the 5 holes of the active row up to the centre gap edge.

@@ -37,7 +37,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const droneQuad = droneR * 1.54;
   const trailShift = trailSpeed * FALL_TIME;
   const shiftX = trailShift * 0.42;
-  const floorLift = H * 0.48 + 0.36;
   const randTilt = calm ? 0 : (fx.rand.next() - 0.5) * 0.05;
   const hullDepth = 0.44;
   // Align the 3D mesh pivot with the upright shape in the flat projection, which tilts down 30 degrees.
@@ -57,10 +56,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const slipLen = 0.5 + trailSpeed * 0.3;
   const laneMinLandX = -1 * (W * 0.41) + shiftX - trailShift;
   const laneMaxLandX = 1 * (W * 0.41) + shiftX - trailShift;
-  const lane0LandY = floorLift - H * 0.48 + 0.34;
-  const lane3LandY = floorLift - H * 0.48 - 0.34;
-  const lane0Z = -awayOf(floorLift + H * 0.48 + 0.34);
-  const lane3Z = -awayOf(floorLift + H * 0.48 - 0.34);
+  const lane0LandY = -H * 0.48 + 0.34;
+  const lane3LandY = -H * 0.48 - 0.34;
+  const lane0Z = -awayOf(H * 0.48 + 0.34);
+  const lane3Z = -awayOf(H * 0.48 - 0.34);
 
   // Shared release curves: both size and alpha drop smoothly to 0 well before the 0.5 s release ends.
   const droneClose = flat
@@ -81,11 +80,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const f = (d - 1.5) / 1.5;
     const slopeY = -f * 0.34;
     const baseX = f * (W * 0.41) + shiftX;
-    const baseY = floorLift + H * 0.48 + slopeY;
+    const baseY = H * 0.48 + slopeY;
     const away = awayOf(baseY);
     const laneZ = -away;
     const landX = baseX - trailShift;
-    const landY = floorLift - H * 0.48 + slopeY;
+    const landY = -H * 0.48 + slopeY;
     const phase = (d + 0.5) / DRONES;
 
     // Upper flight slipstream ribbon trailing cleanly behind each drone's tail in 3D space.
@@ -134,7 +133,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const f = (d - 1.5) / 1.5;
     const slopeY = -f * 0.34;
     const baseX = f * (W * 0.41) + shiftX;
-    const baseY = floorLift + H * 0.48 + slopeY;
+    const baseY = H * 0.48 + slopeY;
     const away = awayOf(baseY);
     const laneZ = -away;
     const phase = (d + 0.5) / DRONES;
@@ -251,7 +250,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const dropAt = slot * step + droneOff;
       const landAt = dropAt + FALL_TIME;
       const landX = baseX - trailShift;
-      const landY = floorLift - H * 0.48 + slopeY;
+      const landY = -H * 0.48 + slopeY;
 
       // Clay seed pods spaced along a dotted parabolic arc behind each drone under real gravity.
       fx.sprites({
@@ -379,7 +378,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'drones',
     dur: PERIOD,
-    pos: [shiftX, floorLift + H * 0.45],
+    pos: [shiftX, H * 0.45],
     color: 'primary',
     radius: W * 0.65,
     intensity: (u) => 0.55 + (calm ? 0 : 0.12 * Math.sin(u * drops * TAU)),
@@ -435,7 +434,6 @@ export default defineEffect({
   duration: PERIOD,
   attack: 0.24,
   release: 0.5,
-  center: [0, 1.42],
   extent: 3.2,
   extentMax: 4.55,
   params: {

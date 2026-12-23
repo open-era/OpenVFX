@@ -24,13 +24,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const layerGlow = flat ? 0 : 1;
   const softLift = 1 + 0.42 * fx.look.edge;
 
-  // With a target the wave flies from the attacker's origin to the target; without one it clears the floor along +x.
+  // With a target the wave flies from the attacker's origin to the target; without one it crosses its own centre along +x.
   const endSize = size * (1 + growth);
-  const yBase = fx.target ? 0 : endSize * 0.86;
   const startX = fx.target ? 0 : -range / 2;
-  const goal = fx.target ?? ([range / 2, yBase] as const);
+  const goal = fx.target ?? ([range / 2, 0] as const);
   const dx = goal[0] - startX;
-  const dy = goal[1] - yBase;
+  const dy = goal[1];
   const dist = Math.hypot(dx, dy);
   const heading = Math.atan2(dy, dx);
   const cosH = Math.cos(heading);
@@ -40,11 +39,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flight = Math.min(DURATION - 0.3, Math.max(0.16, Math.max(dist, 0.5) / speed));
   const shatterDur = Math.min(0.28, DURATION - flight - 0.06);
 
-  // Self-moving projectile path: crisp initial snap, then steady slicing velocity along +x (above the floor).
+  // Self-moving projectile path: crisp initial snap, then steady slicing velocity along +x (y >= 0).
   const motionAt = (age: number): readonly [number, number] => {
     const t = Math.min(1, age / flight);
     const k = 0.18 * ease.out(t) + 0.82 * t;
-    return [lerp(startX, goal[0], k), Math.max(0, lerp(yBase, goal[1], k))];
+    return [lerp(startX, goal[0], k), Math.max(0, lerp(0, goal[1], k))];
   };
   fx.motion(motionAt);
   const sparkAlpha = flat ? 1 : fade(0.05, 0.36);
@@ -128,7 +127,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'launch', at: 0, dur: launchDur,
     pos: (u) => {
       const m = motionAt(u * launchDur);
-      return [startX - m[0], yBase - m[1], -0.04];
+      return [startX - m[0], -m[1], -0.04];
     },
     rot: heading,
     size: [size * 0.95, size * 1.18], color: 'accent', color2: 'secondary', color3: 'core',

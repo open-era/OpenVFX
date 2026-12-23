@@ -27,9 +27,6 @@ const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
  * size scales them to effect units); depth runs away from the viewer, so the solid has real thickness and
  * side walls in three.js while the flat hosts draw its outline.
  */
-/** Height of the pipe run above the floor in the shape's uv units (the solid stands clear of the ground). */
-export const PIPE_LIFT = 0.36;
-
 export function pipeHalves({ span, bore, bend, joint, offset }: PipeRun): { upper: PipeSolid; lower: PipeSolid } {
   const W = bore;
   const x0 = -0.85 * offset;
@@ -39,7 +36,7 @@ export function pipeHalves({ span, bore, bend, joint, offset }: PipeRun): { uppe
     const t = tAt(x);
     return 25 * bend * t * (1 - t);
   };
-  const curveY = (x: number): number => PIPE_LIFT + offset + bend * step(tAt(x));
+  const curveY = (x: number): number => offset + bend * step(tAt(x));
   const smooth = (a: number, b: number, v: number): number => {
     const k = clamp01((v - a) / (b - a));
     return k * k * (3 - 2 * k);

@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
 
   // Inflatable pontoon body in c0.
   float hullA = max(fill(dHull), (1.0 - S) * EDGE * 0.72 * halo(max(dHull, 0.0), 0.12) * edgeFade);
-  vec3 hullC = mix(c0, c2, smoothstep(-0.04, -0.34, hullUv.y) * 0.45);
+  vec3 hullC = mix(c0, c2, (1.0 - smoothstep(-0.34, -0.04, hullUv.y)) * 0.45);
   col = srOver(vec4(hullC, clamp(hullA, 0.0, 1.0)), col);
 
   // Three vertical dark lash straps wrapping the inflatable tube in c2.

@@ -62,8 +62,8 @@ vec4 shape(vec2 uv) {
   float grain = vnoise(uv * 26.0 + sv) * 0.6 + vnoise(uv * 58.0 + sv * 1.7) * 0.4;
   float tone = clamp(p_tone, 0.0, 2.0);
   vec3 face = mix(c0, c1, clamp(0.08 + 0.58 * tv * tone + 0.30 * (grain - 0.5) * tone, 0.0, 1.0));
-  float hi = max(smoothstep(0.085, 0.0, f.x), smoothstep(0.085, 0.0, f.y));
-  float lo = max(smoothstep(0.085, 0.0, 1.0 - f.x), smoothstep(0.085, 0.0, 1.0 - f.y));
+  float hi = max((1.0 - smoothstep(0.0, 0.085, f.x)), (1.0 - smoothstep(0.0, 0.085, f.y)));
+  float lo = max((1.0 - smoothstep(0.0, 0.085, 1.0 - f.x)), (1.0 - smoothstep(0.0, 0.085, 1.0 - f.y)));
   face = mix(face, c2, clamp(hi * 0.68 * (0.6 + 0.4 * tv2), 0.0, 0.82));
   face *= 1.0 - 0.26 * lo;
   face *= mix(0.70, 1.0, smoothstep(0.0, 0.05, dSeam));

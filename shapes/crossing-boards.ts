@@ -71,7 +71,7 @@ export const boardShadow = defineShape({
 vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x * ASPECT, uv.y);
   float sd = cbsBox(q, vec2(ASPECT * 0.93, 0.74), 0.34);
-  float a = p_opacity * smoothstep(0.14, -0.42, sd);
+  float a = p_opacity * (1.0 - smoothstep(-0.42, 0.14, sd));
   return vec4(c0 * 0.26, a);
 }`,
 });

@@ -34,9 +34,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const { radius, meltWidth, beamWidth, tilt, sweep, frost, steam, drops, glints } = fx.p as Record<Param, number>;
   const r = radius;
   const hh = r * ASPECT;
-  const lift = 0.9 * hh;
   const film = 0.012 * r;
-  const pane = (layer: number) => ({ facing: 'upright', pos: [0, lift, layer * film] } as const);
+  const pane = (layer: number) => ({ facing: 'upright', pos: [0, 0, layer * film] } as const);
   const slope = tilt + fx.rand.range(-0.012, 0.012);
   const slopeUv = slope / ASPECT;
   const phase = fx.rand.range(0, 60);
@@ -128,7 +127,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'beam', at: beamAt, dur: beamDur,
     pos: (u): Vec3 => {
       const hx = beamHead(u);
-      return [hx * r, lift + hx * r * slope, 2.5 * film];
+      return [hx * r, hx * r * slope, 2.5 * film];
     },
     size: (u) => flare * powerCurve(u),
     rot: calm ? seedRot : (u) => seedRot + u * 5.4,
@@ -154,7 +153,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         while (state.owed >= 1 && state.items.length < cap) {
           state.owed -= 1;
           const x = rng.range(-0.86 * r, Math.max(-0.84 * r, hx));
-          const y = lift + slope * x + rng.range(-0.5, 0.5) * Math.max(0.1, meltWidth * 0.45);
+          const y = slope * x + rng.range(-0.5, 0.5) * Math.max(0.1, meltWidth * 0.45);
           const side = rng.sign();
           const ang = Math.PI / 2 + side * rng.range(0.25, 1.05);
           const spd = rng.range(0.45, 1.1);
@@ -223,7 +222,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           state.owed -= 1;
           const hx = headAt(t) * r;
           const x = calm ? rng.range(-0.84 * r, 0.84 * r) : rng.range(-0.84 * r, Math.max(-0.82 * r, hx));
-          const y = lift + slope * x - meltWidth * 0.42 + rng.range(-0.04, 0.04) * meltWidth;
+          const y = slope * x - meltWidth * 0.42 + rng.range(-0.04, 0.04) * meltWidth;
           const ang = -Math.PI / 2 + rng.range(-0.2, 0.2);
           const spd = rng.range(0.1, 0.35) * dropSpeed;
           state.items.push({
@@ -293,7 +292,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           state.owed -= 1;
           const hx = headAt(t) * r;
           const x = calm ? rng.range(-0.72 * r, 0.72 * r) : rng.range(-0.72 * r, Math.max(-0.70 * r, Math.min(0.72 * r, hx)));
-          const y = lift + slope * x + rng.range(-0.3, 0.45) * meltWidth * 0.5;
+          const y = slope * x + rng.range(-0.3, 0.45) * meltWidth * 0.5;
           const ang = Math.PI / 2 + rng.range(-0.5, 0.5);
           const spd = rng.range(0.22, 0.62) * steamSpeed;
           state.items.push({
@@ -344,7 +343,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 8. Light, camera feel and sound.
   fx.light({
-    name: 'beam', at: beamAt, dur: beamDur, color: 'primary', radius: r * 1.9, pos: [0, lift],
+    name: 'beam', at: beamAt, dur: beamDur, color: 'primary', radius: r * 1.9, pos: [0, 0],
     intensity: calm ? keys([0, 0], [0.15, 0.9], [0.75, 0.85], [1, 0]) : keys([0, 0], [0.1, 1.35], [0.8, 1.1], [1, 0]),
   });
   if (!calm) fx.feel({ at: LEAD, shake: 0.14, zoom: 0.018 });
@@ -366,7 +365,6 @@ export default defineEffect({
   events: ['spell.cast', 'attack.shoot'],
   timing: 'once',
   duration: TOTAL,
-  center: [0, 0.9 * ASPECT * 2.4],
   extent: 2.8,
   extentMax: 3.85,
   elemental: true,

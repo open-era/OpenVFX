@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   float lit = clamp(0.34 + 0.22 * (uv.y * 0.85 - uv.x * 0.50) + 0.30 * hn * p_waver, 0.0, 0.78);
   float top = clamp(0.5 - 0.5 * (uv.x * 0.5 + uv.y * 0.86), 0.0, 1.0);
   float crest = smoothstep(0.38, 0.80, hn);
-  float trough = smoothstep(0.30, -0.55, hn);
+  float trough = (1.0 - smoothstep(-0.55, 0.30, hn));
   float rim = 1.0 - smoothstep(0.0, 0.12, -d);
   float lip = smoothstep(0.0, 0.06, -d) * (1.0 - smoothstep(0.045, 0.12, -d));
   float speck = smoothstep(0.80, 0.93, vnoise(uv * 21.0 + seed * 3.0));

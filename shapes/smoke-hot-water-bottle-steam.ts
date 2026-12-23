@@ -40,7 +40,7 @@ vec4 shape(vec2 uv) {
 
   // Classic moulded rubber seam border and crisp horizontal ribs across the front face.
   float innerBox = sdRoundBox(p - vec2(0.0, -0.14), vec2(0.43, 0.47), 0.16);
-  float ribMask = smoothstep(0.03, -0.05, innerBox);
+  float ribMask = (1.0 - smoothstep(-0.05, 0.03, innerBox));
   float ribWave = 0.5 + 0.5 * sin(p.y * 26.0);
   float ribs = ribMask * smoothstep(0.28, 0.72, ribWave) * clamp(p_ribDepth, 0.0, 1.0);
 
@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
 
   // Subsurface lamp glow shining through the filled rubber belly (brightest at centre, warm edge).
   float bellyDist = length((p - vec2(0.0, mix(-0.34, -0.1, clamp(p_fill, 0.0, 1.0)))) * vec2(1.08, 0.95));
-  float subGlow = smoothstep(0.68, 0.05, bellyDist) * belowFill;
+  float subGlow = (1.0 - smoothstep(0.05, 0.68, bellyDist)) * belowFill;
   float tint = clamp(p_glowTint, 0.0, 1.0);
 
   // Unfilled rubber uses deeper c1 (secondary); filled rubber glows warmly through c0 (primary) toward c2 (accent).
@@ -61,12 +61,12 @@ vec4 shape(vec2 uv) {
 
   // Warm glowing meniscus highlight band riding right at the rising fill surface.
   float dMeniscus = abs(p.y - (fillY + slosh)) - 0.034;
-  float meniscus = fillw(dMeniscus / 1.26, 0.22) * smoothstep(-0.04, -0.12, dBody) * smoothstep(0.08, 0.2, p_fill);
+  float meniscus = fillw(dMeniscus / 1.26, 0.22) * (1.0 - smoothstep(-0.12, -0.04, dBody)) * smoothstep(0.08, 0.2, p_fill);
   rgb = mix(rgb, c2, meniscus * (0.48 + 0.45 * tint));
 
   // Crisp glossy shoulder highlight along the left rubber curve & funnel lip collar.
   float dSheen = length((p - vec2(-0.32, 0.14)) * vec2(2.2, 0.88)) - 0.22;
-  float sheen = fillw(dSheen / 1.26, 0.24) * smoothstep(0.0, -0.06, dBody);
+  float sheen = fillw(dSheen / 1.26, 0.24) * (1.0 - smoothstep(-0.06, 0.0, dBody));
   rgb = mix(rgb, mix(c0, c2, 0.62), sheen * 0.45);
 
   float lipHi = fillw(sdRoundBox(p - vec2(0.0, 0.81), vec2(0.3, 0.034), 0.025) / 1.26, 0.24);
@@ -151,7 +151,7 @@ vec4 shape(vec2 uv) {
   // Glossy curved highlight across kettle shoulder and upper spout edge.
   float dGleam1 = length((kb - vec2(-0.12, 0.12)) * vec2(1.4, 2.2)) - 0.15;
   float dGleam2 = sdSeg(p, vec2(-0.22, -0.06), vec2(-0.68, -0.14)) - 0.036;
-  float gleam = max(fillw(dGleam1, 0.22), fillw(dGleam2, 0.22)) * smoothstep(0.02, -0.04, dMain);
+  float gleam = max(fillw(dGleam1, 0.22), fillw(dGleam2, 0.22)) * (1.0 - smoothstep(-0.04, 0.02, dMain));
   rgb = mix(rgb, c2, gleam * clamp(0.55 + 0.42 * p_sheen, 0.0, 1.0));
 
   // Crisp bright rim glint at the pouring spout tip.

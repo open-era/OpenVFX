@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float v = q.y + p_slope * x + p_curve * x * x;
   float kf = (p_top - v) / max(p_gap, 0.01);
   float k = clamp(floor(kf + 0.5), 0.0, n - 1.0);
-  float shrink = 1.0 / sqrt(1.0 + pow(p_slope + 2.0 * p_curve * x, 2.0));
+  float shrink = 1.0 / sqrt(1.0 + pow(abs(p_slope + 2.0 * p_curve * x), 2.0));
   float dLine = abs(v - (p_top - k * p_gap)) * shrink;
   // Each rib: reveal comes in from the top down, and the rib grows out from the spine as it does.
   float r = clamp(p_reveal * 1.7 - (k / n) * 0.7, 0.0, 1.0);

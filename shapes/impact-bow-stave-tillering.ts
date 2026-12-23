@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
   vec3 woodCol = mix(c0, c1, shadeT);
 
   // Freshly exposed inner heartwood face (c2) along the inner cleft edge where the crack has pried the wood open.
-  float innerFace = smoothstep(-0.08, -0.66, yRel) * (0.22 + 0.78 * splitAt);
+  float innerFace = (1.0 - smoothstep(-0.66, -0.08, yRel)) * (0.22 + 0.78 * splitAt);
   float faceMix = clamp(innerFace * (0.75 + 0.35 * p_glint), 0.0, 1.0);
   vec3 col = mix(woodCol, c2, faceMix);
 
@@ -94,7 +94,7 @@ export const billetWedge = defineShape({
 
   float bevel = EDGE < 0.2 ? step(0.0, uv.y) : smoothstep(-0.07, 0.07, uv.y);
   vec3 body = mix(c1, c0, bevel);
-  float buttFlash = smoothstep(-0.40, -0.64, uv.x);
+  float buttFlash = (1.0 - smoothstep(-0.64, -0.40, uv.x));
   float tipEdge = smoothstep(0.34, 0.66, uv.x);
   vec3 col = mix(body, c2, clamp(max(buttFlash, tipEdge) * p_gleam, 0.0, 1.0));
 
@@ -142,7 +142,7 @@ vec4 shape(vec2 uv) {
 
   float topLit = smoothstep(-0.56, -0.06, uv.y);
   vec3 col = mix(c1, c0, topLit * 0.78);
-  float notchEdge = smoothstep(0.16, 0.02, abs(bx)) * smoothstep(-0.24, 0.02, uv.y);
+  float notchEdge = (1.0 - smoothstep(0.02, 0.16, abs(bx))) * smoothstep(-0.24, 0.02, uv.y);
   col = mix(col, c2, notchEdge * 0.55);
 
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));

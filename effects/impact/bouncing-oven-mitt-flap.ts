@@ -10,8 +10,7 @@ function flap(fx: Builder, calm: boolean) {
   const power = Math.sqrt(fx.intensity);
   const motion = calm ? 0.18 : 1;
   const unitScale = size * power;
-  const meshCenterY = 0.71 * unitScale;
-  const shapeCenterY = 0.89 * unitScale;
+  const meshCenterY = -0.18 * unitScale;
   const back = meshCenterY * (2 - Math.sqrt(3));
   const midZ = -back;
   const frontFaceZ = midZ + 0.18 * unitScale;
@@ -67,15 +66,15 @@ function flap(fx: Builder, calm: boolean) {
     }
   }
 
-  fx.shape(ovenMitt, { name: 'shadow', facing: 'upright', pos: [0, shapeCenterY, midZ] as Vec3, dur: duration, size: scale, color: 'secondary', glow: 0, p: { layer: 2, lift, press } });
-  fx.shape(ovenMitt, { name: 'mitt', facing: 'upright', pos: [0, shapeCenterY, frontFaceZ] as Vec3, dur: duration, size: scale, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: pose });
-  fx.shape(ovenMitt, { name: 'binding', facing: 'upright', pos: [0, shapeCenterY, frontFaceZ + 0.03 * unitScale] as Vec3, dur: duration, size: scale, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...pose, layer: 1 } });
+  fx.shape(ovenMitt, { name: 'shadow', facing: 'upright', pos: [0, 0, midZ] as Vec3, dur: duration, size: scale, color: 'secondary', glow: 0, p: { layer: 2, lift, press } });
+  fx.shape(ovenMitt, { name: 'mitt', facing: 'upright', pos: [0, 0, frontFaceZ] as Vec3, dur: duration, size: scale, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: pose });
+  fx.shape(ovenMitt, { name: 'binding', facing: 'upright', pos: [0, 0, frontFaceZ + 0.03 * unitScale] as Vec3, dur: duration, size: scale, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...pose, layer: 1 } });
   for (const t of [0, 0.33, 0.54]) {
     const at = (0.09 + t / tempo) * duration;
     const lead = 0.038 / tempo;
     const dur = 0.22 / tempo;
     fx.shape(ovenMitt, {
-      name: 'taps', facing: 'upright', pos: [0, shapeCenterY, frontFaceZ + 0.06 * unitScale] as Vec3, at: at - lead, dur, size: u => scale((at - lead + u * dur) / duration), color: 'accent', color2: 'primary', glow: 0.14,
+      name: 'taps', facing: 'upright', pos: [0, 0, frontFaceZ + 0.06 * unitScale] as Vec3, at: at - lead, dur, size: u => scale((at - lead + u * dur) / duration), color: 'accent', color2: 'primary', glow: 0.14,
       p: { layer: 3, kick: u => Math.min(1, u ** 1.5 + 0.26 * t) },
     });
     fx.sound('hit', { at, volume: 0.32 * (1 - t), pitch: 1.35 + t });
@@ -96,7 +95,6 @@ export default defineEffect({
   objects: ['mitt', 'binding'],
   timing: 'once',
   duration,
-  center: [0, 0.89],
   extent: 1.42,
   extentMax: 1.75,
   params: {

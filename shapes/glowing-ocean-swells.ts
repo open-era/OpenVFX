@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
   float lit = smoothstep(0.05, 0.82, h * (0.78 + 0.4 * amp));
   vec3 rgb = mix(c1 * 0.6, c0, lit);
   // A little of the deep tone closes the shore edge so the sea sits in the scene.
-  rgb = mix(rgb, c1 * 0.55, 0.3 * smoothstep(0.0, -0.14, e));
+  rgb = mix(rgb, c1 * 0.55, 0.3 * (1.0 - smoothstep(-0.14, 0.0, e)));
   return vec4(inked(rgb, e), body);
 }`,
 });

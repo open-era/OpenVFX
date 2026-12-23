@@ -35,6 +35,11 @@ export default defineEffect({
       colors: ['#7fe0ff', '#3a8fe0', '#d4fbff', '#ffffff'],
       params: { radius: 0.33, length: 0.55, gather: 0.27, count: 32, speed: 8.2, spread: 5.4, weight: 7, glint: 0.12 },
       parts: { bead: { density: 0 }, snap: { size: 1.05, stretch: [1.8, 0.5], glow: 1.2 }, sparks: { size: 1.05 }, glints: { size: 1.1 } } },
+    fingertipDew: { about: 'Small clear dewdrops bead up on a fingertip, then twinkle and shrink away into a few rising glints.',
+      colors: ['#8ef2ff', '#3ba7e6', '#e6fbff', '#ffffff'], gravity: -0.6,
+      params: { radius: 0.2, length: 0.48, gather: 0.24, count: 12, speed: 4.2, spread: 1.8, weight: 6, glint: 0.15 },
+      parts: { thread: { off: true }, snap: { off: true }, sparks: { off: true },
+        bead: { size: 1.2, sprite: 'disc' }, glints: { size: 1.45, glow: 1.1, delay: 0.06 } } },
   },
   build(fx) {
     const { radius, length, gather, count, speed, spread, weight, glint } = fx.p as Record<

@@ -196,7 +196,7 @@ vec4 paintPumpkin(vec2 p, vec2 c, vec2 r) {
   float nx = clamp(q.x / r.x, -1.0, 1.0);
   float ny = clamp(q.y / r.y, -1.0, 1.0);
   // Rib shadows in vertical bands and a warm top-left key light.
-  float groove = smoothstep(0.22, 0.03, abs(abs(nx) - 0.45));
+  float groove = (1.0 - smoothstep(0.03, 0.22, abs(abs(nx) - 0.45)));
   float ribLit = 0.68 + 0.32 * cos(nx * 6.2831853 * 1.5);
   float lit = clamp(0.64 + 0.42 * (ny * 0.85 - nx * 0.30), 0.0, 1.0);
   vec3 col = mix(c1 * 0.52, c0, 0.24 + 0.76 * lit * ribLit);

@@ -68,7 +68,7 @@ export const walnutSackMouth = defineShape({
 
   // Tapered burlap body from y = -0.36 (open mouth) up to y = +0.60 (sack shoulder).
   float yn = clamp((p.y + 0.36) / 0.96, 0.0, 1.0);
-  float cinch = 1.0 - 0.22 * exp(-pow((yn - 0.34) * 5.0, 2.0));
+  float cinch = 1.0 - 0.22 * exp(-pow(abs((yn - 0.34) * 5.0), 2.0));
   float halfW = (0.45 + 0.25 * yn) * cinch;
   float dBody = max(abs(p.x) - halfW, max(p.y - 0.60, -0.36 - p.y)) - 0.06;
 

@@ -87,8 +87,8 @@ export const flockSheep = defineShape({
       }
 
       vec3 wool = c0;
-      wool = mix(wool, c1, smoothstep(0.86, 0.54, b.y) * 0.26);
-      wool = mix(wool, c2, smoothstep(0.62, 0.20, b.y) * 0.74);
+      wool = mix(wool, c1, (1.0 - smoothstep(0.54, 0.86, b.y)) * 0.26);
+      wool = mix(wool, c2, (1.0 - smoothstep(0.20, 0.62, b.y)) * 0.74);
       wool = mix(wool, c0, smoothstep(0.72, 0.88, b.y) * 0.55);
       vec3 face = mix(c1, c0, 0.06);
       vec3 legP = mix(c1, c0, 0.08);
@@ -200,7 +200,7 @@ export const sheepdogRun = defineShape({
 
   float d = dTorso;
   vec3 body = mix(c0, c1, 0.08);
-  body = mix(body, c2, 0.42 * smoothstep(0.10, -0.12, q.y));
+  body = mix(body, c2, 0.42 * (1.0 - smoothstep(-0.12, 0.10, q.y)));
   float bib = fell(q, vec2(0.30, 0.03), vec2(0.160, 0.170));
   body = mix(body, c1, (1.0 - smoothstep(-0.02, 0.025, bib)) * 0.94);
   float blaze = fcap(q, vec2(0.47, 0.37), vec2(0.69, 0.295), 0.028, 0.044);
@@ -229,7 +229,7 @@ export const sheepdogRun = defineShape({
   if (dLegs < d) {
     d = dLegs;
     vec3 lp = mix(c0, c2, 0.34);
-    lp = mix(lp, c2, 0.40 * smoothstep(-0.55, -0.86, q.y));
+    lp = mix(lp, c2, 0.40 * (1.0 - smoothstep(-0.86, -0.55, q.y)));
     lp = mix(lp, c1, (1.0 - smoothstep(-0.02, 0.028, dPaw)) * 0.92);
     if (dFar <= dLegs) lp = mix(lp, c2, 0.30);
     paint = lp;

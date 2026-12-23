@@ -68,7 +68,7 @@ export const leafCrown = defineShape({
     + 0.11 * sin(3.0 * ang + ph) * p_bump
     + 0.075 * sin(5.0 * ang - 1.7 * ph + 0.6) * p_bump
     + 0.05 * sin(8.0 * ang + 2.3 * ph) * p_bump;
-  lobes -= 0.09 * smoothstep(0.25, -0.85, uv.y);
+  lobes -= 0.09 * (1.0 - smoothstep(-0.85, 0.25, uv.y));
   float dist = r - lobes;
   float face = fillw(dist, 0.16);
   vec2 lp = uv + vec2(cos(ph), sin(ph)) * 0.35;
@@ -83,7 +83,7 @@ export const leafCrown = defineShape({
   float rim = smoothstep(0.64, 1.02, rrel) * smoothstep(-0.28, 0.55, facing);
   float crownLit = smoothstep(0.20, 0.95, 0.35 + 0.65 * facing) * (0.45 + 0.55 * leaf);
   vec3 col = mix(shade, c2, clamp(0.62 * rim * sun + 0.40 * crownLit * sun, 0.0, 1.0));
-  col = mix(col, c1, 0.42 * smoothstep(0.15, -0.85, facing) * (1.0 - 0.5 * leaf));
+  col = mix(col, c1, 0.42 * (1.0 - smoothstep(-0.85, 0.15, facing)) * (1.0 - 0.5 * leaf));
   float sheen = smoothstep(0.76, 0.99, rrel) * smoothstep(0.30, 0.90, facing) * sun;
   col = mix(col, c2, 0.55 * sheen);
   return vec4(inked(col, dist), face);

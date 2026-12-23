@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   float cx = (dP0 <= dP1 && dP0 <= dP2) ? pL : ((dP1 <= dP2) ? pM : pR);
   float nx = clamp((q.x - cx) / ph, -1.0, 1.0);
   float grP = 0.5 + 0.5 * sin(nx * 6.5 + 0.85 * sin(q.y * 3.4 + nx * 2.6) + PLAY * 5.0);
-  float lightP = 0.42 + 0.58 * smoothstep(0.85, -0.65, nx);
+  float lightP = 0.42 + 0.58 * (1.0 - smoothstep(-0.65, 0.85, nx));
   float edgeP = 1.0 - 0.36 * smoothstep(0.55, 0.98, abs(nx));
   vec3 postCol = mix(c0, c1, 0.14 + 0.62 * lightP);
   postCol = mix(postCol, c2, 0.32 * lightP * smoothstep(0.60, 0.96, grP));
@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
         float cr = dq.x * tang.y - dq.y * tang.x;
         float alongT = (dq.x * tang.x + dq.y * tang.y) / tl;
         float perp = cr / tl;
-        float wrap = max(smoothstep(0.075, 0.03, abs(s - 0.03)), smoothstep(0.075, 0.03, abs(s - 0.97)));
+        float wrap = max((1.0 - smoothstep(0.03, 0.075, abs(s - 0.03))), (1.0 - smoothstep(0.03, 0.075, abs(s - 0.97))));
         float cap = (s < 0.0 || s > 1.0) ? length(vec2(perp, alongT)) : abs(perp);
         float dLine = cap - th * (1.0 + 0.30 * wrap);
         if (dLine < dBand) {
@@ -231,7 +231,7 @@ vec4 shape(vec2 uv) {
           float ang = atan(sy, lp.x);
           float along = ang * rx;
           vec3 rc = slRope(along, acrossN, p_lay);
-          float front = smoothstep(0.40, -0.40, lp.y / max(ry, 1e-3));
+          float front = (1.0 - smoothstep(-0.40, 0.40, lp.y / max(ry, 1e-3)));
           rc *= 0.68 + 0.32 * front;
           dBest = dL;
           colBest = rc;

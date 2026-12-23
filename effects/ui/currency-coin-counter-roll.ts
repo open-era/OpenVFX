@@ -63,9 +63,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Housing quad scales naturally with digit count and spacing so reels never crowd or clip
   const quadW = S * (0.76 + 0.26 * digits * (0.72 + 0.28 * spacing));
   const quadH = 1.16 * S;
-  const lift = 0.85 * S;
-  const drumY = lift - 0.14 * S;
-  const badgeY = lift + 0.94 * S;
+  const drumY = -0.14 * S;
+  const badgeY = 0.94 * S;
   const badgeQuad = 0.52 * S;
   const casingDepth = 0.52 * S;
   const casingHalfD = casingDepth * 0.5;
@@ -122,7 +121,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
   fx.light({
-    name: 'lockRing', at: LOCK_AT, dur: 0.36, pos: [0, 0],
+    name: 'lockRing', at: LOCK_AT, dur: 0.36, pos: [0, drumY + 0.2 * S],
     color: 'accent', radius: 3.4 * S,
     intensity: keys([0, 1.4], [0.25, 0.9], [1, 0]),
   });
@@ -296,7 +295,7 @@ export default defineEffect({
   timing: 'once',
   duration: DUR,
   extent: 2.2,
-  center: [0, 1.05],
+  center: [0, 0.2],
   // At counterSize 1.6, digits 6, digitSpacing 1.75, housing width (~3.97) + lockRing + rising glints stay inside 5.0.
   extentMax: 5.0,
   elemental: true,

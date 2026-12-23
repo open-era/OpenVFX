@@ -114,10 +114,10 @@ vec4 shape(vec2 uv) {
   float hullStripe = stroke(q.y + 0.36, trimW * 0.9) * hullCov * step(-0.78, q.x) * step(q.x, 0.72);
 
   // Soft amber sheen gliding across the seat backs while the pitch holds.
-  float seatSheen = smoothstep(0.38, 0.0, abs(q.x - p_sheenPos)) * seatsCov * clamp(p_sheen, 0.0, 1.5);
+  float seatSheen = (1.0 - smoothstep(0.0, 0.38, abs(q.x - p_sheenPos))) * seatsCov * clamp(p_sheen, 0.0, 1.5);
 
   // Soft atmospheric horizon glow band & vivid horizon line inside the dome glass.
-  float horBand = smoothstep(0.16, 0.0, abs(q.y - horY)) * winCov * (0.45 + 0.25 * p_horGlow);
+  float horBand = (1.0 - smoothstep(0.0, 0.16, abs(q.y - horY))) * winCov * (0.45 + 0.25 * p_horGlow);
 
   // Dome interior sky (c0) above horizon, deeper terrain (c1) below, vivid accent horizon glow & bar (c2 = accent).
   vec3 domeCol = mix(c1, c0, 0.18 + aboveHor * 0.68);

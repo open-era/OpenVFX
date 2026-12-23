@@ -63,7 +63,7 @@ export const glitchSlices = defineShape({
 
   float maskEdge = hard > 0.5
     ? step(abs(uv.x), 0.92) * step(abs(uv.y), 0.84)
-    : smoothstep(0.96, 0.84, abs(uv.x)) * smoothstep(0.90, 0.76, abs(uv.y));
+    : (1.0 - smoothstep(0.84, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.90, abs(uv.y)));
 
   float fC = (hard > 0.5 ? step(dC, 0.0) : fillw(dC, 0.32)) * segKeep;
   float fL = (hard > 0.5 ? step(dL, 0.0) : fillw(dL, 0.32)) * segKeep;
@@ -134,7 +134,7 @@ export const glitchPlate = defineShape({
   float dFrame = min(min(dArmH, dArmV), dBot);
   float mask = step(0.18, span) * (hard > 0.5
     ? step(ax, 0.94) * step(ay, 0.90)
-    : smoothstep(0.98, 0.88, ax) * smoothstep(0.94, 0.84, ay));
+    : (1.0 - smoothstep(0.88, 0.98, ax)) * (1.0 - smoothstep(0.84, 0.94, ay)));
 
   float fFrame = (hard > 0.5 ? step(dFrame, 0.0) : fillw(dFrame, 0.28)) * mask;
   float fTick = (hard > 0.5 ? step(dTick, 0.0) : fillw(dTick, 0.24)) * mask;
@@ -177,7 +177,7 @@ export const glitchScanbar = defineShape({
 
   float mask = step(0.04, h) * (hard > 0.5
     ? step(abs(uv.x), 0.94) * step(ay, 0.92)
-    : smoothstep(0.98, 0.88, abs(uv.x)) * smoothstep(0.96, 0.86, ay));
+    : (1.0 - smoothstep(0.88, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.96, ay)));
 
   float fBar = (hard > 0.5 ? step(dBar, 0.0) : fillw(dBar, 0.28)) * mask;
   float fCap = (hard > 0.5 ? step(dCap, 0.0) : fillw(dCap, 0.28)) * mask;

@@ -116,7 +116,7 @@ export const mudSplashRing = defineShape({
   // Seamless outward-moving wet bog ripples pulsing inside the central clay rut.
   float wCount = max(1.0, floor(p_waves + 0.5));
   float ripPhase = fract(r * 4.0 - U * wCount);
-  float ripBand = exp(-pow((ripPhase - 0.5) / 0.15, 2.0)) * (1.0 - smoothstep(poolR * 0.62, poolR * 0.98, r));
+  float ripBand = exp(-pow(abs((ripPhase - 0.5) / 0.15), 2.0)) * (1.0 - smoothstep(poolR * 0.62, poolR * 0.98, r));
 
   float softEdge = EDGE > 0.2
     ? EDGE * 0.30 * halo(max(dAll, 0.0), 0.11) * (1.0 - smoothstep(0.88, 1.0, r))

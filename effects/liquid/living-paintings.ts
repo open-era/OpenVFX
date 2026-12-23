@@ -79,6 +79,12 @@ export default defineEffect({
       parts: { brush: { off: true }, light: { off: true } },
       glow: 0.35,
     },
+    refreeze: {
+      about: 'Wet brush streaks freeze solid into ice: pale blue-white tracks fill slowly to a glassy, even band, with no drips or spatter.',
+      colors: ['#cdeeff', '#62aede', '#ffffff'],
+      glow: 0.5,
+      params: { bristles: 8, strokeSpeed: 0.8, thickness: 1.25, arch: 0.12, paintLoad: 0.85, spread: 0.2, grain: 1.3, flecks: 0, drips: 0 },
+    },
   },
   source: 'living-paintings/bristle-track-fill',
   build(fx) {

@@ -34,8 +34,8 @@ export const mudMound = defineShape({
   float grit = fbm(p * 7.0 + sd * 1.5);
   float runnel = vnoise(vec2(ang * 4.0 + 0.55 * sin(p.y * 4.6 + 0.7), p.y * 4.8 - p_phase * 1.6));
   vec3 col = mix(c2, c1, smoothstep(0.10, 0.60, lit + 0.34 * (grit - 0.5)));
-  col = mix(col, c2, smoothstep(0.42, 0.16, runnel) * 0.60);
-  col = mix(col, c2, smoothstep(0.36, 0.0, p.y) * 0.60);
+  col = mix(col, c2, (1.0 - smoothstep(0.16, 0.42, runnel)) * 0.60);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.36, p.y)) * 0.60);
   // Wet sheen: bright wet ridges running down the flanks, a crown glint and flecks.
   float wetRidge = smoothstep(0.64, 0.90, runnel) * smoothstep(0.20, 0.66, lit);
   float crown = smoothstep(0.82, 0.97, lit + 0.16 * (grit - 0.5));
@@ -69,13 +69,13 @@ export const mudPool = defineShape({
   float cov = fill(d);
   // Concentric flow folds pushing outward from under the stones.
   float ripple = sin(r * 10.0 - p_phase * 5.0 + 0.9 * sin(ang * 3.0 + 1.2));
-  float ridge = smoothstep(0.60, 0.96, ripple) * smoothstep(0.85, 0.12, r);
-  float trough = smoothstep(-0.25, -0.90, ripple);
+  float ridge = smoothstep(0.60, 0.96, ripple) * (1.0 - smoothstep(0.12, 0.85, r));
+  float trough = (1.0 - smoothstep(-0.90, -0.25, ripple));
   float grit = fbm(q * 4.0 + sd * 1.3);
   vec3 col = mix(c2, c1, clamp(0.30 + 0.50 * smoothstep(0.15, 0.85, r) + ridge * 0.38 + 0.22 * (grit - 0.47), 0.0, 1.0));
   col = mix(col, c2, trough * 0.32);
   // Glossy wet front lip and drifting sheen streaks.
-  float lip = smoothstep(0.10, 0.0, abs(r - edge + 0.04)) * p_wet;
+  float lip = (1.0 - smoothstep(0.0, 0.10, abs(r - edge + 0.04))) * p_wet;
   float streak = smoothstep(0.64, 0.94, vnoise(vec2(q.x * 2.2 + q.y * 1.5 + p_phase * 0.55, q.y * 1.2 - p_phase * 0.3) + sd));
   col = mix(col, c0, clamp(lip * 0.50 + streak * 0.22 * p_wet * smoothstep(0.15, 0.62, r) + ridge * 0.06, 0.0, 0.60));
   return vec4(inked(col, d), cov);
@@ -123,7 +123,7 @@ export const rockLump = defineShape({
   col = mix(col, c0, smoothstep(0.64, 0.92, lit) * (0.86 - 0.3 * p_round));
   col = mix(col, c2, crease * 0.46 * (1.0 - p_round));
   // Wet mud film climbing from the foot and glossy glints where the mud reaches.
-  float film = smoothstep(0.10, -0.42, uv.y + 0.16 * sin(q.x * 4.2 + 1.4));
+  float film = (1.0 - smoothstep(-0.42, 0.10, uv.y + 0.16 * sin(q.x * 4.2 + 1.4)));
   float glint = smoothstep(0.80, 0.96, lit + 0.22 * (n - 0.5)) * p_wet;
   col = mix(col, c0, clamp(glint * 0.7 + film * p_wet * 0.30, 0.0, 0.85));
   return vec4(inked(col, d), cov);

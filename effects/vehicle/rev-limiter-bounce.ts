@@ -14,8 +14,6 @@ type Params = 'flameLength' | 'burstCount' | 'stutterRate' | 'flameWidth' | 'pip
 const PERIOD = 2;
 const OPEN = 0.25;
 const RELEASE = 0.55;
-const PIPE_HEIGHT = 1.1;
-const PIPE_INSET = PIPE_HEIGHT * (2 - Math.sqrt(3));
 
 /** Clean closing scale for both soft and flat themes: contracts smoothly to zero before RELEASE ends. */
 function closeScale(flat: boolean): (e: number) => number {
@@ -59,7 +57,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pipeQuad = 0.8 * pipeSize * scale;
   const flameQuad = L * 0.92;
   const pipeX = mouthX - 0.42 * pipeQuad;
-  const flamePos: Vec3 = [mouthX + 0.82 * flameQuad, PIPE_HEIGHT, -PIPE_INSET];
+  const flamePos: Vec3 = [mouthX + 0.82 * flameQuad, 0, 0];
 
   const closeS = closeScale(flat);
   const shrinkOut = { size: keys([0, 1], [0.35, 0]) };
@@ -67,7 +65,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const openPipeSize = (u: number): number => pipeQuad * (flat ? 0.55 + 0.45 * ease.outCubic(u) : 0.86 + 0.14 * ease.outCubic(u));
 
   // ---- Opening (0..OPEN): the hollow steel exhaust pipe, flange and collar settle into place as the first limiter pop ignites.
-  const pipeMeshPos: Vec3 = [pipeX, PIPE_INSET, PIPE_HEIGHT];
+  const pipeMeshPos: Vec3 = [pipeX, 0, 0];
   const openPipeParts = [
     { geometry: revPipeFlangeMesh, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, rim: 0.55, emissive: flat ? 0.08 : 0.16 },
     { geometry: revPipeBarrelMesh, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, rim: 0.65, emissive: flat ? 0.1 : 0.25 },
@@ -138,7 +136,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const ry = (0.26 + 0.38 * travel) * ringScale * flameQuad;
       const rz = Math.sqrt(Math.max(0.002, ry * ry - rx * rx));
       const a = s * TAU;
-      return [cx + rx * Math.cos(a), PIPE_HEIGHT + ry * Math.sin(a), rz * Math.cos(a) - PIPE_INSET];
+      return [cx + rx * Math.cos(a), ry * Math.sin(a), rz * Math.cos(a)];
     },
     width: (u: number): number => {
       const [, local] = revStutter(u, bursts, rate);
@@ -178,7 +176,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(glow, {
     name: 'exhaustPipe',
     at: OPEN,
-    pos: [mouthX - 0.02 * pipeQuad, PIPE_HEIGHT, -PIPE_INSET],
+    pos: [mouthX - 0.02 * pipeQuad, 0, 0],
     facing: [1, 0, 0],
     size: (u) => pipeQuad * (0.2 + 0.05 * revStutter(u, bursts, rate)[0]),
     color: 'core',
@@ -195,8 +193,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: sparkRate * fx.intensity,
     life: [0.22, 0.5],
-    from: { shape: 'line', from: [mouthX, PIPE_HEIGHT - 0.1 * pipeQuad], to: [mouthX, PIPE_HEIGHT + 0.1 * pipeQuad] },
-    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 1.15 * scale * (0.12 + p.u),
+    from: { shape: 'line', from: [mouthX, -0.1 * pipeQuad], to: [mouthX, 0.1 * pipeQuad] },
+    depthOffset: (p) => (p.r[3]! - 0.5) * 1.15 * scale * (0.12 + p.u),
     dir: 0,
     spread: 0.46,
     speed: [(calm ? 1.8 : 3.2) * scale, (calm ? 3.4 : 6.2) * scale],
@@ -219,8 +217,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: emberRate * 0.65 * fx.intensity,
     life: [0.3, 0.5],
-    from: { shape: 'box', w: 0.55 * L, h: 0.25 * L, at: [mouthX + 0.45 * L, PIPE_HEIGHT] },
-    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 0.9 * scale * (0.2 + p.u),
+    from: { shape: 'box', w: 0.55 * L, h: 0.25 * L, at: [mouthX + 0.45 * L, 0] },
+    depthOffset: (p) => (p.r[3]! - 0.5) * 0.9 * scale * (0.2 + p.u),
     dir: 0,
     spread: 0.55,
     speed: [1.1 * scale, 2.5 * scale],
@@ -240,8 +238,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'puff',
     rate: emberRate * 0.35 * fx.intensity,
     life: [0.32, 0.5],
-    from: { shape: 'disc', r: 0.18 * L, at: [mouthX + 0.3 * L, PIPE_HEIGHT] },
-    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 0.7 * scale * (0.2 + p.u),
+    from: { shape: 'disc', r: 0.18 * L, at: [mouthX + 0.3 * L, 0] },
+    depthOffset: (p) => (p.r[3]! - 0.5) * 0.7 * scale * (0.2 + p.u),
     dir: 0,
     spread: 0.5,
     speed: [1.0 * scale, 2.2 * scale],
@@ -259,7 +257,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: OPEN,
-    pos: [mouthX + 0.2 * L, PIPE_HEIGHT],
+    pos: [mouthX + 0.2 * L, 0],
     color: 'primary',
     intensity: (u) => 0.55 + 0.55 * (0.5 + 0.5 * Math.cos(u * bursts * TAU)),
     radius: L * 2.5,
@@ -275,8 +273,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.min(14, Math.max(5, sparkRate * 0.45)) * k,
       emit: 0.04,
       life: [0.18, 0.32],
-      from: { shape: 'point', at: [mouthX, PIPE_HEIGHT] },
-      depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 1.0 * scale * p.u,
+      from: { shape: 'point', at: [mouthX, 0] },
+      depthOffset: (p) => (p.r[3]! - 0.5) * 1.0 * scale * p.u,
       dir: 0,
       spread: 0.7,
       speed: [2.2 * scale, 4.5 * scale],
@@ -318,7 +316,6 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 2.0,
-  center: [0, PIPE_HEIGHT],
   // At flameLength 2.3 and pipeSize 1.6 the pipe, flame quad and sparks stay within 3.9 units.
   extentMax: 3.9,
   elemental: true,

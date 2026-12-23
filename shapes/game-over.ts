@@ -58,7 +58,7 @@ export const defeatPulse = defineShape({
 
   // Sleek soft-theme atmospheric defeat halo behind the word; zero on flat/pixel themes so no ghost or dither appears.
   float soft = smoothstep(0.15, 0.45, EDGE);
-  float edgeMask = smoothstep(0.96, 0.70, abs(uv.x)) * smoothstep(0.96, 0.60, abs(uv.y));
+  float edgeMask = (1.0 - smoothstep(0.70, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.60, 0.96, abs(uv.y)));
   float gy = uv.y + arch * 0.6;
   float coreField = exp(-(uv.x * uv.x * 1.55 + gy * gy * 4.8));
   float glowA = soft * edgeMask * coreField * (0.30 + 0.30 * p_pulse + 0.36 * wave) * p_reveal * p_shrink;

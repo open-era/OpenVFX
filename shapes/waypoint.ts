@@ -117,7 +117,7 @@ export const waypointBeam = defineShape({
 
   // Rising pulse wave synced to the 2 s period.
   float wavePos = fract(U);
-  float wave = exp(-pow((h - wavePos) * 4.5, 2.0)) * p_pulse;
+  float wave = exp(-pow(abs((h - wavePos) * 4.5), 2.0)) * p_pulse;
 
   // Soft-theme beam: luminous spine + smooth upward fade, zeroed cleanly before all 4 quad edges.
   float baseEnv = smoothstep(-0.92, -0.74, uv.y) * (1.0 - smoothstep(0.66, 0.90, uv.y));

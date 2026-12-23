@@ -27,7 +27,7 @@ export const carvingWorkbench = defineShape({
   // Subtle horizontal bench plank grain & front bevel trim in accent (c1)
   float grain = 0.86 + 0.14 * sin(q.y * 28.0 + sin(q.x * 5.0) * 1.4);
   float seam = stroke((q.y + 0.06) * p_shrink, 0.02 * p_shrink) * body;
-  float frontTrim = smoothstep(-0.28, -0.38, q.y) * body;
+  float frontTrim = (1.0 - smoothstep(-0.38, -0.28, q.y)) * body;
   float topSheen = smoothstep(0.2, 0.34, q.y) * body;
 
   vec3 plank = c0 * grain;
@@ -138,8 +138,8 @@ export const woodCarvingKnife = defineShape({
   float isBlade = 1.0 - smoothstep(-0.01, 0.01, dBlade - dHandle);
 
   // Brass bolster ferrule in accent (c2) and bright steel bevel gleam in core (c1)
-  float ferrule = smoothstep(0.11, 0.04, abs(q.x + 0.08)) * body;
-  float bevel = smoothstep(0.08, -0.08, q.y) * isBlade;
+  float ferrule = (1.0 - smoothstep(0.04, 0.11, abs(q.x + 0.08))) * body;
+  float bevel = (1.0 - smoothstep(-0.08, 0.08, q.y)) * isBlade;
 
   vec3 handleCol = c0 * (0.8 + 0.24 * smoothstep(-0.18, 0.18, q.y));
   vec3 bladeCol = mix(mix(c0, c1, 0.5), c1, 0.42 + 0.55 * bevel);

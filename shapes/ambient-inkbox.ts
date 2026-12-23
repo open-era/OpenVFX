@@ -27,7 +27,7 @@ export const inkFrame = defineShape({
   vec3 bodyCol = mix(mix(c1, INK, 0.55), mix(c1, vec3(1.0), 0.86), p_paper);
   // The lower part of the body is washed with the accent colour, so a third colour has a real share of the frame.
   vec3 washCol = mix(mix(c2, INK, 0.5), mix(c2, vec3(1.0), 0.8), p_paper);
-  bodyCol = mix(bodyCol, washCol, 0.6 * smoothstep(0.3, -0.9, uv.y));
+  bodyCol = mix(bodyCol, washCol, 0.6 * (1.0 - smoothstep(-0.9, 0.3, uv.y)));
   float bodyA = mix(1.0, p_body, soft);
   // The inner hairline, one gap inside the border.
   float hl = max(0.6 * bw, 0.004);

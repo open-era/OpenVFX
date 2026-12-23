@@ -31,8 +31,8 @@ export const copingTileLip = defineShape({
 
   // Curved bullnose lip highlight running horizontally across the rounded stone crest.
   float crestY = 0.18 - 0.14 * clamp(p_curve, 0.35, 1.85);
-  float crest = exp(-pow((uv.y - crestY) / (0.16 + 0.06 * p_curve), 2.0));
-  float wetLip = smoothstep(-0.08, -0.52, uv.y);
+  float crest = exp(-pow(abs((uv.y - crestY) / (0.16 + 0.06 * p_curve)), 2.0));
+  float wetLip = (1.0 - smoothstep(-0.52, -0.08, uv.y));
 
   vec3 stoneCol = mix(c0, c2, clamp(0.68 * joint + 0.55 * wetLip, 0.0, 1.0));
   stoneCol = mix(stoneCol, c1, clamp(0.66 * crest, 0.0, 1.0));
@@ -88,7 +88,7 @@ export const overflowWaterSheet = defineShape({
   float wobY = 0.065 * p_warp * cos(uv.x * 6.2831853 - ph);
   float gx = abs(fract((uv.x + wobX) * 4.5 + 0.5) - 0.5) / 4.5;
   float gy = abs(fract((uv.y + wobY) * 2.6 + 0.5) - 0.5) / 2.6;
-  float tileMask = smoothstep(0.82, 0.28, fallFrac);
+  float tileMask = (1.0 - smoothstep(0.28, 0.82, fallFrac));
   float tileSeam = (1.0 - smoothstep(0.014, 0.036, min(gx, gy))) * tileMask;
 
   // Vertical glassy flow streaks sliding downward over the curved coping lip.
@@ -96,8 +96,8 @@ export const overflowWaterSheet = defineShape({
   float ribB = 0.5 + 0.5 * cos(uv.x * 12.56637 - 0.55 * cos(uv.y * 5.2 + ph * 2.0));
   float verticalStreak = smoothstep(0.68, 0.94, ribA * 0.68 + ribB * 0.32);
 
-  float lipCrest = smoothstep(0.24, 0.0, abs(uv.y - (yTop - 0.1))) * (0.55 + 0.32 * curveCl);
-  float bottomMeniscus = smoothstep(0.16, 0.0, abs(uv.y - yBot));
+  float lipCrest = (1.0 - smoothstep(0.0, 0.24, abs(uv.y - (yTop - 0.1)))) * (0.55 + 0.32 * curveCl);
+  float bottomMeniscus = (1.0 - smoothstep(0.0, 0.16, abs(uv.y - yBot)));
 
   vec3 col = mix(c0, c2, 0.74 * tileSeam);
   col = mix(col, c1, clamp(0.62 * verticalStreak + 0.62 * lipCrest + 0.58 * bottomMeniscus, 0.0, 1.0));
@@ -140,7 +140,7 @@ export const groutDrainSeam = defineShape({
   float dDeck = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rC;
 
   // Recessed central grout channel and tile cross-joints along the deck edge.
-  float seamMask = smoothstep(0.28, 0.05, abs(uv.y));
+  float seamMask = (1.0 - smoothstep(0.05, 0.28, abs(uv.y)));
   float joint = 1.0 - smoothstep(0.02, 0.05, abs(fract(uv.x * 3.5 + 0.5) - 0.5) / 3.5);
 
   // Seamless periodic bead-impact micro-ripples shimmering along the grout seam.

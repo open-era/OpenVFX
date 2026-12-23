@@ -41,15 +41,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
 
-  // Dock geometry: lifted so the solid dock deck sits on the scene floor (y = 0) in 3D, with rafts stacked cleanly on top.
-  const lift = 0.52 * k;
+  // Dock geometry: stack starts seated directly on the left loading dock, nudged rightward onto the slatted belt.
   const stackX = -0.96 * k;
-  const beltY = -0.34 * k + lift;
+  const beltY = -0.34 * k;
   const raftHalfW = 0.54 * rScale * k;
   const raftHalfH = 0.4 * rScale * k;
   // Visible raft thickness is ~0.36*rScale; stacking at 0.33*stackH*rScale seats them snugly one on another with no air gap.
   const tierStep = 0.33 * stackH * rScale * k;
-  const baseRaftY = 0.02 * k + lift;
+  const baseRaftY = 0.02 * k;
 
   // Total rightward travel of the leading bottom raft, scaled by nudgeForce and beltSpeed so all 3 rafts separate cleanly.
   const leadTravel = (1.72 + 0.48 * force) * (0.78 + 0.22 * bSpeed) * k;
@@ -335,7 +334,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'dockLamp',
     at: 0,
     dur: 1.46,
-    pos: [stackX * 0.35 + beltCenterX * 0.65, 0.78 * k + lift],
+    pos: [stackX * 0.35 + beltCenterX * 0.65, 0.78 * k],
     color: 'accent',
     intensity: keys([0, 0.3], [0.16, 1.05], [0.78, 0.9], [0.94, 0]),
     radius: (2.6 + 1.1 * force) * k,

@@ -37,22 +37,21 @@ function drive(fx: Fx<Param>, calm: boolean): void {
   const halfW = contentHalfW / 0.9;
   const halfH = 0.5 * (contentTop - contentBottom) / 0.9;
   const cy = 0.5 * (contentTop + contentBottom);
-  const floorLift = 0.295;
-  const postMidZ = 0.5 * (0.13 + height + 0.925 * head) + floorLift;
+  const postMidZ = 0.5 * (0.13 + height + 0.925 * head);
   const faceZ = 0.23 * head;
 
   // Rear track rail depth line behind the signal bases (hidden behind railTrack in 2D).
   fx.ribbon({
     name: 'railwayTrack', segments: 2,
-    path: s => [(-row - 0.52) + 2 * (row + 0.52) * s, -0.14 + floorLift, -0.22 * head],
+    path: s => [(-row - 0.52) + 2 * (row + 0.52) * s, -0.14, -0.22 * head],
     width: 0.14, taper: () => 1,
     color: 'secondary', alpha: 0.85, glow: 0,
     close: { alpha: keys([0, 1], [0.16, 0.85], [0.28, 0], [1, 0]) },
   });
 
-  // The track the signals stand on: the object's ground, lifted so the ballast base sits flush on y = 0.
+  // The track the signals stand on: the object's ground.
   fx.shape(railTrack, {
-    name: 'railwayTrack', facing: 'upright', size: [halfW, halfH], pos: [0, cy + floorLift, faceZ - 0.02 * head], close: CLOSE,
+    name: 'railwayTrack', facing: 'upright', size: [halfW, halfH], pos: [0, cy, faceZ - 0.02 * head], close: CLOSE,
     color: 'secondary', color2: 'primary', color3: 'accent', alpha: 1, glow: 0,
     p: { n, spacing, cy, hw: halfW, hh: halfH },
   });
@@ -70,28 +69,28 @@ function drive(fx: Fx<Param>, calm: boolean): void {
 
   // The signal posts and heads, with empty sockets when the lamps are switched off.
   fx.shape(railPosts, {
-    name: 'signalPosts', facing: 'upright', size: [halfW, halfH], pos: [0, cy + floorLift, faceZ], close: CLOSE,
+    name: 'signalPosts', facing: 'upright', size: [halfW, halfH], pos: [0, cy, faceZ], close: CLOSE,
     color: 'accent', color2: 'primary', color3: 'secondary', alpha: 1, glow: 0,
     p: { n, spacing, cy, height, head, hw: halfW, hh: halfH },
   });
 
   // The three lenses of every signal: red top, amber middle, green bottom; the lit aspect bright, the others dim.
   fx.shape(railLamps, {
-    name: 'signalLamps', facing: 'upright', size: [halfW, halfH], pos: [0, cy + floorLift, faceZ + 0.03 * head], close: CLOSE,
+    name: 'signalLamps', facing: 'upright', size: [halfW, halfH], pos: [0, cy, faceZ + 0.03 * head], close: CLOSE,
     color: 'bad', color2: 'gold', color3: 'good', alpha: 1, glow: 0.85,
     p: { n, spacing, cy, height, head, step: phaseStep, caution, offset, glow, hw: halfW, hh: halfH },
   });
 
   // The hot centre and soft star glint of the lit lens.
   fx.shape(railGlow, {
-    name: 'lampGlow', facing: 'upright', size: [halfW, halfH], pos: [0, cy + floorLift, faceZ + 0.06 * head], close: CLOSE,
+    name: 'lampGlow', facing: 'upright', size: [halfW, halfH], pos: [0, cy, faceZ + 0.06 * head], close: CLOSE,
     color: 'core', color2: 'accent', color3: 'primary', alpha: 1, glow: 0.9,
     p: { n, spacing, cy, height, head, step: phaseStep, caution, offset, glow, hw: halfW, hh: halfH },
   });
 
   // A quick expanding ring and glint at each signal as its aspect changes.
   fx.shape(railPulse, {
-    name: 'switchPulse', facing: 'upright', size: [halfW, halfH], pos: [0, cy + floorLift, faceZ + 0.10 * head], close: CLOSE,
+    name: 'switchPulse', facing: 'upright', size: [halfW, halfH], pos: [0, cy, faceZ + 0.10 * head], close: CLOSE,
     color: 'primary', color2: 'core', color3: 'accent', alpha: 1, glow: 0.9,
     p: { n, spacing, cy, height, head, step: phaseStep, caution, offset, pulse, hw: halfW, hh: halfH },
   });
@@ -122,7 +121,7 @@ export default defineEffect({
   attack: 0,
   extent: 4.9,
   extentMax: 9.4,
-  center: [0, 1.85],
+  center: [0, 1.55],
   kind: 'lamprow',
   objects: ['railwayTrack', 'signalPosts'],
   params: {

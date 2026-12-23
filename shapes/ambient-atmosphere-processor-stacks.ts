@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   // Horizon clip: dawn sky and rising sun live above the salt plain's back ridge, tapering gently before the quad edges.
   float horizonY = p_yOff + p_ry * 0.32;
   float aboveHorizon = fillw(horizonY - uv.y, 0.06);
-  float edgeFade = smoothstep(0.97, 0.68, abs(uv.x)) * smoothstep(0.97, 0.68, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.68, 0.97, abs(uv.y)));
 
   // Sun sits on the opposite side from the cast shadows and visibly climbs upward over the dawn cycle.
   float sunSide = p_sunDir >= 0.0 ? -1.0 : 1.0;

@@ -41,7 +41,7 @@ export const robotEyeLights = defineShape({
   col = mix(col, c1, pupil);
   // A bright thin line keeps a shut eye readable as a slit.
   float slit = fillw(max(abs(c.y) - p_rad * 0.10 * oy, abs(c.x) - p_rad * 0.90 * sc.x), p_rad * 0.2);
-  float shut = smoothstep(0.55, 0.12, oy);
+  float shut = (1.0 - smoothstep(0.12, 0.55, oy));
   col = mix(col, c1, slit * shut);
   float a = max(lens, slit * shut);
   // Soft halo for the edge styles; flat styles draw the crisp lens alone.

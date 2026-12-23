@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float grassBot = -0.66 + 0.05 * (1.0 - edgeTaper);
   float dGrass = max(abs(p.x) - 0.82, max(grassBot - p.y, p.y - grassTop));
   float grassA = max(fillw(dGrass, 0.22), (1.0 - S) * EDGE * 0.28 * halo(max(dGrass, 0.0), 0.05)) * on;
-  float sunEdge = smoothstep(grassTop - 0.06, grassTop, p.y) * smoothstep(0.65, -0.55, p.x);
+  float sunEdge = smoothstep(grassTop - 0.06, grassTop, p.y) * (1.0 - smoothstep(-0.55, 0.65, p.x));
   vec3 grassC = mix(c0, c1, clamp(0.18 + 0.52 * sunEdge, 0.0, 0.85));
   float grassInk = dGrass * max(1.0, 0.18 / max(0.08 * op, 1e-4));
   col = gwlOver(vec4(inked(grassC, grassInk), clamp(grassA, 0.0, 1.0)), col);

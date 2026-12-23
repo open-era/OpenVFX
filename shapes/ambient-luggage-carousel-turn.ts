@@ -152,7 +152,7 @@ vec4 shape(vec2 uv) {
   float dPanel = sdRoundBox(uv, vec2(0.64, 0.31), 0.10);
   paint = mix(paint, rimCol, stroke(dPanel, 0.011));
   float sheenPos = mix(-0.9, 0.9, g) + 0.45 * uv.y;
-  float sheen = exp(-pow((uv.x - sheenPos) / 0.22, 2.0));
+  float sheen = exp(-pow(abs((uv.x - sheenPos) / 0.22), 2.0));
   paint = mix(paint, mix(c0, c2, 0.78), 0.82 * sheen * g * fillw(dPanel - 0.02, 0.18));
 
   // Straps with bright stitched edges.

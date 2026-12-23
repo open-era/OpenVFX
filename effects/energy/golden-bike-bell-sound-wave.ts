@@ -52,7 +52,6 @@ function ring(fx: Fx<Param>, calm: boolean) {
   const flat = fx.look.solid > 0;
   const thickK = flat ? 1.45 : 1;
   const count = calm ? 2 : Math.round(p.count);
-  const liftY = 0.74 * 1.14 * size;
 
   // Expanding golden sound fronts from the dome.
   for (let i = 0; i < count; i++) {
@@ -66,7 +65,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
       name: 'waves', at: STRIKE + i * p.interval, dur: calm ? 0.76 : 0.72,
       facing: 'upright',
       size: u => radius(u) / 0.80,
-      pos: u => [0, liftY + 0.07 * size, zSign * zSpan * (0.25 + 0.75 * ease.outCubic(u))],
+      pos: u => [0, 0.07 * size, zSign * zSpan * (0.25 + 0.75 * ease.outCubic(u))],
       color: swap ? 'accent' : 'primary', color2: swap ? 'primary' : 'secondary', color3: swap ? 'secondary' : 'accent',
       glow: flat ? 0 : 0.32,
       alpha: fall(0.56),
@@ -85,7 +84,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
     name: 'motes', sprite: 'mote', at: STRIKE,
     count: Math.max(2, Math.round(p.motes * fx.intensity * (calm ? 0.35 : 1))), emit: 0.10,
     life: [0.42, 0.80],
-    from: { shape: 'ring', r: 0.42 * size, at: [0, liftY + 0.08 * size] },
+    from: { shape: 'ring', r: 0.42 * size, at: [0, 0.08 * size] },
     depthOffset: q => (q.r[3] - 0.5) * 1.45 * k,
     speed: [1.4 * k, 4.2 * k], drag: 2.2,
     size: [0.045, 0.09], sizeOver: fall(0.5, ease.out),
@@ -105,7 +104,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
   fx.mesh({
     name: 'bell', dur: 1.38,
     geometry: { kind: 'lathe', profile: bellDomeProfile, segments: 16 },
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: scale,
     tilt: u => (calm ? 0 : -quiver(u) * 0.045 * Math.sin(78 * u)),
     color: bellColor, color2: bellColor2, color3: 'core',
@@ -115,7 +114,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
   fx.mesh({
     name: 'bell', dur: 1.38,
     geometry: { kind: 'extrude', outline: bellBarOutline, depth: 0.21 },
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: scale,
     color: bellColor2, color2: bellColor, color3: 'core',
     rim: 0.36, emissive: 0.04, alpha: u => (scale(u) > 0 ? 1 : 0),
@@ -124,7 +123,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
   fx.mesh({
     name: 'bell', dur: 1.38,
     geometry: { kind: 'extrude', outline: bellLeverOutline, depth: 0.09 },
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     size: scale,
     tilt: u => p.flick * leverCurve(u) * 0.55,
     color: bellColor, color2: bellColor2, color3: 'core',
@@ -145,7 +144,7 @@ function ring(fx: Fx<Param>, calm: boolean) {
     fx.shape(burst, {
       name: 'glints', at: STRIKE + i / glints * 0.44, dur: 0.40,
       size: keys([0, 0], [0.22, radius], [0.90, radius], [1, 0]),
-      pos: u => [dx * travel(u), liftY + 0.08 * size + dy * travel(u), dz * travel(u)],
+      pos: u => [dx * travel(u), 0.08 * size + dy * travel(u), dz * travel(u)],
       color: 'accent', color2: 'core', glow: 0.46,
       p: { radius: 0.68, spikes: 4, sharp: 1.3, inner: 0.32, jitter: 0 },
     });
@@ -169,7 +168,6 @@ export default defineEffect({
   events: ['ui.confirm', 'pickup.item', 'enemy.alert'],
   timing: 'once',
   duration: 1.38,
-  center: [0, 0.84],
   extent: 2.32,
   extentMax: 3.05,
   kind: 'rings',

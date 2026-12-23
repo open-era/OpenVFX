@@ -24,7 +24,7 @@ export default defineEffect({
     zh: ['布料表面结霜', '织物结冰', '霜花沿着纤维蔓延', '围巾冻硬', '冰霜覆盖布面'],
   },
   events: ['hit.heavy'],
-  timing: 'once', duration: 1.9, extent: 1.75, extentMax: 2.55, center: [0, 0.78],
+  timing: 'once', duration: 1.9, extent: 1.75, extentMax: 2.55,
   kind: 'creep', objects: ['cloth'], elemental: true,
   params: {
     radius: { default: 1.58, min: 1, max: 2.04, about: 'Half span of the cloth and its frost in game units.' },
@@ -46,7 +46,6 @@ export default defineEffect({
     const phase = fx.rand.next() * 6.28;
     const size = keys([0, 0], [0.08, 1], [0.74, 1], [0.82, 0.82], [0.93, 0]);
     const span = radius * Math.sqrt(fx.intensity);
-    const lift = 0.78 * span;
     const reach = (u: number) => {
       const t = Math.min(1, Math.max(0, (u - 0.045) / (freezeTime - 0.045)));
       return -1.15 + (0.32 + 1.99 * coverage) * (t + 0.12 * Math.sin(Math.PI * t));
@@ -77,14 +76,14 @@ export default defineEffect({
           const xq = -0.76 + 1.52 * s;
           const pt = clothPoint(xq, yMat, fold, phase);
           const backZ = -0.055 - 0.09 * (1.32 - pt.ridge);
-          return [sc * pt.x, lift + sc * pt.y, sc * backZ];
+          return [sc * pt.x, sc * pt.y, sc * backZ];
         },
       });
     }
-    fx.shape(clothRime, { ...surface, pos: [0, lift, 0], name: 'cloth', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...weave, pass: 0 } });
+    fx.shape(clothRime, { ...surface, pos: [0, 0, 0], name: 'cloth', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...weave, pass: 0 } });
     const flat = fx.look.solid > 0;
-    fx.shape(clothRime, { ...surface, pos: [0, lift, 0.032 * span], name: 'crust', color: flat ? 'accent' : 'primary', color2: 'secondary', color3: flat ? 'primary' : 'accent', p: { ...weave, pass: 1 } });
-    fx.shape(clothRime, { ...surface, pos: [0, lift, 0.068 * span], name: 'ferns', color: 'core', color2: 'core', color3: 'accent', glow: 0.28, p: { ...weave, pass: 2 } });
+    fx.shape(clothRime, { ...surface, pos: [0, 0, 0.032 * span], name: 'crust', color: flat ? 'accent' : 'primary', color2: 'secondary', color3: flat ? 'primary' : 'accent', p: { ...weave, pass: 1 } });
+    fx.shape(clothRime, { ...surface, pos: [0, 0, 0.068 * span], name: 'ferns', color: 'core', color2: 'core', color3: 'accent', glow: 0.28, p: { ...weave, pass: 2 } });
     const frontDur = 0.88;
     const ribFade = keys([0, 0], [0.07, 0.9], [0.55, 0.85], [0.92, 0]);
     fx.ribbon({
@@ -117,7 +116,7 @@ export default defineEffect({
         const xq = Math.min(0.8, Math.max(-0.8, r + 0.47 * yq));
         const pt = clothPoint(xq, yq, fold, phase);
         const sc = span * size(eu);
-        return [sc * pt.x, lift + sc * pt.y, sc * (0.062 + 0.025 * pt.ridge)];
+        return [sc * pt.x, sc * pt.y, sc * (0.062 + 0.025 * pt.ridge)];
       },
     });
     fx.sound('sweep', { at: 0.09, pitch: 1.42, volume: 0.22 });

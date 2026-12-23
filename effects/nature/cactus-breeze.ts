@@ -110,6 +110,7 @@ export default defineEffect({
     spring: { about: 'Wide jade pads carry large pink flowers in a light spring wind.', colors: ['#52ba84', '#156260', '#ff647d', '#ffda79'], params: { bloom: 0.34, plumpness: 1.16, bend: 0.16 } },
     squall: { about: 'A fast desert gust sweeps through narrow, widely spread arms.', speed: 1.45, params: { bend: 0.53, spread: 1.22, plumpness: 0.79, streaks: 9, curl: 0.19 } },
     young: { about: 'A small upright cactus rocks slowly before its first bloom.', scale: 0.68, speed: 0.72, parts: { blossoms: { off: true } }, params: { spread: 0.8, needles: 0.09, streaks: 3 } },
+    parched: { about: 'A dry, shrivelled cactus sags with narrow pads, long spines and tiny faded blooms.', colors: ['#a89a54', '#6b5426', '#c47a45', '#f0dfae'], speed: 0.62, scale: 0.9, stretch: [1.06, 0.84], parts: { pads: { rotation: 0.14 }, blossoms: { rotation: 0.14 } }, params: { plumpness: 0.74, spread: 0.79, needles: 0.25, bloom: 0.11, bend: 0.14, lag: 0.95, streaks: 3, curl: 0.03 } },
   },
   build, reduced: build,
 });

@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
       return vec4(sCol, cov);
     }
     float radial = rainbowBell(bandU, 0.5, 0.52);
-    float foot = smoothstep(0.0, 0.16, arcT) * smoothstep(1.0, 0.84, arcT);
+    float foot = smoothstep(0.0, 0.16, arcT) * (1.0 - smoothstep(0.84, 1.0, arcT));
     float revSoft = revAmt >= 0.999 ? 1.0 : 1.0 - smoothstep(revAmt - 0.08, revAmt + 0.04, arcT);
     float aShim = clamp(shimSoft * radial * foot * revSoft * 0.62, 0.0, 1.0);
     vec3 sCol = mix(c0, c1, 0.55 * radial);
@@ -176,10 +176,10 @@ vec4 shape(vec2 uv) {
   softCol *= 1.0 + 0.18 * clamp(shimSoft, 0.0, 1.0);
 
   // Softly fade the feet into the horizon sky, and honour reveal smoothly.
-  float footSoft = smoothstep(0.0, 0.15, arcT) * smoothstep(1.0, 0.85, arcT);
+  float footSoft = smoothstep(0.0, 0.15, arcT) * (1.0 - smoothstep(0.85, 1.0, arcT));
   float revSoft = revAmt >= 0.999 ? 1.0 : 1.0 - smoothstep(revAmt - 0.08, revAmt + 0.04, arcT);
   // Subtle cross-arc envelope so outer and inner edges dissolve softly into the sky.
-  float env = smoothstep(-0.18, 0.12, uDir) * smoothstep(1.18, 0.88, uDir);
+  float env = smoothstep(-0.18, 0.12, uDir) * (1.0 - smoothstep(0.88, 1.18, uDir));
   float aSoft = clamp(min(1.0, wSum * 0.92) * footSoft * revSoft * env, 0.0, 1.0);
   return vec4(softCol, aSoft);
 }

@@ -21,7 +21,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(c1, c0, lit);
   col = mix(col, c2, 0.42 * pow(max(dot(n, L), 0.0), 3.0));
   float seamY = -0.26 + 0.24 * q.x * q.x;
-  float seam = smoothstep(0.055, 0.018, abs(q.y - seamY)) * smoothstep(0.98, 0.62, abs(q.x));
+  float seam = (1.0 - smoothstep(0.018, 0.055, abs(q.y - seamY))) * (1.0 - smoothstep(0.62, 0.98, abs(q.x)));
   col = mix(col, c2, 0.36 * seam);
   float a = max(fillw(d, 0.55), EDGE * 0.3 * halo(max(d, 0.0), 0.16));
   return vec4(inked(col, d), a);

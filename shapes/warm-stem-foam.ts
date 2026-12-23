@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   d = min(d, ellSdf(uv - vec2(-0.04 * sin(dt * 1.1), 0.38), vec2(0.30 * b, 0.26 * b)));
   d = min(d, ellSdf(uv - vec2(0.10 * sin(dt * 0.7), 0.62), vec2(0.19 * b, 0.17 * b)));
   d = min(d, ellSdf(uv - vec2(-0.28 + 0.05 * cos(dt), -0.22), vec2(0.19 * b, 0.16 * b)));
-  float lit = smoothstep(0.55, -0.45, uv.y);
+  float lit = (1.0 - smoothstep(-0.45, 0.55, uv.y));
   vec3 paint = mix(c0, c1, lit * 0.85);
   paint = mix(paint, c2, 0.55 * exp(-dot(uv - vec2(0.0, 0.02), uv - vec2(0.0, 0.02)) * 2.8));
   if (EDGE < 0.2) return vec4(inked(paint, d), fillw(d, 0.5));

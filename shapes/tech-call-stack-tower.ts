@@ -188,12 +188,12 @@ vec4 shape(vec2 uv) {
     float topFill = fillw(dTop, max(pry * 2.4, 0.10));
 
     // Upward call-trace wave illuminating each pane as execution pulses up the stack.
-    float wave = mix(exp(-pow((fi - tracePos) * 1.4, 2.0)), 0.35 + 0.25 * sin(U * TAU + fi), calm);
+    float wave = mix(exp(-pow(abs((fi - tracePos) * 1.4), 2.0)), 0.35 + 0.25 * sin(U * TAU + fi), calm);
     float isTop = step(N - 1.5, fi);
 
     // Subtle diagonal glass specular reflection sweep across the pane face.
     float sheenCoord = (p.x / max(prx, 0.01)) * 0.7 + (p.y / max(pry, 0.01)) * 0.45;
-    float sheen = exp(-pow((sheenCoord - (-0.25 + 0.35 * sin(U * TAU + fi * 0.5))) * 3.2, 2.0));
+    float sheen = exp(-pow(abs((sheenCoord - (-0.25 + 0.35 * sin(U * TAU + fi * 0.5))) * 3.2), 2.0));
 
     // Hairline of light along the top/upper edge of each glass pane (strongest along upper-front bevel).
     float rimW = min(0.055, max(0.016 * (0.7 + 0.45 * hl), 1.05 * px));

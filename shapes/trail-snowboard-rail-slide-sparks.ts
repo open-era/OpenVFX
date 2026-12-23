@@ -67,19 +67,19 @@ vec4 shape(vec2 uv) {
   float metalGlint = (sheenA + sheenB) * (0.42 + 0.35 * clamp(p_energy, 0.0, 1.0));
 
   // Crisp rail-top highlight strip right along the upper edge of the steel bar
-  float topEdge = smoothstep(0.038, 0.0, abs(dRail + barHalf * 0.42)) * step(p1.x - 0.05, uv.x);
+  float topEdge = (1.0 - smoothstep(0.0, 0.038, abs(dRail + barHalf * 0.42))) * step(p1.x - 0.05, uv.x);
   // Park-box diagonal accent trim on the boxes & kink shoulder
-  float kinkAccent = smoothstep(0.15, 0.0, length(uv - p2)) * 0.72;
+  float kinkAccent = (1.0 - smoothstep(0.0, 0.15, length(uv - p2))) * 0.72;
   float boxStripe = step(0.0, sin((uv.x + uv.y) * 34.0)) * step(dBoxes, 0.01);
 
-  float edgeMask = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering (keep rich saturated steel colour, avoid clipping to white)
   float sRail = smoothstep(0.022 + px, -0.008, dRail);
   float sRailGlow = exp(-max(dRail, 0.0) * 16.0) * (0.30 + 0.25 * p_energy) * sc;
   float sPosts = smoothstep(0.02 + px, -0.006, dPosts);
   float sBoxes = smoothstep(0.022 + px, -0.006, dBoxes);
-  float sShadow = smoothstep(0.06, -0.01, dShadow) * 0.42 * sc;
+  float sShadow = (1.0 - smoothstep(-0.01, 0.06, dShadow)) * 0.42 * sc;
 
   vec3 steelBase = mix(c0, c1, clamp(topEdge * 0.38 + metalGlint * 0.48, 0.0, 0.75));
   vec3 boxBase = mix(c2, c1, boxStripe * 0.32);
@@ -158,7 +158,7 @@ vec4 shape(vec2 uv) {
   float dRayV = length(vec2(fp.x * 4.2, fp.y * 0.75)) - (0.09 + 0.06 * pul) * (0.6 + 0.4 * fl);
   float dFlare = min(dCore, min(dRayH, dRayV));
 
-  float edgeMask = smoothstep(0.99, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering (distinct saturated deck + crisp focused contact star)
   float sDeck = smoothstep(0.022 + px, -0.01, dDeck);

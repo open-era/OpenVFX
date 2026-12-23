@@ -21,7 +21,7 @@ export const jointSeam = defineShape({
   float glow = EDGE * 0.5 * halo(max(radial, 0.0), 0.15 + 0.14 * p_wide);
   float rim = smoothstep(-halfW, halfW, r - seamR);
   vec3 paint = mix(c1, c0, rim);
-  paint = mix(paint, c2, 0.85 * smoothstep(0.013, 0.0, abs(r - seamR - 0.16 * halfW)));
+  paint = mix(paint, c2, 0.85 * (1.0 - smoothstep(0.0, 0.013, abs(r - seamR - 0.16 * halfW))));
   float alpha = max(core, glow) * gate;
   float inkD = radial * max(1.0, 0.12 / max(halfW, 1e-4));
   return vec4(inked(paint, inkD), alpha);

@@ -83,7 +83,7 @@ export const cordKnot = defineShape({
   // Two slanted wraps of the cord binding the bead.
   float t = (uv.x * 1.05 + uv.y) * p_wrap + 0.5;
   float band = smoothstep(0.30, 0.36, abs(fract(t) - 0.5));
-  col = mix(col, c2, band * 0.85 * smoothstep(0.86, 0.68, r));
+  col = mix(col, c2, band * 0.85 * (1.0 - smoothstep(0.68, 0.86, r)));
   float gl = 1.0 - smoothstep(0.07, 0.19, length(uv - vec2(-0.24, 0.30)));
   col = mix(col, c2, gl * 0.85);
   return vec4(inked(col, d * 1.5 * SIZE.y), fillw(d, 0.6));

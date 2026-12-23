@@ -98,7 +98,7 @@ export const seaSwell = defineShape({
     float a = x*10.0+f*0.65-p_phase;
     float y = 0.55-0.375*f+p_height*(sin(a)+0.28*sin(2.0*a+1.1));
     float span = 0.92-0.07*f;
-    float h = (0.137+0.045*sin(a*1.8+f))*max(0.0,1.0-pow(abs(x)/span,4.0));
+    float h = (0.137+0.045*sin(a*1.8+f))*max(0.0,1.0-pow(abs(abs(x)/span),4.0));
     float v = max(abs(uv.y-y)-h,abs(x)-span);
     if (v<d) {
       d = v;

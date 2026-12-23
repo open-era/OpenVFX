@@ -57,8 +57,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const hot: Role = fx.look.backdrop === 'light' ? 'accent' : 'core';
 
-  const plinthY = 0.052 * H;
-  const centerY = plinthY + 0.74 * H;
+  const centerY = 0.08 * H;
+  const plinthY = centerY - 0.74 * H;
   const shapeAlpha = flat ? 1 : fade(0.06, 0.22);
   const plantedPos = (u: number, depth = 0): [number, number, number] => [
     0,
@@ -341,7 +341,7 @@ export default defineEffect({
   attack: 0.14,
   elemental: true,
   extent: 2.2,
-  center: [0, 1.18],
+  center: [0, 0.08],
   extentMax: 3.4,
   params: {
     bendAngle: {

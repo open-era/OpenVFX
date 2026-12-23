@@ -78,7 +78,7 @@ export const featherBed = defineShape({
     float combMask = smoothstep(0.45, 0.62, sc) * smoothstep(0.66, 0.96, abs(lat) / max(w, 0.02));
     float comb = 0.5 + 0.5 * sin(sc * 44.0 + float(i) * 2.3 + (lat >= 0.0 ? 1.4 : 0.0));
     span *= 1.0 - 0.30 * combMask * comb;
-    float fluff = smoothstep(0.26, 0.02, sc);
+    float fluff = (1.0 - smoothstep(0.02, 0.26, sc));
     float fuzz = (vnoise(vec2(sc * 26.0, lat * 16.0) + float(i) * 5.3) - 0.5) * 0.10 * fluff;
     float dVane = max(abs(lat) - max(span + fuzz, 0.0), max(-sn, sn - 1.0) * FL[i]);
     float shaftW = 0.018 * (1.0 - 0.74 * sc) + 0.003;
@@ -98,7 +98,7 @@ export const featherBed = defineShape({
       feather = mix(feather, c2, 0.30 * grain * (0.35 + 0.65 * (1.0 - lit)));
       feather = mix(feather, c0, 0.14 * grain * lit);
       feather = mix(feather, c2, 0.24 * smoothstep(0.72, 1.0, abs(lat) / max(span, 0.02)));
-      feather = mix(feather, mix(c2, c1, 0.45), 0.45 * smoothstep(0.24, 0.04, sc));
+      feather = mix(feather, mix(c2, c1, 0.45), 0.45 * (1.0 - smoothstep(0.04, 0.24, sc)));
       float shaftMask = fillw(dShaft, 0.03);
       feather = mix(feather, mix(c2, c0, 0.62), shaftMask);
       feather = inked(feather, d);

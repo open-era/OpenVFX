@@ -3,8 +3,6 @@ import type { Fx } from '../../core/index.ts';
 
 type Control = 'span' | 'curl' | 'thickness' | 'linger' | 'count' | 'scatter' | 'grain';
 
-const LIFT = 1.45;
-
 function streamer(fx: Fx<Control>, calm: boolean) {
   const p = fx.p;
   const motion = calm ? 0.28 : 1;
@@ -13,8 +11,8 @@ function streamer(fx: Fx<Control>, calm: boolean) {
   const speed = motion * p.scatter;
   const height = (s: number) => p.curl * (0.73 * Math.sin(TAU * (1.17 * s - 0.13)) + 0.72 * (s - 0.5));
   const depth = (s: number) => p.curl * 0.92 * Math.cos(TAU * (1.17 * s - 0.13));
-  const point = (s: number): [number, number] => [p.span * (s - 0.5), LIFT + height(s)];
-  const point3 = (s: number): [number, number, number] => [p.span * (s - 0.5), LIFT + height(s), depth(s)];
+  const point = (s: number): [number, number] => [p.span * (s - 0.5), height(s)];
+  const point3 = (s: number): [number, number, number] => [p.span * (s - 0.5), height(s), depth(s)];
 
   // Adjacent wisps overlap along a 3D curling helix until the narrow joins wear away and separate in depth.
   const cuts = [0, 0.17, 0.29, 0.5, 0.65, 0.76, 0.92, 1];
@@ -72,7 +70,7 @@ export default defineEffect({
     zh: ['逐渐散开的尘带', '飘散的沙尘尾迹', '残留尘埃散落'],
   },
   events: ['dash'], timing: 'once', duration: 2.96,
-  extent: 3.36, extentMax: 4.45, center: [0.29, 1.45],
+  extent: 3.36, extentMax: 4.45, center: [0.29, 0],
   kind: 'trail', objects: [],
   params: {
     span: { default: 5.1, min: 3.4, max: 6.1, about: 'Length of the suspended dust trail.' },

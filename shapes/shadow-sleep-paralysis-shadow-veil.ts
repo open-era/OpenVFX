@@ -74,12 +74,12 @@ export const wardrobeVeil = defineShape({
   }
 
   // Soft themes: velvety bedroom shadow haze with guaranteed zero quad-edge clipping.
-  float quadSafe = smoothstep(0.98, 0.68, abs(uv.x)) * smoothstep(0.98, 0.68, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.68, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.68, 0.98, abs(uv.y)));
   float feather = 0.1 + 0.16 * p_softness;
   float bodyA = smoothstep(feather, -0.14, d);
-  float coreA = smoothstep(0.05, -0.24, d);
-  float topFade = smoothstep(0.76, 0.16, uv.y);
-  float rimGlow = exp(-pow((d + 0.02) / (0.075 + 0.065 * p_softness), 2.0))
+  float coreA = (1.0 - smoothstep(-0.24, 0.05, d));
+  float topFade = (1.0 - smoothstep(0.16, 0.76, uv.y));
+  float rimGlow = exp(-pow(abs((d + 0.02) / (0.075 + 0.065 * p_softness)), 2.0))
     * smoothstep(leftWall - 0.04, leftWall + 0.3, uv.x) * smoothstep(-0.62, -0.28, uv.y);
 
   float grain = vnoise(vec2(uv.x * 3.8 + sin(ph) * 0.35, uv.y * 3.0 + cos(ph) * 0.35) + PLAY * 7.0);
@@ -156,13 +156,13 @@ export const skirtingPool = defineShape({
   }
 
   // Soft themes: feathered skirting mist with guaranteed zero quad-edge clipping.
-  float quadSafe = smoothstep(0.98, 0.68, abs(uv.x)) * smoothstep(0.98, 0.62, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.68, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.62, 0.98, abs(uv.y)));
   float feather = 0.09 + 0.15 * p_softness;
   float poolA = smoothstep(feather, -0.11, d);
-  float innerA = smoothstep(0.02, -0.18, d);
-  float tipFade = smoothstep(1.0, 0.58, along);
-  float topLip = exp(-pow((uv.y - topY) / (0.075 + 0.065 * p_softness), 2.0))
-    * smoothstep(-0.68, -0.38, uv.x) * smoothstep(0.74, 0.28, uv.x);
+  float innerA = (1.0 - smoothstep(-0.18, 0.02, d));
+  float tipFade = (1.0 - smoothstep(0.58, 1.0, along));
+  float topLip = exp(-pow(abs((uv.y - topY) / (0.075 + 0.065 * p_softness)), 2.0))
+    * smoothstep(-0.68, -0.38, uv.x) * (1.0 - smoothstep(0.28, 0.74, uv.x));
   float n = vnoise(vec2(uv.x * 3.8 - sin(ph) * 0.4, uv.y * 4.5 + cos(ph) * 0.3) + PLAY * 11.0);
   float a = clamp((poolA * (0.56 + 0.44 * n) * (0.56 + 0.32 * p_density) * (0.38 + 0.62 * tipFade) + topLip * 0.36) * quadSafe, 0.0, 0.94);
   vec3 col = mix(mix(c0, c1, innerA * (0.85 - 0.45 * along)), shadow * (1.0 - 0.3 * innerA), p_shade);

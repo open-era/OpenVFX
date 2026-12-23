@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   vec2 p = uv / 0.75;
   float height = clamp(0.5 + 0.5 * p.y, 0.0, 1.0);
   float reveal = 1.0 - smoothstep(p_reveal - 0.06, p_reveal + 0.06, height);
-  float tip = smoothstep(0.14, 0.0, abs(height - p_reveal));
+  float tip = (1.0 - smoothstep(0.0, 0.14, abs(height - p_reveal)));
   float breathe = 1.0 - p_pulse * 0.45 * (0.5 - 0.5 * cos(6.2831853 * U));
   float wave = 0.5 + 0.5 * cos(6.2831853 * (height * 2.0 - p_trace));
   float glowAmt = p_boost * reveal * (0.70 + 0.30 * breathe) * (0.72 + 0.50 * p_flow * wave) + p_boost * tip * (0.35 + 0.40 * p_flow);

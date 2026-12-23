@@ -85,7 +85,7 @@ export const tonearm = defineShape({
   float d = min(min(dArm, dHead), min(dTip, dCap));
   // Arm bar: accent, with a counterweight band near the pivot and a soft roll across its width.
   vec3 col = c0;
-  col *= 0.84 + 0.16 * smoothstep(0.5, -0.5, q.y);
+  col *= 0.84 + 0.16 * (1.0 - smoothstep(-0.5, 0.5, q.y));
   // A bright glint stripe along one side keeps the arm legible over any record palette.
   float hl = 1.0 - smoothstep(0.05, 0.16, abs(q.y + hh * 0.55));
   col = mix(col, c2, hl * 0.55);
@@ -93,7 +93,7 @@ export const tonearm = defineShape({
   col = mix(col, c2, band * 0.85);
   // Cartridge: bright body with a darker slot and a shaded lower edge.
   vec3 hcol = c2;
-  hcol *= 0.82 + 0.18 * smoothstep(0.6, -0.6, q.y);
+  hcol *= 0.82 + 0.18 * (1.0 - smoothstep(-0.6, 0.6, q.y));
   float slot = 1.0 - smoothstep(0.012, 0.034, abs(q.x - mix(hx0, hx1, 0.45)));
   hcol = mix(hcol, c1, slot * 0.8);
   float wHead = 1.0 - smoothstep(-0.025, 0.025, dHead - dArm);

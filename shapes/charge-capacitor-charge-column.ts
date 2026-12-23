@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   float inPoolX = 1.0 - smoothstep(poolHalfW - 0.05, poolHalfW + 0.03, abs(uv.x));
   float poolMask = inPoolY * inPoolX * step(0.01, fillAmt);
   // Bright meniscus line hugging the top of the liquid pool.
-  float meniscus = exp(-pow((yn - surfaceY) / 0.03, 2.0)) * inPoolX * step(0.01, fillAmt);
+  float meniscus = exp(-pow(abs((yn - surfaceY) / 0.03), 2.0)) * inPoolX * step(0.01, fillAmt);
 
   // Graduated horizontal charge tick marks etched along the right glass wall.
   float tickStep = fract(yn * N);
@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   float tickLit = 1.0 - smoothstep(fillAmt, fillAmt + 0.22, yn);
 
   // Crisp vertical glass specular reflection bar down the left side of the column.
-  float specBar = exp(-pow((uv.x + tubeW * 0.56) / 0.085, 2.0)) * smoothstep(0.06, 0.16, yn) * (1.0 - smoothstep(0.84, 0.94, yn));
+  float specBar = exp(-pow(abs((uv.x + tubeW * 0.56) / 0.085), 2.0)) * smoothstep(0.06, 0.16, yn) * (1.0 - smoothstep(0.84, 0.94, yn));
 
   // All colours derived strictly from c0, c1, c2 so recolouring reaches 100% of caps, glass, ticks and pool.
   float cylShade = 0.72 + 0.28 * cos(clamp(uv.x / capW, -1.0, 1.0) * 1.45);

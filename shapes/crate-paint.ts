@@ -36,7 +36,7 @@ export const cratePaint = defineShape({
   float inInner = 1.0 - step(0.66, border);
   float braceD = abs(uv.y - uv.x) * 0.7071068;
   float brace = inInner * (1.0 - smoothstep(0.064, 0.09, braceD));
-  float braceLine = inInner * smoothstep(0.02, 0.004, abs(braceD - 0.09));
+  float braceLine = inInner * (1.0 - smoothstep(0.004, 0.02, abs(braceD - 0.09)));
   wood = mix(wood, mix(c2, c1, 0.26) * (0.98 + 0.16 * fine), brace * 0.72);
   wood *= 1.0 - 0.36 * braceLine;
 
@@ -44,7 +44,7 @@ export const cratePaint = defineShape({
   vec2 np = a - vec2(0.76, 0.74);
   float nailD = length(np);
   float nail = 1.0 - smoothstep(0.028, 0.043, nailD);
-  float nailHi = smoothstep(0.022, -0.02, np.x + np.y);
+  float nailHi = (1.0 - smoothstep(-0.02, 0.022, np.x + np.y));
   wood = mix(wood, mix(c1 * 0.52, c2, 0.42 + 0.38 * nailHi), nail);
 
   // ---- Paint coat: ragged noise field cut back over time ----

@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   vec3 face = mix(c0 * 0.6, c0, lit);
   float mottle = (big - 0.5) * 0.6 + (fine - 0.5) * 0.4;
   face = mix(face, c1, clamp(mottle * 0.9 + 0.08, 0.0, 0.6) * p_grain * (0.3 + 0.7 * lit));
-  face = mix(face, c0 * 0.46, smoothstep(0.5, 0.2, big + 0.2 * fine) * 0.45 * p_grain);
+  face = mix(face, c0 * 0.46, (1.0 - smoothstep(0.2, 0.5, big + 0.2 * fine)) * 0.45 * p_grain);
   face = mix(face, c0 * 0.5, smoothstep(0.76, 0.92, rough) * 0.36 * p_grain);
   // sparse mineral flecks in the third colour
   float fleck = smoothstep(0.87, 0.95, vnoise(s * 17.0 + vec2(6.4, 1.2))) * p_grain;

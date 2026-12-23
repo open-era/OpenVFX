@@ -134,8 +134,8 @@ export const analyserFrame = defineShape({
   float haloA = EDGE * 0.42 * p_bloom * halo(max(dFrame, 0.0), 0.07);
   float a = max(max(frameA, haloA), gridA);
 
-  float isCorner = smoothstep(0.01, -0.01, dCorner);
-  float isTick = smoothstep(0.01, -0.01, dTick);
+  float isCorner = (1.0 - smoothstep(-0.01, 0.01, dCorner));
+  float isTick = (1.0 - smoothstep(-0.01, 0.01, dTick));
   vec3 col = mix(c0, c2, isCorner * 0.9);
   col = mix(col, c1, isTick * 0.9);
   float inkD = dFrame * max(1.0, 0.09 / max(bw, 0.01));

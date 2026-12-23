@@ -33,8 +33,8 @@ float sdPosterBox(vec2 p, vec2 b, float r) {
 // Hidden 3D depth map inside the stereogram: a floating ring-and-diamond crystal suspended over the background.
 float stereoDepth(vec2 p) {
   float r = length(p);
-  float ring = smoothstep(0.085, 0.0, abs(r - 0.24) - 0.04);
-  float diam = smoothstep(0.06, 0.0, (abs(p.x) + abs(p.y)) - 0.14);
+  float ring = (1.0 - smoothstep(0.0, 0.085, abs(r - 0.24) - 0.04));
+  float diam = (1.0 - smoothstep(0.0, 0.06, (abs(p.x) + abs(p.y)) - 0.14));
   return clamp(max(ring, diam), 0.0, 1.0);
 }
 vec4 shape(vec2 uv) {

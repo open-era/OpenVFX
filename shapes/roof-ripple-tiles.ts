@@ -51,7 +51,7 @@ export const roofTileCourse = defineShape({
   // The course above casts a shadow on the head of this tile, staggered half a tile across.
   float ua = fract(slot + 0.5) * 2.0 - 1.0;
   float cara = clamp((abs(ua) - (1.0 - r)) / r, 0.0, 1.0);
-  float headShade = smoothstep(0.28, 0.0, (1.0 + r * cara * cara) - v);
+  float headShade = (1.0 - smoothstep(0.0, 0.28, (1.0 + r * cara * cara) - v));
   vec3 face = base * (0.78 + 0.22 * kiln);
   face *= 1.0 - 0.34 * headShade;
   face *= 1.0 - 0.46 * groove;
@@ -97,7 +97,7 @@ export const roofTileRidge = defineShape({
   float pick = hash21(vec2(sid * 1.9 + p_salt, 7.7));
   vec3 base = pick < 0.34 ? c0 : (pick < 0.68 ? c1 : c2);
   vec3 col = mix(base * 0.44, base, smoothstep(-1.0, 0.65, t));
-  float seam = smoothstep(0.07, 0.0, min(f, 1.0 - f));
+  float seam = (1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f)));
   col *= 1.0 - 0.42 * seam;
   float calmK = 1.0 - 0.74 * step(0.5, p_calm);
   col = mix(col, c2, 0.42 * calmK * (1.0 - smoothstep(0.05, 0.34, abs(t - 0.42))));

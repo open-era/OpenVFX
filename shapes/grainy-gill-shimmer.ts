@@ -30,7 +30,7 @@ export const gillShimmer = defineShape({
   vec2 ctr = (vec2(h1, h2) - 0.5) * 0.15;
   vec2 gp = f - ctr;
   // The travelling band of light across the gill fan.
-  float band = exp(-pow((d.x - p_sweep) / p_bandw, 2.0));
+  float band = exp(-pow(abs((d.x - p_sweep) / p_bandw), 2.0));
   // Wavy water-light lanes tint the grains and give the band its shimmer.
   float lane = 0.5 + 0.5 * sin(6.28318 * (d.y * 1.35 + 0.55 * d.x + h3 * 2.0 + U * p_laneCycles));
   // Whole twinkle cycles per loop so the seam closes exactly.

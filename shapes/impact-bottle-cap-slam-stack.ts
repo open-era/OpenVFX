@@ -78,10 +78,10 @@ vec4 shape(vec2 uv) {
   rimDustA *= patchEdge;
 
   // Soft gritty rim glow on glowing themes only, safely guarded from the quad border.
-  float edgeGuard = smoothstep(0.97, 0.85, len);
+  float edgeGuard = (1.0 - smoothstep(0.85, 0.97, len));
   float glowA = (1.0 - S) * EDGE * 0.28 * str * halo(max(dPatch, 0.0), 0.10) * edgeGuard * smoothstep(0.0, 0.18, prog);
 
-  float a = max(max(patchAlpha, max(arcA, rimDustA * 0.9)), glowA) * on * smoothstep(0.98, 0.88, len);
+  float a = max(max(patchAlpha, max(arcA, rimDustA * 0.9)), glowA) * on * (1.0 - smoothstep(0.88, 0.98, len));
 
   // Color composition:
   // - c0 (secondary): deep packed playground dirt base so pale scratched arcs pop with strong contrast
@@ -145,9 +145,9 @@ vec4 shape(vec2 uv) {
   // Retro printed slammer graphic rotating cleanly with aSpin.
   float rn = clamp(len / max(R, 0.05), 0.0, 1.2);
   float wedge = step(0.0, sin(aSpin * 6.0));
-  float inFace = smoothstep(0.84, 0.80, rn);
-  float inInnerRing = smoothstep(0.46, 0.43, rn) * smoothstep(0.30, 0.34, rn);
-  float inCenter = smoothstep(0.30, 0.27, rn);
+  float inFace = (1.0 - smoothstep(0.80, 0.84, rn));
+  float inInnerRing = (1.0 - smoothstep(0.43, 0.46, rn)) * smoothstep(0.30, 0.34, rn);
+  float inCenter = (1.0 - smoothstep(0.27, 0.30, rn));
 
   float rimBand = smoothstep(0.76, 0.82, rn) * (1.0 - smoothstep(0.95, 1.0, rn));
 
@@ -172,9 +172,9 @@ vec4 shape(vec2 uv) {
     col = faceCol;
   }
 
-  float edgeGuard = smoothstep(0.97, 0.84, len);
+  float edgeGuard = (1.0 - smoothstep(0.84, 0.97, len));
   float glowA = (1.0 - S) * EDGE * (0.28 + 0.36 * whine) * halo(max(dAll, 0.0), 0.11) * edgeGuard;
-  float a = max(max(topA, sideA) * smoothstep(0.99, 0.9, len), glowA);
+  float a = max(max(topA, sideA) * (1.0 - smoothstep(0.9, 0.99, len)), glowA);
 
   float inkD = dAll * 1.1;
   return vec4(inked(col, inkD), clamp(a, 0.0, 1.0));

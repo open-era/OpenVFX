@@ -28,12 +28,12 @@ vec4 shape(vec2 uv) {
   // Ornate rectangular parlour rug with subtle fringed side edges.
   float rugD = sdRoundedBox(uv, vec2(0.84, 0.72), 0.1);
   float innerD = sdRoundedBox(uv, vec2(0.7, 0.56), 0.07);
-  float borderMask = smoothstep(0.03, -0.02, rugD) * smoothstep(-0.02, 0.03, innerD);
+  float borderMask = (1.0 - smoothstep(-0.02, 0.03, rugD)) * smoothstep(-0.02, 0.03, innerD);
 
   // Scrolling downhill slope-hex chevrons sliding along +x seamlessly every cycle.
   float scrollX = uv.x * 2.4 - u * cyc * 2.0;
   float chevWave = fract(scrollX - abs(uv.y) * 0.85);
-  float chevLine = smoothstep(0.32, 0.16, abs(chevWave - 0.5)) * smoothstep(0.54, 0.38, abs(uv.y)) * smoothstep(0.72, 0.54, abs(uv.x));
+  float chevLine = (1.0 - smoothstep(0.16, 0.32, abs(chevWave - 0.5))) * (1.0 - smoothstep(0.38, 0.54, abs(uv.y))) * (1.0 - smoothstep(0.54, 0.72, abs(uv.x)));
   // Subtle wood-plank grain stripes underneath the rug.
   float plank = 0.5 + 0.5 * cos(uv.y * 22.0);
   float steep = clamp(p_tilt * 1.8, 0.25, 1.2);
@@ -49,8 +49,8 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), mRug);
   }
 
-  float quadSafe = smoothstep(0.98, 0.76, abs(uv.x)) * smoothstep(0.98, 0.76, abs(uv.y));
-  float aRug = smoothstep(0.06, -0.03, rugD) * 0.88;
+  float quadSafe = (1.0 - smoothstep(0.76, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.98, abs(uv.y)));
+  float aRug = (1.0 - smoothstep(-0.03, 0.06, rugD)) * 0.88;
   float aChev = chevLine * (0.45 + 0.42 * steep);
   vec3 col = mix(c1 * (0.86 + 0.16 * plank), c0, clamp(borderMask, 0.0, 1.0));
   col = mix(col, c2, clamp(aChev * 0.95 + borderMask * 0.28, 0.0, 1.0));
@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float backS = sdRoundedBox(p - vec2(0.0, 0.14), vec2(0.38, 0.44), 0.16);
   float armS = sdRoundedBox(p - vec2(0.0, -0.14), vec2(0.56, 0.22), 0.12);
   float dShad = min(backS, armS);
-  float rimLine = smoothstep(0.11, 0.0, abs(dShad - 0.02));
+  float rimLine = (1.0 - smoothstep(0.0, 0.11, abs(dShad - 0.02)));
 
   if (p_solid > 0.5) {
     float mShad = fill(dShad);
@@ -97,8 +97,8 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), mShad);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float aShad = smoothstep(0.14, -0.04, dShad) * (0.64 + 0.16 * st);
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float aShad = (1.0 - smoothstep(-0.04, 0.14, dShad)) * (0.64 + 0.16 * st);
   float streak = 0.88 + 0.12 * cos((p.x + p.y) * 14.0);
   vec3 col = mix(c0 * 0.34, c1 * 0.62, clamp(smoothstep(-0.5, 0.5, p.y), 0.0, 1.0)) * streak;
   col = mix(col, c2, clamp(rimLine * 0.36, 0.0, 1.0));
@@ -153,11 +153,11 @@ vec4 shape(vec2 uv) {
   float b3 = length(p - vec2(-0.18, 0.14)) - 0.042;
   float b4 = length(p - vec2(0.18, 0.14)) - 0.042;
   float tuftsD = min(min(b1, b2), min(b3, b4));
-  float quiltCrease = smoothstep(0.03, 0.0, abs(abs(p.x) - abs(p.y - 0.24))) * smoothstep(0.05, -0.04, backD);
+  float quiltCrease = (1.0 - smoothstep(0.0, 0.03, abs(abs(p.x) - abs(p.y - 0.24)))) * (1.0 - smoothstep(-0.04, 0.05, backD));
   float armRollL = length(p - vec2(-0.48, 0.06)) - 0.1;
   float armRollR = length(p - vec2(0.48, 0.06)) - 0.1;
   float rollsD = min(armRollL, armRollR);
-  float piping = smoothstep(0.045, 0.0, abs(seatD + 0.035));
+  float piping = (1.0 - smoothstep(0.0, 0.045, abs(seatD + 0.035)));
 
   if (p_solid > 0.5) {
     float mChair = fill(chairD);
@@ -176,13 +176,13 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), mChair);
   }
 
-  float quadSafe = smoothstep(0.98, 0.78, abs(uv.x)) * smoothstep(0.98, 0.78, abs(uv.y));
-  float aChair = smoothstep(0.05, -0.025, chairD);
-  float mLegs = smoothstep(0.04, -0.02, legsD);
-  float mArms = smoothstep(0.05, -0.02, min(armL, armR));
-  float mSeat = smoothstep(0.05, -0.02, seatD);
-  float mTufts = smoothstep(0.035, -0.012, tuftsD);
-  float mRolls = smoothstep(0.045, -0.015, rollsD);
+  float quadSafe = (1.0 - smoothstep(0.78, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.98, abs(uv.y)));
+  float aChair = (1.0 - smoothstep(-0.025, 0.05, chairD));
+  float mLegs = (1.0 - smoothstep(-0.02, 0.04, legsD));
+  float mArms = (1.0 - smoothstep(-0.02, 0.05, min(armL, armR)));
+  float mSeat = (1.0 - smoothstep(-0.02, 0.05, seatD));
+  float mTufts = (1.0 - smoothstep(-0.012, 0.035, tuftsD));
+  float mRolls = (1.0 - smoothstep(-0.015, 0.045, rollsD));
 
   float velvetShade = smoothstep(-0.35, 0.52, p.y);
   vec3 col = mix(c1, c0, clamp(0.42 + 0.58 * velvetShade, 0.0, 1.0));

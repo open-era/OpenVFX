@@ -438,6 +438,21 @@ export default defineEffect({
       colors: ['#b68952', '#5b3e1e', '#e8cda2'],
       params: { meander: 0.46, bankWidth: 0.38, flowSpeed: 1, foam: 0.45, spread: 1.1 },
     },
+    wetMudSlide: {
+      about: 'Thick wet mud slides down the hillside in slow broad masses, with heavy soaked banks and muddy splashes.',
+      colors: ['#8a5b33', '#3a2515', '#d8b98a'],
+      glow: 0.04,
+      speed: 0.55,
+      intensity: 1.15,
+      params: { reach: 1.92, spread: 1.12, branches: 3, streamWidth: 0.38, bankWidth: 0.42, meander: 0.34, flowSpeed: 1, foam: 0.35 },
+      parts: {
+        gullies: { colors: ['#6d4526', '#2f1f12', '#8f6139'], size: 1.95 },
+        streams: { colors: ['#7b5029', '#432b17', '#c9a068'], size: 1.45 },
+        current: { colors: ['#e0c191', '#a97c47', '#f4dfb6'], size: 0.78 },
+        foam: { colors: ['#c9a26e', '#8a6138', '#e6ca9b'], size: 0.42 },
+        spray: { colors: ['#a97c47', '#6b4726', '#e0c191'], size: 0.72 },
+      },
+    },
     muddyBankLeak: {
       about: 'Muddy water seeps through an earthen bank and trickles down in two thin rivulets.',
       colors: ['#b47c43', '#89522e', '#d19b5e'],

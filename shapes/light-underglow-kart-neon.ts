@@ -163,7 +163,7 @@ vec4 shape(vec2 uv) {
 
   // Racing livery sidepod stripe (c1) + neon underglow bounce lighting the underside skirt!
   float stripe = step(abs(p.y + 0.16), 0.058) * step(-0.58, p.x) * step(p.x, 0.66);
-  float underBounce = smoothstep(0.02, -0.36, p.y) * clamp(p_bounce, 0.18, 1.25);
+  float underBounce = (1.0 - smoothstep(-0.36, 0.02, p.y)) * clamp(p_bounce, 0.18, 1.25);
   float topSheen = smoothstep(-0.12, 0.34, p.y);
   vec3 bodyCol = mix(c0 * 0.70, mix(c0, c2, 0.24), mix(topSheen, step(0.45, topSheen), cel));
   bodyCol = mix(bodyCol, c1, clamp(stripe * 0.88 + underBounce * 0.56, 0.0, 0.92));

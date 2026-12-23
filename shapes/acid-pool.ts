@@ -104,12 +104,12 @@ export const acidPuddle = defineShape({
     float ringR = maxR * (0.9 + 1.25 * popT);
     float ringW = max(0.036 * (1.0 - 0.5 * popT), 1.35 * PIXEL * S);
     float rd = abs(length(uv - bc) - ringR) - ringW * 0.5;
-    float popFade = smoothstep(1.0, 0.12, popT);
+    float popFade = (1.0 - smoothstep(0.12, 1.0, popT));
     bubRing = max(bubRing, live * popOn * popFade * fill(rd * 3.0));
   }
 
   // Layer bubbles and pop rings cleanly over the liquid pool interior.
-  float insideMask = smoothstep(0.02, -0.02, d);
+  float insideMask = (1.0 - smoothstep(-0.02, 0.02, d));
   poolRgb = mix(poolRgb, mix(c0, c2, 0.65), clamp(bubGlow * insideMask * 0.88, 0.0, 1.0));
   poolRgb = mix(poolRgb, c2, clamp(max(bubSpec, bubRing * 0.94) * insideMask, 0.0, 1.0));
   poolRgb = inked(poolRgb, d);

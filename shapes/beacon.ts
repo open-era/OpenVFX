@@ -126,7 +126,7 @@ export const beaconHalo = defineShape({
   float bloomA = soft * (0.34 + 0.42 * p_swell) * pow(bloomFall, 1.85) * edgeFade;
   // A delicate feathered wave crest inside the bloom that swells outward with the pulse.
   float crestR = p_radius * (0.34 + 0.34 * p_swell);
-  float crestA = soft * (0.18 + 0.30 * p_swell) * exp(-pow((r - crestR) / 0.16, 2.0)) * edgeFade;
+  float crestA = soft * (0.18 + 0.30 * p_swell) * exp(-pow(abs((r - crestR) / 0.16), 2.0)) * edgeFade;
 
   float solidA = max(rayBody, coronaBody);
   float glowA = max(max(bloomA, crestA), rayGlow);

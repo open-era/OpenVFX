@@ -113,9 +113,9 @@ export const spectrumBarBank = defineShape({
   float c2Pos = clamp(0.20 + 0.16 * move * cos(sweepU * 2.0 - ph * 1.3), 0.06, 0.45);
   float c3Pos = clamp(0.76 + 0.14 * move * sin(sweepU * 2.0 + ph * 0.7), 0.55, 0.94);
 
-  float bass = exp(-pow((f - c2Pos) / 0.15, 2.0)) * (0.72 + 0.22 * sin(sweepU + ph * 0.5));
-  float mid = exp(-pow((f - c1Pos) / 0.18, 2.0)) * (0.86 + 0.14 * cos(sweepU * 2.0));
-  float high = exp(-pow((f - c3Pos) / 0.14, 2.0)) * (0.58 + 0.24 * sin(sweepU + ph * 2.1));
+  float bass = exp(-pow(abs((f - c2Pos) / 0.15), 2.0)) * (0.72 + 0.22 * sin(sweepU + ph * 0.5));
+  float mid = exp(-pow(abs((f - c1Pos) / 0.18), 2.0)) * (0.86 + 0.14 * cos(sweepU * 2.0));
+  float high = exp(-pow(abs((f - c3Pos) / 0.14), 2.0)) * (0.58 + 0.24 * sin(sweepU + ph * 2.1));
   float jitter = 0.82 + 0.30 * hash21(vec2(col * 0.37 + 1.1, floor(playSeed * 37.0) * 0.13 + 0.5));
   float shimmer = 0.90 + 0.10 * sin(sweepU * 2.0 + col * 1.7 + ph);
   return clamp((bass * 0.65 + mid * 0.82 + high * 0.55) * jitter * shimmer, 0.08, 0.95);

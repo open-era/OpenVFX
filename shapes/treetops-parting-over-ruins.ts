@@ -145,7 +145,7 @@ export const sunShaft = defineShape({
     mask = max(mask, cov);
   }
   float ed = max(abs(uv.x - fan) - (wTop + (wBot - wTop) * t + 0.15), max(uv.y - top, bot - uv.y));
-  float edgeFade = smoothstep(1.0, 0.88, abs(uv.x)) * smoothstep(1.0, 0.88, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.88, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.88, 1.0, abs(uv.y)));
   float bloom = EDGE * 0.4 * p_open * halo(max(ed, 0.0), 0.5) * edgeFade;
   return vec4(col, max(mask, bloom));
 }`,

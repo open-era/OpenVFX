@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
       float dPeg = length(w - pc) - 0.026;
       float pa = fillw(dPeg, 0.08);
       vec3 peg = mix(c1, c0, 0.42) * 0.85;
-      peg = mix(peg, c2, 0.4 * smoothstep(0.01, -0.02, w.y - 0.822));
+      peg = mix(peg, c2, 0.4 * (1.0 - smoothstep(-0.02, 0.01, w.y - 0.822)));
       col = mix(col, inked(peg, dPeg * 5.0), pa);
       cov = max(cov, pa);
     }

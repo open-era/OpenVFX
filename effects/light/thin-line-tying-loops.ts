@@ -91,6 +91,11 @@ export default defineEffect({
       colors: ['#ff8fc8', '#b0307a', '#fff0f8'], speed: 0.7,
       params: { loops: 1.8, loopSize: 0.9, length: 5.4, drawTime: 0.78, strands: 0, width: 0.09 },
     },
+    squareOutline: {
+      about: 'A thin cool-green line loops around big boxy square outlines like a light tracing the edge of a square.',
+      colors: ['#63ffb0', '#1f8f6f', '#f0fff8'], glow: 1.8, speed: 0.9,
+      params: { corner: 1, loops: 4.5, loopSize: 0.95, length: 3, width: 0.06, strands: 0, drawTime: 0.75, bloom: 1.7 },
+    },
   },
   build(fx) { trace(fx, false); },
   reduced(fx) { trace(fx, true); },

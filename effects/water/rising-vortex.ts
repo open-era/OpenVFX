@@ -104,6 +104,18 @@ export default defineEffect({
       params: { radius: 0.95, height: 3.04, turns: 6, speed: 3, sway: 0.04, fullness: 0.56, foam: 0.036, power: 0.36, spray: 12 },
       parts: { undertow: { opacity: 0.55, colors: ['#bfeef6', '#6fbad0', '#e8fbff'] }, spray: { size: 0.72, glow: 0.24 } },
     },
+    milkFroth: {
+      about: 'A tall, thick column of warm white milk froth rises slowly with heavy cream foam and a dense spray of white droplets.',
+      colors: ['#faf3e6', '#c9b795', '#ffffff', '#fffaf0'],
+      saturation: 0.9,
+      speed: 0.9,
+      parts: {
+        foam: { size: 1.35, glow: 0.45, colors: { accent: '#ffffff', core: '#fffdf6' } },
+        pulse: { size: 0.85, glow: 0.5, colors: { core: '#fff8e8', accent: '#f2e4c4' } },
+        spray: { size: 1.35, glow: 0.4, colors: ['#fffdf8', '#d9ccb4', '#ffffff'] },
+      },
+      params: { radius: 1.28, height: 3.04, turns: 5.4, speed: 3.9, sway: 0.13, fullness: 0.95, foam: 0.11, power: 0.3, spray: 64 },
+    },
   },
   build(fx) { spout(fx, false); },
   reduced(fx) { spout(fx, true); },

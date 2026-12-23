@@ -89,7 +89,7 @@ vec4 shape(vec2 uv) {
   float px = max(PIXEL, 0.01);
   float ribScale = mix(1.0, 0.72, step(0.035, px));
   float ribPhase = lon * (nRibs * 0.5 * ribScale);
-  float ribLine = pow(abs(sin(ribPhase)), 6.0) * smoothstep(0.96, 0.62, abs(s.y));
+  float ribLine = pow(abs(sin(ribPhase)), 6.0) * (1.0 - smoothstep(0.62, 0.96, abs(s.y)));
   // Subtle horizontal paper-lantern ring bands (north/south collar + delicate mid-ribs)
   float collar = smoothstep(0.76, 0.86, abs(s.y)) * (1.0 - smoothstep(0.92, 0.98, abs(s.y)));
   float pleats = pow(abs(sin(lat * 3.5)), 10.0) * 0.22;

@@ -45,7 +45,7 @@ vec4 shape(vec2 uv) {
     float blade = abs(q.y + 0.05 * sin(q.x * 7.0)) + 0.30 * pow(abs(q.x) / 0.5, 1.5) - 0.26;
     vec3 leaf = mix(c1 * 1.08, c2 * 0.94, 0.42 + 0.42 * hash21(cell + 3.1));
     leaf *= 0.78 + 0.30 * step(0.0, q.y + 0.05 * sin(q.x * 7.0));
-    float cover = fillw(blade * 0.17, 0.075) * keep * smoothstep(1.03, 0.84, rr);
+    float cover = fillw(blade * 0.17, 0.075) * keep * (1.0 - smoothstep(0.84, 1.03, rr));
     col = mix(col, leaf, 0.8 * cover);
   }
   // Gnarled roots and trunk feet just inside the rim
@@ -115,7 +115,7 @@ vec4 shape(vec2 uv) {
   float field = vnoise(uv * 3.1 + p_seed * 1.7) * 0.62 + vnoise(uv * 6.6 - p_seed) * 0.38;
   float cut = 0.8 - 0.02 * p_flecks;
   float blot = cut - field;
-  float cov = fillw(blot, 0.09) * lit * smoothstep(1.02, 0.88, rr);
+  float cov = fillw(blot, 0.09) * lit * (1.0 - smoothstep(0.88, 1.02, rr));
   if (cov <= 0.002) return vec4(0.0);
   vec3 col = mix(c1, c0, 0.22 + 0.5 * smoothstep(cut, cut + 0.16, field));
   col *= p_warm;

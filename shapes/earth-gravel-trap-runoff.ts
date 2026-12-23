@@ -35,10 +35,10 @@ vec4 shape(vec2 uv) {
 
   // Inner scooped twin tyre-tread grooves carved down the middle of the bed.
   float grooveY = abs(abs(uv.y) - mix(0.06, 0.16, t));
-  float inGroove = smoothstep(0.09, 0.02, grooveY) * smoothstep(0.0, 0.15, t) * smoothstep(1.0, 0.72, t);
+  float inGroove = (1.0 - smoothstep(0.02, 0.09, grooveY)) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.72, 1.0, t));
   // Bright pushed-up outer gravel berms & scattered lip pebbles along the flared fan edge.
-  float rimBerm = smoothstep(0.18, 0.02, abs(abs(uv.y) - halfW * 0.82)) * smoothstep(0.08, 0.35, t);
-  float kerbLip = smoothstep(0.18, 0.0, t) * step(0.5, fract((uv.y + 0.5) * 5.0));
+  float rimBerm = (1.0 - smoothstep(0.02, 0.18, abs(abs(uv.y) - halfW * 0.82))) * smoothstep(0.08, 0.35, t);
+  float kerbLip = (1.0 - smoothstep(0.0, 0.18, t)) * step(0.5, fract((uv.y + 0.5) * 5.0));
 
   float isSoft = step(0.2, EDGE);
   float bodyA = fillw(dBed, 0.2);
@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float a = mix(bodyA * flatCut, max(bodyA, haloA) * shrink, isSoft);
 
   float outerCrest = smoothstep(-0.22, 0.44, uv.x) * smoothstep(-0.2, 0.32, uv.y);
-  float rootFlash = smoothstep(0.42, 0.0, length(uv - origin));
+  float rootFlash = (1.0 - smoothstep(0.0, 0.42, length(uv - origin)));
   vec3 col = mix(c0, c2, outerCrest * 0.88);
   col = mix(col, c1, rootFlash * 0.78);
   return vec4(inked(col, d), a);

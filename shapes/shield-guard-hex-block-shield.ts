@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   // Expanding impact shockwave ring racing across the hex cells from centre outward.
   float r = length(uv);
   float waveR = outerR * clamp(p_wave, 0.0, 1.15);
-  float waveBand = exp(-pow((r - waveR) / max(0.15 * sc, 0.04), 2.0));
+  float waveBand = exp(-pow(abs((r - waveR) / max(0.15 * sc, 0.04)), 2.0));
 
   float d = min(dRim, max(dGrid, dOuter));
   float rimFill = fillw(dRim, max(rimW * 2.2, 0.035)) * live;

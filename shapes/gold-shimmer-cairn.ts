@@ -26,7 +26,7 @@ export const cairnStones = defineShape({
   float yBot = -0.80;
   float yTop = 0.80;
   float front = p_sweep;
-  float env = smoothstep(1.34, 1.04, front) * smoothstep(-1.34, -1.04, front) * clamp(p_lit, 0.0, 1.4);
+  float env = (1.0 - smoothstep(1.04, 1.34, front)) * smoothstep(-1.34, -1.04, front) * clamp(p_lit, 0.0, 1.4);
   float band = max(p_band, 0.06);
   float trailLen = band * (0.55 + 2.4 * p_trail);
   float nSt = max(1.0, n - 1.0);
@@ -123,7 +123,7 @@ export const cairnCascade = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float front = p_sweep;
   float band = max(p_band, 0.06);
-  float env = smoothstep(1.34, 1.04, front) * smoothstep(-1.34, -1.04, front) * clamp(p_lit, 0.0, 1.4);
+  float env = (1.0 - smoothstep(1.04, 1.34, front)) * smoothstep(-1.34, -1.04, front) * clamp(p_lit, 0.0, 1.4);
   if (env < 0.004) return vec4(c0, 0.0);
   float pw = max(p_width, 0.3);
   float ny = clamp((uv.y + 0.80) / 1.60, 0.0, 1.0);
@@ -207,7 +207,7 @@ export const cairnGlints = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float front = p_sweep;
-  float env = smoothstep(1.32, 1.02, front) * smoothstep(-1.32, -1.02, front) * clamp(p_lit, 0.0, 1.4);
+  float env = (1.0 - smoothstep(1.02, 1.32, front)) * smoothstep(-1.32, -1.02, front) * clamp(p_lit, 0.0, 1.4);
   if (env < 0.01) return vec4(c0, 0.0);
   float n = clamp(floor(p_count + 0.5), 2.0, 8.0);
   float seed = floor(PLAY * 79.0);

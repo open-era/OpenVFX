@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
       metal = mix(metal, c1, smoothstep(0.15, 0.95, lit) * 0.55);
       float ribs = 0.5 + 0.5 * sin((t * 22.0 - abs(nx) * 5.5) * 6.2831853 + phase * 9.0);
       metal = mix(metal, c1, smoothstep(0.80, 0.98, ribs) * 0.30 * (1.0 - 0.4 * t));
-      metal = mix(metal, c0 * 0.55, smoothstep(0.24, 0.02, ribs) * 0.35);
+      metal = mix(metal, c0 * 0.55, (1.0 - smoothstep(0.02, 0.24, ribs)) * 0.35);
       float seam = 1.0 - smoothstep(0.0, 0.022, min(abs(t - 0.36), abs(t - 0.69)));
       metal = mix(metal, c0 * 0.48, seam * 0.8);
       metal = mix(metal, c1, (1.0 - smoothstep(0.0, 0.012, min(abs(t - 0.375), abs(t - 0.705)))) * 0.4);
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
       float nA = vnoise(vec2(fx * 4.2 + phase * 9.0, t * 5.5 + phase * 3.0));
       float nB = vnoise(vec2(fx * 10.0 - phase * 4.0, t * 12.0 + 2.0));
       float front = fr * 1.38 - 0.22 + (nA - 0.5) * 0.20 + (nB - 0.5) * 0.08;
-      float cover = smoothstep(0.05, -0.02, t - front);
+      float cover = (1.0 - smoothstep(-0.02, 0.05, t - front));
       float fern = 1.0 - smoothstep(0.025, 0.085, abs(fract(t * 7.0 - abs(nx) * 2.4 + nA * 0.6) - 0.5));
       float facet = vnoise(vec2(fx * 7.5 + phase * 6.0, t * 17.0));
       vec3 frostCol = mix(c2, mix(c2, c1, 0.5), smoothstep(0.55, 0.85, facet) * 0.7);
@@ -246,7 +246,7 @@ export const clockGear = defineShape({
   float n = max(6.0, floor(p_teeth + 0.5));
   float pitch = 6.2831853 / n;
   float s = abs(fract(ang / pitch + 0.5) - 0.5) * 2.0;
-  float tooth = smoothstep(0.60, 0.42, s);
+  float tooth = (1.0 - smoothstep(0.42, 0.60, s));
   float rimR = mix(0.72, 0.90, tooth);
   float rimIn = 0.52;
   float hubR = 0.20;
@@ -273,7 +273,7 @@ export const clockGear = defineShape({
   float nA = vnoise(vec2(ang * 2.2 + p_phase * 7.0, r * 3.5 + p_phase * 2.0));
   float nB = vnoise(q * 6.5 + p_phase * 3.0);
   float frontR = 0.80 - fr * 0.90 + ((nA - 0.5) * 0.20 + (nB - 0.5) * 0.08) * fr;
-  float cover = smoothstep(0.045, -0.02, r - frontR);
+  float cover = (1.0 - smoothstep(-0.02, 0.045, r - frontR));
   float facet = vnoise(vec2(ang * 7.0, r * 13.0));
   float ringLines = 1.0 - smoothstep(0.04, 0.11, abs(fract(r * 7.0 - nA * 0.8) - 0.5));
   vec3 frostCol = mix(c2, mix(c2, c1, 0.55), smoothstep(0.55, 0.85, facet));
@@ -308,7 +308,7 @@ export const groundCreep = defineShape({
   float n = vnoise(vec2(ang * 1.7 + seed * 9.0, r * 2.4 + ph * 4.0));
   float rough = mix(0.35, 1.0, clamp(p_rough, 0.0, 1.0));
   float cell2 = abs(fract(armT * 2.0 + 0.5) - 0.5) * 2.0;
-  float point2 = pow(1.0 - cell2, 4.0);
+  float point2 = pow(abs(1.0 - cell2), 4.0);
   float edgeNoise = vnoise(vec2(ang * 9.0 + seed * 4.0, r * 7.0 + ph * 3.0));
   float R = sp * (0.56 + rough * (0.14 * n + 0.09 * point + 0.05 * edgeNoise) + 0.02 * point2);
   float d = r - R;
@@ -381,7 +381,7 @@ export const iceCrystal = defineShape({
   float lit = smoothstep(-0.75, 0.45, x / max(w, 0.01));
   vec3 rgb = mix(c2, c1, lit);
   rgb = mix(rgb, c0, smoothstep(0.58, 0.94, t) * (0.55 + 0.4 * p_gloss));
-  rgb = mix(rgb, c0, smoothstep(0.07, 0.0, abs(x)) * p_gloss * 0.5);
+  rgb = mix(rgb, c0, (1.0 - smoothstep(0.0, 0.07, abs(x))) * p_gloss * 0.5);
   return vec4(inked(rgb, d), fillw(d, 0.8));
 }`,
 });

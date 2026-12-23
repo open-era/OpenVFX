@@ -53,7 +53,7 @@ export const scoredLoaf = defineShape({
 vec4 shape(vec2 uv) {
   vec2 q = qOf(uv);
   float db = loafD(q);
-  vec3 col = mix(c0, c2, 0.7 * smoothstep(0.05, -0.34, q.y));
+  vec3 col = mix(c0, c2, 0.7 * (1.0 - smoothstep(-0.34, 0.05, q.y)));
   float crumb = 0.0;
   for (int i = 0; i < 5; i++) {
     if (float(i) < p_n - 0.5) {

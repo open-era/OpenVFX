@@ -138,12 +138,12 @@ export const waxPan = defineShape({
   float d = max(dOuter, -dOpen);
   float band = clamp((y + 0.84) / 1.24, 0.0, 1.0);
   vec3 col = mix(c0, c1, 0.08 + 0.20 * band);
-  col = mix(col, c1, 0.55 * fillw(abs(uv.x + 0.48) - 0.075, 0.15) * smoothstep(-0.16, -0.34, y) * smoothstep(-0.80, -0.55, y));
+  col = mix(col, c1, 0.55 * fillw(abs(uv.x + 0.48) - 0.075, 0.15) * (1.0 - smoothstep(-0.34, -0.16, y)) * smoothstep(-0.80, -0.55, y));
   col = mix(col, c2, 0.8 * fillw(abs(y + 0.42) - 0.032, 0.12) * (1.0 - smoothstep(0.45, 0.70, abs(uv.x))));
   col = mix(col, c0, 0.7 * fillw(abs(y + 0.175) - 0.035, 0.12) * (1.0 - smoothstep(0.42, 0.72, abs(uv.x))));
   col = mix(col, c2, 0.85 * fillw(abs(y + 0.04) - 0.055, 0.12) * (1.0 - smoothstep(0.62, 0.82, abs(uv.x))));
   col = mix(col, c1, 0.9 * fillw(abs(y + 0.048) - 0.018, 0.1) * (1.0 - smoothstep(0.35, 0.60, abs(uv.x))));
-  col = mix(col, c0, 0.45 * smoothstep(-0.72, -0.84, y));
+  col = mix(col, c0, 0.45 * (1.0 - smoothstep(-0.84, -0.72, y)));
   col = inked(col, d);
   return vec4(col, fillw(d, 0.3));
 }`,

@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
 
   // Moving tread seam ribs scrolling seamlessly left-to-right across the belt deck.
   float treadX = fract((p.x + 0.76) * 3.2 - U * spd);
-  float seamLine = smoothstep(0.18, 0.03, abs(treadX - 0.5)) * step(abs(p.x), 0.72) * step(abs(p.y + 0.22), 0.075);
+  float seamLine = (1.0 - smoothstep(0.03, 0.18, abs(treadX - 0.5))) * step(abs(p.x), 0.72) * step(abs(p.y + 0.22), 0.075);
 
   float dBeam = boxD(p - vec2(scanX, 0.18), vec2(beamW, 0.44)) - 0.015;
   float dScanCore = boxD(p - vec2(scanX, 0.18), vec2(max(beamW * 0.34, 0.85 * px), 0.42));
@@ -240,7 +240,7 @@ vec4 shape(vec2 uv) {
   float alpha = max(solidCov, bloom);
 
   // Duck body in c0 (primary), tray & bill in c1 (secondary), squeak glint & eye in c2 (core).
-  float bellyLight = smoothstep(0.34, 0.0, length(p - vec2(0.08, 0.12)));
+  float bellyLight = (1.0 - smoothstep(0.0, 0.34, length(p - vec2(0.08, 0.12))));
   vec3 duckRgb = mix(c0, c2, clamp((0.1 + 0.28 * sqGlow) * bellyLight, 0.0, 0.45));
   duckRgb = mix(duckRgb, mix(c0, c1, 0.45), clamp(covWing * 0.72, 0.0, 0.72));
   vec3 billRgb = mix(c1, c0, 0.25);

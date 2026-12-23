@@ -79,7 +79,7 @@ export const seawallBreach = defineShape({
   // Stone body, mottled and darkened toward its damp base.
   float tone = clamp(0.34 + 0.56 * grain + 0.14 * (mottle - 0.5), 0.0, 1.0);
   vec3 rgb = mix(c1, c0, tone);
-  float damp = smoothstep(-0.25, -0.85, uv.y);
+  float damp = (1.0 - smoothstep(-0.85, -0.25, uv.y));
   rgb = mix(rgb, c1, damp * 0.68);
   rgb = mix(rgb, c1 * 0.62, joint * 0.92);
 

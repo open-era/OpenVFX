@@ -69,7 +69,7 @@ export const snowCourt = defineShape({
   // Sweeping diagonal low winter sun beam across the court.
   float diag = uv.x * 0.72 - uv.y * 0.64;
   float sweepPos = mix(-1.05, 1.05, clamp(p_glint, 0.0, 1.0));
-  float sunBand = exp(-pow((diag - sweepPos) / 0.25, 2.0));
+  float sunBand = exp(-pow(abs((diag - sweepPos) / 0.25), 2.0));
   float sunEdge = sunBand * clamp(0.45 + 0.55 * bright, 0.0, 1.55);
 
   // Wind-swept snow crust ripples across the packed snow bed.
@@ -155,7 +155,7 @@ export const courtNet = defineShape({
 
   // Moving low-sun glint sweeping along the top net tape.
   float glintX = mix(-0.82, 0.82, clamp(p_glint, 0.0, 1.0));
-  float tapeShine = exp(-pow((uv.x - glintX) / 0.24, 2.0));
+  float tapeShine = exp(-pow(abs((uv.x - glintX) / 0.24), 2.0));
 
   vec3 postCol = inked(mix(c1, c0, smoothstep(-0.5, 0.45, uv.y) * 0.7), min(dPost, dCap) * 1.15);
   vec3 tapeCol = inked(mix(c2, c0, clamp(0.32 - 0.25 * tapeShine * bright, 0.0, 0.4)), dTape * 1.15);

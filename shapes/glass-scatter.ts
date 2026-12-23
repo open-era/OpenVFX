@@ -23,7 +23,7 @@ export const glassScatter = defineShape({
   float sCoord = dot(q, vec2(cos(ldir), sin(ldir)));
   float sw = mix(1.04 * sin(6.2831853 * (U * p_sweeps + p_phase)), 0.06, p_calm);
   float bw = mix(max(p_band, 0.08), 1.7, p_calm);
-  float band = exp(-pow((sCoord - sw) / bw, 2.0));
+  float band = exp(-pow(abs((sCoord - sw) / bw), 2.0));
 
   float bestD = 4.0;
   float bestDUv = 4.0;

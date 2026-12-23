@@ -249,7 +249,7 @@ vec4 shape(vec2 uv) {
   float upwardBias = smoothstep(-0.26, 0.42, fromLamp.y);
   float ang = atan(fromLamp.y, fromLamp.x) - 1.5707963;
   float fanCone = pow(clamp(1.0 - rLamp / max(R * 1.12, 0.01), 0.0, 1.0), 1.65) * (0.45 + 0.55 * upwardBias);
-  float raySoft = (0.5 + 0.5 * cos(ang * 7.0)) * smoothstep(1.1, 0.25, abs(ang)) * fanCone * 0.35;
+  float raySoft = (0.5 + 0.5 * cos(ang * 7.0)) * (1.0 - smoothstep(0.25, 1.1, abs(ang))) * fanCone * 0.35;
   float corePool = exp(-pow(length(fromLamp) / 0.32, 2.0)) * 0.68;
   float rawSoft = (fanCone * 0.80 + raySoft + corePool) * warm * edgeFade;
   float softA = (rawSoft / (1.0 + rawSoft * 0.85)) * step(0.002, p_width);

@@ -86,9 +86,9 @@ vec4 shape(vec2 uv) {
   float billow = n1 * 0.56 + n2 * 0.30 + n3 * 0.14;
   // Noise pushes the outer edge in and out so the mist has billowy wisps instead of a round disc.
   float rw = r + (n1 - 0.5) * 0.22;
-  float ring = smoothstep(0.03, 0.34, r) * smoothstep(1.0, 0.56, rw);
+  float ring = smoothstep(0.03, 0.34, r) * (1.0 - smoothstep(0.56, 1.0, rw));
   float inner = smoothstep(p_hole, p_hole + 0.24, r);
-  float edge = smoothstep(1.0, 0.9, max(abs(uv.x), abs(uv.y)));
+  float edge = (1.0 - smoothstep(0.9, 1.0, max(abs(uv.x), abs(uv.y))));
   float vert = mix(1.0, 1.0 - smoothstep(-0.15, 0.72, uv.y), clamp(p_low, 0.0, 1.0));
   float base = ring * inner * edge * (0.42 + 0.78 * billow) * vert;
   float thin = clamp(p_thin, 0.0, 1.0);

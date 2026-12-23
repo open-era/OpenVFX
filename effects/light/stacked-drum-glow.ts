@@ -18,7 +18,6 @@ export default defineEffect({
   duration: dur,
   extent: 1.85,
   extentMax: 3.08,
-  center: [0, 1.0],
   kind: 'glow',
   objects: ['drums'],
   params: {
@@ -91,13 +90,12 @@ export default defineEffect({
       kind: 'lathe' as const, segments: 24,
       profile: [[0.715, -0.028], [0.745, -0.012], [0.745, 0.012], [0.715, 0.028]] as const,
     };
-    const lift = count * depth;
     for (let i = 0; i < count; i++) {
-      const y = (2*i-count+1)*depth + lift;
+      const y = (2*i-count+1)*depth;
       const delay = (count-1-i)*0.075;
       const heat = (u: number) => smooth((u-delay+0.025)/0.095) * (1-smooth((u-delay-0.07)/decay));
       const phase = fx.rand.range(-0.35, 0.35);
-      // 3D cylindrical drum barrel behind the laced skin profile, grounded at y = 0.
+      // 3D cylindrical drum barrel behind the laced skin profile, centred on the play point.
       fx.mesh({
         name: 'drums', dur, geometry: barrel, pos: [0, 0, y * unit], size: u => scale(u) * 0.99,
         alpha: u => flat ? (close(u) > 0.05 ? 1 : 0) : 0.72 * close(u),

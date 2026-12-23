@@ -2,7 +2,21 @@ import { bump, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
 import type { Fx, Paint } from '../../core/index.ts';
 import { driftReticle, horizonLevel, parallaxEdge, strideWarp, viewfinderFrame } from '../../shapes/screen-handheld-wobble-shake.ts';
 
-type Params = 'steps' | 'swayWidth' | 'stepDip' | 'horizonTilt' | 'frameSize' | 'edgeParallax' | 'reticleLag' | 'dust';
+type Params =
+  | 'amplitude'
+  | 'frequency'
+  | 'damping'
+  | 'axis'
+  | 'pivot'
+  | 'overshoot'
+  | 'noise'
+  | 'repeat'
+  | 'stepDip'
+  | 'horizonTilt'
+  | 'frameSize'
+  | 'edgeParallax'
+  | 'reticleLag'
+  | 'dust';
 
 const UP = Math.PI / 2;
 /** Two seconds: a whole number of drawings in both stepped themes (30 at 15 fps, 24 at 12 fps). */
@@ -20,12 +34,23 @@ function settleOut(e: number): number {
   return 1 - ease.inOut(x);
 }
 
-/** Shared builder for full handheld stride motion and reduced-motion stillness (`calm`). */
+/** Wraps any real number smoothly into [0, 1) so lagged curves stay periodic across loop seams. */
+function wrap01(v: number): number {
+  return ((v % 1) + 1) % 1;
+}
+
+/** Shared builder for full handheld stride/jolt motion and reduced-motion stillness (`calm`). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const steps = Math.round(fx.p.steps);
-  const sway = (calm ? 0.12 : 1) * fx.p.swayWidth;
+  const cycles = Math.max(1, Math.round(fx.p.frequency * PERIOD));
+  const beats = Math.max(1, Math.round(fx.p.repeat));
+  const amp = (calm ? 0.12 : 1) * fx.p.amplitude;
   const dip = (calm ? 0.12 : 1) * fx.p.stepDip;
   const tiltMax = calm ? 0 : fx.p.horizonTilt;
+  const damp = fx.p.damping;
+  const axis = fx.p.axis;
+  const pivot = (calm ? 0.12 : 1) * fx.p.pivot;
+  const over = calm ? 0 : fx.p.overshoot;
+  const jitter = (calm ? 0.1 : 1) * fx.p.noise;
   const frameR = fx.p.frameSize;
   const edgeW = fx.p.edgeParallax;
   const retScale = fx.p.reticleLag;
@@ -37,15 +62,103 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const px = fx.look.theme.pixel;
   const chunk = fx.look.chunk;
 
-  // Stride motion functions over loop time u in 0..1 (integer `steps` ensures seamless loop wrap at u=0 and u=1):
-  // Left-right pendulum ease (1x step frequency) + cobble footfall vertical dip (2x step frequency).
-  const swayX = (u: number): number => sway * Math.sin(u * TAU * steps);
-  const swayY = (u: number): number => -dip * (0.5 - 0.5 * Math.cos(u * TAU * steps * 2));
-  const swayTilt = (u: number): number => tiltMax * Math.sin(u * TAU * steps - 0.35);
-  // Reticle lags slightly behind the camera housing, tracing a soft handheld pendulum behind the frame.
-  const lagPhase = 0.08 * retScale;
-  const retX = (u: number): number => sway * (0.65 + 0.35 * retScale) * Math.sin((u - lagPhase) * TAU * steps);
-  const retY = (u: number): number => -dip * (0.65 + 0.35 * retScale) * (0.5 - 0.5 * Math.cos((u - lagPhase) * TAU * steps * 2));
+  // Seeded periodic harmonic phases for organic micro-tremor and gust-rock noise.
+  const nP1 = fx.rand.angle();
+  const nP2 = fx.rand.angle();
+  const nP3 = fx.rand.angle();
+  const f1 = cycles * 2 + 1;
+  const f2 = cycles * 3 + 2;
+  const f3 = cycles * 5 + 3;
+
+  const ca = Math.cos(axis);
+  const sa = Math.sin(axis);
+  const yNorm = 0.16 + 0.16 * Math.abs(sa);
+  const edgeLimit = 1.15 * (1 - edgeW * 0.45);
+  const softShift = (v: number): number => Math.tanh(v / edgeLimit) * edgeLimit;
+  const warpShift = (v: number): number => Math.max(-1.8, Math.min(1.8, v));
+
+  // Periodic impulse envelope driven by `damping` and `repeat`:
+  // 1 everywhere when damping=0; fast strike with exponential decay and clean seam wrap when damping>0.
+  const env = (u: number): number => {
+    if (damp <= 0) return 1;
+    const p = wrap01(u * beats);
+    const att = ease.outCubic(Math.min(1, p / 0.07));
+    const tail = 1 - Math.pow(Math.max(0, (p - 0.84) / 0.16), 2);
+    const pulse = att * tail * Math.exp(-damp * 4.6 * p);
+    return (1 - damp) + damp * pulse;
+  };
+
+  // Seeded multi-harmonic tremor functions (integer multiples of TAU keep every loop seamless).
+  const noiseX = (u: number): number =>
+    jitter <= 0
+      ? 0
+      : jitter *
+        (0.52 * Math.sin(u * TAU * f1 + nP1) +
+          0.31 * Math.sin(u * TAU * f2 + nP2) +
+          0.17 * Math.sin(u * TAU * f3 + nP3)) *
+        env(u);
+  const noiseY = (u: number): number =>
+    jitter <= 0
+      ? 0
+      : jitter *
+        (0.52 * Math.cos(u * TAU * f1 + nP2) +
+          0.31 * Math.sin(u * TAU * (f2 + 1) + nP3) +
+          0.17 * Math.cos(u * TAU * f3 + nP1)) *
+        env(u);
+  const noiseT = (u: number): number =>
+    jitter <= 0
+      ? 0
+      : jitter *
+        (0.6 * Math.sin(u * TAU * (cycles * 3 + 1) + nP3) +
+          0.4 * Math.cos(u * TAU * (cycles * 4 + 3) + nP1)) *
+        env(u);
+
+  // Primary oscillation along `axis`, with optional spring overshoot harmonics and damping decay.
+  const primaryWave = (u: number): number => {
+    const w = u * TAU * cycles;
+    const base = Math.sin(w);
+    const kick = over > 0 ? over * (0.42 * Math.sin(w * 2) - 0.2 * Math.sin(w * 3)) : 0;
+    return (base + kick) * env(u);
+  };
+
+  // Horizon roll combines explicit tilt, spring overshoot ring, pivot lever-arm swing, and tremor noise.
+  const swayTilt = (u: number): number => {
+    const w = u * TAU * cycles;
+    const baseTilt = tiltMax * Math.sin(w - 0.35);
+    const overTilt = over > 0 ? (tiltMax + 0.03) * 0.34 * over * Math.sin(w * 2 - 0.35) : 0;
+    const pivotTilt = pivot * 0.055 * Math.sin(w);
+    return (baseTilt + overTilt + pivotTilt) * env(u) + 0.045 * noiseT(u);
+  };
+
+  // Jolt motion in local axis coordinates rotated by `axis`, plus pendulum arc from `pivot` and organic `noise`.
+  const rawX = (u: number): number => amp * primaryWave(u) + (0.18 * amp + 0.08) * noiseX(u);
+  const rawY = (u: number): number => {
+    const bw = u * TAU * beats * 2;
+    const dipBeat = -dip * (0.5 - 0.5 * Math.cos(bw)) * (1 + 0.24 * over * Math.sin(bw)) * env(u);
+    return dipBeat + (0.16 * amp + 0.06) * noiseY(u);
+  };
+
+  const swayX = (u: number): number => {
+    const th = swayTilt(u);
+    const arcX = pivot * Math.sin(th) * 1.15;
+    return rawX(u) * ca - rawY(u) * sa + arcX;
+  };
+  const swayY = (u: number): number => {
+    const th = swayTilt(u);
+    const arcY = -pivot * (1 - Math.cos(th)) * 1.15;
+    return rawX(u) * sa + rawY(u) * ca + arcY;
+  };
+
+  // Elastic zoom punch on the viewfinder frame during spring recoil / camera snap overshoot.
+  const recoilScale = (u: number): number => (over > 0 ? 1 + over * 0.055 * Math.sin(u * TAU * cycles * 2) * env(u) : 1);
+
+  // Reticle lags behind the camera housing, tracing a soft damped pendulum framed inside the brackets.
+  const lagPhase = ((0.08 * retScale) / Math.max(1, cycles * 0.5)) * (1 + 0.35 * over);
+  const retGain = (0.65 + 0.35 * retScale) * (1 + 0.08 * over);
+  const retBound = frameR * 0.42;
+  const capRet = (v: number): number => Math.tanh(v / retBound) * retBound;
+  const retX = (u: number): number => capRet(swayX(u - lagPhase) * retGain);
+  const retY = (u: number): number => capRet(swayY(u - lagPhase) * retGain);
 
   // Scale line thickness cleanly for flat/pixel themes so brackets, level bar and reticle read sharply at any size.
   const bracketThick = Math.max(0.052 * Math.min(chunk, 1.45), pix ? 0.072 : 0);
@@ -64,9 +177,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: OPEN,
       fallback: 'none',
       p: {
-        shiftX: (u) => Math.sin(u * TAU * steps) * (sway / 0.32),
-        shiftY: (u) => -(0.5 - 0.5 * Math.cos(u * TAU * steps * 2)) * (dip / 0.16),
+        shiftX: (u) => warpShift(swayX(u) / 0.32),
+        shiftY: (u) => warpShift(swayY(u) / yNorm),
         tilt: (u) => swayTilt(u),
+        pivotY: pivot * 0.45,
         strength: Math.min(1.8, Math.sqrt(n)),
       },
       close: { alpha: settleOut },
@@ -98,9 +212,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color3: 'accent',
     p: {
       width: edgeW,
-      shiftX: (u) => Math.sin(u * TAU * steps) * (sway / 0.32),
-      shiftY: (u) => -(0.5 - 0.5 * Math.cos(u * TAU * steps * 2)) * (dip / 0.16),
-      lean: (u) => Math.sin(u * TAU * steps) * (0.4 + 4.5 * tiltMax),
+      shiftX: (u) => softShift(swayX(u) / 0.32),
+      shiftY: (u) => softShift(swayY(u) / yNorm),
+      lean: (u) => (swayX(u) / Math.max(0.16, amp)) * 0.4 + swayTilt(u) * 4.5,
       px,
     },
     close: {
@@ -133,7 +247,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: OPEN,
     pos: (u) => [swayX(u), swayY(u)],
     rot: (u) => swayTilt(u),
-    size: frameR,
+    size: (u) => frameR * recoilScale(u),
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -155,7 +269,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const levelW = frameR * 0.62;
   const levelH = frameR * 0.26;
   const levelY = frameR * 0.64;
-  const levelTicks = 4 + steps * 2;
+  const levelTicks = 4 + beats * 2;
   const levelParams = {
     width: 0.78,
     thick: levelThick,
@@ -187,8 +301,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: 0.92,
     p: {
       ...levelParams,
-      // Spirit-level bubble slides smoothly opposite the horizon lean & lateral stride.
-      bubble: (u) => -(Math.sin(u * TAU * steps - 0.2) * (0.28 + 3.2 * tiltMax + 0.35 * sway)),
+      // Spirit-level bubble slides smoothly opposite the horizon lean & jolt sway.
+      bubble: (u) => -(swayTilt(u) * 3.2 + (swayX(u) / 0.32) * 0.36 + (swayY(u) / 0.32) * 0.18 * Math.abs(sa)),
     },
     close: flat
       ? {
@@ -277,7 +391,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       from: { shape: 'box', w: frameR * 1.45, h: 0.36, at: [0, lowerY] },
       dir: UP,
       spread: 2.2,
-      speed: [0.5 + 0.6 * sway, 1.15 + 1.1 * sway],
+      speed: [0.5 + 0.6 * amp, 1.15 + 1.1 * amp],
       gravity: 3.2,
       drag: 0.45,
       size: [0.068, 0.114],
@@ -302,7 +416,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [0.25, 0.6],
       gravity: 1.4,
       drag: 0.8,
-      wobble: calm ? undefined : { amp: 0.16 + 0.35 * sway, freq: steps },
+      wobble: calm ? undefined : { amp: 0.16 + 0.35 * amp + 0.16 * jitter, freq: cycles },
       size: [0.068, 0.118],
       sizeOver: bump(0.35),
       alphaOver: dustAlpha,
@@ -317,7 +431,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sound('whoosh', { loop: true, volume: 0.22, pitch: 0.75 });
   fx.sound('sweep', { when: 'stop', volume: 0.42, pitch: 1.1 });
   if (!calm) {
-    fx.feel({ shake: Math.min(0.18, 0.04 + 0.12 * sway), zoom: 0.01 });
+    fx.feel({
+      shake: Math.min(0.24, 0.04 + 0.12 * amp + 0.04 * jitter + 0.03 * over),
+      zoom: 0.01 + 0.012 * over,
+    });
   }
 }
 
@@ -341,8 +458,13 @@ export default defineEffect({
       'handheld camera',
       'horizon tilt',
       'cobble road',
+      'camera tremor',
+      'pendulum sway',
+      'spring recoil',
+      'camera snap',
+      'gust rock',
     ],
-    zh: ['手持晃动', '镜头摇晃', '步行抖动', '取景框', '水平仪', '视角晃动', '屏幕晃动'],
+    zh: ['手持晃动', '镜头摇晃', '步行抖动', '取景框', '水平仪', '视角晃动', '屏幕晃动', '弹簧后坐', '镜头急甩'],
   },
   events: ['world.quake', 'slide', 'ambient.dust'],
   timing: 'loop',
@@ -350,27 +472,63 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 3.1,
-  extentMax: 4.5,
+  extentMax: 4.9,
   elemental: true,
   needs: ['scene-image'],
   params: {
-    steps: {
-      default: 2,
-      min: 1,
-      max: 4,
-      about: 'Cobble footfalls completed per 2 s loop; rounded to a whole number so the gait loops cleanly.',
-    },
-    swayWidth: {
+    amplitude: {
       default: 0.32,
       min: 0.08,
       max: 0.65,
-      about: 'Side-to-side stride sway distance of the camera frame and viewfinder, in units.',
+      about: 'Primary jolt and stride sway travel distance of the camera frame and viewfinder, in units.',
+    },
+    frequency: {
+      default: 1,
+      min: 0.5,
+      max: 4,
+      about: 'Oscillation frequency in cycles per second; rounded to whole cycles per 2 s loop for clean wrapping.',
+    },
+    damping: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Exponential decay within each jolt beat; 0 holds continuous sway and 1 snaps sharply to rest.',
+    },
+    axis: {
+      default: 0,
+      min: -1.57,
+      max: 1.57,
+      about: 'Primary jolt and sway direction in radians: 0 for horizontal sway, +/-1.57 for vertical kick or bounce.',
+    },
+    pivot: {
+      default: 0,
+      min: -1.2,
+      max: 1.2,
+      about: 'Vertical swing pivot offset in units: positive hangs like a pendulum above, negative anchors below like a recoil base.',
+    },
+    overshoot: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Spring recoil overshoot past target with harmonic bounce-back and elastic lens kick; 0 for pure sine sway.',
+    },
+    noise: {
+      default: 0,
+      min: 0,
+      max: 1,
+      about: 'Organic multi-frequency micro-tremor and gust-rock jitter layered over the sway; 0 for smooth motion.',
+    },
+    repeat: {
+      default: 2,
+      min: 1,
+      max: 4,
+      about: 'Number of jolt impulse beats and footfall dips per 2 s loop; rounded to a whole number.',
     },
     stepDip: {
       default: 0.16,
-      min: 0.04,
+      min: 0,
       max: 0.36,
-      about: 'Vertical dip and rise of the handheld frame on each cobble footfall, in units.',
+      about: 'Perpendicular footfall dip on each beat, in units; 0 removes the secondary bob for a single-axis jolt.',
     },
     horizonTilt: {
       default: 0.055,
@@ -407,29 +565,29 @@ export default defineEffect({
     sprint: {
       about: 'A fast, hard-pounding run over rough stone: rapid four-step gait, wide sway, sharp tilt and heavy grit.',
       colors: ['#ff8a3d', '#6e2412', '#ffe066'],
-      params: { steps: 4, swayWidth: 0.56, stepDip: 0.3, horizonTilt: 0.12, dust: 26 },
+      params: { frequency: 2, repeat: 4, amplitude: 0.56, stepDip: 0.3, horizonTilt: 0.12, noise: 0.25, dust: 26 },
       shake: 1.8,
     },
     shipDeck: {
-      about: 'A slow, deep ocean swell rolling the horizon in long sea-teal arcs with no cobble dust.',
+      about: 'A slow, deep ocean swell rolling the horizon in long sea-teal pendulum arcs with no cobble dust.',
       colors: ['#38d9c0', '#163d66', '#9efcff'],
-      params: { steps: 1, swayWidth: 0.48, stepDip: 0.24, horizonTilt: 0.13, dust: 0, edgeParallax: 0.32 },
+      params: { frequency: 0.5, repeat: 1, amplitude: 0.48, stepDip: 0.24, horizonTilt: 0.13, pivot: 0.9, dust: 0, edgeParallax: 0.32 },
       parts: { dust: { off: true } },
       speed: 0.7,
     },
     vintageLens: {
       about: 'A warm amber cinema viewfinder with deep parallax framing, tight brackets and gentle breath sway.',
       colors: ['#f0c060', '#5c3416', '#fff0b8'],
-      params: { edgeParallax: 0.38, frameSize: 2.1, swayWidth: 0.18, stepDip: 0.1, horizonTilt: 0.04, reticleLag: 1.4 },
+      params: { edgeParallax: 0.38, frameSize: 2.1, amplitude: 0.18, stepDip: 0.1, horizonTilt: 0.04, reticleLag: 1.4 },
     },
     nightScope: {
       about: 'A phosphor-green tactical optic with an enlarged lagging reticle, crisp level bar and brisk stride.',
       colors: ['#4dff7a', '#135c2a', '#c4ff6b'],
-      params: { reticleLag: 1.85, steps: 3, edgeParallax: 0.28, horizonTilt: 0.08, dust: 8 },
+      params: { reticleLag: 1.85, frequency: 1.5, repeat: 3, edgeParallax: 0.28, horizonTilt: 0.08, dust: 8 },
     },
     steadyWalk: {
       about: 'A subtle, level-locked camera glide with thin brackets and minimal sway for quiet exploration.',
-      params: { swayWidth: 0.12, stepDip: 0.06, horizonTilt: 0, edgeParallax: 0.12, dust: 4 },
+      params: { amplitude: 0.12, stepDip: 0.06, horizonTilt: 0, edgeParallax: 0.12, dust: 4 },
       parts: { reticle: { off: true } },
       volume: 0.6,
       shake: 0.4,
@@ -437,7 +595,7 @@ export default defineEffect({
     hallwayTilt: {
       about: 'The camera gently tilts from side to side on a slow walk down a hallway.',
       colors: ['#b1c3c8', '#1b2b38', '#647b83'],
-      params: { steps: 1, swayWidth: 0.08, stepDip: 0.04, horizonTilt: 0.04, edgeParallax: 0.08, dust: 0 },
+      params: { frequency: 0.5, repeat: 1, amplitude: 0.08, stepDip: 0.04, horizonTilt: 0.04, edgeParallax: 0.08, dust: 0 },
       parts: { horizon: { off: true }, reticle: { off: true } },
       glow: 0.18,
       speed: 0.45,
@@ -447,7 +605,7 @@ export default defineEffect({
     smoothStop: {
       about: 'A quick handheld shake eases smoothly to rest when the camera stops.',
       colors: ['#c0dff3', '#203347', '#7194a6'],
-      params: { steps: 4, swayWidth: 0.29, stepDip: 0.11, horizonTilt: 0.018, edgeParallax: 0.1, dust: 0 },
+      params: { frequency: 2, repeat: 1, amplitude: 0.29, damping: 0.72, stepDip: 0.11, horizonTilt: 0.018, edgeParallax: 0.1, dust: 0 },
       parts: { horizon: { off: true }, reticle: { off: true } },
       glow: 0.28,
       speed: 0.55,
@@ -457,7 +615,7 @@ export default defineEffect({
     heatHaze: {
       about: 'Rising burner heat that makes the screen margins ripple in warm amber-orange bands while the view stays almost level.',
       colors: ['#ff5a1f', '#6b1408', '#ffd977'],
-      params: { steps: 4, swayWidth: 0.08, stepDip: 0.04, horizonTilt: 0, edgeParallax: 0.42, dust: 0 },
+      params: { frequency: 2, repeat: 4, amplitude: 0.08, stepDip: 0.04, horizonTilt: 0, noise: 0.35, edgeParallax: 0.42, dust: 0 },
       parts: { brackets: { off: true }, horizon: { off: true }, reticle: { off: true } },
       glow: 1.15,
       shake: 0,
@@ -465,12 +623,31 @@ export default defineEffect({
     breathingSway: {
       about: 'A slow, gentle camera breath that swells and settles in soft lavender light with no viewfinder or stride wobble.',
       colors: ['#c3b1ff', '#3c2f6e', '#f3ecff'],
-      params: { steps: 1, swayWidth: 0.14, stepDip: 0.16, horizonTilt: 0, edgeParallax: 0.1, dust: 0 },
+      params: { frequency: 0.5, repeat: 1, amplitude: 0.14, axis: 1.57, stepDip: 0.04, horizonTilt: 0, edgeParallax: 0.1, dust: 0 },
       parts: { brackets: { off: true }, horizon: { off: true }, reticle: { off: true }, dust: { off: true } },
       glow: 0.55,
       speed: 0.3,
       shake: 0,
       volume: 0,
+    },
+    tremor: {
+      about: 'A tight, high-frequency camera tremor with jittering micro-vibrations and alert crimson framing.',
+      colors: ['#ff4d5a', '#4a141c', '#ffd166'],
+      params: { amplitude: 0.18, frequency: 4, repeat: 4, damping: 0, axis: 0.35, noise: 0.95, stepDip: 0.08, horizonTilt: 0.03, dust: 16 },
+      shake: 1.6,
+    },
+    springRecoil: {
+      about: 'A punchy vertical recoil that kicks back, overshoots, and rings down on a damped spring.',
+      colors: ['#ffaa33', '#3b2416', '#fff2b0'],
+      params: { amplitude: 0.52, frequency: 2.5, repeat: 2, damping: 0.82, axis: 1.45, pivot: -0.75, overshoot: 0.95, noise: 0.15, stepDip: 0, horizonTilt: 0.07, reticleLag: 1.7, dust: 14 },
+      shake: 1.5,
+    },
+    cameraSnap: {
+      about: 'A crisp diagonal whip-snap jolt that jerks the lens off-axis and locks sharply back into frame.',
+      colors: ['#6be6ff', '#162c44', '#ffffff'],
+      params: { amplitude: 0.58, frequency: 1.5, repeat: 1, damping: 0.92, axis: -0.65, pivot: 0.65, overshoot: 0.72, noise: 0.05, stepDip: 0, horizonTilt: 0.11, edgeParallax: 0.28, dust: 0 },
+      parts: { dust: { off: true } },
+      shake: 1.4,
     },
   },
   build(fx) {

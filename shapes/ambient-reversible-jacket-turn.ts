@@ -98,11 +98,11 @@ vec4 shape(vec2 uv) {
   clothCol *= (1.0 - max(max(collarShadow, placket), hoodCowl));
 
   // Shadow tuck ahead of the fold (3D page-turn depth) + bright c2 curled hem lip right on the crease.
-  float tuckShadow = exp(-pow((distCrease - creaseW * 0.65) / max(creaseW * 0.55, 0.02), 2.0)) * (0.36 * foldD);
+  float tuckShadow = exp(-pow(abs((distCrease - creaseW * 0.65) / max(creaseW * 0.55, 0.02)), 2.0)) * (0.36 * foldD);
   clothCol *= clamp(1.0 - tuckShadow, 0.52, 1.0);
 
   float dLip = abs(distCrease) - creaseW * 0.44;
-  float lipSoft = exp(-pow(distCrease / max(creaseW * 0.55, 0.02), 2.0));
+  float lipSoft = exp(-pow(abs(distCrease / max(creaseW * 0.55, 0.02)), 2.0));
   float lipFlat = fillw(dLip * scale, 0.14);
   float lipMask = mix(lipSoft, lipFlat, S);
   float foldActive = 1.0 - smoothstep(0.76, 1.02, abs(turn));

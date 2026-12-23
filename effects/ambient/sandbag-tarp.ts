@@ -13,7 +13,6 @@ export default defineEffect({
   events: [],
   timing: 'once',
   duration: 2.4,
-  center: [0, 0.94],
   // Include the raised crown and its sheet at full span and height.
   extent: 2.95,
   extentMax: 4.4,
@@ -65,12 +64,11 @@ function cover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     };
     const flat = fx.look.solid > 0;
     const cool = flat && !fx.recoloured('tarp');
-    const base = 0.445 * height;
     const count = Math.round(bags);
     const burlap = flat && !fx.recoloured('sandbags') ? 'primary' : 'accent';
     fx.ribbon({
-      name: 'footing', dur: 2.28, color: 'secondary', glow: 0, space: 'ground',
-      path: (s, u) => [(s - 0.5) * 1.84 * size(u * 0.95), 0, 0.008 * size(u * 0.95)],
+      name: 'footing', dur: 2.28, color: 'secondary', glow: 0,
+      path: (s, u) => [(s - 0.5) * 1.84 * size(u * 0.95), -0.42 * height * size(u * 0.95), 0],
       width: u => 0.085 * height * size(u * 0.95), taper: s => Math.sin(Math.PI * s) ** 0.4,
       alpha: keys([0, 1], [0.9, 1], [1, 0]),
     });
@@ -78,7 +76,7 @@ function cover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     for (let row = 0; row < 3; row++) {
       const n = count - row % 2;
       const pitch = (1.76 - 0.14 * row) / n;
-      const y = base + (row * 0.235 - 0.30) * height;
+      const y = (row * 0.235 - 0.30) * height;
       const z = (0.186 - row * 0.024) * height;
       const top: [number, number][] = [], bottom: [number, number][] = [];
       for (let i = 0; i < n; i++) {
@@ -95,7 +93,7 @@ function cover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
       });
       fx.shape(sandbagCourses, {
         name: 'sandbags', size, dur: 2.4, glow: 0, facing: 'upright',
-        pos: u => [0, base * size(u), (z + 0.004) * size(u)],
+        pos: u => [0, 0, (z + 0.004) * size(u)],
         color: burlap, color2: 'core', color3: 'secondary',
         p: { height, bags: count, course: row },
       });
@@ -104,11 +102,11 @@ function cover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
       color: cool ? 'accent' : 'primary', color2: cool ? 'accent' : 'secondary', color3: 'core' } as const;
     fx.shape(sandbagSheet, {
       ...fabric, facing: [0, 1, 0.28], p: { ...sheet, crown: 1 },
-      pos: u => [0, (base + 0.325 * height) * size(u), 0.042 * height * size(u)],
+      pos: u => [0, 0.325 * height * size(u), 0.042 * height * size(u)],
     });
     fx.shape(sandbagSheet, {
       ...fabric, facing: 'upright', p: sheet,
-      pos: u => [0, base * size(u), 0.196 * height * size(u)],
+      pos: u => [0, 0, 0.196 * height * size(u)],
     });
     fx.sound('whoosh', { at: 0.19, volume: 0.42 });
 }

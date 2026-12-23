@@ -47,7 +47,7 @@ vec4 shape(vec2 uv) {
   float lit = clamp(0.5 + 0.5 * q.y, 0.0, 1.0);
   float litE = pow(lit, 1.35);
   vec3 metal = mix(c0, c1, 0.06 + 0.5 * litE);
-  float sheen = exp(-pow((q.y - 0.24) / 0.13, 2.0));
+  float sheen = exp(-pow(abs((q.y - 0.24) / 0.13), 2.0));
   metal = mix(metal, c1, sheen * 0.4);
 
   vec3 trimCol = mix(c2, c1, 0.18 * litE);

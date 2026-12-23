@@ -20,7 +20,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(c1, c0, smoothstep(0.18, 0.78, light));
   float strat = 0.5 + 0.5 * sin((h * 3.1 + x * 1.1 + 0.18 * sin(x * 2.7 + ph)) * 6.2831853 + ph * 2.0);
   col *= (0.76 + 0.36 * light) * (0.89 + 0.16 * strat * p_lit);
-  col = mix(col, c1, smoothstep(0.16, 0.0, h) * 0.3);
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.16, h)) * 0.3);
   return vec4(inked(col, d), fill(d));
 }`,
 });
@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
   // Shade the foot and lift the crown so the lobe sits into the heaps.
   float light = clamp(0.62 - 0.4 * sx + 0.25 * (h - 0.5), 0.0, 1.0);
   col *= 0.82 + 0.28 * light;
-  col = mix(col, c2, smoothstep(0.32, 0.0, h) * 0.4);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.32, h)) * 0.4);
   return vec4(col, fill(d));
 }`,
 });
@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
   float d = mix(dR, dL, h) - k * h * (1.0 - h);
   // Which lobe a point belongs to; the wavy stirring only happens where they overlap.
   float wR = smoothstep(-0.12, 0.12, dL - dR);
-  float overlap = smoothstep(0.06, -0.16, max(dL, dR));
+  float overlap = (1.0 - smoothstep(-0.16, 0.06, max(dL, dR)));
   float n = vnoise(vec2(uv.x * 5.0 + ph, uv.y * 5.0 - ph * 0.6));
   float n2 = vnoise(vec2(uv.x * 9.0 - ph * 1.4, uv.y * 9.0 + ph));
   float wavy = 0.5 + 0.5 * sin((uv.x * 2.6 + n * 1.6 + n2 * 1.2) * 6.2831853 + ph);

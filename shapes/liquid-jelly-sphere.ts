@@ -77,7 +77,7 @@ export const jellySphere = defineShape({
 
   // Coverage: translucent meniscus + soft outer pulse halo in soft themes, crisp opaque cel body in flat themes.
   float bodyAlpha = mix(mix(0.66, 0.96, rr * rr), 1.0, p_solid);
-  float edgeFade = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float inside = fill(d) * max(bodyAlpha, max(coreMix * 0.85, shine)) * edgeFade;
   float outerGlow = (1.0 - p_solid) * EDGE * (0.2 + 0.42 * pulseVal) * halo(max(d, 0.0), 0.13) * edgeFade;
   float alpha = max(inside, outerGlow);

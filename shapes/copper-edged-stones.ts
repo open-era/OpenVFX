@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
 
   float bevelDepth = mix(0.16, 0.22, p_sharpness) * sc;
   float crownMask = 1.0 - smoothstep(-bevelDepth - 0.03 * sc, -bevelDepth + 0.02 * sc, d);
-  float bevelRidge = exp(-pow((d + bevelDepth) / max(0.03 * sc, 0.008), 2.0));
+  float bevelRidge = exp(-pow(abs((d + bevelDepth) / max(0.03 * sc, 0.008)), 2.0));
   float outerSlope = smoothstep(-bevelDepth, -0.015 * sc, d);
 
   // Subtle dark slate texture (wrapped inputs for GPU precision).
@@ -179,9 +179,9 @@ export const stoneChamberRim = defineShape({
 
   // Soft themes: warm recessed chamber centre dimming monotonically into dark masonry shadow toward the outer edge.
   float fadeOut = 1.0 - smoothstep(outerRad * 0.54, outerRad + 0.03, r);
-  float centerGlow = exp(-pow(r / max(innerRad * 1.15, 0.22), 2.0)) * (0.34 + 0.18 * pulseAmt) * clamp(p_rimHeat, 0.4, 1.6);
+  float centerGlow = exp(-pow(abs(r / max(innerRad * 1.15, 0.22)), 2.0)) * (0.34 + 0.18 * pulseAmt) * clamp(p_rimHeat, 0.4, 1.6);
   float chamberWall = smoothstep(innerRad * 0.25, outerRad * 0.62, r) * fadeOut * (0.42 + 0.46 * dimAmt);
-  float innerSeam = exp(-pow((r - mix(0.36, 0.52, dimAmt)) * 18.0, 2.0)) * (0.20 + 0.20 * dimAmt);
+  float innerSeam = exp(-pow(abs((r - mix(0.36, 0.52, dimAmt)) * 18.0), 2.0)) * (0.20 + 0.20 * dimAmt);
   float softA = clamp(max(max(centerGlow, chamberWall), innerSeam), 0.0, 0.84) * live;
 
   // Flat themes: dark recessed stone plinth hugging the cluster + optional dark stepped masonry frame at high chamberDim.

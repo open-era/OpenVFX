@@ -55,12 +55,12 @@ export const tunedResonanceBowl = defineShape({
   float cover = clamp(max(body, softHalo), 0.0, 1.0);
 
   // Glowing bronze rim lip, deep interior resonance well, and expanding standing wave inside the opening.
-  float rimRing = exp(-pow((rimLen - 0.90) / 0.17, 2.0));
+  float rimRing = exp(-pow(abs((rimLen - 0.90) / 0.17), 2.0));
   float inWell = 1.0 - smoothstep(0.74, 0.92, rimLen);
-  float wellRip = exp(-pow((fract(rimLen * 2.4 - U * beats) - 0.5) / 0.16, 2.0)) * inWell * (0.50 + 0.50 * lockPulse);
+  float wellRip = exp(-pow(abs((fract(rimLen * 2.4 - U * beats) - 0.5) / 0.16), 2.0)) * inWell * (0.50 + 0.50 * lockPulse);
 
   // Horizontal lathe-turned bronze highlight band across the rounded belly + darker foot shadow.
-  float bellyBand = exp(-pow((uv.y - (rimY - 0.34 * p_radius)) / (0.22 * p_radius), 2.0)) * (1.0 - inWell);
+  float bellyBand = exp(-pow(abs((uv.y - (rimY - 0.34 * p_radius)) / (0.22 * p_radius)), 2.0)) * (1.0 - inWell);
   float onFoot = 1.0 - smoothstep(-0.02, 0.02, dFoot - min(dBody, dRimDisk));
   float rimAngle = atan(rimUv.y, rimUv.x);
   float rimWave = 0.5 + 0.5 * cos(rimAngle * 4.0 - U * 6.2831853 * beats);

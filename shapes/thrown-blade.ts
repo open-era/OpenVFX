@@ -47,7 +47,7 @@ vec4 shape(vec2 uv) {
   float dStar = max(starBody, 0.13 - r);
   float starBevel = step(0.45, sector / 1.5707963);
   float starRim = smoothstep(-0.07, -0.005, starBody) * step(0.26, r);
-  float holeRim = smoothstep(0.07, 0.0, abs(r - 0.16));
+  float holeRim = (1.0 - smoothstep(0.0, 0.07, abs(r - 0.16)));
   vec3 starCol = mix(c0, c1, starBevel);
   starCol = mix(starCol, c2, clamp(starRim * 0.85 + holeRim * 0.7, 0.0, 1.0));
 

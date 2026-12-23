@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
 
   float flow = fbm(vec2(q.x * 2.5, q.y * 2.2 - tWrap * 0.78 * p_scroll) + seedOff);
   float detail = vnoise(vec2(q.x * 5.2 + 1.4, q.y * 4.4 - tWrap * 1.25 * p_scroll) + seedOff * 1.3);
-  float hem = smoothstep(-0.08, -0.82, q.y);
+  float hem = (1.0 - smoothstep(-0.82, -0.08, q.y));
   float chaos = (1.0 - p_form) * 0.22 + p_dissolve * 0.25;
   // Keep head and shoulders crisp once formed; let the lower smoky cloak billow richly.
   vec2 p = q + vec2(
@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
 
   float softFlag = step(0.2, EDGE);
   // Keep halo strictly inside the quad border with a gentle edge taper so it never clips.
-  float quadSafe = smoothstep(0.99, 0.84, max(abs(uv.x), abs(uv.y)));
+  float quadSafe = (1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y))));
   float outerHalo = softFlag * EDGE * 0.82 * p_rimGlow * halo(max(d, 0.0), 0.13 + 0.42 * p_rim) * quadSafe * on;
   vec3 haloRgb = mix(c1, c2, smoothstep(0.0, 0.20, max(d, 0.0)));
   vec3 finalRgb = mix(haloRgb, inked(bodyRgb, d), body);
@@ -129,7 +129,7 @@ export const amberBacklight = defineShape({
   rgb = mix(rgb, c2, smoothstep(0.62, 0.96, normR));
 
   float softFlag = step(0.2, EDGE);
-  float softA = pow(clamp(1.0 - normR, 0.0, 1.0), 1.55) * (0.68 + 0.32 * n1) * smoothstep(1.0, 0.80, r) * on;
+  float softA = pow(clamp(1.0 - normR, 0.0, 1.0), 1.55) * (0.68 + 0.32 * n1) * (1.0 - smoothstep(0.80, 1.0, r)) * on;
   // Flat styles draw a tighter, organic cloud glow behind the silhouette without a heavy oval outline.
   float flatD = mix(1.0, r - rad * 0.78, on);
   float flatA = fill(flatD) * on;

@@ -20,14 +20,12 @@ const CONTACT_Y = -0.86 / 1.15;
 /** Blade half-length and half-height per unit of bladeSize. */
 const BLADE_HALF_W = 0.98;
 const BLADE_HALF_H = 0.36;
-/** Vertical lift so the whetstone bottom rests on y = 0 in grounded Three.js scenes (center shifts identically). */
-const LIFT = 0.86;
 /** Stone slab centre y and half-size in effect units at intensity 1. */
-const STONE_Y = -0.44 + LIFT;
+const STONE_Y = -0.44;
 const STONE_HALF_W = 1.6;
 const STONE_HALF_H = 0.42;
 /** Contact line height on the wet top face and the depth of the arc bow at arc = 1. */
-const PATH_Y = -0.2 + LIFT;
+const PATH_Y = -0.2;
 const ARC_DEPTH = 0.7;
 
 /** Ease a stroke from rest across its window. */
@@ -278,7 +276,7 @@ export default defineEffect({
   duration: DUR,
   extent: 1.65,
   extentMax: 2.1,
-  center: [0, -0.18 + LIFT],
+  center: [0, -0.18],
   kind: 'glints',
   objects: ['whetstone', 'blade'],
   source: 'timber-planer-shaving-curl/night-lamp-iron-sharpening-ritual',

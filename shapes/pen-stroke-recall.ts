@@ -48,7 +48,7 @@ export const inkStroke = defineShape({
   float br = length(bd) / max(rb, 0.001);
   vec3 bcol = mix(c2, c0, 0.12 + 0.80 * smoothstep(0.15, 0.92, br));
   bcol = mix(bcol, c1, 0.40 * smoothstep(0.68, 0.98, br));
-  bcol = mix(bcol, c2, 0.85 * smoothstep(0.36, 0.0, length(vec2((uv.x - xh) / 1.2 + rb * 0.30, y - yh - rb * 0.36)) / max(rb, 0.001)));
+  bcol = mix(bcol, c2, 0.85 * (1.0 - smoothstep(0.0, 0.36, length(vec2((uv.x - xh) / 1.2 + rb * 0.30, y - yh - rb * 0.36)) / max(rb, 0.001))));
   float inkBody = dmain * max(1.0, 0.085 / max(w, 0.001));
   float inkBead = dbead * max(1.0, 0.090 / max(rb, 0.001));
   float cov = fillw(dbead / p_tall, 0.26);
@@ -67,7 +67,7 @@ export const inkBead = defineShape({
   vec3 col = mix(c0, c1, smoothstep(0.62, 0.96, r));
   col = mix(col, c1, 0.40 * smoothstep(0.20, 0.86, r) * (1.0 - smoothstep(0.62, 0.96, r)));
   float glint = length(uv - vec2(-0.27, 0.30));
-  col = mix(col, c2, p_crown * smoothstep(0.50, 0.02, glint));
+  col = mix(col, c2, p_crown * (1.0 - smoothstep(0.02, 0.50, glint)));
   return vec4(inked(col, d), fillw(d, 0.9));
 }`,
 });

@@ -35,11 +35,11 @@ vec4 shape(vec2 uv) {
   float isLever = fillw(min(min(dBoss, dLever), dKnob), 0.35);
   col = mix(col, mix(c1, c0, 0.28), isFlange * 0.85);
   col = mix(col, mix(c1, c0, 0.42), isLever * 0.7);
-  float band = smoothstep(0.03, 0.0, abs(p.y + 0.72)) * fillw(dNoz, 0.4);
+  float band = (1.0 - smoothstep(0.0, 0.03, abs(p.y + 0.72))) * fillw(dNoz, 0.4);
   col = mix(col, mix(c0, c1, 0.7), band * 0.85);
-  float hl = smoothstep(0.045, 0.0, abs(p.y - 0.505)) * step(0.32, p.x) * step(p.x, 0.78);
-  hl = max(hl, smoothstep(0.040, 0.0, abs(p.x + 0.055)) * step(-0.44, p.y) * step(p.y, -0.06));
-  hl = max(hl, smoothstep(0.030, 0.0, abs(length(p - vec2(0.20, 0.775)) - 0.022)) * 0.9);
+  float hl = (1.0 - smoothstep(0.0, 0.045, abs(p.y - 0.505))) * step(0.32, p.x) * step(p.x, 0.78);
+  hl = max(hl, (1.0 - smoothstep(0.0, 0.040, abs(p.x + 0.055))) * step(-0.44, p.y) * step(p.y, -0.06));
+  hl = max(hl, (1.0 - smoothstep(0.0, 0.030, abs(length(p - vec2(0.20, 0.775)) - 0.022))) * 0.9);
   col = mix(col, c2, clamp(hl, 0.0, 1.0) * 0.85);
   return vec4(inked(col, dBody), fillw(dBody, 0.45));
 }`,
@@ -163,7 +163,7 @@ export const impactRing = defineShape({
   float d = abs(r - rr) / g - w * 0.5;
   float t = clamp(0.5 + (r - rr) / max(w * g, 1e-4), 0.0, 1.0);
   vec3 col = mix(c0, c1, t);
-  float foam = smoothstep(0.72, 1.0, sin(ang * 9.0 + p_phase * 6.2831853)) * smoothstep(0.28, 0.0, abs(t - 0.55));
+  float foam = smoothstep(0.72, 1.0, sin(ang * 9.0 + p_phase * 6.2831853)) * (1.0 - smoothstep(0.0, 0.28, abs(t - 0.55)));
   col = mix(col, c2, foam * 0.7);
   float solid = fillw(d, 0.3);
   float wash = 1.0 - smoothstep(-0.025, 0.045, d);

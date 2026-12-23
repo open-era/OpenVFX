@@ -19,16 +19,16 @@ export const hostFlank = defineShape({
   float band = fillw(abs(fract(x * 2.1 + 0.16 * v + 0.1) - 0.5) - 0.28, 0.14);
   vec3 col = mix(c1, c0, 0.9 * smoothstep(-0.5, 0.5, v));
   col = mix(col, c1 * 0.78, 0.62 * band * smoothstep(-0.44, -0.04, v));
-  col = mix(col, c2, 0.7 * smoothstep(-0.22, -0.52, v));
+  col = mix(col, c2, 0.7 * (1.0 - smoothstep(-0.52, -0.22, v)));
   if (EDGE > 0.2) {
     // Fine markings only in soft themes: lateral line, gill cover and travelling sheen.
     float lat = fillw(abs(v - 0.045 * sin(4.2 * x + 0.3)) - 0.03, 0.07);
-    col = mix(col, c1, 0.5 * lat * smoothstep(-0.74, -0.46, x) * smoothstep(0.9, 0.62, x));
+    col = mix(col, c1, 0.5 * lat * smoothstep(-0.74, -0.46, x) * (1.0 - smoothstep(0.62, 0.9, x)));
     float gr = length(vec2(x - 0.28, v * 0.92));
     float gill = fillw(abs(gr - 0.27) - 0.028, 0.07) * step(0.31, x) * (1.0 - smoothstep(0.34, 0.44, abs(v)));
     col = mix(col, c1, 0.62 * gill);
-    float sheen = fillw(abs(x - p_sheen) - 0.065, 0.1) * smoothstep(0.46, 0.06, abs(v))
-      * smoothstep(-0.86, -0.58, x) * smoothstep(0.8, 0.52, x);
+    float sheen = fillw(abs(x - p_sheen) - 0.065, 0.1) * (1.0 - smoothstep(0.06, 0.46, abs(v)))
+      * smoothstep(-0.86, -0.58, x) * (1.0 - smoothstep(0.52, 0.8, x));
     col = mix(col, c2, 0.34 * sheen);
   }
   // Eye and mouth.
@@ -57,9 +57,9 @@ export const hostTail = defineShape({
   float notch = 0.4 * pow(clamp((t - 0.38) / 0.62, 0.0, 1.0), 1.3);
   float d = max(max(ay - outer, notch - ay), max(x - 0.94, -x - 0.92));
   float rays = 0.5 + 0.5 * sin(atan(v, x + 0.5) * 15.0);
-  vec3 col = mix(c1, c0, smoothstep(0.95, -0.35, x));
-  if (EDGE > 0.2) col = mix(col, c1 * 0.75, 0.36 * rays * smoothstep(0.95, 0.45, x));
-  col = mix(col, c2, 0.5 * smoothstep(-0.4, -0.94, x));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(-0.35, 0.95, x)));
+  if (EDGE > 0.2) col = mix(col, c1 * 0.75, 0.36 * rays * (1.0 - smoothstep(0.45, 0.95, x)));
+  col = mix(col, c2, 0.5 * (1.0 - smoothstep(-0.94, -0.4, x)));
   return vec4(inked(col, d * 0.66), fillw(d, 0.34));
 }`,
 });
@@ -129,13 +129,13 @@ export const cleanerFish = defineShape({
   vec2 fr = rot2(-0.75) * fp;
   float fins = (length(vec2(fr.x / 0.26, fr.y / 0.085)) - 1.0) * 0.085;
   float d = min(body, min(tail, fins));
-  vec3 scale = mix(c1, c0, smoothstep(0.26, -0.12, h));
+  vec3 scale = mix(c1, c0, (1.0 - smoothstep(-0.12, 0.26, h)));
   scale = mix(scale, c2, 0.35 * smoothstep(0.02, 0.2, v));
   float band = fillw(abs(v + 0.02 - 0.05 * sin(3.2 * x)) - 0.036, 0.07);
-  scale = mix(scale, c1, 0.76 * band * smoothstep(-0.72, -0.35, x) * smoothstep(0.82, 0.55, x));
+  scale = mix(scale, c1, 0.76 * band * smoothstep(-0.72, -0.35, x) * (1.0 - smoothstep(0.55, 0.82, x)));
   if (EDGE > 0.2) {
     float side = fillw(abs(v + 0.14 - 0.04 * sin(4.0 * x)) - 0.05, 0.08);
-    scale = mix(scale, c2, 0.35 * side * smoothstep(-0.64, -0.3, x) * smoothstep(0.82, 0.5, x));
+    scale = mix(scale, c2, 0.35 * side * smoothstep(-0.64, -0.3, x) * (1.0 - smoothstep(0.5, 0.82, x)));
   }
   float er = length(vec2(x - 0.64, v - 0.08));
   scale = mix(scale, c1, fillw(er - 0.08, 0.08));
@@ -173,7 +173,7 @@ export const seabedPool = defineShape({
   float sh = fill(shadowD) * p_shadow * soft;
   float ring = fillw(ringD, 0.08) * p_ripple;
   // The shadow is a deep shade with a faint glossy crown; the rings catch the light.
-  float crown = smoothstep(0.16, -0.09, e.x) * smoothstep(0.34, -0.14, abs(e.y));
+  float crown = (1.0 - smoothstep(-0.09, 0.16, e.x)) * (1.0 - smoothstep(-0.14, 0.34, abs(e.y)));
   vec3 shade = mix(c0, c1, 0.06 + 0.12 * crown);
   vec3 ringCol = mix(c2, c1, 0.3 + 0.5 * ringTone);
   vec3 col = mix(shade, ringCol, clamp(ring, 0.0, 1.0));

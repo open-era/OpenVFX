@@ -27,7 +27,7 @@ export const starBadge = defineShape({
   float sc = clamp(p_shrink, 0.0, 1.0);
   if (sc <= 0.005) return vec4(0.0);
   float r = length(uv);
-  float edgeFade = smoothstep(0.98, 0.84, r);
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, r));
 
   // Exact five-pointed star SDF folded into one half-sector (top tip along +y).
   float R = p_radius * sc;
@@ -70,7 +70,7 @@ export const starBadge = defineShape({
   float shade = mix(0.22, 0.96, facet * 0.62 + topBias * 0.38);
   vec3 col = mix(c2, c0, smoothstep(0.08, 0.68, shade));
   // Bright embossed centre ridge and inner bevel rim.
-  float crest = smoothstep(0.58, 0.0, rn) * 0.65 + smoothstep(0.14, 0.0, abs(d + 0.08 * sc)) * 0.36;
+  float crest = (1.0 - smoothstep(0.0, 0.58, rn)) * 0.65 + (1.0 - smoothstep(0.0, 0.14, abs(d + 0.08 * sc))) * 0.36;
   col = mix(col, c1, clamp(crest * (0.48 + 0.52 * facet), 0.0, 0.88));
 
   // Diagonal shine sweep across the face right after slam.

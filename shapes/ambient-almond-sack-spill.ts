@@ -90,7 +90,7 @@ vec4 shape(vec2 uv) {
   vec3 finalCol = inked(col, inkD);
 
   if (EDGE > 0.2) {
-    float edgeGuard = smoothstep(1.0, 0.78, length(uv));
+    float edgeGuard = (1.0 - smoothstep(0.78, 1.0, length(uv)));
     float warmRim = EDGE * 0.28 * p_seamOpen * halo(max(dSeam, 0.0), 0.24) * edgeGuard;
     vec3 outCol = mix(c1, finalCol, clamp(solidCov, 0.0, 1.0));
     return vec4(outCol, clamp(max(solidCov, warmRim) * edgeGuard, 0.0, 1.0));
@@ -182,7 +182,7 @@ vec4 shape(vec2 uv) {
   vec3 finalCol = inked(col, inkD);
 
   if (EDGE > 0.2) {
-    float edgeGuard = smoothstep(1.0, 0.78, abs(uv.x)) * smoothstep(1.0, 0.76, abs(uv.y));
+    float edgeGuard = (1.0 - smoothstep(0.78, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.76, 1.0, abs(uv.y)));
     float softGlow = EDGE * 0.32 * grow * halo(max(dHeap, 0.0), 0.24) * edgeGuard;
     vec3 outCol = mix(mix(c0, c2, 0.35), finalCol, clamp(solidCov, 0.0, 1.0));
     return vec4(outCol, clamp(max(solidCov, softGlow) * edgeGuard, 0.0, 1.0));

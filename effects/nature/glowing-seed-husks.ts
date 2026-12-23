@@ -84,6 +84,20 @@ export default defineEffect({
         kernels: { colors: ['#2f8bff', '#b3f4ff'], brightness: 1, glow: 1.5 },
       },
     },
+    grassSeeds: {
+      about: 'A brisk spray of loose grass seeds tumbles wide across the clearing in a drift of golden chaff.',
+      colors: ['#7bc043', '#2f6b2a', '#9ed44a'],
+      speed: 1.25,
+      glow: 1.05,
+      particleSize: 1.15,
+      params: { count: 13, radius: 2.55, size: 0.46, split: 0.5, sway: 0.52, rock: 1.16, kernel: 0.54, dust: 9 },
+      parts: {
+        outerHulls: { off: true },
+        innerHulls: { off: true },
+        kernels: { colors: ['#8fd34a', '#e6f59a'], brightness: 1.1, glow: 1.05 },
+        pollen: { size: 1.9, colors: ['#cfe98a', '#fff2b8'] },
+      },
+    },
   },
   build(fx) {
     const { count, radius, size, split, sway, rock, kernel, dust } = fx.p;

@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
 
   // Delicate glowing midrib vein down the centre of each sorrel leaf.
   float dVein = length(vec2(lq.x - clamp(lq.x, 0.12, r * 0.76), lq.y)) - 0.025;
-  float veinMask = fillw(dVein, 0.16) * smoothstep(0.02, -0.02, d);
+  float veinMask = fillw(dVein, 0.16) * (1.0 - smoothstep(-0.02, 0.02, d));
   float budMask = smoothstep(r * 0.28, r * 0.05, length(q));
 
   float warm = clamp(p_pulse, 0.0, 1.0);

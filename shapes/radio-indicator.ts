@@ -164,10 +164,10 @@ export const radioIndicatorHalo = defineShape({
   }
   float sigma = max(0.095, p_radius * (0.46 + 0.56 * lvl));
   float g = exp(-(r * r) / (2.0 * sigma * sigma));
-  float edgeCut = smoothstep(0.95, 0.36, r);
+  float edgeCut = (1.0 - smoothstep(0.36, 0.95, r));
   float a = clamp(g * edgeCut * (0.14 + 0.64 * lvl), 0.0, 0.78);
-  vec3 col = mix(c2, c1, smoothstep(0.70, 0.26, r));
-  col = mix(col, c0, smoothstep(0.42, 0.04, r));
+  vec3 col = mix(c2, c1, (1.0 - smoothstep(0.26, 0.70, r)));
+  col = mix(col, c0, (1.0 - smoothstep(0.04, 0.42, r)));
   return vec4(col, a);
 }`,
 });
@@ -268,10 +268,10 @@ vec4 shape(vec2 uv) {
     if (w > 0.001 && w < 0.999) {
       float easeOut = 1.0 - (1.0 - w) * (1.0 - w) * (1.0 - w);
       float rad = mix(p_startR, p_endR, easeOut);
-      float env = smoothstep(0.0, 0.12, w) * smoothstep(1.0, 0.30, w);
+      float env = smoothstep(0.0, 0.12, w) * (1.0 - smoothstep(0.30, 1.0, w));
       float hw = p_width * 0.5 * (0.42 + 0.58 * env) * (i == 0 ? 1.0 : 0.88);
       if (p_solid >= 0.5) {
-        hw = p_width * 0.56 * smoothstep(0.0, 0.10, w) * smoothstep(0.92, 0.38, w);
+        hw = p_width * 0.56 * smoothstep(0.0, 0.10, w) * (1.0 - smoothstep(0.38, 0.92, w));
       }
       if (hw > 0.004) {
         float span = p_halfSpan * (0.72 + 0.28 * easeOut);
@@ -291,7 +291,7 @@ vec4 shape(vec2 uv) {
   }
 
   vec3 col = mix(c1, c0, clamp(bestLife * 0.80 + bestWhich * 0.28, 0.0, 1.0));
-  col = mix(col, c2, smoothstep(0.48, 0.0, bestLife) * 0.42);
+  col = mix(col, c2, (1.0 - smoothstep(0.0, 0.48, bestLife)) * 0.42);
 
   if (p_solid >= 0.5) {
     float vis = step(0.75 * px, bestW);
@@ -300,7 +300,7 @@ vec4 shape(vec2 uv) {
     return vec4(inked(col, inkD), a);
   }
 
-  float fadeA = smoothstep(0.0, 0.10, bestLife) * smoothstep(1.0, 0.22, bestLife);
+  float fadeA = smoothstep(0.0, 0.10, bestLife) * (1.0 - smoothstep(0.22, 1.0, bestLife));
   float body = fillw(minD, max(bestW * 2.0, 0.06)) * (0.18 + 0.82 * fadeA);
   float glowA = EDGE * 0.58 * fadeA * halo(max(minD, 0.0), bestW * 2.4 + 0.028);
   return vec4(col, clamp(max(body, glowA), 0.0, 0.96));
@@ -347,7 +347,7 @@ export const radioBulbGlints = defineShape({
     return vec4(inked(col, inkD), a);
   }
 
-  float borderFade = smoothstep(0.96, 0.72, max(abs(uv.x), abs(uv.y)));
+  float borderFade = (1.0 - smoothstep(0.72, 0.96, max(abs(uv.x), abs(uv.y))));
   float body = fillw(d, max(thin * 2.0, 0.05)) * (0.28 + 0.72 * flash) * borderFade;
   float bloom = EDGE * 0.48 * flash * halo(max(d, 0.0), thin * 1.9 + 0.022) * borderFade;
   return vec4(col, clamp(max(body, bloom), 0.0, 0.95));

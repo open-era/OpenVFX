@@ -3,11 +3,9 @@ import { siphonHose } from '../../shapes/aquarium-siphon.ts';
 
 type Builder = Parameters<typeof defineEffect>[0]['build'];
 
-// The effect stands in space above the floor: everything is lifted by LIFT in 3D and `center` carries the same lift
-// so flat 2D hosts keep every pixel where it was. A flat host looks down 30 degrees on a ground mesh, so a solid's
-// height y in space lands on the painted height only when its depth recedes by DEPTH_K * y; that shear puts the
-// solid hose in the same tilted plane as the upright painted face.
-const LIFT = 1.59;
+// The effect stands in space centred on its play origin. A flat host looks down 30 degrees on a ground mesh, so a
+// solid's height y in space lands on the painted height only when its depth recedes by DEPTH_K * y; that shear puts
+// the solid hose in the same tilted plane as the upright painted face.
 const DEPTH_K = 2 - Math.sqrt(3);
 // The solid hose stays a little thinner than the painted tube it sits inside in 2D, so the painted face covers its
 // flat silhouette completely. The wider flared intake and the level outlet show more of their body in space.
@@ -46,7 +44,7 @@ const draw = (fx: Parameters<Builder>[0], calm: boolean) => {
     const h = 1 - t;
     const r = (bore * 0.42 + (radius - bore * 0.42) * h ** 1.65) * lane;
     const a = phase + tau * coil * t;
-    return [k * r * Math.cos(a), LIFT + k * (-depth * h + 0.23 * r * Math.sin(a) * h), k * r * Math.sin(a) * 0.92];
+    return [k * r * Math.cos(a), k * (-depth * h + 0.23 * r * Math.sin(a) * h), k * r * Math.sin(a) * 0.92];
   };
 
   // Short, broken sections of the same helix the loose flakes ride into the mouth.
@@ -68,7 +66,7 @@ const draw = (fx: Parameters<Builder>[0], calm: boolean) => {
   // stays inside the painted tube in 2D: straight flared intake, five short elbow sections and the ribbed outlet.
   // Their 3D centres sit on the tilted plane through the effect origin, level with the painted face.
   const hosePos = (cx: number, cy: number): [number, number, number] => {
-    const y = LIFT + k * cy;
+    const y = k * cy;
     return [k * cx, DEPTH_K * y, y];
   };
   const hoseSolid = (profile: [number, number][], segments: number, cx: number, cy: number, tilt: number): void => {
@@ -115,7 +113,7 @@ const draw = (fx: Parameters<Builder>[0], calm: boolean) => {
 
   fx.shape(siphonHose, {
     name: 'hose', dur: 3, size: 1.7 * k, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-    pos: [0, LIFT, -DEPTH_K * LIFT], facing: [0, DEPTH_K, 1],
+    pos: [0, 0, 0], facing: [0, DEPTH_K, 1],
     p: { bore, bend }, close: { size: keys([0, 1], [0.32, 1], [0.76, 0]) },
   });
 
@@ -174,7 +172,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'loop', duration: 3, release: 0.55,
-  center: [0, LIFT], extent: 1.8, extentMax: 2.35,
+  extent: 1.8, extentMax: 2.35,
   kind: 'vortex', objects: ['hose'],
   params: {
     radius: { default: 1.32, min: 0.78, max: 1.8, about: 'Outer radius of the spiral near the gravel.' },

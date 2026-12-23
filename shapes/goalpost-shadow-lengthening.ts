@@ -9,7 +9,7 @@ export const goalpostTurf = defineShape({
   vec2 q = uv * SIZE + vec2(p_ox, p_oy);
   vec2 a = abs(uv);
   float rough = vnoise(q * 2.1 + p_seed * 7.0);
-  float rim = pow(pow(a.x, 6.0) + pow(a.y, 6.0), 0.1667) - (0.955 + 0.03 * (rough - 0.5));
+  float rim = pow(pow(abs(a.x), 6.0) + pow(abs(a.y), 6.0), 0.1667) - (0.955 + 0.03 * (rough - 0.5));
   float mask = fillw(rim * 1.6, 0.35);
   // Mowing stripes run from the goal line out across the turf: alternating sunlit and mown bands.
   float band = (uv.x + 1.0) * 0.5 * p_stripes + p_seed * 0.37;

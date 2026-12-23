@@ -58,8 +58,8 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, 0.45 * smoothstep(0.08 * pf, 0.35 * pf, loc.y));
 
   // Bright core flash along the newly exposed cleave edges right at impact.
-  float seamA = exp(-abs(dot(qA, n)) * 11.0) * smoothstep(0.04, -0.05, dA);
-  float seamB = exp(-abs(dot(qB, n)) * 11.0) * smoothstep(0.04, -0.05, dB);
+  float seamA = exp(-abs(dot(qA, n)) * 11.0) * (1.0 - smoothstep(-0.05, 0.04, dA));
+  float seamB = exp(-abs(dot(qB, n)) * 11.0) * (1.0 - smoothstep(-0.05, 0.04, dB));
   float seam = clamp(max(seamA, seamB) * p_seamGlow, 0.0, 1.0);
   col = mix(col, c2, seam * 0.94);
 
@@ -101,10 +101,10 @@ export const malletHead = defineShape({
   float dHandle = length(max(sb, 0.0)) + min(max(sb.x, sb.y), 0.0) - 0.035;
 
   float d = min(dHead, dHandle);
-  float onHead = smoothstep(0.02, -0.02, dHead - dHandle);
+  float onHead = (1.0 - smoothstep(-0.02, 0.02, dHead - dHandle));
 
   // Decorative bands near both barrel ends and wood-tone shading along the handle.
-  float band = smoothstep(0.075, 0.04, abs(abs(hq.x) - p_headW * 0.60));
+  float band = (1.0 - smoothstep(0.04, 0.075, abs(abs(hq.x) - p_headW * 0.60)));
   vec3 headCol = mix(c0, c1, band * 0.85);
   headCol = mix(headCol, c2, 0.28 * smoothstep(0.04, p_headH, hq.y));
   // Leading strike face flash on +x end of the mallet barrel.

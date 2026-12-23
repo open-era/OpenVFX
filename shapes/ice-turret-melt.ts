@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
   float deep = clamp(-d / max(reach, 0.02), 0.0, 1.0);
   vec3 col = mix(c2, c0, smoothstep(0.0, 0.7, 1.0 - deep));
   // A broad shallow band of the second colour just inside the rim.
-  col = mix(col, c1, smoothstep(-0.26, -0.08, d) * smoothstep(0.02, -0.04, d) * 0.6);
+  col = mix(col, c1, smoothstep(-0.26, -0.08, d) * (1.0 - smoothstep(-0.04, 0.02, d)) * 0.6);
   // Ripples rolling outward from the melting turret.
   float rip = sin(r * 19.0 - p_ripple * 9.0 + ph);
   col = mix(col, c1, clamp(max(rip, 0.0) * 0.65 * p_ripple, 0.0, 1.0) * smoothstep(-0.34, -0.06, d) * 0.55);

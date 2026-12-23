@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
 
   float a = clamp(max(max(coreA, rayA), max(ringA * 0.9, softHalo)), 0.0, 1.0);
   vec3 col = mix(c0, c1, clamp(ringA * (1.0 - coreA) * 0.9, 0.0, 1.0));
-  col = mix(col, c2, clamp(coreA * 0.92 + smoothstep(0.32, 0.0, r) * 0.6, 0.0, 1.0));
+  col = mix(col, c2, clamp(coreA * 0.92 + (1.0 - smoothstep(0.0, 0.32, r)) * 0.6, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.10 / max(ringW, 1e-4));
   return vec4(inked(col, inkD), a);

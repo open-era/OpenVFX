@@ -47,12 +47,12 @@ export const shoveArc = defineShape({
     return vec4(inked(col, inkD), a);
   }
 
-  float quadSafe = smoothstep(0.98, 0.72, abs(uv.x)) * smoothstep(0.98, 0.72, abs(uv.y));
-  float aLead = smoothstep(0.11, -0.02, dLead) * tipFade * (1.0 - u);
-  float aTrail = smoothstep(0.1, -0.02, dTrail) * tipFade * 0.72 * (1.0 - u);
+  float quadSafe = (1.0 - smoothstep(0.72, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.72, 0.98, abs(uv.y)));
+  float aLead = (1.0 - smoothstep(-0.02, 0.11, dLead)) * tipFade * (1.0 - u);
+  float aTrail = (1.0 - smoothstep(-0.02, 0.1, dTrail)) * tipFade * 0.72 * (1.0 - u);
   float a = clamp(max(aLead, aTrail) * quadSafe, 0.0, 0.95);
   vec3 col = mix(c1, c0, clamp(aLead / max(aLead + aTrail, 0.001), 0.0, 1.0));
-  float rim = exp(-pow((uv.x - leadX) / max(thick * 0.5, 0.03), 2.0)) * tipFade;
+  float rim = exp(-pow(abs((uv.x - leadX) / max(thick * 0.5, 0.03)), 2.0)) * tipFade;
   col = mix(col, c2, clamp(rim * 0.78, 0.0, 1.0));
   return vec4(col, a);
 }`,
@@ -95,8 +95,8 @@ export const tyreRollArc = defineShape({
     return vec4(inked(col, inkD), ringM);
   }
 
-  float quadSafe = smoothstep(0.98, 0.7, abs(uv.x)) * smoothstep(0.98, 0.7, abs(uv.y));
-  float ringA = smoothstep(0.08, -0.02, dRing) * (0.5 + 0.5 * tread) * (0.5 + 0.5 * arcMask) * env;
+  float quadSafe = (1.0 - smoothstep(0.7, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.7, 0.98, abs(uv.y)));
+  float ringA = (1.0 - smoothstep(-0.02, 0.08, dRing)) * (0.5 + 0.5 * tread) * (0.5 + 0.5 * arcMask) * env;
   vec3 col = mix(c2, c0, clamp(arcMask, 0.0, 1.0));
   col = mix(col, c1, clamp(tread * 0.65, 0.0, 1.0));
   return vec4(col, clamp(ringA * quadSafe, 0.0, 0.94));

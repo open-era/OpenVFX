@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
   float topLamp = (1.0 - smoothstep(0.0, 0.78, tAlong)) * 0.45 * p_centerLit * clamp(p_glint, 0.3, 1.85);
 
   // Metallic chain link shading: shaded c2 right side -> bright c0 steel body -> hot c1 lamp catch-glint!
-  float bevel = smoothstep(0.14, -0.14, lp.x);
+  float bevel = (1.0 - smoothstep(-0.14, 0.14, lp.x));
   vec3 linkC = mix(c2, c0, 0.46 + 0.54 * bevel);
   linkC = mix(linkC, c1, clamp(topLamp + seqGlint * 0.92, 0.0, 1.0));
 

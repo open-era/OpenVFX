@@ -110,11 +110,11 @@ export const scaffoldTarp = defineShape({
   // Travelling cloth fold shading: bright sunlit billow crests (c1) and crisp reinforced hem/seam ribs (c2).
   float fold = 0.5 + 0.5 * (0.68 * wave1 + 0.32 * wave2);
   float ridge = smoothstep(0.42, 0.86, fold) * (0.38 + 0.62 * hang) * clamp(0.42 + 0.58 * p_gust, 0.0, 1.35);
-  float trough = smoothstep(0.56, 0.14, fold) * (0.30 + 0.52 * hang);
+  float trough = (1.0 - smoothstep(0.14, 0.56, fold)) * (0.30 + 0.52 * hang);
 
   // Stitched reinforced hem border around the tarp perimeter + vertical woven seam bands.
   float hemBand = smoothstep(-0.072, -0.015, dTarp);
-  float seamStripe = smoothstep(0.022, 0.0, abs(abs(q.x) - 0.21)) * (1.0 - hemBand) * 0.50;
+  float seamStripe = (1.0 - smoothstep(0.0, 0.022, abs(abs(q.x) - 0.21))) * (1.0 - hemBand) * 0.50;
   float gromMask = 1.0 - smoothstep(-0.012, 0.012, dGrom);
 
   // Paint roles: c0 main canvas (primary), c1 sunlit billowing crest highlight (core/primary), c2 stitched hem & fold shade (accent).

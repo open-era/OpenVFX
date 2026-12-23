@@ -256,7 +256,7 @@ vec4 shape(vec2 uv) {
   float dBeam = max(abs(q.x) - softConeW, endCap);
 
   float quadFade = 1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y)));
-  float vertFade = smoothstep(-0.82, -0.30, q.y) * smoothstep(0.84, 0.25, q.y);
+  float vertFade = smoothstep(-0.82, -0.30, q.y) * (1.0 - smoothstep(0.25, 0.84, q.y));
 
   // Three gracefully tapered diagonal light streaks (staggered lengths & widths, widest in middle, pointed tips).
   float r1W = max(w * 0.16 * env, max(0.8 * px, 0.95 * PIXEL * S));

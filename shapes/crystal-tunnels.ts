@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   col = inked(col, d);
 
   // Soft halo around the crystal silhouette on glowing themes only.
-  float quadEdge = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadEdge = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = softEdge * 0.20 * halo(max(d, 0.0), 0.22) * quadEdge;
   float bodyA = fillw(d, 0.35) * mix(0.90, 1.0, S);
   float a = max(bodyA, haloA * (1.0 - bodyA));

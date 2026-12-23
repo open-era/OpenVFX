@@ -166,7 +166,7 @@ export const waterReflection = defineShape({
 
   // Depth runs 0 at top waterline (uv.y = 0.94) down to 1 at bottom foreground (uv.y = -0.94).
   float depth = clamp((0.94 - uv.y) / 1.88, 0.0, 1.0);
-  float topEdge = smoothstep(0.98, 0.87, uv.y);
+  float topEdge = (1.0 - smoothstep(0.87, 0.98, uv.y));
   float botEdge = smoothstep(-0.97, -0.58, uv.y);
   float envY = topEdge * botEdge;
 
@@ -254,8 +254,8 @@ export const waterRipples = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float tauU = 6.2831853 * U * (1.0 - p_calm);
   float depth = clamp((0.96 - uv.y) / 1.92, 0.0, 1.0);
-  float envX = smoothstep(0.98, 0.45, abs(uv.x));
-  float envY = smoothstep(0.98, 0.82, uv.y) * smoothstep(-0.98, -0.58, uv.y);
+  float envX = (1.0 - smoothstep(0.45, 0.98, abs(uv.x)));
+  float envY = (1.0 - smoothstep(0.82, 0.98, uv.y)) * smoothstep(-0.98, -0.58, uv.y);
 
   // Horizontal ripple bands (perspective-compressed near waterline).
   float freq = max(p_waveFreq * 0.95, 2.2);

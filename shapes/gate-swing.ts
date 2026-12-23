@@ -137,7 +137,7 @@ vec4 shape(vec2 uv) {
   // Brushed metal shading and a moving sheen that sweeps along the bars.
   float shade = 0.5 + 0.5 * sin(h * 2.2 - L * 1.2 + 0.7);
   float sheenPos = mix(-0.5, 0.55 * p_height + 0.35 * p_width + 0.5, U);
-  float band = exp(-pow((h * 0.55 + L * 0.35 - sheenPos) / 0.34, 2.0));
+  float band = exp(-pow(abs((h * 0.55 + L * 0.35 - sheenPos) / 0.34), 2.0));
   vec3 metal = mix(c1, c0, 0.32 + 0.5 * shade);
   metal = mix(metal, c2, 0.8 * band);
   metal = mix(metal, c0, 0.3 * (1.0 - smoothstep(0.0, w * 0.9, abs(L - Lb))) * step(0.07, h));

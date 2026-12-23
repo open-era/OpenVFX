@@ -158,7 +158,7 @@ export const floorColumn = defineShape({
 
   // Soft-light themes: tall, clearly visible ethereal column of light with luminous rim curtains and core shaft.
   float body = pow(clamp(1.0 - xNorm, 0.0, 1.0), 1.35);
-  float curtain = exp(-pow((xNorm - 0.72) * 3.8, 2.0)) * 0.72;
+  float curtain = exp(-pow(abs((xNorm - 0.72) * 3.8), 2.0)) * 0.72;
   float softA = clamp((body * 0.75 + curtain) * shimmer * vMask * str * 0.92, 0.0, 1.0);
   vec3 softRgb = mix(c0, c1, clamp((1.0 - xNorm) * 0.62 * (1.0 - 0.35 * h) + curtain * 0.35, 0.0, 1.0));
 

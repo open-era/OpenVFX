@@ -105,7 +105,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, clamp(seamGlow * 1.15, 0.0, 1.0));
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float bodyA = fillw(dBody, 0.16);
   float glowA = softMode * EDGE * 0.36 * halo(max(dBody, 0.0), 0.09);
@@ -163,7 +163,7 @@ vec4 shape(vec2 uv) {
   float dLine = sdBox2(uv, vec2(lineW, railH * 0.96));
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.96, 0.78, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y))));
 
   float metalA = fillw(dMetal, 0.22);
   float capA = fillw(dCap, 0.22);

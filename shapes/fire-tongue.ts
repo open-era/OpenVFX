@@ -112,7 +112,7 @@ vec4 shape(vec2 uv) {
   float bodyMask = fill(d);
   float tipMix = smoothstep(0.32, 0.88, hNorm);
   float rimMix = smoothstep(-0.18 * max(sp, 0.1), -0.02, d);
-  float coreBand = mix(step(dCore, 0.0), smoothstep(0.06, -0.08, dCore), clamp(EDGE * 1.4, 0.0, 1.0));
+  float coreBand = mix(step(dCore, 0.0), (1.0 - smoothstep(-0.08, 0.06, dCore)), clamp(EDGE * 1.4, 0.0, 1.0));
   float outerBand = mix(step(0.42, max(tipMix, rimMix * 0.85)), clamp(max(tipMix * 0.92, rimMix * 0.72), 0.0, 1.0), clamp(EDGE * 1.4, 0.0, 1.0));
 
   vec3 rgb = mix(c0, c2, outerBand);

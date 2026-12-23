@@ -46,8 +46,8 @@ export const icingSheet = defineShape({
   float satin = 0.05 * (vnoise(uv * 3.2 + p_phase * 6.0) - 0.5);
 
   // Piped rim bead around the slab and the shadow it throws inward.
-  float rim = exp(-pow((depth - 0.06) / 0.036, 2.0));
-  float rimShadow = exp(-pow((depth - 0.135) / 0.042, 2.0));
+  float rim = exp(-pow(abs((depth - 0.06) / 0.036), 2.0));
+  float rimShadow = exp(-pow(abs((depth - 0.135) / 0.042), 2.0));
   float edgeShade = 1.0 - smoothstep(0.02, 0.16, depth);
 
   // Crease where the flat sheet lifts away into the curl.
@@ -69,7 +69,7 @@ export const icingSheet = defineShape({
   float t = clamp((local - raw) / max(lip, 1e-4), 0.0, 1.0);
   float roll = clamp(0.42 + 0.78 * sin(t * 2.9), 0.0, 1.0);
   vec3 curlCol = mix(c1, c0, roll);
-  float ridge = exp(-pow((t - 0.46) / 0.19, 2.0));
+  float ridge = exp(-pow(abs((t - 0.46) / 0.19), 2.0));
   curlCol = mix(curlCol, c2, 0.85 * ridge);
   float rawTorn = (1.0 - smoothstep(0.0, 0.2, t)) * (0.4 + 0.5 * vnoise(vec2(uv.y * 17.0, p_phase * 5.0)));
   curlCol = mix(curlCol, c2, 0.55 * rawTorn);

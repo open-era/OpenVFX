@@ -198,7 +198,7 @@ vec4 shape(vec2 uv) {
   float phi = atan(rim.y, rim.x) - p_turn;
   float panel = step(0.5, fract(phi * p_panels / 6.2831853));
   vec3 col = mix(c2, mix(c0, c1, panel), smoothstep(0.0, 0.3, cl));
-  float shade = 0.78 + 0.22 * (1.0 - pow(min(abs(rim.x) / r, 1.0), 2.0));
+  float shade = 0.78 + 0.22 * (1.0 - pow(abs(min(abs(rim.x) / r, 1.0)), 2.0));
   col *= mix(1.0, shade, smoothstep(0.1, 0.5, cl));
   float trim = step(circ * k, 0.0) * step(-0.05, circ * k) * low * smoothstep(0.3, 0.6, cl);
   col = mix(col, c2, trim);

@@ -53,7 +53,7 @@ export const warmFurRipples = defineShape({
   float fine = 1.0 - smoothstep(0.008, 0.034, PIXEL);
   float fibre = sin(g * 39.0 + 3.0 * sin(uv.y * 4.8 + h * 6.3 + p_phase) + h * 27.0);
   float nap = 0.5 + 0.5 * fibre * fine;
-  edge -= 0.075 * smoothstep(-0.20, -0.78, uv.y) * prof * (0.35 + 0.65 * h);
+  edge -= 0.075 * (1.0 - smoothstep(-0.78, -0.20, uv.y)) * prof * (0.35 + 0.65 * h);
 
   // The warm wave: crests where the phase is a whole turn, bent along the fur by D.
   float D = p_skew * uv.y * 0.5

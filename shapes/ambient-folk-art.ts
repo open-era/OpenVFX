@@ -60,7 +60,7 @@ export const folkDots = defineShape({
   glsl: `${BODY}
 float folkBack(float x) {
   float k1 = 1.70158, k3 = k1 + 1.0;
-  return 1.0 + k3 * pow(x - 1.0, 3.0) + k1 * pow(x - 1.0, 2.0);
+  return 1.0 + k3 * pow(x - 1.0, 3.0) + k1 * pow(abs(x - 1.0), 2.0);
 }
 vec4 shape(vec2 uv) {
   vec2 q = uv * SIZE;

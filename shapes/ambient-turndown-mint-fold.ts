@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   float dx = (uv.x - sweepX) / 0.28;
   float dy = uv.y / 0.14;
   float contactGlint = exp(-(dx * dx + dy * dy)) * clamp(p_glow, 0.3, 2.0);
-  float edgeTrim = exp(-pow(abs(abs(uv.y) - 0.15 * endTaper) / mix(0.024, 0.014, cel), 2.0)) * step(abs(uv.x), 0.74);
+  float edgeTrim = exp(-pow(abs(abs(abs(uv.y) - 0.15 * endTaper) / mix(0.024, 0.014, cel)), 2.0)) * step(abs(uv.x), 0.74);
 
   // Soft themes: carpet mat fades gently toward its outer ends; flat themes: 100% solid inked carpet & brass strip
   float softFade = exp(-pow(abs(uv.x) / 0.62, 2.2)) * exp(-pow(abs(uv.y) / 0.15, 2.2));

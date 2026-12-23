@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   float cover = max(solidCov, glowCov);
 
   float yn = clamp(uv.y / max(barH, 0.01), -1.0, 1.0);
-  float spec = exp(-pow((yn - 0.35) * 2.5, 2.0));
+  float spec = exp(-pow(abs((yn - 0.35) * 2.5), 2.0));
   vec3 barCol = mix(c0, c2, spec * 0.55);
   barCol = mix(barCol, c1, spec * 0.48);
   barCol = inked(barCol, min(dBar, dEnds));

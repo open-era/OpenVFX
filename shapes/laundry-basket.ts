@@ -29,7 +29,7 @@ export const laundryBasket = defineShape({
   float cell = mod(floor(fx) + floor(fy), 2.0);
   float seamX = min(fract(fx), 1.0 - fract(fx));
   float seamY = min(fract(fy), 1.0 - fract(fy));
-  float groove = smoothstep(0.10, 0.0, min(seamX, seamY));
+  float groove = (1.0 - smoothstep(0.0, 0.10, min(seamX, seamY)));
   float shade = 0.74 + 0.26 * (1.0 - bx / max(w, 0.05));
   vec3 weave = mix(c0, c1, cell) * (1.0 - 0.42 * groove) * shade;
   if (p_front > 0.5) {

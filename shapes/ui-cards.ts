@@ -37,7 +37,7 @@ export const cardStack = defineShape({
   // The body of a card, its bright upper edge and the thin dark line between two cards.
   float hi = smoothstep(0.5, 0.78, f);
   float lit = clamp(yy / max(hgt, 1e-3), 0.0, 1.0);
-  float g = exp(-pow((lit - p_glint) / 0.1, 2.0)) * step(-0.001, p_glint) * step(p_glint, 1.001);
+  float g = exp(-pow(abs((lit - p_glint) / 0.1), 2.0)) * step(-0.001, p_glint) * step(p_glint, 1.001);
   vec3 col = mix(c0, c2, 1.0 - smoothstep(0.22, 0.34, f));
   col = mix(col, c1, max(hi * 0.85, g));
   float db = min(f, 1.0 - f) * p_pitch;

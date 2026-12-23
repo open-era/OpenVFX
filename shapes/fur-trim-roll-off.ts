@@ -42,13 +42,13 @@ vec4 shape(vec2 uv) {
       best = m;
       vec3 col = mix(c1, c0, smoothstep(0.0, 0.32, wc));
       col = mix(col, c2, 0.36 * smoothstep(0.68, 1.0, wc) + 0.24 * hs);
-      col = mix(col, c1, 0.6 * smoothstep(0.10, 0.0, crease) * smoothstep(0.22, 0.7, wc));
+      col = mix(col, c1, 0.6 * (1.0 - smoothstep(0.0, 0.10, crease)) * smoothstep(0.22, 0.7, wc));
       col = mix(col, c1, 0.35 * smoothstep(0.6, 1.0, abs(q) / max(hw, 0.05)));
-      float sheenBand = smoothstep(0.32, 0.0, abs(q + hw * 0.26));
+      float sheenBand = (1.0 - smoothstep(0.0, 0.32, abs(q + hw * 0.26)));
       float sheenW = smoothstep(0.07, 0.22, wc) * (1.0 - smoothstep(0.55, 0.85, wc));
       float shimmer = 0.68 + 0.32 * sin(12.56637 * U + i * 1.7 + p_seed * 9.0);
       col = mix(col, c2, 0.85 * sheenBand * sheenW * max(shimmer, 0.32));
-      float glint = smoothstep(0.82, 1.0, wc) * smoothstep(0.5, 0.05, abs(qc) * 2.0);
+      float glint = smoothstep(0.82, 1.0, wc) * (1.0 - smoothstep(0.05, 0.5, abs(qc) * 2.0));
       col = mix(col, c2, 0.65 * glint);
       tint = col;
     }

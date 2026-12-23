@@ -20,9 +20,9 @@ export const barkDarkening = defineShape({
   float x = uv.x - sway;
 
   // Natural tree trunk silhouette: flared root base, gentle upward taper, and an organic side burl.
-  float flare = 1.0 + 0.18 * smoothstep(-0.12, -0.76, uv.y) - 0.08 * smoothstep(0.18, 0.76, uv.y);
+  float flare = 1.0 + 0.18 * (1.0 - smoothstep(-0.76, -0.12, uv.y)) - 0.08 * smoothstep(0.18, 0.76, uv.y);
   float burlSide = PLAY < 0.5 ? 1.0 : -1.0;
-  float burl = exp(-pow((uv.y - 0.18) * 5.4, 2.0)) * smoothstep(0.0, 0.34, x * burlSide) * 0.095;
+  float burl = exp(-pow(abs((uv.y - 0.18) * 5.4), 2.0)) * smoothstep(0.0, 0.34, x * burlSide) * 0.095;
   float halfW = p_width * 0.68 * flare + burl;
 
   // Slightly curved cylindrical trunk ends and rough stepped bark edge profile.
@@ -45,7 +45,7 @@ export const barkDarkening = defineShape({
   float knotR = length(vec2(dk.x * 1.55, dk.y));
   float knotPush = exp(-knotR * knotR * 26.0) * 0.12;
   float warpedX = x + (dk.x / max(knotR + 0.08, 0.08)) * knotPush;
-  float knotRing = smoothstep(0.16, 0.045, knotR) * (0.5 + 0.5 * sin(knotR * 46.0));
+  float knotRing = (1.0 - smoothstep(0.045, 0.16, knotR)) * (0.5 + 0.5 * sin(knotR * 46.0));
 
   // Anastomosing organic bark fissures and chunky diamond plates (no uniform parallel stripes).
   float scaleR = p_ridges * 0.82;

@@ -66,9 +66,9 @@ export const shingleFootprint = defineShape({
 
   // Low-sun sweeping wet water-film sheen band gliding across the footprint basin
   float sweepPos = -0.75 + p_gleam * 1.5;
-  float sheenBand = exp(-pow((q.y * 0.8 + q.x * 0.45 - sweepPos) / 0.25, 2.0));
+  float sheenBand = exp(-pow(abs((q.y * 0.8 + q.x * 0.45 - sweepPos) / 0.25), 2.0));
   // Bright meniscus lip right inside the foot edge where water pools against the pebbles
-  float meniscus = exp(-pow((dAll + 0.025 * shrink) / max(0.045 * shrink, 0.02), 2.0));
+  float meniscus = exp(-pow(abs((dAll + 0.025 * shrink) / max(0.045 * shrink, 0.02)), 2.0));
   float wetHighlight = clamp((sheenBand * 0.95 + meniscus * 0.78) * p_sheen, 0.0, 1.0);
 
   // Subtle soft glow around the gleaming wet print on soft themes only

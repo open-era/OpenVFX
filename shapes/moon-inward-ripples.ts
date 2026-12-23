@@ -47,10 +47,10 @@ export const inwardRipple = defineShape({
   float crest = fillw(lead, 0.18);
   float wake = fillw(wakeD, 0.11) * p_echo;
   // Crescent brightness: the crest catches the moonlight on the viewer side (below in 2D).
-  float near = 0.6 + 0.4 * smoothstep(0.35, -0.75, uv.y);
+  float near = 0.6 + 0.4 * (1.0 - smoothstep(-0.75, 0.35, uv.y));
   float edge = clamp((p_radius + p_width * 0.5 - rr) / max(p_width, 0.001), 0.0, 1.0);
   vec3 col = mix(c1, c0, edge * edge);
-  col = mix(col, c2, 0.55 * smoothstep(0.5, 0.05, edge));
+  col = mix(col, c2, 0.55 * (1.0 - smoothstep(0.05, 0.5, edge)));
   col = mix(col, c2, (1.0 - near) * 0.45);
   col = mix(col, c2, 0.6 * wake * (1.0 - crest));
   float body = max(crest, wake);

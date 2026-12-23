@@ -40,7 +40,7 @@ vec4 shape(vec2 uv) {
   float cover = max(solidCov, glowCov);
 
   float yn = clamp(uv.y / max(barH, 0.01), -1.0, 1.0);
-  float spec = exp(-pow((yn - 0.36) * 2.5, 2.0));
+  float spec = exp(-pow(abs((yn - 0.36) * 2.5), 2.0));
   vec3 barCol = mix(c0, c2, spec * 0.5);
   barCol = mix(barCol, c1, spec * 0.45);
   barCol = inked(barCol, min(dBar, dEnds));
@@ -174,8 +174,8 @@ vec4 shape(vec2 uv) {
 
   // Rolled bottom lip cylinder shaded in c0/c1 with c2 crease accent
   float rYn = clamp((uv.y - (botY + rollR * 0.45)) / max(rollR, 0.01), -1.0, 1.0);
-  vec3 rollCol = mix(c0, c1, smoothstep(0.25, -0.85, rYn) * 0.78);
-  rollCol = mix(rollCol, c2, exp(-pow((rYn - 0.35) * 2.5, 2.0)) * 0.55);
+  vec3 rollCol = mix(c0, c1, (1.0 - smoothstep(-0.85, 0.25, rYn)) * 0.78);
+  rollCol = mix(rollCol, c2, exp(-pow(abs((rYn - 0.35) * 2.5), 2.0)) * 0.55);
   rollCol = inked(rollCol, dRoll);
 
   vec3 solidRgb = mix(mapCol, rollCol, rollCov * step(dRoll, dSheet + 0.02));

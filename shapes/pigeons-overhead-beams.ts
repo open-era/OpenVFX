@@ -12,7 +12,7 @@ float beamDist(vec2 p, float hl, float r, float cy) {
 vec3 beamPaint(vec2 p, float hl, float r, float cy, float seed) {
   float t = clamp((p.y - cy) / max(r * 0.72, 0.01), -1.0, 1.0);
   float grain = 0.5 + 0.5 * sin(p.x * 17.0 + seed * 7.0 + sin(p.x * 5.5 + seed * 2.3) * 1.6 + t * 1.8);
-  vec3 base = mix(c0, c1, smoothstep(-0.15, -0.95, t));
+  vec3 base = mix(c0, c1, (1.0 - smoothstep(-0.95, -0.15, t)));
   base = mix(base, c2, 0.72 * smoothstep(0.05, 0.85, t));
   base *= 0.88 + 0.12 * grain;
   float cap = smoothstep(hl - r * 0.62, hl - r * 0.42, abs(p.x)) * (1.0 - smoothstep(0.35, 0.85, abs(t)));
@@ -125,8 +125,8 @@ vec4 shape(vec2 uv) {
       float body = min(min(bodyD, headD), tailD);
       float dAll = min(body, min(wingD, beakD));
       vec3 bcol = c0;
-      bcol = mix(bcol, c1, 0.55 * smoothstep(0.45, -0.1, r.y) * smoothstep(-0.7, 1.0, r.x));
-      bcol = mix(bcol, c1, smoothstep(-0.3, -0.9, r.y));
+      bcol = mix(bcol, c1, 0.55 * (1.0 - smoothstep(-0.1, 0.45, r.y)) * smoothstep(-0.7, 1.0, r.x));
+      bcol = mix(bcol, c1, (1.0 - smoothstep(-0.9, -0.3, r.y)));
       bcol = mix(bcol, c2, 0.78 * smoothstep(0.5, 0.74, r.y));
       vec3 wcol = mix(c1, c2, smoothstep(0.25, 0.7, abs(r.x) / max(wl, 0.1) + 0.08 * sin(r.y * 14.0)));
       wcol *= 0.86 + 0.14 * sin(r.y * 16.0 + r.x * 5.0);

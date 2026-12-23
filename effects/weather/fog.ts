@@ -267,6 +267,13 @@ export default defineEffect({
       glow: 0.75,
       params: { density: 2, height: 5.2, area: 22, parting: 0.1, billow: 0.75, far: 1.6, wisps: 8, drift: 1 },
     },
+    gale: {
+      about: 'Thick overcast fog driven hard sideways by a howling gale: dense, wide unbroken banks race across the ground in long wind-combed sheets with fast streaking wisps.',
+      colors: ['#c6d7e4', '#2f4356', '#eef6fc'],
+      speed: 1.4,
+      glow: 0.45,
+      params: { density: 2, height: 4.6, drift: 3, area: 19, parting: 0.12, billow: 0.62, far: 1.6, wisps: 22 },
+    },
   },
   build(fx) {
     make(fx, false);

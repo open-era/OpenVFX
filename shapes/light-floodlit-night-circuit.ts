@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
 
   // Steel tower in c1 (secondary) with truss-rung highlights in c0 so the silhouette reads over dark backdrops.
   float rung = step(0.68, fract((p.y + 0.82) * 5.5)) * step(p.y, 0.45);
-  float metalHi = smoothstep(0.05, -0.05, p.x);
+  float metalHi = (1.0 - smoothstep(-0.05, 0.05, p.x));
   vec3 steelCol = mix(c1, c0, clamp(metalHi * 0.35 + rung * 0.28 + w * 0.12, 0.0, 0.72));
 
   // Lamp bank shifts from dull c1 warm-up filament -> vivid c0 -> blazing c2 hard white as p_warm rises.
@@ -117,7 +117,7 @@ export const floodBeam = defineShape({
 
   // Outer flank preserves strong c1 (secondary), mid beam carries c0 (primary), inner core blazes c2 (hard white).
   float innerCore = mix(step(xNorm, 0.34 + 0.16 * w), pow(1.0 - xNorm, 2.7), softOn);
-  float flankMix = mix(step(xNorm, 0.68), smoothstep(0.82, 0.32, xNorm), softOn);
+  float flankMix = mix(step(xNorm, 0.68), (1.0 - smoothstep(0.32, 0.82, xNorm)), softOn);
   vec3 edgeCol = mix(c1, c0, flankMix * (0.30 + 0.62 * smoothstep(0.1, 0.78, w)));
   vec3 midCol = mix(edgeCol, c0, flankMix * clamp(p_tint * 0.32, 0.0, 0.55));
   vec3 col = mix(midCol, c2, clamp(innerCore * smoothstep(0.35, 0.96, w) * (0.56 + 0.34 * min(p_tint, 1.5)), 0.0, 1.0));
@@ -181,7 +181,7 @@ vec4 shape(vec2 uv) {
 
   // Travelling specular glint sweeping along the merged floodlit asphalt.
   float sweepX = mix(-0.95, 0.95, clamp(p_sweep, 0.0, 1.0));
-  float glint = exp(-pow((tp.x - sweepX) * 4.2, 2.0)) * smoothstep(0.55, 0.95, fa);
+  float glint = exp(-pow(abs((tp.x - sweepX) * 4.2), 2.0)) * smoothstep(0.55, 0.95, fa);
 
   // Vivid c0 (accent) track body, c1 (secondary) outer illuminated run-off border, c2 (core) merged blazing centre.
   float rimN = clamp(-dSheet / 0.30, 0.0, 1.0);

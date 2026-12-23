@@ -149,7 +149,7 @@ export const tapeDistanceTicks = defineShape({
 
   // Brighten ticks near the active scan head (or near closing inner ends).
   float headX = mix(-p_span, p_span, clamp(p_headPos, 0.0, 1.0));
-  float nearHead = exp(-pow((uv.x - headX) * ASPECT / max(0.32, p_halfH * 1.25), 2.0));
+  float nearHead = exp(-pow(abs((uv.x - headX) * ASPECT / max(0.32, p_halfH * 1.25)), 2.0));
   float chevSelect = step(dChev, dTick);
   vec3 col = mix(c0, c2, 0.16 * (1.0 - isMajor) + 0.22 * chevSelect);
   col = mix(col, c1, clamp(0.28 * isMajor + 0.62 * nearHead, 0.0, 1.0));

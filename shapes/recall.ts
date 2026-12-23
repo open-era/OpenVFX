@@ -179,8 +179,8 @@ vec4 shape(vec2 uv) {
 
   // Travelling highlight wave during channel, plus ignition flare on the most recently lit rune.
   float wDiff = abs(fract(slotPos - p_wave + 0.5) - 0.5) * 2.0;
-  float waveGlow = smoothstep(0.32, 0.0, wDiff) * litRaw;
-  float igniteFlash = smoothstep(0.45, 0.0, abs(p_lit * nR - idx - 0.5)) * step(p_lit, 0.99);
+  float waveGlow = (1.0 - smoothstep(0.0, 0.32, wDiff)) * litRaw;
+  float igniteFlash = (1.0 - smoothstep(0.0, 0.45, abs(p_lit * nR - idx - 0.5))) * step(p_lit, 0.99);
   float hotMix = clamp(max(waveGlow * 0.75, igniteFlash * 0.92), 0.0, 1.0);
 
   // Focused halo around lit rune strokes so they glow without blurring into solid blobs.

@@ -188,7 +188,7 @@ vec4 shape(vec2 uv) {
       vec2 qf = cstHelixFrontQ(q, ct);
       if (qf.y <= 0.015) {
         float dFront = cstEllipRing(qf, ct.rx, ct.ry, halfW);
-        float frontA = fillw(dFront, 0.08) * smoothstep(0.015, -0.012, qf.y);
+        float frontA = fillw(dFront, 0.08) * (1.0 - smoothstep(-0.012, 0.015, qf.y));
         float angF = atan(qf.y / max(ct.ry, 1e-4), qf.x / max(ct.rx, 1e-4));
         float shineF = pow(0.5 + 0.5 * cos(angF * 2.0 + 0.9), 2.2);
         float inkD = dFront * max(1.0, 0.14 / max(halfW, 1e-4));
@@ -242,7 +242,7 @@ vec4 shape(vec2 uv) {
       if (ct.crest > 0.14) {
         vec2 q = rot2(ct.tilt) * (uv - ct.center);
         vec2 qf = cstHelixFrontQ(q, ct);
-        float frontMask = smoothstep(0.02, -0.015, qf.y);
+        float frontMask = (1.0 - smoothstep(-0.015, 0.02, qf.y));
         float d = cstEllipRing(qf, ct.rx, ct.ry, halfW * ct.crest);
         float w = halfW * ct.crest;
 

@@ -17,7 +17,7 @@ export const cloakSleeveFlare = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.015) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Asymmetric fantasy bell sleeve: fitted upper forearm seam, dramatic weighted lower cloth drape!
@@ -33,7 +33,7 @@ export const cloakSleeveFlare = defineShape({
 
   // Curved open cuff rim arcs gracefully outward at xMax, draping slightly forward at the lower tip.
   float ny = (uv.y - midY) / halfH;
-  float rimCurve = xMax - 0.14 * (ny * ny) + 0.08 * smoothstep(0.0, -1.0, ny) * op + scallop;
+  float rimCurve = xMax - 0.14 * (ny * ny) + 0.08 * (1.0 - smoothstep(-1.0, 0.0, ny)) * op + scallop;
   float dVert = max(uv.y - yTop, yBot - uv.y);
   float dSleeve = max(max(xMin - uv.x, uv.x - rimCurve), dVert);
   float sleeveMask = fillw(dSleeve, 0.38);
@@ -93,7 +93,7 @@ export const featherFanBurst = defineShape({
   float reach = clamp(p_reach, 0.0, 0.84);
   if (open <= 0.015 || reach <= 0.04) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Shift origin slightly left so the forward (+x) feather fan fills the quad richly.

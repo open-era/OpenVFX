@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float localWarm = mix(warmRaw, floor(warmRaw * 3.0 + 0.2) / 3.0, S * 0.75);
 
   // Travelling thermal front right at the softening boundary.
-  float frontBand = exp(-pow((warmRaw - 0.52) * 5.0, 2.0)) * smoothstep(0.04, 0.2, p_warmth) * smoothstep(1.0, 0.84, p_warmth);
+  float frontBand = exp(-pow(abs((warmRaw - 0.52) * 5.0), 2.0)) * smoothstep(0.04, 0.2, p_warmth) * (1.0 - smoothstep(0.84, 1.0, p_warmth));
   float frontSolid = step(0.35, frontBand);
   float front = mix(frontBand, frontSolid * 0.85, S);
 

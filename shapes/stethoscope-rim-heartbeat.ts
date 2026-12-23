@@ -40,8 +40,8 @@ vec4 shape(vec2 uv) {
   vec3 rgb = mix(c1 * 0.58, c0, face);
 
   // Diaphragm groove ring and fine brushed outer groove.
-  float grooveA = smoothstep(0.024, 0.007, abs(r - 0.52));
-  float grooveB = smoothstep(0.014, 0.004, abs(r - 0.4));
+  float grooveA = (1.0 - smoothstep(0.007, 0.024, abs(r - 0.52)));
+  float grooveB = (1.0 - smoothstep(0.004, 0.014, abs(r - 0.4)));
   rgb = mix(rgb, c1 * 0.52, clamp((grooveA + grooveB * 0.55) * 0.5, 0.0, 0.65));
 
   // Heartbeat sheen breathing over the diaphragm.
@@ -50,14 +50,14 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, clamp(heartRing * 0.52, 0.0, 0.72));
 
   // Recessed centre button ring and bright centre.
-  float hub = smoothstep(0.105, 0.08, r);
-  float hubRim = smoothstep(0.135, 0.105, r) * (1.0 - hub);
+  float hub = (1.0 - smoothstep(0.08, 0.105, r));
+  float hubRim = (1.0 - smoothstep(0.105, 0.135, r)) * (1.0 - hub);
   rgb = mix(rgb, c1 * 0.5, clamp(hubRim * 0.8, 0.0, 0.8));
   vec3 hubRgb = mix(c0, c2, 0.5 + 0.4 * clamp(p_pulse, 0.0, 1.0));
   rgb = mix(rgb, hubRgb, hub * 0.92);
 
   // Soft specular highlight on the upper-left of the face.
-  float sg = smoothstep(0.3, 0.05, length(p - vec2(-0.28, 0.33)));
+  float sg = (1.0 - smoothstep(0.05, 0.3, length(p - vec2(-0.28, 0.33))));
   rgb = mix(rgb, c2, clamp(sg * 0.52, 0.0, 0.72));
 
   // Recessed seam where the face meets the outer bezel.
@@ -68,10 +68,10 @@ vec4 shape(vec2 uv) {
   float bez = smoothstep(0.648, 0.672, r);
   float bezSheen = 0.5 + 0.5 * cos(ang * 2.0 - 0.95 + p_seedShift);
   vec3 bezRgb = mix(c1 * 0.46, mix(c0, c1, 0.35), 0.25 + 0.75 * bezSheen);
-  float bezHi = smoothstep(0.021, 0.005, abs(r - 0.722));
+  float bezHi = (1.0 - smoothstep(0.005, 0.021, abs(r - 0.722)));
   bezRgb = mix(bezRgb, c2, bezHi * 0.55);
   vec3 lugRgb = mix(c1 * 0.5, c0, 0.42 + 0.25 * smoothstep(-0.1, 0.1, across));
-  float lugHi = smoothstep(0.021, 0.004, abs(across - 0.085));
+  float lugHi = (1.0 - smoothstep(0.004, 0.021, abs(across - 0.085)));
   lugRgb = mix(lugRgb, c2, lugHi * 0.4);
 
   float isLug = step(dLug, dDisc);

@@ -56,8 +56,8 @@ export const zipperTrack = defineShape({
   // Bright release flash wave chasing right behind the pull slider as each tooth unhooks.
   float distToSlider = abs(uv.x - (sliderX - 0.04));
   float flashWave = exp(-distToSlider * (9.5 / max(p_flash, 0.3))) * clamp(p_flash, 0.25, 1.9);
-  float isTooth = smoothstep(0.015, -0.015, dTooth);
-  float isTape = smoothstep(0.015, -0.015, dTape) * (1.0 - isTooth * 0.7);
+  float isTooth = (1.0 - smoothstep(-0.015, 0.015, dTooth));
+  float isTape = (1.0 - smoothstep(-0.015, 0.015, dTape)) * (1.0 - isTooth * 0.7);
 
   vec3 col = mix(c2, c0, clamp(isTooth + isTape * 0.45, 0.0, 1.0));
   col = mix(col, c1, clamp(flashWave * (0.55 + 0.45 * isTooth), 0.0, 1.0));
@@ -97,8 +97,8 @@ vec4 shape(vec2 uv) {
   float d = min(dSlider, dTab);
   float a = max(fillw(d, 0.18), EDGE * 0.48 * p_bloom * halo(max(d, 0.0), 0.10));
 
-  float isSlider = smoothstep(0.015, -0.015, dSlider);
-  float sheen = smoothstep(0.16, 0.0, abs(uv.y - 0.06));
+  float isSlider = (1.0 - smoothstep(-0.015, 0.015, dSlider));
+  float sheen = (1.0 - smoothstep(0.0, 0.16, abs(uv.y - 0.06)));
   vec3 col = mix(c0, c2, isSlider * 0.85);
   col = mix(col, c1, sheen * 0.58);
   return vec4(inked(col, d), a);

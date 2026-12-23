@@ -303,7 +303,7 @@ vec4 shape(vec2 uv) {
   float blur = 0.12 + 0.24 * p_softness;
   float coneM = halo(max(dCone, 0.0), blur);
   float rayM = halo(max(dRay, 0.0), blur * 0.6);
-  float endFade = smoothstep(-0.92, -0.25, p.y) * smoothstep(0.92, 0.35, p.y);
+  float endFade = smoothstep(-0.92, -0.25, p.y) * (1.0 - smoothstep(0.35, 0.92, p.y));
   float a = clamp(max(coneM * 0.56, rayM * 0.78), 0.0, 1.0) * endFade * smoothstep(0.0, 0.08, g);
   vec3 rgb = mix(c2, c0, clamp(coneM, 0.0, 1.0));
   rgb = mix(rgb, c1, rayM * 0.7);

@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   float ox = max(max(-p_back - p.x, p.x - p_len), 0.0);
   float out0 = length(vec2(oy, ox));
   float chordD = length(vec2(abs(abs(p.y) - p_tw), ox));
-  float diag = min(abs(p.y - p_tw * (2.0 * f - 1.0)), abs(p.y + p_tw * (2.0 * f - 1.0))) / sqrt(1.0 + pow(2.0 * p_tw / pw, 2.0));
+  float diag = min(abs(p.y - p_tw * (2.0 * f - 1.0)), abs(p.y + p_tw * (2.0 * f - 1.0))) / sqrt(1.0 + pow(abs(2.0 * p_tw / pw), 2.0));
   float braceD = length(vec2(diag, out0));
   float postD = length(vec2(min(f, 1.0 - f) * pw, out0));
   float node = length(vec2(min(f, 1.0 - f) * pw, abs(abs(p.y) - p_tw)));

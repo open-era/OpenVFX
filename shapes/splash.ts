@@ -79,14 +79,14 @@ export const splashCrown = defineShape({
 
   // Vertical sheet flutes + deep secondary shadow in lower cup/inner wall + crisp white-foam crest along top cusps.
   float flute = 0.5 + 0.5 * cos(waveArg);
-  float isInner = smoothstep(0.06, -0.06, dInner);
-  float rimFoam = smoothstep(0.18, 0.0, abs(hRaw - rimH)) + smoothstep(0.02, -0.02, dBead);
+  float isInner = (1.0 - smoothstep(-0.06, 0.06, dInner));
+  float rimFoam = (1.0 - smoothstep(0.0, 0.18, abs(hRaw - rimH))) + (1.0 - smoothstep(-0.02, 0.02, dBead));
   float shade = clamp(0.28 + 0.46 * (h / max(rimH, 0.08)) + 0.26 * flute - 0.34 * isInner, 0.0, 1.0);
   vec3 waterRgb = mix(c2, c0, shade);
   vec3 colRgb = mix(waterRgb, c1, clamp(rimFoam * 0.88 + 0.2 * flute * upperZone, 0.0, 1.0));
 
   // Only ink the thicker lower skirt in flat themes so delicate upper crown spikes stay bright frothy water.
-  float inkAmt = smoothstep(0.58, 0.16, h / max(rimH, 0.1)) * step(0.0, dBead);
+  float inkAmt = (1.0 - smoothstep(0.16, 0.58, h / max(rimH, 0.1))) * step(0.0, dBead);
   vec3 litRgb = mix(colRgb, inked(colRgb, dFinal), inkAmt * (1.0 - rimFoam * 0.8));
 
   float a = max(bodyA, glowA);
@@ -127,9 +127,9 @@ vec4 shape(vec2 uv) {
 
   // Tapered liquid shaft with curved elliptical water base and a neck pinch just beneath the apex bead.
   float baseFlare = 1.0 + 0.88 * exp(-h * 10.0);
-  float neckPinch = 1.0 - p_pinch * 0.44 * exp(-pow((tH - 0.74) * 5.0, 2.0));
+  float neckPinch = 1.0 - p_pinch * 0.44 * exp(-pow(abs((tH - 0.74) * 5.0), 2.0));
   float shaftW = p_width * 0.58 * baseFlare * (1.0 - 0.3 * tH) * neckPinch;
-  float baseArc = 0.055 * pow(clamp(dx / max(p_width * 1.05, 0.05), -1.0, 1.0), 2.0) - 0.035;
+  float baseArc = 0.055 * pow(abs(clamp(dx / max(p_width * 1.05, 0.05), -1.0, 1.0)), 2.0) - 0.035;
   float dShaft = max(max(ax - shaftW, hRaw - p_rise * 0.9), baseArc - hRaw);
 
   // Bulbous droplet bead at the top of the rebound spout.
@@ -146,14 +146,14 @@ vec4 shape(vec2 uv) {
 
   // Glossy liquid shading: deeper c2 shadow on right & base, vivid c0 body, bright c1 specular highlight along left & bead.
   float sideShade = clamp(0.55 - 0.58 * (dx / max(shaftW + 0.05, 0.05)), 0.0, 1.0);
-  float spec = smoothstep(0.045, 0.0, abs(dx + shaftW * 0.34)) * smoothstep(0.08, 0.85, tH);
+  float spec = (1.0 - smoothstep(0.0, 0.045, abs(dx + shaftW * 0.34))) * smoothstep(0.08, 0.85, tH);
   float topGlint = smoothstep(headR * 0.9, 0.0, length(hp - vec2(-headR * 0.25, headR * 0.22)));
   vec3 waterRgb = mix(c2, c0, clamp(0.24 + 0.76 * sideShade * (0.45 + 0.55 * tH), 0.0, 1.0));
   vec3 colRgb = mix(waterRgb, c1, clamp(0.74 * spec + 0.88 * topGlint, 0.0, 1.0));
 
   float a = max(bodyA, glowA);
   // Subtle ink only on the lower shaft so the liquid tip never gets a heavy black cap.
-  vec3 litRgb = mix(colRgb, inked(colRgb, d), 0.55 * smoothstep(0.85, 0.2, tH));
+  vec3 litRgb = mix(colRgb, inked(colRgb, d), 0.55 * (1.0 - smoothstep(0.2, 0.85, tH)));
   vec3 finalRgb = mix(c0, litRgb, clamp(bodyA / max(a, 1e-4), 0.0, 1.0));
   return vec4(finalRgb, clamp(a, 0.0, 1.0));
 }`,

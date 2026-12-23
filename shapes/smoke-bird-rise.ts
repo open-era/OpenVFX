@@ -150,7 +150,7 @@ vec4 shape(vec2 uv) {
 
   // Keep head & beak razor-clear while billowing the wings and trailing tail feathers into soft curling smoke.
   float headCalm = smoothstep(0.20, 0.48, length(p - vec2(0.24, 0.44)));
-  float trailWeight = mix(0.42, 1.35, smoothstep(0.36, -0.52, p.y));
+  float trailWeight = mix(0.42, 1.35, (1.0 - smoothstep(-0.52, 0.36, p.y)));
   float billowDisp = (n1 - 0.48) * 0.16 * bl * headCalm * trailWeight;
 
   // Organic wispy erosion when forming (0->1) and dissolving (1->0) so flat themes shrink cleanly to zero.
@@ -166,7 +166,7 @@ vec4 shape(vec2 uv) {
   if (alpha <= 0.002) return vec4(0.0);
 
   // Rich three-role smoky volume shading across c0 (core/body), c1 (mid-wing billows), c2 (pale upper ridges/rim).
-  float isFront = smoothstep(0.03, -0.03, dFront - dRight);
+  float isFront = (1.0 - smoothstep(-0.03, 0.03, dFront - dRight));
   float ridge = smoothstep(-0.16, 0.0, dBase);
   float upLift = smoothstep(-0.68, 0.52, p.y);
   float wingSpan = smoothstep(0.14, 0.78, abs(p.x));
@@ -218,7 +218,7 @@ vec4 shape(vec2 uv) {
 
   float ySpan = clamp((uv.y + 0.86) / 1.72, 0.0, 1.0);
   float vertEnv = sin(ySpan * 3.14159265);
-  float vertFade = pow(max(vertEnv, 0.0), 1.65) * smoothstep(0.0, 0.24, ySpan) * smoothstep(1.0, 0.74, ySpan);
+  float vertFade = pow(max(vertEnv, 0.0), 1.65) * smoothstep(0.0, 0.24, ySpan) * (1.0 - smoothstep(0.74, 1.0, ySpan));
 
   vec2 nUv = mod(vec2(uv.x * 1.9 + fract(PLAY * 11.7) * 8.0, uv.y * 1.5 - p_phase * 2.4 + fract(SEED * 5.3) * 8.0), 32.0);
   float drift = fbm(nUv);

@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   float alpha = max(solidCov, bloom);
 
   // Shading: glass glows warm c0 -> c2 at filament centre, pendant socket & cord in c1 (secondary).
-  float coreHeat = smoothstep(0.39, 0.0, length(p - vec2(0.0, -0.06)));
+  float coreHeat = (1.0 - smoothstep(0.0, 0.39, length(p - vec2(0.0, -0.06))));
   vec3 glassRgb = mix(mix(c0, c1, 0.16), c2, clamp(coreHeat * (0.34 + 0.28 * EDGE) * glowPulse, 0.0, 0.68));
   vec3 rgb = mix(glassRgb, c1, clamp(covSocket, 0.0, 1.0));
   rgb = mix(rgb, c2, clamp(covFil * (0.85 + 0.15 * glowPulse), 0.0, 1.0));

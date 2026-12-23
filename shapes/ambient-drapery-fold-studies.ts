@@ -188,7 +188,7 @@ vec4 shape(vec2 uv) {
   float castShadow = smoothstep(0.50 - edgeSharp, 0.50 + edgeSharp, cellU)
                    * (1.0 - smoothstep(0.50 + shadowReach - edgeSharp, 0.50 + shadowReach + edgeSharp, cellU));
   // Combine self-shadowing (leeward slope) with crisp cast shadow wedge.
-  float shade = clamp(castShadow * (0.72 + 0.35 * p_shadowDepth) + smoothstep(0.15, -0.55, ndl) * (0.55 + 0.32 * p_shadowDepth), 0.0, 1.0);
+  float shade = clamp(castShadow * (0.72 + 0.35 * p_shadowDepth) + (1.0 - smoothstep(-0.55, 0.15, ndl)) * (0.55 + 0.32 * p_shadowDepth), 0.0, 1.0);
   // Subtle cel quantization in flat themes so toon/pixel read like classic graphic ink drapery studies.
   float shadeFlat = step(0.28, shade) * 0.55 + step(0.62, shade) * 0.45;
   float shadeFinal = mix(shade, shadeFlat, S);
@@ -217,7 +217,7 @@ vec4 shape(vec2 uv) {
 
   vec4 outC = vec4(inked(colRgb, dClothN), clothA);
   // Subtle grazing rim lift on the left edge facing the lamp (soft themes only).
-  float leftEdge = smoothstep(-0.35, -0.80, p.x);
+  float leftEdge = (1.0 - smoothstep(-0.80, -0.35, p.x));
   float rimGlow = (1.0 - S) * EDGE * 0.26 * p_beam * leftEdge * halo(max(dClothN, 0.0), 0.10);
   outC = dlOver(outC, vec4(mix(c0, c1, 0.55), rimGlow));
   return outC;

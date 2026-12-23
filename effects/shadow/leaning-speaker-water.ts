@@ -2,9 +2,6 @@ import { defineEffect, ease } from '../../core/index.ts';
 import type { Vec2 } from '../../core/types.ts';
 import { speakerWater } from '../../shapes/leaning-speaker-water.ts';
 
-const CAB_H = 1.7;
-const CAB_INSET = CAB_H * (2 - Math.sqrt(3));
-
 export default defineEffect({
   id: 'shadow.leaning-speaker-water',
   title: 'Leaning speaker shadow on water',
@@ -16,7 +13,7 @@ export default defineEffect({
   },
   events: ['level.start'],
   timing: 'loop', duration: 4, release: 0.6,
-  extent: 3, extentMax: 4.4, center: [0, CAB_H],
+  extent: 3, extentMax: 4.4,
   kind: 'shadow', objects: ['cabinet', 'water'],
   params: {
     radius: { default: 3, min: 1.8, max: 4.4, about: 'Half the width of the water patch in world units.' },
@@ -51,11 +48,11 @@ export default defineEffect({
     };
     const plane = { dur: fx.duration, size, glow: 0, close: { size: closeSize } };
     // Receding water plane tilted back around the waterline (y = 0) so the pool sweeps forward toward the viewer.
-    fx.shape(speakerWater, { ...plane, name: 'water', facing: [0, 1.35, 1], pos: [0, CAB_H, -CAB_INSET],
+    fx.shape(speakerWater, { ...plane, name: 'water', facing: [0, 1.35, 1], pos: [0, 0, 0],
       color: 'primary', color2: 'secondary', color3: 'accent', p: { ...field, layer: 0 } });
-    fx.shape(speakerWater, { ...plane, name: 'shadow', facing: [0, 1.35, 1], pos: [0, CAB_H + 0.018, -CAB_INSET],
+    fx.shape(speakerWater, { ...plane, name: 'shadow', facing: [0, 1.35, 1], pos: [0, 0.018, 0],
       color: 'secondary', color2: 'primary', color3: 'accent', p: { ...field, layer: 1 } });
-    fx.shape(speakerWater, { ...plane, name: 'crests', facing: [0, 1.35, 1], pos: [0, CAB_H + 0.036, -CAB_INSET],
+    fx.shape(speakerWater, { ...plane, name: 'crests', facing: [0, 1.35, 1], pos: [0, 0.036, 0],
       color: 'accent', color2: 'core', color3: 'primary', p: { ...field, layer: 2 } });
     // Solid beveled 3D cabinet box sandwiched between rear and front upright speaker faces.
     const cabOutline: readonly Vec2[] = [
@@ -64,18 +61,18 @@ export default defineEffect({
       [breadth * 0.88, 0.72],
       [-breadth * 0.88, 0.72],
     ];
-    fx.shape(speakerWater, { ...plane, name: 'cabinet', facing: 'upright', pos: [0, CAB_H, -0.16 - CAB_INSET],
+    fx.shape(speakerWater, { ...plane, name: 'cabinet', facing: 'upright', pos: [0, 0, -0.16],
       color: 'secondary', color2: 'accent', color3: 'primary', p: { ...field, layer: 3 } });
     fx.mesh({
       name: 'cabinet', fallback: 'none', dur: fx.duration,
       geometry: { kind: 'extrude', outline: cabOutline, depth: 0.3 / size, bevel: 0.006 },
-      pos: [-0.12 * size, CAB_INSET, CAB_H + 0.025 * size],
+      pos: [-0.12 * size, 0, 0.025 * size],
       rot: 0, tilt: -lean, variation: 0, size,
       close: { size: (u: number) => (closeSize(u) > 0.92 ? closeSize(u) : 0) },
       color: 'secondary', color2: 'primary', color3: 'accent',
       rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.06,
     });
-    fx.shape(speakerWater, { ...plane, name: 'cabinet', facing: 'upright', pos: [0, CAB_H, 0.16 - CAB_INSET],
+    fx.shape(speakerWater, { ...plane, name: 'cabinet', facing: 'upright', pos: [0, 0, 0.16],
       color: 'secondary', color2: 'accent', color3: 'primary', p: { ...field, layer: 3 } });
     fx.sound('water', { loop: true, volume: 0.14 });
   },

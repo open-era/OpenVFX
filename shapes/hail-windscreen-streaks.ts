@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   float yg = p.y / G;
   float glare = clamp(p_glare, 0.2, 1.6);
   float wet = clamp(p_wet, 0.25, 1.6);
-  float diag = exp(-pow((xg * 0.55 - yg * 0.85 - 0.26) / 0.30, 2.0)) * smoothstep(-0.95, 0.90, xg) * smoothstep(-0.85, 0.70, yg);
+  float diag = exp(-pow(abs((xg * 0.55 - yg * 0.85 - 0.26) / 0.30), 2.0)) * smoothstep(-0.95, 0.90, xg) * smoothstep(-0.85, 0.70, yg);
   float wetTop = smoothstep(0.20, 0.85, yg + 0.08 * xg * xg) * glassMask;
   float softA = glassMask * clamp((0.18 + 0.26 * diag * glare + 0.22 * wetTop) * clamp(p_tint, 0.25, 1.2) * wet, 0.0, 0.56);
   vec3 glassCol = mix(c0 * 0.45, c1, 0.76 + 0.14 * wetTop);

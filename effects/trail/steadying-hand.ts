@@ -48,6 +48,7 @@ export default defineEffect({
     composure: { about: 'A small shiver quickly settles into a narrow, quiet hand without motion marks.', params: { tremor: 0.033, exposure: 0.06, settle: 0.39, fan: 0.61 }, parts: { shivers: { off: true } }, scale: 0.81 },
     coldFingers: { about: 'A blue, close-fingered shudder with a slow recovery from the cold.', colors: ['#8ceaff', '#28569c', '#bebaff'], speed: 0.78, params: { fan: 0.56, breadth: 0.88, beats: 13, settle: 0.69 } },
     frostedGlove: { about: 'A gloved hand seen through frosted glass: a slow, pale, low-contrast palm with wide soft echoes and no shiver marks.', colors: ['#aab6bf', '#4e5c68', '#e6f1fa'], speed: 0.72, params: { tremor: 0.034, exposure: 0.142, beats: 5, settle: 0.72, fan: 0.72, breadth: 0.94 }, parts: { shivers: { off: true }, blur: { opacity: 0.9, brightness: 1.12 }, hand: { brightness: 0.88, saturation: 0.76 } } },
+    laggingMirror: { about: 'A cold blue afterimage of the hand, set to one side and tilted the other way, that keeps trembling a beat after the warm palm has stilled.', colors: ['#ffd8a0', '#c8743a', '#fff0d0'], params: { tremor: 0.082, exposure: 0.138 }, parts: { blur: { delay: 0.32, speed: 0.88, offset: [0.41, 0.03], rotation: -0.15, size: 1.07, opacity: 0.95, colors: ['#8fe3ff', '#2b71c9', '#e6f8ff'] } } },
   },
   build(fx) {
     const { radius, tremor, beats, settle, exposure, fan, breadth } = fx.p as Record<'radius' | 'tremor' | 'beats' | 'settle' | 'exposure' | 'fan' | 'breadth', number>;

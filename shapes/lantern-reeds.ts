@@ -30,9 +30,9 @@ export const marshLantern = defineShape({
   // Glass panes: shaded from the edges toward the inner flame.
   float glassD = bodyD + 0.055;
   float rad = length(vec2(x, (y + 0.04) * 0.78));
-  float heat = smoothstep(0.72, 0.06, rad);
+  float heat = (1.0 - smoothstep(0.06, 0.72, rad));
   vec3 col = mix(c1, c0, 0.35 + 0.65 * heat);
-  col = mix(col, c2, lit * smoothstep(0.42, 0.05, rad));
+  col = mix(col, c2, lit * (1.0 - smoothstep(0.05, 0.42, rad)));
   col *= 0.88 + 0.12 * cos(x * 17.0);
 
   // Teardrop flame.
@@ -49,11 +49,11 @@ export const marshLantern = defineShape({
   float ribsD = max(max(min(rib1D, rib2D), glassD), bodyD);
   float railsD = max(max(abs(abs(y) - 0.3) - 0.022, glassD), bodyD);
   float frameD = min(borderD, min(ribsD, railsD));
-  vec3 frameCol = mix(c1, c0, smoothstep(0.07, 0.0, -glassD));
+  vec3 frameCol = mix(c1, c0, (1.0 - smoothstep(0.0, 0.07, -glassD)));
   col = mix(col, frameCol, fillw(frameD, 0.09));
 
   // Cap, base pan, knob and hanging ring.
-  vec3 capCol = mix(c1, c0, clamp(smoothstep(0.2, 0.0, y - 0.5) * 0.9 + 0.25 * smoothstep(0.03, 0.0, roofY - y), 0.0, 1.0));
+  vec3 capCol = mix(c1, c0, clamp((1.0 - smoothstep(0.0, 0.2, y - 0.5)) * 0.9 + 0.25 * (1.0 - smoothstep(0.0, 0.03, roofY - y)), 0.0, 1.0));
   col = mix(col, capCol, fillw(capD, 0.22));
   vec3 baseCol = mix(c1, c0, smoothstep(0.0, 0.13, y + 0.66));
   col = mix(col, baseCol, fillw(min(baseD, finialD), 0.16));

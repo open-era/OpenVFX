@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
 
     // Warm wall-light pool behind each burning sconce (soft themes only, kept inside quad).
     float poolDist = length(vec2((tp.x) * 1.1, (tp.y - 0.16 * fh) * 0.95));
-    float pool = smoothstep(0.46, 0.04, poolDist) * litGrow * (0.72 + 0.28 * wave1);
+    float pool = (1.0 - smoothstep(0.04, 0.46, poolDist)) * litGrow * (0.72 + 0.28 * wave1);
 
     if (on > 0.5) {
       dBracketAll = min(dBracketAll, dSconce);
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
         fOuter = max(fOuter, mix(fillw(dFlm / sc, 0.12), step(dFlm, 0.0), hard));
         fCore = max(fCore, mix(fillw(dCore / sc, 0.12), step(dCore, 0.0), hard));
         wallGlow = max(wallGlow, pool);
-        cupHeat = max(cupHeat, smoothstep(0.18, 0.0, length(tp - vec2(0.0, 0.04))) * litGrow);
+        cupHeat = max(cupHeat, (1.0 - smoothstep(0.0, 0.18, length(tp - vec2(0.0, 0.04)))) * litGrow);
       }
     }
   }
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
   a = max(a, fOuter);
   col = inked(col, dAll / sc);
 
-  float edgeGuard = smoothstep(0.96, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.76, 0.96, max(abs(uv.x), abs(uv.y))));
   float haloA = soft * EDGE * p_shrink * edgeGuard * max(0.36 * wallGlow, 0.40 * halo(max(dFlameAll / sc, 0.0), 0.14));
   vec3 outCol = mix(mix(c0, c2, 0.55), col, a);
   return vec4(outCol, max(a, haloA));
@@ -172,7 +172,7 @@ export const syllablePopRing = defineShape({
   float dStar = min(dH, dV);
   float fStar = mix(fillw(dStar / sc, 0.12), step(dStar, 0.0), hard) * step(0.06, ringFade) * step(0.1, starOn);
 
-  float edgeGuard = smoothstep(0.96, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.74, 0.96, max(abs(uv.x), abs(uv.y))));
   float dGlow = starOn > 0.1 ? min(dRing, dStar) : dRing;
   float glowA = soft * EDGE * 0.44 * p_shrink * edgeGuard * ringFade * halo(max(dGlow / sc, 0.0), 0.15);
 

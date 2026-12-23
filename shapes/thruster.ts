@@ -133,7 +133,7 @@ vec4 shape(vec2 uv) {
   float outerFill = fillw(dPlume, 0.42);
   float outerGlow = (1.0 - S) * EDGE * 0.58 * halo(max(dPlume, 0.0), 0.16 * invAsp + 0.035) * edgeFade;
   float bodyOpacity = mix(0.68 - 0.24 * smoothstep(0.5, 1.0, sClamped), 1.0, S);
-  vec3 outerC = mix(c1, c0, smoothstep(0.95, 0.28, abs(uv.y) / max(outerW, 0.005)) * (1.0 - 0.5 * sClamped));
+  vec3 outerC = mix(c1, c0, (1.0 - smoothstep(0.28, 0.95, abs(uv.y) / max(outerW, 0.005))) * (1.0 - 0.5 * sClamped));
   vec4 col = vec4(outerC, clamp(max(outerFill * bodyOpacity, outerGlow), 0.0, 1.0) * on);
 
   // Inner plasma core stream (kept subtler on soft themes so diamonds own the bright white-hot highlights).

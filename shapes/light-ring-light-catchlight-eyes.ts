@@ -26,8 +26,8 @@ export const eyeIris = defineShape({
   // Slightly deeper jewel iris so the studio ring-light catchlight inside the pupil pops unmistakably.
   vec3 irisBody = mix(c1 * 0.68, c0 * 0.86, 0.35 + 0.65 * fibre);
   // Inner collarette ring hugging the outside of the pupil + soft lower corneal bounce light.
-  float collBand = exp(-pow((nr - (pupilR + 0.13)) / 0.11, 2.0));
-  float bounce = smoothstep(0.1, -0.78, uv.y / max(p_radius, 0.001)) * 0.28;
+  float collBand = exp(-pow(abs((nr - (pupilR + 0.13)) / 0.11), 2.0));
+  float bounce = (1.0 - smoothstep(-0.78, 0.1, uv.y / max(p_radius, 0.001))) * 0.28;
   vec3 irisCol = mix(irisBody, c2 * 0.9, clamp(collBand * 0.65 + bounce * 0.42, 0.0, 1.0));
   irisCol = mix(irisCol, limbalCol, smoothstep(0.72, 0.96, nr));
 
@@ -65,7 +65,7 @@ export const catchlightRing = defineShape({
   float r = length(q);
   // Top of the ring (+y) is crisp and bright; lower edge (-y) softens into the wet corneal surface.
   float ny = q.y / max(r, 0.001);
-  float lower = smoothstep(0.18, -0.82, ny);
+  float lower = (1.0 - smoothstep(-0.82, 0.18, ny));
   float halfW = p_width * 0.5 * (1.0 - 0.3 * lower * p_wet);
   float dr = r - p_radius;
   float d = abs(dr) - halfW;

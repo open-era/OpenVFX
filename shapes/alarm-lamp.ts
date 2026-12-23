@@ -223,7 +223,7 @@ export const alarmPad = defineShape({
   float bSector = 6.2831853 / bCount;
   float rot = 6.2831853 * (p_spin * U + p_turn + p_phase);
   float bRel = abs(mod(ang - rot + bSector * 0.5, bSector) - bSector * 0.5);
-  float lit = smoothstep(0.95, 0.15, bRel);
+  float lit = (1.0 - smoothstep(0.15, 0.95, bRel));
 
   float body = fill(d);
   float edgeFade = 1.0 - smoothstep(0.88, 0.98, r);

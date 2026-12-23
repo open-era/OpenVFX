@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
 
   // Glossy liquid highlight ridge running along the upper dome of the wet ribbon, shrinking cleanly away as it cools matte!
   float domeY = (p.y - edgeY) / max(halfW, 0.01);
-  float glossBand = exp(-pow((domeY - 0.24) / 0.34, 2.0)) * wetness * min(sheenGain, 1.6);
+  float glossBand = exp(-pow(abs((domeY - 0.24) / 0.34), 2.0)) * wetness * min(sheenGain, 1.6);
   float wetRim = smoothstep(-halfW * 0.38, -halfW * 0.04, dRibbon) * (0.38 + 0.62 * wetness);
 
   vec3 matteCol = mix(c0 * 0.84, c0, smoothstep(-0.75, 0.75, domeY));

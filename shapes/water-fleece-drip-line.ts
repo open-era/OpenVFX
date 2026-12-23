@@ -63,7 +63,7 @@ vec4 shape(vec2 point) {
   vec2 bc = vec2(0.02 * f + bend * 0.85, -0.46 - 0.30 * s - 0.05 * p_drip);
   float bead = oval(q, bc, vec2(0.082 + 0.035 * p_drip, 0.098 + 0.05 * p_drip));
   float isBead = 1.0 - smoothstep(-0.025, 0.012, bead);
-  vec3 beadCol = mix(c2, c0, 0.36 + 0.34 * smoothstep(0.02, -0.06, bead));
+  vec3 beadCol = mix(c2, c0, 0.36 + 0.34 * (1.0 - smoothstep(-0.06, 0.02, bead)));
   col = mix(col, beadCol, isBead);
   float silhouette = min(d, bead);
   return vec4(inked(col, silhouette), fillw(silhouette, 0.46));

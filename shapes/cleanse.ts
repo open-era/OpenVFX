@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float inTrail = step(0.0, -dy) * (1.0 - smoothstep(0.0, 1.0, behind)) * smoothstep(span * 0.96, span * 0.32, abs(uv.x));
   float streaks = 0.65 + 0.35 * sin(uv.x * 20.0 + U * 8.0) * (0.6 + 0.4 * cos(uv.y * 8.0 - U * 12.0));
   float veilA = (1.0 - S) * inTrail * pow(1.0 - behind, 1.35) * 0.66 * streaks;
-  float glowA = (1.0 - S) * EDGE * 0.64 * halo(max(dBand, 0.0), p_thick * 1.2 + 0.06) * smoothstep(0.98, 0.52, abs(uv.x)) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
+  float glowA = (1.0 - S) * EDGE * 0.64 * halo(max(dBand, 0.0), p_thick * 1.2 + 0.06) * (1.0 - smoothstep(0.52, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
 
   // Flat/pixel themes: a crisp secondary thin echo arc trailing below the main crest (opaque, zero dither).
   float echoH = max(bandH * 0.38, 0.85 * PIXEL);

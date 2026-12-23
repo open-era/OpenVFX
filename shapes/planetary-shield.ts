@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
     float dPar = R * parAng;
     float lw = 0.010 + 0.005 * p_grid;
     float gridLine = max(stroke(dMer, lw), stroke(dPar, lw));
-    float gridFade = mix(smoothstep(1.0, 0.86, q), 1.0 - step(0.9, q), hard);
+    float gridFade = mix((1.0 - smoothstep(0.86, 1.0, q)), 1.0 - step(0.9, q), hard);
     float gridA = min(1.0, gridLine * mix(clamp(p_grid * 0.95, 0.0, 1.4), 1.0, hard)) * inside * gridFade;
 
     // Interior film: clear in the middle, thicker toward the limb, breathing with the pulse wave.

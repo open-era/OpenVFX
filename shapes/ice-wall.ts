@@ -303,7 +303,7 @@ vec4 shape(vec2 uv) {
   float n2 = vnoise(vec2(uv.x * 10.5 + p_seed * 17.0, sign(uv.y) * 3.1 + 5.1));
   float frostJag = 0.22 + 0.28 * n1 + 0.18 * abs(n2 - 0.5) * 2.0;
   // Taper organically into crystalline points at both ends of the wall.
-  float endTaper = smoothstep(0.84, 0.56, abs(uv.x));
+  float endTaper = (1.0 - smoothstep(0.56, 0.84, abs(uv.x)));
   float halfY = frostJag * (0.28 + 0.72 * endTaper) * reveal;
 
   float dX = abs(uv.x) - halfX * min(1.0, p_rise * 1.12);
@@ -317,7 +317,7 @@ vec4 shape(vec2 uv) {
   float outerGlow = (1.0 - S) * EDGE * 0.38 * halo(max(d, 0.0), 0.14) * borderMask;
   float coreLine = stroke(uv.y, max(0.065 * reveal * endTaper, 0.65 * PIXEL)) * body;
 
-  vec3 col = mix(c2, c0, smoothstep(0.0, -0.18, d));
+  vec3 col = mix(c2, c0, (1.0 - smoothstep(-0.18, 0.0, d)));
   col = mix(col, c1, clamp(coreLine * 0.65, 0.0, 1.0));
   vec3 outCol = inked(col, d);
 

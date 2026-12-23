@@ -89,7 +89,7 @@ vec4 shape(vec2 uv) {
 
   // Softly pleated lower overhang hem along the bottom of the duvet.
   float hemRipple = cos(q.x * (4.0 + freq * 0.85) + ph * 0.5) * 0.022 * (0.45 + 0.55 * sink);
-  vec2 qBody = vec2(q.x, q.y - 0.02 + hemRipple * smoothstep(0.15, -0.45, q.y));
+  vec2 qBody = vec2(q.x, q.y - 0.02 + hemRipple * (1.0 - smoothstep(-0.45, 0.15, q.y)));
 
   float dDuvet = sdRoundRectBed(qBody, vec2(0.80, 0.46), 0.14);
   // Soft mattress/blanket overhang drape tucked along the lower edge.
@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   // Turned-back top duvet cuff: a classic folded sheet lip curving across the top that dips with the sinking centre!
   float cuffLine = q.y - (0.24 - 0.05 * cos(q.x * 3.1 + ph * 0.3) - 0.045 * sink * centerWeight);
   float inCuff = smoothstep(-0.02, 0.025, cuffLine) * step(dDuvet, 0.0);
-  float cuffShadow = smoothstep(0.10, 0.0, abs(cuffLine + 0.035)) * step(cuffLine, 0.0) * step(dDuvet, 0.0);
+  float cuffShadow = (1.0 - smoothstep(0.0, 0.10, abs(cuffLine + 0.035))) * step(cuffLine, 0.0) * step(dDuvet, 0.0);
 
   // Cloth drape heightfield and slope shading.
   float eps = 0.024;
@@ -291,7 +291,7 @@ export const sinkHollow = defineShape({
   float ringR = max(0.06, p_radius + scallop);
 
   // Open U-shaped depression crescent: fullest along the curving lower lip of the hollow, smoothly tapering open on top.
-  float lowerArc = smoothstep(0.26, -0.35, sin(ang));
+  float lowerArc = (1.0 - smoothstep(-0.35, 0.26, sin(ang)));
   float localW = w * (0.15 + 0.85 * lowerArc);
   float dRing = abs(r - ringR) - localW * 0.5;
   float dArcCut = q.y - ringR * 0.28;

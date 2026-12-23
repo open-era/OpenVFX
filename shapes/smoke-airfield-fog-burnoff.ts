@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
 
   // Wet tarmac gloss sheen & specular dawn band shimmering across the freshly uncovered concrete.
   float wetNoise = vnoise(vec2(q.x * 2.6, q.y * 5.8) + vec2(PLAY * 3.1, 1.7));
-  float diagSheen = smoothstep(0.58, 0.0, abs((nx - q.y * 0.25) - p_sheenPos)) * uncovered;
+  float diagSheen = (1.0 - smoothstep(0.0, 0.58, abs((nx - q.y * 0.25) - p_sheenPos))) * uncovered;
   float wetShine = uncovered * clamp(p_gloss, 0.2, 2.0) * (0.24 + 0.38 * wetNoise + 0.72 * diagSheen);
 
   float rimW = PIXEL > 0.0 ? PIXEL * 0.48 : 0.028;
@@ -90,7 +90,7 @@ vec4 shape(vec2 uv) {
   float billow = fbm(q * 2.3 + vec2(-p_drift * 0.75, PLAY * 3.7));
 
   // Bright lifted vapour edge where the sheet separates from the dark wet concrete.
-  float liftEdge = smoothstep(0.32, 0.0, abs(cutDist)) * mistCov;
+  float liftEdge = (1.0 - smoothstep(0.0, 0.32, abs(cutDist))) * mistCov;
 
   // Strongly pale mist colour (c0 primary + c2 pale core) so it contrasts cleanly against the darker c1 tarmac in every theme.
   vec3 col = mix(c0, c2, clamp(0.46 + billow * 0.42 + liftEdge * 0.35, 0.0, 1.0));
@@ -133,7 +133,7 @@ export const mistCurlRoll = defineShape({
 
   // Rolled sheet lighting: bright pale lifted crest (c2) on the front roll, rich dawn accent catch-light (c1) in the curl.
   float across = clamp((q.x + rx * 0.9) / max(1.8 * rx, 0.05), 0.0, 1.0);
-  float crest = smoothstep(0.46, 0.08, across) * cov;
+  float crest = (1.0 - smoothstep(0.08, 0.46, across)) * cov;
   float hollow = smoothstep(0.18, 0.82, across) * cov;
   float swirl = fbm(q * 3.1 + vec2(p_curlPhase * 1.6, -p_curlPhase * 0.9));
 

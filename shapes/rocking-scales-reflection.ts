@@ -23,11 +23,11 @@ export const scaleReflection = defineShape({
   vec3 col = mix(c1, c0, bands * (0.35 + 0.65 * p_gain));
   // The bright spine of the reflection under the light, wavering with the wavelets.
   float spine = abs(sx + 0.13 * sin(sy * 5.8 + t * 1.3 + p_phase));
-  float hot = smoothstep(0.3, 0.02, spine) * (0.32 + 0.68 * bands) * smoothstep(1.0, 0.2, abs(sy));
+  float hot = (1.0 - smoothstep(0.02, 0.3, spine)) * (0.32 + 0.68 * bands) * (1.0 - smoothstep(0.2, 1.0, abs(sy)));
   col = mix(col, c2, clamp(hot * p_gain, 0.0, 1.0));
   col = mix(mix(c1, c0, 0.12), col, 0.4 + 0.6 * inner);
   float body = fillw(d, 0.06);
-  float softA = smoothstep(0.008, -0.14, d);
+  float softA = (1.0 - smoothstep(-0.14, 0.008, d));
   float a = EDGE > 0.2 ? softA : body;
   float halo = EDGE * 0.3 * halo(max(d, 0.0), 0.17);
   return vec4(col, max(a, halo * (0.35 + 0.65 * bands)));

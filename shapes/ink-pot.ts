@@ -21,7 +21,7 @@ vec4 shape(vec2 uv) {
   float dOuter = min(dBody, dRim);
 
   // dark glazed belly, lit from the upper left and darker near the foot
-  float shade = smoothstep(0.74, -0.60, q.x);
+  float shade = (1.0 - smoothstep(-0.60, 0.74, q.x));
   vec3 body = mix(c1, c0, 0.22 + 0.68 * shade) * 0.64;
   body = mix(body, body * 1.42, smoothstep(-0.58, 0.26, q.y) * 0.42);
   body = mix(body, body * 0.62, 1.0 - smoothstep(-0.62, -0.54, q.y));
@@ -91,11 +91,11 @@ export const inkWell = defineShape({
     col = mix(col, col * 1.7, fillw(bub, 0.2) * churn * 0.85);
   }
   // gloss sheen and its small glint
-  float gloss = smoothstep(1.0, 0.0, length((q - vec2(-0.36, 0.26)) / vec2(0.44, 0.32)));
+  float gloss = (1.0 - smoothstep(0.0, 1.0, length((q - vec2(-0.36, 0.26)) / vec2(0.44, 0.32))));
   col = mix(col, col * 1.7, gloss * 0.7);
-  float gleam = smoothstep(0.2, 0.04, length(q - vec2(0.44, 0.30)));
+  float gleam = (1.0 - smoothstep(0.04, 0.2, length(q - vec2(0.44, 0.30))));
   col = mix(col, col * 2.0, gleam * 0.6);
-  float men = smoothstep(0.08, 0.0, abs(r - edge)) * 0.42;
+  float men = (1.0 - smoothstep(0.0, 0.08, abs(r - edge))) * 0.42;
   col = mix(col, col * 1.55, men);
 
   // two ripple rings spreading across the pool as it turns

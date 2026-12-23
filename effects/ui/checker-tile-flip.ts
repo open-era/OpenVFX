@@ -335,6 +335,17 @@ export default defineEffect({
         glints: { colors: ['#7ff4ff', '#e8ffff'], size: 1.2 },
       },
     },
+    reactionWaves: {
+      about: 'Red and blue checker tiles roll over in slow successive fronts sweeping left to right, like alternating red and blue reaction waves crossing the board.',
+      colors: ['#ff3030', '#0080ff', '#ffd2c4', '#ffffff'],
+      speed: 0.85,
+      glow: 0.95,
+      params: { grid: 5, boardSize: 2.2, gap: 0.07, trim: 0.16, waveAngle: 0, stagger: 1, flipSnap: 0.62, sparks: 10, glints: 16 },
+      parts: {
+        sparks: { colors: ['#ff5a4a', '#4da6ff', '#ffffff', '#ff3030'] },
+        glints: { colors: ['#ffd6c8', '#cfe6ff'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

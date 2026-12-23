@@ -61,7 +61,7 @@ export const gustRings = defineShape({
   // Leading outer crest catches c1, the rolling dust body is c0 and the trailing air wake is c2.
   float across = g / max(p_width * 0.5, 0.05);
   float lead = smoothstep(0.06, 0.44, across);
-  float wake = smoothstep(-0.06, -0.42, across);
+  float wake = (1.0 - smoothstep(-0.42, -0.06, across));
   vec3 col = mix(c0, c1, lead * 0.72);
   col = mix(col, c2, wake * 0.65 * (1.0 - lead));
   float inkD = d * max(1.0, 0.085 / max(bandW * 0.5, 0.0005));

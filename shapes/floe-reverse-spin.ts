@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
   wall = mix(wall, c2, 0.42 * smoothstep(-0.26, -0.15, dBot));
 
   vec3 col = mix(wall, face, topMask);
-  float aura = EDGE * 0.34 * smoothstep(0.99, 0.86, max(abs(uv.x), abs(uv.y))) * halo(max(dAll, 0.0), 0.17);
+  float aura = EDGE * 0.34 * (1.0 - smoothstep(0.86, 0.99, max(abs(uv.x), abs(uv.y)))) * halo(max(dAll, 0.0), 0.17);
   float a = max(body, aura);
   return vec4(inked(col, dAll), a);
 }`,
@@ -156,7 +156,7 @@ vec4 shape(vec2 uv) {
   float wmul = 0.45 + 0.55 * min(strength, 1.4);
   float amul = EDGE > 0.2 ? min(strength, 1.0) : 1.0;
   float minW = PIXEL * 1.5;
-  float border = smoothstep(1.0, 0.9, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.9, 1.0, max(abs(uv.x), abs(uv.y))));
   vec3 outC = vec3(0.0);
   float outA = 0.0;
   float sheen = pow(0.5 + 0.5 * cos(ang - p_phase * 1.4 + s * 5.0), 5.0);

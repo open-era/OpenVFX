@@ -23,7 +23,7 @@ function build(fx: Fx<Controls>) {
       dur: fx.duration, size: 1.62 * k, alpha: release, facing: [wing * 0.19, 0, 1] as const,
       pos: (u: number): [number, number, number] => {
         const split = Math.max(0, Math.min(1, (u - sweep) / 0.29));
-        return [0, 0.78 * k, k * (0.22 - strip * p.slide * split * split * 0.56)];
+        return [0, 0, k * (0.22 - strip * p.slide * split * split * 0.56)];
       },
     };
     fx.shape(scanlineJelly, {
@@ -53,7 +53,7 @@ export default defineEffect({
     zh: ['水平扫描线果冻溶解', '史莱姆消失', '果冻抖动', '凝胶横条分解'],
   },
   kind: 'sweep', objects: [], events: ['death.enemy'], elemental: true,
-  timing: 'once', duration: 1.35, extent: 1.62, extentMax: 2.27, center: [0, 0.78],
+  timing: 'once', duration: 1.35, extent: 1.62, extentMax: 2.27,
   params: {
     radius: { default: 1, min: 0.65, max: 1.4, about: 'Half-width of the relaxed jelly in units.' },
     rows: { default: 12, min: 6, max: 16, about: 'Number of horizontal slices through the dome.' },

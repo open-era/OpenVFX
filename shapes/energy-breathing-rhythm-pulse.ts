@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
 
   // Stitched rope binding notches along the border perimeter.
   float perim = (abs(p.x) > abs(p.y)) ? p.y : p.x;
-  float stitch = smoothstep(0.18, 0.05, abs(fract(perim * 8.0) - 0.5));
+  float stitch = (1.0 - smoothstep(0.05, 0.18, abs(fract(perim * 8.0) - 0.5)));
   vec3 col = mix(c0, c2, stitch * 0.36);
 
   // Subtle warm catch-glow along the inner border edge as each expanding breath ring arrives!

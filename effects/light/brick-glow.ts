@@ -9,7 +9,7 @@ export default defineEffect({
     en: ['red glow spreading through bricks', 'glowing mortar joints', 'brick wall heating up', 'heat spreading through masonry'],
     zh: ['红光沿砖墙蔓延', '砖缝发光', '砖墙逐渐烧红', '热量向四周扩散'],
   },
-  events: ['hit.heavy'], timing: 'once', duration: 2.4, extent: 2.6, extentMax: 3.5, center: [0, 2.36],
+  events: ['hit.heavy'], timing: 'once', duration: 2.4, extent: 2.6, extentMax: 3.5,
   kind: 'glow', objects: ['masonry'],
   params: {
     radius: { default: 2.5, min: 1.4, max: 3.4, about: 'Half width of the illuminated patch in units.' },
@@ -51,7 +51,6 @@ export default defineEffect({
     // The masonry stands as a solid patch of relief bricks in space: real thickness above the
     // recessed painted wall bed, with the heat and vein passes riding the brick faces just in
     // front, so the 2D view stays the exact projection of the same staggered courses.
-    const liftY = 0.945 * size;
     const soft = fx.look.theme.pixel > 0 ? 0 : fx.look.edge;
     // Flat themes turn the fade into shrinking, exactly as the shape layers do, so no ghost outline is left.
     const solid = fx.look.solid ?? 0;
@@ -63,25 +62,25 @@ export default defineEffect({
     const zHeat = zFace + 0.006;
     const zVeins = zHeat + 0.008;
     fx.mesh({
-      name: 'masonry', size: meshSize, dur: 2.4, pos: [0, 0, liftY],
+      name: 'masonry', size: meshSize, dur: 2.4, pos: [0, 0, 0],
       geometry: kilnBricks({ course: courses, bond, gap, grain, salt, ash, inset: 0.02 + 0.0204 * soft }),
       color: 'secondary', color2: 'primary', color3: 'primary',
       rim: 0.4, emissive: 0.05, alpha: meshAlpha,
       fallback: 'none',
     });
     fx.shape(kilnFace, {
-      name: 'masonry', size, dur: 2.4, pos: [0, liftY, zBed], facing: 'upright',
+      name: 'masonry', size, dur: 2.4, pos: [0, 0, zBed], facing: 'upright',
       color: 'secondary', color2: 'primary', alpha, glow: 0,
       p: { ...p, pass: 0, painted: fx.recoloured('masonry') ? 1 : 0 },
     });
     fx.shape(kilnFace, {
-      name: 'heat', size, dur: 2.4, pos: [0, liftY, zHeat], facing: 'upright',
+      name: 'heat', size, dur: 2.4, pos: [0, 0, zHeat], facing: 'upright',
       color: fx.recoloured('heat') ? 'primary' : 'bad',
       color2: fx.recoloured('heat') ? 'accent' : 'bad', color3: 'secondary',
       alpha, glow: 0.2, p: { ...p, pass: 1 },
     });
     fx.shape(kilnFace, {
-      name: 'veins', size, dur: 2.4, pos: [0, liftY, zVeins], facing: 'upright',
+      name: 'veins', size, dur: 2.4, pos: [0, 0, zVeins], facing: 'upright',
       color: fx.recoloured('veins') ? 'accent' : 'bad', color2: 'core',
       alpha, glow: 0.62, p: { ...p, pass: 2 },
     });

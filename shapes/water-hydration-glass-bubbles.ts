@@ -62,7 +62,7 @@ export const dawnCounter = defineShape({
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
   float glowAmt = clamp(p_glow, 0.2, 2.0);
   float w = max(p_width, 0.0);
   float on = step(mix(0.005, 1.4 * px, S), w);
@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
   // Soft slanted pale dawn window light crossing behind the tumbler from upper-left to lower-right.
   vec2 q = rot2(-0.56) * (uv - vec2(-0.08, 0.06));
   float hw = w * (0.78 + 0.34 * clamp(glowAmt, 0.3, 1.8));
-  float lenMask = smoothstep(-0.82, -0.30, q.y) * smoothstep(0.84, 0.26, q.y);
+  float lenMask = smoothstep(-0.82, -0.30, q.y) * (1.0 - smoothstep(0.26, 0.84, q.y));
   float pane = 1.0 - smoothstep(hw * 0.22, hw * 1.18, abs(q.x));
   float softCore = 1.0 - smoothstep(0.0, hw * 0.55, abs(q.x));
   float softBeamA = pane * lenMask * (0.20 + 0.32 * softCore * glowAmt) * edgeFade;
@@ -144,7 +144,7 @@ export const tumblerGlass = defineShape({
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Tapered tumbler outer silhouette: bottom y=-0.58 (halfW 0.36) to rim y=+0.58 (halfW 0.47).
   vec2 g0 = vec2(-0.36, -0.58);
@@ -168,7 +168,7 @@ vec4 shape(vec2 uv) {
   vec4 acc = vec4(glassBaseCol, glassTintA);
 
   // Heavy solid glass base at the bottom of the tumbler catching refracted dawn light.
-  float baseZone = outerFill * smoothstep(-0.41, -0.46, uv.y);
+  float baseZone = outerFill * (1.0 - smoothstep(-0.46, -0.41, uv.y));
   vec3 thickBaseCol = mix(c2, c1, 0.36 + 0.30 * clamp(p_glow * 0.65, 0.0, 1.0));
   acc = hgbOver(vec4(thickBaseCol, baseZone * mix(0.72, 1.0, S)), acc);
 
@@ -183,7 +183,7 @@ vec4 shape(vec2 uv) {
 
   // Luminous depth gradient inside the water column + vertical dawn caustic shimmer.
   float depthT = clamp((waterY - uv.y) / max(waterY + 0.44, 0.08), 0.0, 1.0);
-  float caustic = exp(-pow((uv.x - 0.09 + 0.05 * sin(uv.y * 5.0 + U * 6.283)), 2.0) / 0.026) * (0.28 + 0.35 * clamp(p_glow, 0.2, 1.8));
+  float caustic = exp(-pow(abs((uv.x - 0.09 + 0.05 * sin(uv.y * 5.0 + U * 6.283))), 2.0) / 0.026) * (0.28 + 0.35 * clamp(p_glow, 0.2, 1.8));
   vec3 waterCol = mix(c0, mix(c0, c2, 0.44), depthT * 0.72);
   waterCol = mix(waterCol, c1, clamp(caustic * (1.0 - 0.35 * S), 0.0, 0.65));
   acc = hgbOver(vec4(waterCol, waterA * mix(0.86, 1.0, S)), acc);

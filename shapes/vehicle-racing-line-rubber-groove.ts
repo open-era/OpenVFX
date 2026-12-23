@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
 
   // Twin parallel tyre-contact tracks inside the rubber groove (heaviest rubber at +/-0.48 of grooveHalf).
   float laneNorm = abs(dy) / max(grooveHalf, 0.02);
-  float twinTrack = exp(-pow((laneNorm - 0.48) / 0.28, 2.0));
+  float twinTrack = exp(-pow(abs((laneNorm - 0.48) / 0.28), 2.0));
 
   // Deep vulcanised rubber base (unmistakably darker than the pale matte tarmac beside it!).
   float darkFactor = mix(0.52, 0.24, clamp((p_depth - 0.3) / 1.7, 0.0, 1.0));
@@ -147,10 +147,10 @@ vec4 shape(vec2 uv) {
   float elev = clamp(p_sunAngle, 0.1, 1.0);
   float sheenSpanX = mix(0.54, 0.19, elev);
   float sheenSpanY = mix(0.84, 0.24, elev);
-  float alongGlow = exp(-pow((uv.x - sunSweep) / sheenSpanX, 2.0));
-  float alongGlow2 = exp(-pow((uv.x - (sunSweep - 1.02 * sign(sunSweep + 0.001))) / (sheenSpanX * 1.15), 2.0)) * 0.42;
+  float alongGlow = exp(-pow(abs((uv.x - sunSweep) / sheenSpanX), 2.0));
+  float alongGlow2 = exp(-pow(abs((uv.x - (sunSweep - 1.02 * sign(sunSweep + 0.001))) / (sheenSpanX * 1.15)), 2.0)) * 0.42;
   float sheenX = clamp(alongGlow + alongGlow2, 0.0, 1.0);
-  float acrossGlow = mix(exp(-pow(laneNorm / sheenSpanY, 2.0)), twinTrack * exp(-pow((laneNorm - 0.48) / (0.13 + 0.20 * (1.0 - elev)), 2.0)), elev * 0.78);
+  float acrossGlow = mix(exp(-pow(laneNorm / sheenSpanY, 2.0)), twinTrack * exp(-pow(abs((laneNorm - 0.48) / (0.13 + 0.20 * (1.0 - elev))), 2.0)), elev * 0.78);
   float sheenCore = sheenX * acrossGlow * (0.78 + 0.42 * striation) * clamp(p_gloss * (0.78 + 0.62 * elev), 0.2, 1.65);
   float sheenStyled = mix(sheenCore, smoothstep(0.24, 0.32, sheenCore) * 0.90, flatMode);
 
@@ -159,7 +159,7 @@ vec4 shape(vec2 uv) {
   vec3 warmRim = mix(c2, sheenHi, clamp(sheenStyled * 0.50, 0.0, 0.55));
   vec3 col = mix(rubCol, warmRim, clamp(sheenStyled * 0.94, 0.0, 0.98));
 
-  float edgeFade = mix(smoothstep(1.06, 0.70, laneNorm) * endTaper, 1.0, flatMode);
+  float edgeFade = mix((1.0 - smoothstep(0.70, 1.06, laneNorm)) * endTaper, 1.0, flatMode);
   float alpha = clamp(cover * (0.76 + 0.24 * edgeFade) * clamp(0.72 + 0.24 * p_depth, 0.62, 1.0), 0.0, 1.0);
   return vec4(col, mix(alpha, cover, flatMode));
 }`,

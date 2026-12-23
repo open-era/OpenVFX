@@ -428,6 +428,28 @@ export default defineEffect({
         silverCrystals: { brightness: 1.15 },
       },
     },
+    coldBlueGrain: {
+      about: 'A plain cold-blue film grain overlay: rapid fine boiling grain and drifting blue crystals on an open plate, with the diagonal sweep, ring flare and hatch strokes switched off.',
+      colors: ['#3f93dd', '#081f38', '#6ec2f5', '#eef8ff'],
+      params: {
+        plateSize: 1.85,
+        clusterSize: 0.5,
+        hatchSpeed: 1.75,
+        crystalCount: 48,
+        hatchStrokes: 0,
+        boilRate: 24,
+        sweepWidth: 1.8,
+        emulsionMotes: 24,
+      },
+      parts: {
+        emulsionPlate: { brightness: 1.12 },
+        silverCrystals: { brightness: 1.25 },
+        emulsionMotes: { brightness: 1.15 },
+        lightSweep: { off: true },
+        exposurePulse: { off: true },
+        hatchStrokes: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

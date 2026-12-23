@@ -87,7 +87,7 @@ vec4 shape(vec2 uv) {
   float l = 0.45 + 1.5 * (dot(n, L) - L.z) + 0.1 * hf;
 
   // A band of light that rides across with the gust.
-  float gb = exp(-pow((ux - p_gust) / 0.3, 2.0));
+  float gb = exp(-pow(abs((ux - p_gust) / 0.3), 2.0));
   l += 0.26 * gb * (0.4 + 0.6 * (1.0 - v));
 
   // Wrinkles fan out from the two lower corners toward the belly while the cloth is slack.

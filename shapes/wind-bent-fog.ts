@@ -74,8 +74,8 @@ vec4 shape(vec2 uv) {
 
   float edge = dmin - (billow - 0.5) * (0.34 + 0.16 * thick);
   // Feathered ends so the plume melts into the streaming puffs and never shows a quad edge.
-  float ends = smoothstep(1.0, 0.80, uv.x) * smoothstep(-1.0, -0.84, uv.x)
-    * smoothstep(1.0, 0.86, uv.y) * smoothstep(-1.0, -0.88, uv.y);
+  float ends = (1.0 - smoothstep(0.80, 1.0, uv.x)) * smoothstep(-1.0, -0.84, uv.x)
+    * (1.0 - smoothstep(0.86, 1.0, uv.y)) * smoothstep(-1.0, -0.88, uv.y);
   edge += (1.0 - ends) * 0.5 + (1.0 - smoothstep(0.0, 0.35, thin)) * 0.4;
 
   if (hard > 0.5) {
@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
     float cover = fillw(d, 0.22);
     float shade = clamp((0.5 - uv.y) * 0.6 + (0.5 - billow) * 0.7 + 0.1, 0.0, 1.0);
     float belly = smoothstep(0.42, 0.74, shade);
-    float crest = clamp(smoothstep(0.2, 0.02, edge) * smoothstep(-0.5, 0.4, uv.y) * 0.8
+    float crest = clamp((1.0 - smoothstep(0.02, 0.2, edge)) * smoothstep(-0.5, 0.4, uv.y) * 0.8
       + smoothstep(0.7, 0.92, billow) * 0.35, 0.0, 1.0);
     vec3 col = mix(c1, c0, belly * 0.9);
     col = mix(col, c2, crest * 0.45);
@@ -92,10 +92,10 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: see-through thick vapour with a dense shaded belly and a pale crest.
-  float a = smoothstep(0.18, -0.16, edge) * ends;
+  float a = (1.0 - smoothstep(-0.16, 0.18, edge)) * ends;
   a = clamp(a * 0.88 + halo(max(edge, 0.0), 0.30) * 0.20, 0.0, 1.0) * ends * smoothstep(0.0, 0.25, thin);
   float shade = clamp((0.55 - uv.y) * 0.55 + (0.5 - billow) * 0.85, 0.0, 1.0);
-  float crest = clamp(smoothstep(0.10, -0.02, edge) * smoothstep(-0.5, 0.5, uv.y) * 0.65
+  float crest = clamp((1.0 - smoothstep(-0.02, 0.10, edge)) * smoothstep(-0.5, 0.5, uv.y) * 0.65
     + smoothstep(0.60, 0.86, billow) * 0.35, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.25, 0.85, shade) * 0.85);
   col = mix(col, c2, crest * 0.5);
@@ -139,15 +139,15 @@ vec4 shape(vec2 uv) {
 
   if (hard > 0.5) {
     float cover = fillw(edge, 0.22);
-    float core = smoothstep(0.62, 0.12, rad);
+    float core = (1.0 - smoothstep(0.12, 0.62, rad));
     float shade = smoothstep(0.35, 0.85, billow * 0.8 + (0.4 - rad) * 0.35);
     vec3 col = mix(c0, c1, shade * 0.25);
     col = mix(col, c2, smoothstep(0.66, 0.9, billow) * 0.45 * (1.0 - core * 0.25));
     return vec4(inked(col, edge), cover);
   }
-  float a = smoothstep(0.18, -0.16, edge);
+  float a = (1.0 - smoothstep(-0.16, 0.18, edge));
   a = clamp(a * 0.78 + halo(max(edge, 0.0), 0.28) * 0.24, 0.0, 1.0) * smoothstep(0.0, 0.25, thin);
-  float core = smoothstep(0.66, 0.12, rad + (billow - 0.5) * 0.35);
+  float core = (1.0 - smoothstep(0.12, 0.66, rad + (billow - 0.5) * 0.35));
   vec3 col = mix(c1, c0, clamp(0.35 + billow * 0.8, 0.0, 1.0));
   col = mix(col, c2, smoothstep(0.58, 0.88, billow) * 0.45);
   return vec4(col, a * (0.5 + 0.5 * core));

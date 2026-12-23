@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['buff.defense'],
   timing: 'sustained', duration: 2, release: 0.55,
-  center: [0, 1.071], extent: 1.32, extentMax: 2.25,
+  extent: 1.32, extentMax: 2.25,
   elemental: true, kind: 'glow', objects: ['belly', 'gem'],
   params: {
     radius: { default: 1.26, min: 0.8, max: 1.72, about: 'Overall half-size of the jelly and its contents in units.' },
@@ -40,14 +40,13 @@ export default defineEffect({
     const beat = (u: number) => calm ? 0.61 : (0.5 - 0.5 * Math.cos(TAU * u * Math.round(beats))) ** 2;
     const tilt = (u: number) => lean + (calm ? 0 : 0.106 * wave(u));
     const belly = { plump, breath: (u: number) => breath * wave(u) * (calm ? 0.18 : 1), beat, gaze: lean * 0.08 };
-    const rise = size * 0.85;
-    const gemHeight = rise - 0.176 * size;
+    const gemHeight = -0.176 * size;
     // The flat mesh projects away at 1/2 and height at cos(30°). Align its girdle with the drawn facets.
     const away = (2 - Math.sqrt(3)) * gemHeight;
     const center = (u: number): [number, number] => [0, gemHeight + size * (calm ? 0 : 0.032 * wave(u))];
     const close = { size: keys([0, 1], [0.15, 1.022], [0.55, 0.29], [0.79, 0]) };
     const recede = { size: keys([0, 1], [0.12, 1.025], [0.38, 0.33], [0.51, 0]) };
-    fx.shape(jellyBelly, { name: 'belly', facing: 'upright', pos: [0, rise, -away - size * 0.035], size, color: 'primary', color2: 'secondary', color3: 'accent', p: belly, close, glow: 0 });
+    fx.shape(jellyBelly, { name: 'belly', facing: 'upright', pos: [0, 0, -away - size * 0.035], size, color: 'primary', color2: 'secondary', color3: 'accent', p: belly, close, glow: 0 });
     const fan = (u: number) => size * spread * (0.79 + 0.21 * beat(u));
     fx.shape(bellyRadiance, {
       name: 'rays', facing: 'upright', pos: u => [...center(u), -away - 0.02 * size], size: [u => fan(u) * (0.55 + 0.45 * plump), u => fan(u) * (0.76 + belly.breath(u))],
@@ -70,7 +69,7 @@ export default defineEffect({
       name: 'gem', facing: 'upright', pos: u => [...center(u), -away + 0.13 * cut(u)], size: cut, rot: tilt,
       color: 'accent', color2: 'secondary', color3: 'core', p: { beat, lean }, close: recede, glow: 0.055,
     });
-    fx.shape(jellyBelly, { name: 'belly', facing: 'upright', pos: [0, rise, -away + size * 0.044], size, color: 'primary', color2: 'core', color3: 'accent', p: { ...belly, film: 1 }, close, glow: 0 });
+    fx.shape(jellyBelly, { name: 'belly', facing: 'upright', pos: [0, 0, -away + size * 0.044], size, color: 'primary', color2: 'core', color3: 'accent', p: { ...belly, film: 1 }, close, glow: 0 });
     fx.shape(bellyRadiance, {
       name: 'glint', pos: u => [cut(u) * (0.49 - 0.48 * tilt(u)), center(u)[1] + cut(u) * (0.46 + 0.49 * tilt(u)), -away + cut(u) * 0.24],
       size: u => size * glint * (0.29 + 0.95 * beat(u)), rot: tilt, color: 'primary', color2: 'core',

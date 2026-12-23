@@ -91,6 +91,13 @@ export default defineEffect({
       params: { radius: 2.2, curl: 1.65, loft: 1.14, fray: 0.9, count: 24, settle: 0.35, bubbles: 25 },
       parts: { grains: { off: true }, bubbles: { size: 1.5, density: 1.2 } },
     },
+    clayInMud: {
+      about: 'Pale clay winding slowly in curling ribbons through a darker muddy swirl.',
+      colors: ['#b89d76', '#3f2f22', '#efe3c8', '#f8f1e2'],
+      speed: 0.78, scale: 1.02,
+      params: { radius: 2.35, curl: 1.55, loft: 1.04, fray: 1.05, count: 64, settle: 0.5, bubbles: 6 },
+      parts: { billows: { size: 1.03 }, bubbles: { size: 1.2 } },
+    },
   },
   build(fx) { cloud(fx, false); },
   reduced(fx) { cloud(fx, true); },

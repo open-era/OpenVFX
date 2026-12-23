@@ -24,13 +24,12 @@ function unfurl(fx: Brush, calm: boolean) {
   // Pivot the wings at the seams so the tips recede without shearing the ink.
   const scale = (u: number) => size * rise((0.95 - u) / 0.17);
   const turn = 0.16 + cloth.wave * 0.85;
-  const lift = 0.72 * size;
   const panels = [-0.32, 0, 0.32].map(hinge => ({
     hinge,
     common: {
       dur: 2.4, size: [(u: number) => scale(u) * (hinge === 0 ? 0.4 : 0.68), scale] as const, glow: 0,
       facing: [Math.sign(hinge) * turn, 0, 1] as const,
-      pos: (u: number) => [hinge * scale(u), lift, scale(u) * cloth.wave * Math.cos(cloth.phase(u))] as const,
+      pos: (u: number) => [hinge * scale(u), 0, scale(u) * cloth.wave * Math.cos(cloth.phase(u))] as const,
     },
   }));
   // Draw each pass across the whole span before laying pigment over the seams.
@@ -62,7 +61,6 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once',
   duration: 2.4,
-  center: [0, 1.512],
   extent: 2.1,
   extentMax: 2.7,
   kind: 'sweep',

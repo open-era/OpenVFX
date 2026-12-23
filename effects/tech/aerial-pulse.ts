@@ -36,17 +36,9 @@ function transmit(fx: Fx<Param>, calm: boolean) {
   const k = Math.sqrt(fx.intensity);
   const soft = fx.look.solid === 0;
   const dx = Math.sin(tilt), dy = Math.cos(tilt);
-  const lift = Math.max(0.28, span * 0.5 * Math.abs(Math.cos(tilt)) + 0.28) * k;
-  // Align the 3D lathe pivot with the upright shape in the flat projection, which tilts down 30 degrees.
-  const away = (2 - Math.sqrt(3)) * lift;
-  const planeZ = -away;
-  const point = (s: number, side = 0): Vec2 => {
-    const along = span * (s - 0.5);
-    return [k * (dx * along + dy * side), lift + k * (dy * along - dx * side)];
-  };
   const point3 = (s: number, side = 0, zOff = 0): [number, number, number] => {
     const along = span * (s - 0.5);
-    return [k * (dx * along + dy * side), lift + k * (dy * along - dx * side), planeZ + k * zOff];
+    return [k * (dx * along + dy * side), k * (dy * along - dx * side), k * zOff];
   };
   const launch = 0.1;
   const arrival = launch + travel;
@@ -55,14 +47,14 @@ function transmit(fx: Fx<Param>, calm: boolean) {
   const box = span * 0.5 + 0.36;
   const slotCount = Math.round(slots);
   fx.mesh({
-    name: 'aerial', dur: life, pos: [0, away, lift], tilt, variation: 0,
+    name: 'aerial', dur: life, pos: [0, 0, 0], tilt, variation: 0,
     size: u => k * hold(u),
     geometry: { kind: 'lathe', profile: aerialProfile(span * 0.5, gauge, slotCount, depth), segments: slotCount > 7 ? 8 : 12 },
     color: 'primary', color2: 'secondary', color3: 'accent',
     rim: 0.72, emissive: soft ? 0.3 : 0.12, fallback: 'none',
   });
   fx.shape(aerialRod, {
-    name: 'aerial', facing: 'upright', pos: [0, lift, planeZ], size: box * k, dur: life,
+    name: 'aerial', facing: 'upright', pos: [0, 0, 0], size: box * k, dur: life,
     color: 'primary', color2: 'secondary', color3: 'accent',
     alpha: soft ? hold : 1,
     p: { tilt, halfSpan: span * 0.5 / box, gauge: gauge / box, slots: slotCount, depth, live: hold },
@@ -169,7 +161,7 @@ export default defineEffect({
     en: ['radio pulse travels along aerial', 'antenna signal climbing mast', 'transmit radio waves', 'wireless uplink pulse'],
     zh: ['无线电脉冲沿天线传输', '天线发射信号', '无线电波扩散'],
   },
-  events: ['ui.confirm', 'ui.ready'], timing: 'once', duration, center: [0, 2.15], extent: 2.55, extentMax: 3.25,
+  events: ['ui.confirm', 'ui.ready'], timing: 'once', duration, extent: 2.55, extentMax: 3.25,
   kind: 'pathpulse', objects: ['aerial', 'terminals'],
   params: {
     span: { default: 3.1, min: 2.2, max: 3.7, about: 'Distance from swivel socket to transmitter tip.' },

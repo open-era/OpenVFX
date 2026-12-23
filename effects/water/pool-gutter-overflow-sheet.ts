@@ -477,6 +477,28 @@ export default defineEffect({
         deckGrout: { colors: ['#261a12', '#3a2c7a', '#b9b0ff'] },
       },
     },
+    kettleSoupSurge: {
+      about: 'A rich golden broth surges over a dark cast-iron kettle lip in a short, thick curved spill with chunky droplets.',
+      colors: ['#cf6f1a', '#6e3310', '#ffc75f', '#ffeccb'],
+      speed: 1.15,
+      glow: 0.65,
+      params: {
+        sheetWidth: 1.7,
+        sheetThickness: 1.8,
+        fallHeight: 0.85,
+        lipCurve: 1.85,
+        tileWarp: 0.4,
+        flowSpeed: 4,
+        beadRate: 20,
+        groutMist: 14,
+      },
+      parts: {
+        copingLip: { colors: ['#3a332d', '#1b1613', '#7d6a55', '#d9b98a'] },
+        deckGrout: { colors: ['#2b211b', '#7a4a16', '#ffd37a'] },
+        fallingBeads: { size: 1.35 },
+        groutSplashes: { size: 1.7 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -38,14 +38,14 @@ export const alertMark = defineShape({
 
   float d = min(dWedge, dDot);
   float body = fill(d);
-  float bound = smoothstep(0.97, 0.78, max(abs(uv.x), abs(uv.y)));
+  float bound = (1.0 - smoothstep(0.78, 0.97, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * 0.72 * halo(max(d, 0.0), 0.18 * s + 0.03) * bound;
 
   // Subtle deeper tone (c2) toward bottom tip and dot, crisp inner highlight (c1) along upper-left face.
-  float depth = smoothstep(0.18, -0.45, q.y) * 0.42;
+  float depth = (1.0 - smoothstep(-0.45, 0.18, q.y)) * 0.42;
   vec3 baseCol = mix(c0, c2, depth);
-  float hiWedge = smoothstep(0.045 * s, -0.025 * s, dWedge + 0.075 * s) * smoothstep(0.14, -0.1, q.x) * smoothstep(-0.08, 0.45, q.y);
-  float hiDot = smoothstep(0.035 * s, -0.02 * s, dDot + 0.05 * s) * smoothstep(0.09, -0.09, q.x);
+  float hiWedge = smoothstep(0.045 * s, -0.025 * s, dWedge + 0.075 * s) * (1.0 - smoothstep(-0.1, 0.14, q.x)) * smoothstep(-0.08, 0.45, q.y);
+  float hiDot = smoothstep(0.035 * s, -0.02 * s, dDot + 0.05 * s) * (1.0 - smoothstep(-0.09, 0.09, q.x));
   vec3 col = mix(baseCol, c1, clamp((hiWedge + hiDot) * p_gloss, 0.0, 0.85));
   float a = max(body, haloA) * step(0.02, p_scale);
   return vec4(inked(col, d), a);
@@ -83,7 +83,7 @@ export const alertLines = defineShape({
   }
   float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
   float body = fillw(dMin, max(w, 0.07)) * step(0.65 * px, w);
-  float bound = smoothstep(0.98, 0.84, length(uv));
+  float bound = (1.0 - smoothstep(0.84, 0.98, length(uv)));
   float glowA = EDGE * 0.65 * halo(max(dMin, 0.0), w * 1.4 + 0.025) * bound * step(0.004, w);
   float a = max(body, glowA);
   float inkD = dMin * max(1.0, 0.095 / max(w * 0.5, 0.001));

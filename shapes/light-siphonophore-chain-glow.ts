@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
   float afterglow = clamp(1.0 - max(distBehind, 0.0) / max(p_trail, 0.14), 0.0, 1.0);
   float preGlow = 0.24 * p_pre * (1.0 - ahead);
   float lit = (ahead * pow(afterglow, 1.05) + preGlow) * p_env;
-  float hotFront = exp(-pow(distBehind / (0.12 + 0.035 * p_width), 2.0)) * p_env;
+  float hotFront = exp(-pow(abs(distBehind / (0.12 + 0.035 * p_width)), 2.0)) * p_env;
 
   // Vertical clamp smoothly inside [-0.68, +0.68] so nothing ever touches top/bottom quad borders.
   float yCap = max(uv.y - topY, botY - uv.y);
@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
       float segTrail = clamp(1.0 - max(segBehind, 0.0) / max(p_trail, 0.14), 0.0, 1.0);
       float segPre = 0.26 * p_pre * (1.0 - segAhead);
       float segLit = (segAhead * pow(segTrail, 0.98) + segPre) * p_env;
-      float segPeak = exp(-pow(segBehind / 0.14, 2.0)) * p_env;
+      float segPeak = exp(-pow(abs(segBehind / 0.14), 2.0)) * p_env;
 
       float podScale = clamp(segLit * 0.94 + segPeak * 0.48, 0.0, 1.25);
       float podR = (0.064 + 0.032 * wScale) * podScale;
@@ -180,7 +180,7 @@ export const floatBell = defineShape({
   // Translucent dome bell elongated slightly vertically, with a scalloped lower skirt.
   vec2 q = uv / vec2(0.88, 1.08);
   float r = length(q);
-  float skirt = 0.045 * sin(uv.x * 16.0) * smoothstep(0.05, -0.35, uv.y);
+  float skirt = 0.045 * sin(uv.x * 16.0) * (1.0 - smoothstep(-0.35, 0.05, uv.y));
   float dBell = (r - (p_radius + skirt)) * 0.92;
   // Inner luminous gas sac core inside the upper dome.
   float dCore = length((uv - vec2(0.0, p_radius * 0.14)) / vec2(0.68, 0.85)) - p_radius * 0.46;

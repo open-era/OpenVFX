@@ -12,8 +12,8 @@ export const drumCast = defineShape({
   float ax = abs(q.x);
   float t = clamp(q.x / 0.76, -1.0, 1.0);
   float prof = 0.62 + 0.38 * cos(t * 1.5708);
-  float hoop = 0.08 * exp(-pow((abs(t) - 0.57) / 0.13, 2.0));
-  float end = ax <= 0.76 ? 1.0 : sqrt(max(0.0, 1.0 - pow((ax - 0.76) / 0.24, 2.0)));
+  float hoop = 0.08 * exp(-pow(abs((abs(t) - 0.57) / 0.13), 2.0));
+  float end = ax <= 0.76 ? 1.0 : sqrt(max(0.0, 1.0 - pow(abs((ax - 0.76) / 0.24), 2.0)));
   float rough = (vnoise(vec2(q.x * 5.0 + p_grain, p_grain * 0.37)) - 0.5) * 0.03;
   float hw = (prof + hoop + rough) * end * 0.86;
   float d = abs(q.y) - hw;

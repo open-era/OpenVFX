@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
   // Colour each mechanical part cleanly.
   vec3 col = c1;
   // Metallic sheen strip down left side of barrel & needle.
-  float sheen = smoothstep(0.04, -0.08, p.x);
+  float sheen = (1.0 - smoothstep(-0.08, 0.04, p.x));
   col = mix(col, c2, sheen * 0.35);
   // Needle tip bright metallic core.
   col = mix(col, mix(c1, c2, 0.65), fillw(dNeedle, 0.12));

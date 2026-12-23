@@ -54,7 +54,7 @@ RiftShape riftFields(vec2 uv) {
   float lipL = (riftDrift(q.y, 5.2, seed + 7.0) * 0.72 + riftDrift(q.y, 10.5, seed + 15.0) * 0.34) * p_jag;
   float lipR = (riftDrift(q.y, 5.2, seed + 23.0) * 0.72 + riftDrift(q.y, 10.5, seed + 31.0) * 0.34) * p_jag;
   float lip = mix(lipL, lipR, smoothstep(-0.045, 0.045, xr));
-  float lipMask = smoothstep(1.0, 0.42, yn) * clamp(p_open, 0.0, 1.0);
+  float lipMask = (1.0 - smoothstep(0.42, 1.0, yn)) * clamp(p_open, 0.0, 1.0);
   float halfW = max(0.0, eye + lip * 0.17 * lipMask);
 
   float dx = abs(xr) - halfW;
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
   float sheen = clamp(0.35 + 0.65 * bands * (0.55 + 0.45 * grain), 0.0, 1.0);
 
   vec3 col = mix(c2, c1, smoothstep(0.0, 0.9, 1.0 - across));
-  col = mix(col, c1, 0.28 * sheen * (1.0 - heart) * smoothstep(1.0, 0.25, across));
+  col = mix(col, c1, 0.28 * sheen * (1.0 - heart) * (1.0 - smoothstep(0.25, 1.0, across)));
   col = mix(col, c0, clamp(heart * (0.78 + 0.22 * sheen) * mix(0.92, 0.9, S), 0.0, 1.0));
   return vec4(col, body);
 }`,
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
   RiftShape s = riftFields(uv);
 
   // Thicker at pulsing knots, tapering toward the sharp tips.
-  float tipMask = 0.58 + 0.42 * smoothstep(1.05, 0.42, s.yn);
+  float tipMask = 0.58 + 0.42 * (1.0 - smoothstep(0.42, 1.05, s.yn));
   float rw = max(p_rim * (0.76 + 0.46 * s.pulse) * tipMask, S * 0.85 * PIXEL);
   float dRim = abs(s.d) - rw * 0.5;
 

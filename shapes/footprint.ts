@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
   dRune = min(dRune, fpSeg(rp, vec2(-0.18, 0.095), vec2(-0.04, 0.0)));
   dRune = min(dRune, fpSeg(rp, vec2(-0.18, -0.095), vec2(-0.04, 0.0)));
   float runeW = max(0.032, 0.85 * PIXEL * S / max(scale, 0.15));
-  float runeMask = smoothstep(0.0, -0.045, dSole) * clamp(p_rune, 0.0, 1.0);
+  float runeMask = (1.0 - smoothstep(-0.045, 0.0, dSole)) * clamp(p_rune, 0.0, 1.0);
   float runeLine = (1.0 - smoothstep(runeW * 0.5, runeW * 1.35, dRune)) * runeMask;
   // Subtle recessed groove beside the rune so it reads clearly even when the print is bright.
   float runeGroove = (1.0 - smoothstep(runeW * 1.1, runeW * 2.4, dRune)) * (1.0 - runeLine) * runeMask;

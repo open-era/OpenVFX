@@ -241,7 +241,7 @@ vec4 shape(vec2 uv) {
   float n = n1 * 0.60 + n2 * 0.30 + n3 * 0.10;
 
   // Feathered ends, soft belly and a hard guard so the quad border is always empty.
-  float xMask = smoothstep(1.0, 0.44, abs(uv.x) + (0.5 - n1) * 0.20);
+  float xMask = (1.0 - smoothstep(0.44, 1.0, abs(uv.x) + (0.5 - n1) * 0.20));
   xMask *= 1.0 - smoothstep(0.84, 0.96, abs(uv.x));
   float botMask = smoothstep(0.0, 0.12, ny + (n2 - 0.5) * 0.06);
   float yGuard = (1.0 - smoothstep(0.84, 0.96, abs(uv.y))) * smoothstep(0.0, 0.04, ny);

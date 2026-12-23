@@ -217,7 +217,7 @@ vec4 shape(vec2 uv) {
     vec3 wood = mix(c0, c1, 0.1 + 0.55 * warm);
     float nearHook = exp(-length(vec2(lu.x * 0.8, lu.y - 0.8)) * 2.4);
     wood = mix(wood, c2, heat * 0.55 * nearHook);
-    float rim = smoothstep(0.05, 0.0, abs(lu.x + 0.535)) * heat * 0.55;
+    float rim = (1.0 - smoothstep(0.0, 0.05, abs(lu.x + 0.535))) * heat * 0.55;
     wood = mix(wood, c2, rim);
     vec3 col = inked(wood, d);
     prem = prem * (1.0 - mask) + col * mask;
@@ -280,7 +280,7 @@ vec4 shape(vec2 uv) {
     col = mix(col, c2, smoothstep(0.15, 0.75, 1.0 - zc) * 0.65 * (0.5 + 0.5 * r2));
     float wash = EDGE * 0.34 * halo(max(d, 0.0), 0.22) * (1.0 - 0.55 * zc);
     vec3 crest = mix(c0, col, streak);
-    float edge = smoothstep(0.0, 0.08, zc) * (1.0 - smoothstep(0.9, 1.0, zc)) * smoothstep(1.0, 0.84, abs(uxc));
+    float edge = smoothstep(0.0, 0.08, zc) * (1.0 - smoothstep(0.9, 1.0, zc)) * (1.0 - smoothstep(0.84, 1.0, abs(uxc)));
     float alpha = max(streak, wash * (1.0 - 0.4 * streak)) * edge * inBox * on * clamp(raw * 1.4, 0.0, 1.0);
     prem = prem * (1.0 - alpha) + crest * alpha;
     a = a + alpha * (1.0 - a);

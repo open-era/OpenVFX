@@ -34,7 +34,7 @@ vec4 shape(vec2 uv) {
   float paintY = eye.y;
   eye.y += p_grief * 0.046 * lid;
   float almond = max(abs(eye.x) - 0.187, abs(eye.y) - 0.087*lid*openEye);
-  float mouthY = -0.465 + (0.06 - 0.11*p_grief) * pow(min(q.x/0.19,1.0), 2.0);
+  float mouthY = -0.465 + (0.06 - 0.11*p_grief) * pow(abs(min(q.x/0.19,1.0)), 2.0);
   float lip = abs(q.y - mouthY) - (0.047 + 0.022*sin(q.x*33.0)) * (1.0 - smoothstep(0.06, 0.2, q.x));
   float lips = max(lip, q.x - 0.193);
   float d = face;

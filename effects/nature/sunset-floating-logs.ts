@@ -150,7 +150,7 @@ export default defineEffect({
   release: 0.65,
   extent: 2.65,
   extentMax: 2.9,
-  kind: 'glow',
+  kind: 'reflect',
   objects: ['logs'],
   params: {
     count: { default: 3, min: 1, max: 3, about: 'Number of floating trunks, starting with the largest.' },
@@ -178,6 +178,12 @@ export default defineEffect({
       about: 'Short scattered logs pitch in a fast current with little sky reflection.',
       speed: 1.6, params: { length: 0.71, spacing: 1.23, bob: 1.4, drift: 1.55, tilt: 1.32 },
       parts: { reflections: { off: true } },
+    },
+    wagonLoad: {
+      about: 'A tight stack of full-length timber rocks and shifts together over bumps, without water or current.',
+      colors: ['#8a5a3a', '#4a2f22', '#d19a5e', '#f2d9a6'],
+      speed: 1.2, params: { count: 3, length: 1.14, thickness: 1.2, spacing: 0.9, bob: 1.45, drift: 0.15, tilt: 0.2, rim: 0.75 },
+      parts: { reflections: { off: true }, sunRim: { off: true }, ripples: { off: true } },
     },
   },
   build: floatingLogs(1),

@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   float vw = max(0.028, PIXEL * 0.8);
   float line = fillw(vein - vw, 0.03);
 
-  vec3 leaf = mix(c0, c1, 0.6 * smoothstep(0.35, -0.5, p.y));
+  vec3 leaf = mix(c0, c1, 0.6 * (1.0 - smoothstep(-0.5, 0.35, p.y)));
   leaf = mix(leaf, mix(c1, INK, 0.3), line * 0.8);
 
   // The oily shine: a bright patch on the big lobe with a hard small core, and a thin rim of it on the edge.

@@ -43,11 +43,11 @@ export const gatehouseArch = defineShape({
   float aLight = fillw(dl, 0.26) * clamp(0.55 + 0.3 * p_pulse + 0.45 * openAmt, 0.0, 1.0);
   float aKey = fillw(dk, 0.2);
 
-  float molding = smoothstep(0.04, 0.0, abs(dInOpen + 0.055));
+  float molding = (1.0 - smoothstep(0.0, 0.04, abs(dInOpen + 0.055)));
   float crownLit = smoothstep(-0.35, 0.65, q.y) * 0.22;
   vec3 frameBase = clamp(mix(c0, c1, molding * 0.55) * (1.0 + crownLit), 0.0, 1.0);
   vec3 frameCol = inked(frameBase, df);
-  float bars = smoothstep(0.028, 0.0, abs(q.y + 0.14)) + smoothstep(0.028, 0.0, abs(q.y - 0.18));
+  float bars = (1.0 - smoothstep(0.0, 0.028, abs(q.y + 0.14))) + (1.0 - smoothstep(0.0, 0.028, abs(q.y - 0.18)));
   vec3 doorCol = inked(mix(c1, c0, clamp(bars * 0.48, 0.0, 0.55)), dd);
   vec3 lightCol = mix(c2, c0, 0.32 * openAmt);
   vec3 keyCol = inked(c2, dk);
@@ -61,7 +61,7 @@ export const gatehouseArch = defineShape({
   col = mix(col, keyCol, aKey);
   a = max(a, aKey);
 
-  float edgeMask = smoothstep(0.98, 0.85, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.85, 0.98, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * (0.32 + 0.28 * openAmt) * halo(max(dAll, 0.0), 0.11);
   return vec4(col, on * edgeMask * max(a, haloA));
 }`,
@@ -88,7 +88,7 @@ export const orbitGuide = defineShape({
   float a = on * max(fillw(d, 0.18), EDGE * 0.28 * halo(max(d, 0.0), 0.07));
   float isTick = step(dTicks, dRing);
   vec3 col = mix(mix(c0, c1, 0.25 + 0.25 * p_pulse), c2, isTick * 0.68);
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, a * edgeMask);
 }`,
 });
@@ -136,7 +136,7 @@ export const orbitBeads = defineShape({
   float haloA = EDGE * 0.46 * halo(max(dMin, 0.0), 0.09) * mix(1.0, 1.0 - 0.65 * t, step(dTail, dDot));
   float aOut = max(max(aDot, aTail), haloA);
   vec3 col = mix(tailRgb, dotCol, clamp(aDot / max(aOut, 1e-4), 0.0, 1.0));
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * aOut);
 }`,
 });

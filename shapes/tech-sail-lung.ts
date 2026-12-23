@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   // The spine along the back, which the ribs hang from.
   float spine = stroke(abs(h.z - 0.8) * lungBe(q.x) / unit, 0.8 * w / unit) * step(abs(h.y), p_reach + 0.06);
   cover = max(cover, spine);
-  vec3 col = mix(c0, c1, smoothstep(0.7, -0.8, h.z));
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.8, 0.7, h.z)));
   col = mix(col, c0, spine);
   return vec4(col, cover * inside);
 }`,

@@ -13,7 +13,6 @@ function zipper(calm: boolean) {
     const phase = fx.rand.range(0, Math.PI * 2);
     const lean = fx.rand.range(-0.22, 0.22);
     const scale = size * Math.sqrt(fx.intensity);
-    const lift = 0.865 * scale;
     const t = (u: number) => fx.duration * u;
     const radius = (u: number) => scale * smooth(t(u) / 0.23) * (1 - smooth((t(u) - 1.33) / 0.44));
     const progress = (u: number) => smooth((t(u) - 0.23) / travel);
@@ -21,19 +20,19 @@ function zipper(calm: boolean) {
     const seam = { slide, span, gap, folds, gather: gather * (calm ? 0.54 : 1), count: Math.round(count), phase };
     for (const zf of [-0.05, -0.018]) {
       fx.shape(zipperSeam, {
-        name: 'cloth', facing: 'upright', pos: u => [0, lift, zf * radius(u)],
+        name: 'cloth', facing: 'upright', pos: u => [0, 0, zf * radius(u)],
         size: radius, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { ...seam, layer: 0 },
       });
     }
     fx.shape(zipperSeam, {
-      name: 'tape', facing: 'upright', pos: u => [0, lift, 0.01 * radius(u)],
+      name: 'tape', facing: 'upright', pos: u => [0, 0, 0.01 * radius(u)],
       size: radius, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
       p: { ...seam, layer: 1 },
     });
     for (const zf of [0.032, 0.056, 0.08]) {
       fx.shape(zipperSeam, {
-        name: 'teeth', facing: 'upright', pos: u => [0, lift, zf * radius(u)],
+        name: 'teeth', facing: 'upright', pos: u => [0, 0, zf * radius(u)],
         size: radius, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
         p: { ...seam, layer: 2 },
       });
@@ -42,7 +41,7 @@ function zipper(calm: boolean) {
       fx.shape(zipperPull, {
         name: 'slider', facing: 'upright',
         size: u => radius(u) * pull,
-        pos: u => [0, lift + radius(u) * (slide(u) - 0.31 * pull), zf * radius(u)],
+        pos: u => [0, radius(u) * (slide(u) - 0.31 * pull), zf * radius(u)],
         color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
         p: {
           swing: u => calm ? lean : lean * (1 - progress(u)) + 0.32 * Math.sin(progress(u) * Math.PI * 2)
@@ -71,7 +70,7 @@ function zipper(calm: boolean) {
           const open = smooth(ahead / 1.66) * (1 - smooth((sl - 0.57) / 0.18));
           const x = side * (gap * open + 0.09);
           const curl = 0.028 + (calm ? 0.06 : 0.14) * open * smooth(ahead / 0.45);
-          return [x * r, lift + y * r, curl * r];
+          return [x * r, y * r, curl * r];
         },
       });
     }
@@ -89,7 +88,7 @@ export default defineEffect({
     zh: ['拉上拉链抚平布料', '拉好外套拉链', '拉链齿咬合', '拉上背包', '布料褶皱变平'],
   },
   events: ['ui.confirm', 'pickup.item'], timing: 'once', duration: 1.84,
-  extent: 1.95, extentMax: 2.65, center: [0, 1.64], kind: 'deform', objects: ['cloth'],
+  extent: 1.95, extentMax: 2.65, kind: 'deform', objects: ['cloth'],
   params: {
     size: { default: 1.9, min: 1.35, max: 2.4, about: 'Half-size of the cloth and zipper together.' },
     span: { default: 0.74, min: 0.64, max: 0.82, about: 'Width of a flat panel relative to the half-size.' },

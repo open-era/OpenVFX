@@ -419,6 +419,22 @@ export default defineEffect({
         wisps: { opacity: 0.66, size: 1.8 },
       },
     },
+    mistBehemoth: {
+      about: 'A towering pale mist creature looms up with a long wake of vapour streaming behind it.',
+      colors: ['#dfeaf2', '#5b7380', '#f4fafd'],
+      scale: 2,
+      speed: 0.86,
+      glow: 0.14,
+      wind: -3,
+      params: { height: 0.8, width: 0.98, smoke: 46, rim: 0.055, swirl: 0.85, rise: 0.85, backlight: 0.7, embers: 6 },
+      parts: {
+        embers: { off: true },
+        silhouette: { colors: ['#edf6fb', '#5b7380', '#dbe8f0'], opacity: 0.62, offset: [0.2, 0] },
+        backlight: { opacity: 0.52, size: 0.92, offset: [0.2, 0] },
+        smoke: { colors: ['#f3f9fc', '#6d8794', '#e4eff6'], opacity: 0.5, size: 1.3, offset: [-0.18, 0] },
+        wisps: { colors: ['#eaf4f9', '#748e9b', '#dfecf3'], opacity: 0.52, size: 1.6, offset: [-0.24, 0] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
 
   // Across the wet splash band: 0 at inner rupture lip, 1 at outer slime edge.
   float span = clamp((r - rIn) / max(thickness, 0.02), 0.0, 1.0);
-  float glossSoft = smoothstep(0.45, 0.05, span) * 0.78 + smoothstep(0.35, 0.95, lobe) * smoothstep(0.65, 0.2, span) * 0.48;
+  float glossSoft = (1.0 - smoothstep(0.05, 0.45, span)) * 0.78 + smoothstep(0.35, 0.95, lobe) * (1.0 - smoothstep(0.2, 0.65, span)) * 0.48;
   float glossSolid = step(span, 0.3) * step(-0.25, lobe);
   float rimMix = mix(smoothstep(0.52, 0.95, span), step(0.6, span), isSolid);
 
@@ -105,7 +105,7 @@ vec4 shape(vec2 uv) {
   float alive = step(0.01, p_cover);
 
   // Soft themes: rolling gas ring thinning into a wide, mottled translucent haze.
-  float softMask = smoothstep(0.18, -0.14, dCloud);
+  float softMask = (1.0 - smoothstep(-0.14, 0.18, dCloud));
   float innerMist = smoothstep(p_ring + 0.15, 0.0, r) * 0.32 * (0.4 + 0.6 * n1);
   float wisp = smoothstep(0.4, 0.82, n2);
   float softA = clamp(softMask * (0.45 + 0.55 * billow) + innerMist, 0.0, 1.0) * clamp(p_cover, 0.0, 1.0) * guard * alive;
@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
   float alpha = mix(softA, solidA, isSolid);
 
   // Colour roles: deep c2 rolling outer drift, vibrant c0 main gas, bright c1 noxious veins.
-  float outerMix = clamp(smoothstep(p_ring - p_band * 0.25, p_ring + p_band * 0.85, r) * 0.78 + smoothstep(0.46, 0.2, n1) * 0.45, 0.0, 1.0);
+  float outerMix = clamp(smoothstep(p_ring - p_band * 0.25, p_ring + p_band * 0.85, r) * 0.78 + (1.0 - smoothstep(0.2, 0.46, n1)) * 0.45, 0.0, 1.0);
   float outerBand = mix(outerMix, step(0.5, outerMix), isSolid);
   float hiBand = mix(wisp * 0.82, step(0.54, n2), isSolid);
 

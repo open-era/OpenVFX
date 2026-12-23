@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   float flute = 0.85 + 0.18 * sin(p.x * 110.0) * step(0.61, p.y);
   vec3 metalCol = c0 * mix(bevelRidge * flute, 0.82 + 0.22 * step(0.85, bevelRidge), flatMode);
   vec3 specCol = mix(c2, clamp(metalCol * 1.45 + (c0 + c1) * 0.42, 0.0, 1.0), p_lightBg);
-  float bezelGlint = exp(-pow(sin(ang - 0.85), 2.0) * 10.0) * (1.0 - dialMask) * (0.45 + 0.35 * p_pulse);
+  float bezelGlint = exp(-pow(abs(sin(ang - 0.85)), 2.0) * 10.0) * (1.0 - dialMask) * (0.45 + 0.35 * p_pulse);
   metalCol = mix(metalCol, specCol, clamp(mix(bezelGlint, step(0.45, bezelGlint) * 0.65, flatMode), 0.0, 0.75));
 
   // --- Recessed watch dial face (c1) ---
@@ -80,7 +80,7 @@ vec4 shape(vec2 uv) {
   float dialShade = 0.84 + 0.22 * (1.0 - rn * rn) - 0.12 * smoothstep(0.75, 1.0, rn);
   vec3 dialCol = c1 * dialShade;
   // Subtle inner chapter ring groove.
-  float chapterRing = exp(-pow((rn - 0.78) / 0.026, 2.0));
+  float chapterRing = exp(-pow(abs((rn - 0.78) / 0.026), 2.0));
   dialCol = mix(dialCol, c0 * 0.55, chapterRing * 0.45);
 
   // 12 crisp radial hour tick marks around the dial!
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
   dialCol = mix(dialCol, mix(c0 * 0.35, specCol, 0.62), crackStyled * clamp(0.45 + 0.35 * p_crack, 0.35, 0.95));
 
   // Silver freeze-pulse ring radiating from the central jewel pin whenever the second hand stalls!
-  float pulseWave = exp(-pow((rn - (0.20 + 0.68 * (1.0 - p_pulse))) / 0.14, 2.0)) * p_pulse;
+  float pulseWave = exp(-pow(abs((rn - (0.20 + 0.68 * (1.0 - p_pulse))) / 0.14), 2.0)) * p_pulse;
   float centerGlow = exp(-rn * rn * 6.0) * (0.26 + 0.68 * p_pulse);
   dialCol = mix(dialCol, specCol, clamp(mix(pulseWave * 0.72 + centerGlow * 0.60, step(0.32, pulseWave + centerGlow * 0.62) * 0.78, flatMode), 0.0, 0.86));
 
@@ -193,7 +193,7 @@ export const stasisSeal = defineShape({
   // Outer broken clockwork ring with 4 clean cardinal notches (chunkier fill on flat themes for crisp cel ink!).
   float ringW = mix(0.028, 0.042, flatMode) + 0.012 * p_pulse;
   float cardGap = abs(fract((ang + 3.14159265) / 6.2831853 * 4.0 + 0.5) - 0.5);
-  float dRing = abs(r - p_radius) - ringW + smoothstep(0.06, 0.02, cardGap) * 0.12;
+  float dRing = abs(r - p_radius) - ringW + (1.0 - smoothstep(0.02, 0.06, cardGap)) * 0.12;
 
   // 12 radial clockwork teeth projecting outward around the stasis seal!
   float sec12 = fract((ang + 3.14159265) / 6.2831853 * 12.0 + 0.5) - 0.5;

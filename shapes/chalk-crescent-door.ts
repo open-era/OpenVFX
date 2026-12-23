@@ -96,7 +96,7 @@ export const chalkCrescent = defineShape({
   // Dry chalk body: c0 along the outer edge, c1 across the face, c2 in the hot inner band and horn tips.
   float hot = smoothstep(-0.115, -0.015, dI);
   float rim = smoothstep(-0.075, 0.0, dO);
-  float horn = smoothstep(0.0, -0.08, dC);
+  float horn = (1.0 - smoothstep(-0.08, 0.0, dC));
   float heat = clamp(p_heat, 0.0, 1.5);
   vec3 chalk = mix(c1, c0, clamp(rim * 1.1 + 0.18 * (tooth - 0.35) * p_grain, 0.0, 1.0));
   chalk = mix(chalk, c2, clamp(hot * (0.55 + 0.45 * heat) + 0.35 * horn * heat, 0.0, 1.0));

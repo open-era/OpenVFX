@@ -29,7 +29,7 @@ export const gasPillar = defineShape({
   float n2 = vnoise(np * 2.7 + 5.0);
   d += p_rough * (n - 0.5);
   // The foot of the column dissolves into the haze, so it never ends on the quad's edge.
-  d += smoothstep(-0.4, -1.0, uv.y) * (0.5 + 0.9 * (1.0 - n));
+  d += (1.0 - smoothstep(-1.0, -0.4, uv.y)) * (0.5 + 0.9 * (1.0 - n));
 
   vec2 star = vec2(0.0, p_tip - 0.1);
   float ds = length(uv - star);

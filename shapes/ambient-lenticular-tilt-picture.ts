@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   float pressed = smoothstep(-0.04, 0.12, behind);
   // Newly pressed ridges rise and catch a crisp bright rim as they cool behind the hot nip.
   float coolRise = smoothstep(0.02, 0.3, behind);
-  float heatNip = exp(-pow(behind / 0.12, 2.0)) * clamp(p_heat, 0.3, 2.0);
+  float heatNip = exp(-pow(abs(behind / 0.12), 2.0)) * clamp(p_heat, 0.3, 2.0);
 
   // Fine parallel vertical lenticular micro-lens ridges across the sheet!
   float ridges = max(4.0, floor(p_pitch + 0.5));
@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float grooveMask = 1.0 - smoothstep(0.0, 0.28, min(cell, 1.0 - cell));
   // Bright cooling optical rim along each ridge crest, shifting smoothly with p_shimmer (lenticular tilt!).
   float rimPos = 0.5 + 0.16 * sin(p_shimmer * 6.2831853 + p.y * 2.0);
-  float rimLine = exp(-pow((cell - rimPos) / 0.16, 2.0));
+  float rimLine = exp(-pow(abs((cell - rimPos) / 0.16), 2.0));
   float rimSharp = fillw(abs(cell - rimPos) - 0.17, 0.24);
   float rimBright = mix(rimSharp, rimLine, EDGE) * coolRise;
 
@@ -63,14 +63,14 @@ vec4 shape(vec2 uv) {
   float heatK = clamp(p_heat, 0.35, 1.9);
 
   // Unpressed clear plastic ahead of roller: glossy translucent c1/c0 tint with diagonal window sheen.
-  float diagSheen = exp(-pow((p.x * 0.7 - p.y * 0.8 + 0.15) * 3.2, 2.0));
+  float diagSheen = exp(-pow(abs((p.x * 0.7 - p.y * 0.8 + 0.15) * 3.2), 2.0));
   vec3 flatPlastic = mix(c1, c0, 0.32 + 0.28 * diagSheen);
 
   // Pressed lenticular sheet behind roller: deep c1 grooves, sculpted c0 lens crowns, luminous c2 cooling rims!
   vec3 ridgeCol = mix(c1 * (0.7 + 0.18 * (1.0 - depthK * 0.3)), c0, clamp(ribProfile * (0.65 + 0.28 * depthK), 0.0, 1.0));
   ridgeCol = mix(ridgeCol, c1 * 0.62, grooveMask * clamp(0.5 * depthK, 0.18, 0.78));
   // Sweeping tilt-glint band across the cooled ridges.
-  float tiltWave = exp(-pow((uSheet - p_shimmer) * 3.4, 2.0));
+  float tiltWave = exp(-pow(abs((uSheet - p_shimmer) * 3.4), 2.0));
   float rimAmt = clamp(rimBright * (0.56 + 0.32 * heatK + 0.45 * tiltWave), 0.0, 0.96);
   ridgeCol = mix(ridgeCol, c2, rimAmt);
 
@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   // Cylindrical 3D shading across barrel x (-0.25..+0.25) + scrolling embossed die rings.
   float cylX = clamp(p.x / 0.25, -1.0, 1.0);
   float cylShade = sqrt(max(1.0 - cylX * cylX, 0.06));
-  float specBand = exp(-pow((cylX + 0.3) * 3.6, 2.0));
+  float specBand = exp(-pow(abs((cylX + 0.3) * 3.6), 2.0));
   float rimEdge = smoothstep(0.68, 0.96, abs(cylX));
   float dieGrooves = 0.5 + 0.5 * sin((cylX * 14.0 + p_rollPhase * 6.2831853));
   float heatK = clamp(p_heat, 0.3, 2.0);
@@ -133,7 +133,7 @@ vec4 shape(vec2 uv) {
   // Bold 3D metallic barrel: c1 steel body, bright c0 chrome specular highlight, hot c2 thermal glow edge.
   vec3 barrelCol = c1 * (0.7 + 0.45 * cylShade);
   barrelCol = mix(barrelCol, c0, clamp(specBand * 0.92 + dieGrooves * 0.22, 0.0, 1.0));
-  float heatCore = exp(-pow((cylX - 0.22) * 2.2, 2.0)) * smoothstep(0.6, 0.06, abs(p.y));
+  float heatCore = exp(-pow(abs((cylX - 0.22) * 2.2), 2.0)) * (1.0 - smoothstep(0.06, 0.6, abs(p.y)));
   barrelCol = mix(barrelCol, c2, clamp(heatCore * 0.65 * heatK + rimEdge * 0.45, 0.0, 0.94));
 
   // End collars & spindles with clear metallic cap contrast.

@@ -31,7 +31,7 @@ export const projectorHousing = defineShape({
   float inFlankY = step(abs(q.y), 0.56);
   float vy = (q.y + 0.56) / 1.12 * ventN;
   float vf = abs(fract(vy) - 0.5);
-  float slotMask = smoothstep(0.28, 0.18, vf) * inFlankX * inFlankY * body;
+  float slotMask = (1.0 - smoothstep(0.18, 0.28, vf)) * inFlankX * inFlankY * body;
 
   // Corner rocker power switch at bottom-right
   vec2 sq = abs(q - vec2(0.66, -0.66)) - vec2(0.085, 0.055);
@@ -39,7 +39,7 @@ export const projectorHousing = defineShape({
   float swMask = fillw(dSwitch, 0.25) * body;
 
   // Subtle brushed metal casing shading (pure role c0 secondary)
-  float bevelShade = 0.84 + 0.16 * smoothstep(0.86, 0.55, max(abs(q.x), abs(q.y)));
+  float bevelShade = 0.84 + 0.16 * (1.0 - smoothstep(0.55, 0.86, max(abs(q.x), abs(q.y))));
   vec3 metal = c0 * bevelShade;
   metal = mix(metal, c2, bezel * 0.32);
 
@@ -85,7 +85,7 @@ export const projectorFresnelDome = defineShape({
   // Concentric etched Fresnel lens grooves across the circular glass dome
   float rn = r / max(R, 0.05);
   float ringWave = abs(fract(rn * max(p_rings, 2.0)) - 0.5);
-  float groove = smoothstep(0.14, 0.04, ringWave) * body;
+  float groove = (1.0 - smoothstep(0.04, 0.14, ringWave)) * body;
 
   // Coiled filament shape at centre (crisp glowing zig-zag wire under glass)
   float zig = abs(q.y - 0.068 * sin(q.x * 30.0)) - 0.036;

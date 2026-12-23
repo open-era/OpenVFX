@@ -34,7 +34,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const slatDur = Math.min(1.82, Math.max(1.66, strokeEnd + 0.58));
 
   // Bench geometry in effect units (fuller slat face & bold hero hand plane silhouette; slat quad leaves halo room).
-  const slatY = 0.29;
+  const slatY = -0.52;
   const away = (2 - Math.sqrt(3)) * slatY;
   const boardDepth = 0.38;
   const slatHalfH = 0.48;
@@ -355,7 +355,7 @@ export default defineEffect({
   extent: 2.35,
   extentMax: 3.7,
   kind: 'trace',
-  center: [0.12, 0.85],
+  center: [0.12, 0.04],
   elemental: true,
   params: {
     curlLength: {

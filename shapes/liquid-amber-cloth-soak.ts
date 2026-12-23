@@ -49,12 +49,12 @@ export const wovenCloth = defineShape({
 
   // Soft diagonal fabric fold shading and stitched hem seam inset from the border.
   float fold = sin((p.x * 2.6 + p.y * 1.8) + ph * 0.5) * 0.5 + 0.5;
-  float hemBand = smoothstep(0.018, 0.0, abs(boxD + 0.075));
+  float hemBand = (1.0 - smoothstep(0.0, 0.018, abs(boxD + 0.075)));
   float stitchDash = step(0.35, fract((abs(p.x) > abs(p.y) ? p.y : p.x) * 16.0));
   float hem = hemBand * stitchDash * (0.35 + 0.35 * wv);
 
   // Gentle damp darkening where the liquid soaks into the cloth beneath.
-  float damp = smoothstep(0.80, 0.0, length(p)) * clamp(p_soak, 0.0, 1.0) * 0.34;
+  float damp = (1.0 - smoothstep(0.0, 0.80, length(p))) * clamp(p_soak, 0.0, 1.0) * 0.34;
   float edgeShade = smoothstep(-0.14, 0.01, boxD);
 
   float tMix = clamp(p_tintMix, 0.0, 0.55);
@@ -62,7 +62,7 @@ export const wovenCloth = defineShape({
   col = mix(col, c2, clamp((1.0 - weaveVal) * (0.24 + 0.30 * wv) + edgeShade * (0.24 + 0.30 * tMix) + hem * 0.65 + damp, 0.0, 0.82));
 
   float body = fill(d);
-  float shad = EDGE >= 0.2 ? smoothstep(0.045, 0.0, d - 0.008) * (1.0 - body) * 0.16 : 0.0;
+  float shad = EDGE >= 0.2 ? (1.0 - smoothstep(0.0, 0.045, d - 0.008)) * (1.0 - body) * 0.16 : 0.0;
   vec3 finalCol = body > 0.01 ? inked(col, d) : c2;
   float a = max(body, shad) * smoothstep(0.0, 0.12, open);
   return vec4(finalCol, a);
@@ -122,7 +122,7 @@ export const clothWickRim = defineShape({
 
   // Woven thread texture showing through the damp capillary front.
   float mesh = (sin(uv.x * 42.0 + ph * 0.4) * sin(uv.y * 42.0 - ph * 0.3)) * 0.5 + 0.5;
-  float tide = smoothstep(0.10, 0.0, abs(d + 0.03));
+  float tide = (1.0 - smoothstep(0.0, 0.10, abs(d + 0.03)));
   vec3 col = mix(c1, c0, smoothstep(innerR, edgeR, r));
   col = mix(col, c2, clamp(tide * clamp(p_sheen, 0.0, 0.78) + mesh * 0.28 * wv, 0.0, 0.78));
 
@@ -198,7 +198,7 @@ export const clothAmberStain = defineShape({
   // Deep saturated heart (c1) -> rich translucent amber body (c0) -> capillary rim & weave sheen (c2).
   float rn = r / max(edgeR, 0.02);
   float heartMask = smoothstep(clamp(p_depth, 0.24, 0.84), 0.08, rn + (weftCreep + warpCreep) * 0.14);
-  float rimBand = smoothstep(0.14, 0.0, abs(d + 0.035)) * clamp(p_rimGlow, 0.0, 0.72);
+  float rimBand = (1.0 - smoothstep(0.0, 0.14, abs(d + 0.035))) * clamp(p_rimGlow, 0.0, 0.72);
   float poolMottle = vnoise(q * 8.5 + vec2(phN * 0.8, 3.2));
 
   vec3 col = mix(c0, c1, clamp(heartMask * 0.74 + smoothstep(0.48, 0.86, poolMottle) * 0.30 + (1.0 - weaveCross) * 0.26 * wv, 0.0, 0.88));
@@ -238,9 +238,9 @@ export const amberBead = defineShape({
   float body = fill(d);
   // Curved glossy amber dome specular crescent on the upper-left.
   vec2 gUv = (uv - vec2(-0.22, 0.22) * effR) / max(effR, 0.05);
-  float glintA = smoothstep(0.26, 0.05, length(gUv * vec2(0.92, 1.75)));
+  float glintA = (1.0 - smoothstep(0.05, 0.26, length(gUv * vec2(0.92, 1.75))));
   vec2 gUv2 = (uv - vec2(-0.04, 0.34) * effR) / max(effR, 0.05);
-  float glintB = smoothstep(0.14, 0.03, length(gUv2));
+  float glintB = (1.0 - smoothstep(0.03, 0.14, length(gUv2)));
   float gloss = clamp(p_gloss, 0.0, 1.0) * clamp(glintA * 0.82 + glintB * 0.45, 0.0, 1.0);
 
   vec3 col = mix(c0, c1, smoothstep(0.32 * effR, effR, r) * 0.82);

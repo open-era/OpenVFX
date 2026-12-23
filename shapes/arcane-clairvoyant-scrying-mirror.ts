@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   float sweepAt = mix(-0.98, 0.98, p_sheen);
   float sheenMain = 1.0 - smoothstep(0.0, 0.2, abs(along - sweepAt));
   float sheenThin = 1.0 - smoothstep(0.0, 0.055, abs(along - (sweepAt - 0.23)));
-  float cornerGlint = (1.0 - smoothstep(0.0, 0.18, length(q - vec2(-0.34, 0.38) * R))) * smoothstep(0.95, 0.65, rNorm);
+  float cornerGlint = (1.0 - smoothstep(0.0, 0.18, length(q - vec2(-0.34, 0.38) * R))) * (1.0 - smoothstep(0.65, 0.95, rNorm));
 
   // Glass plate: translucent silvered reflection in soft themes, crisp deep cel-shaded reflective glass in flat themes.
   // Deepening c0 slightly inside the glass face makes the bright bezel, condensation fog and psychic shimmer pop cleanly.

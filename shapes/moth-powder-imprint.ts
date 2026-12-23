@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
   vec3 hind = mix(c1, c2, smoothstep(0.36, 0.86, sH) * 0.9);
   hind = mix(hind, c1, smoothstep(0.86, 1.0, sH) * 0.6);
   // Loose scales dusted near the margin.
-  float rim = smoothstep(0.20, 0.0, -min(distF, distH));
+  float rim = (1.0 - smoothstep(0.0, 0.20, -min(distF, distH)));
   float spk = step(0.62, hash21(floor(q * 52.0) + 3.7));
   vec3 col = mix(hind, fore, fillw(distF, 0.75));
   col = mix(col, c2, 0.55 * rim * spk * p_dust);
@@ -169,7 +169,7 @@ vec4 shape(vec2 uv) {
   vec2 jit = vec2(hash21(cell + 11.7), hash21(cell + 23.1)) - 0.5;
   float drot = 0.10 + 0.12 * hash21(cell + 37.9);
   float dotD = (length(lf - jit * 0.5) - drot) / 9.0;
-  float halo = smoothstep(-0.02, 0.06, rawD) * smoothstep(0.34, 0.06, rawD) * step(0.45 + 0.35 * (1.0 - p_dusty), h);
+  float halo = smoothstep(-0.02, 0.06, rawD) * (1.0 - smoothstep(0.06, 0.34, rawD)) * step(0.45 + 0.35 * (1.0 - p_dusty), h);
   float aDot = fillw(dotD, 0.08) * halo;
 
   // Powdery grain: quiet holes in the dust, harder in flat styles so no grey film appears.

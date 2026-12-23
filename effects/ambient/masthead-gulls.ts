@@ -12,7 +12,6 @@ function build(fx: Fx<Settings>) {
   const n = Math.round(count);
   const strength = Math.sqrt(fx.intensity);
   const start = fx.rand.range(-0.42, 0.42);
-  const baseY = 2.06;
   const zSpread = Math.min(1, spacing / 1.48);
   const enter = (u: number) => smooth(u / 0.075);
   const exit = (u: number) => 1 - smooth((u - 0.85) / 0.125);
@@ -34,7 +33,7 @@ function build(fx: Fx<Settings>) {
     fx.shape(gullMast, {
       name: 'masts', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       facing: [Math.sin(yaw), 0, Math.cos(yaw)],
-      pos: (u): Vec3 => [x * stage(u), (baseY + cap - 0.949 * half) * stage(u), z * stage(u)],
+      pos: (u): Vec3 => [x * stage(u), (cap - 0.949 * half) * stage(u), z * stage(u)],
       size: [u => wide * stage(u), u => half * stage(u)], p: { yard },
     });
     fx.ribbon({
@@ -48,7 +47,7 @@ function build(fx: Fx<Settings>) {
         const billow = (calm ? 0.03 : 0.22) * s * Math.cos(wave * 0.9);
         return [
           (x + wide * pennant * s * Math.cos(yaw)) * stage(u),
-          (baseY + cap - half * 0.21 + s * (ripple + 0.025)) * stage(u),
+          (cap - half * 0.21 + s * (ripple + 0.025)) * stage(u),
           (z - wide * pennant * s * Math.sin(yaw) + billow) * stage(u),
         ];
       },
@@ -70,11 +69,11 @@ function build(fx: Fx<Settings>) {
       pos: (u): Vec3 => {
         const t = turn(u);
         const airX = calm ? x + 0.14 * Math.cos(phase) : radius * Math.cos(theta(u));
-        const airY = calm ? baseY + cap + 0.62 : baseY + height + 0.36 * Math.sin(theta(u)) + 0.049 * stroke(u);
+        const airY = calm ? cap + 0.62 : height + 0.36 * Math.sin(theta(u)) + 0.049 * stroke(u);
         const airZ = calm ? z + 0.16 * Math.sin(phase) : radius * 0.68 * Math.sin(theta(u));
         return [
           lerp(airX, x, t) * exit(u),
-          lerp(airY, baseY + cap, t) * exit(u) + 0.312 * size(u) * t,
+          lerp(airY, cap, t) * exit(u) + 0.312 * size(u) * t,
           lerp(airZ, z, t) * exit(u),
         ];
       },
@@ -100,7 +99,7 @@ export default defineEffect({
     zh: ['海鸥盘旋后落在桅杆上', '海鸟收翅停栖', '港口帆船桅顶的鸥群'],
   },
   kind: 'flock', objects: ['masts', 'pennants'], events: ['land'],
-  timing: 'once', duration, extent: 2.55, extentMax: 3.25, center: [0, 1.95],
+  timing: 'once', duration, extent: 2.55, extentMax: 3.25,
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of gulls, each with its own mast.' },
     span: { default: 0.69, min: 0.5, max: 0.85, about: 'Half span of the open wings in flight.' },

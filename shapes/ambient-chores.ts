@@ -45,7 +45,7 @@ vec3 kettleMirror(vec2 p) {
   vec3 sky = mix(c0, c1, smoothstep(0.1, 1.0, ny));
   vec3 floorC = mix(mix(c0, c2, 0.7), c0, 0.3 + 0.6 * smoothstep(-1.0, -0.25, ny));
   vec3 col = mix(floorC, sky, smoothstep(-0.18, 0.02, ny));
-  col = mix(col, mix(c0, c2, 0.7), 0.8 * exp(-pow((ny + 0.06) / 0.08, 2.0)));
+  col = mix(col, mix(c0, c2, 0.7), 0.8 * exp(-pow(abs((ny + 0.06) / 0.08), 2.0)));
   float win = (1.0 - smoothstep(0.0, 0.1, abs(n.x + 0.46) - 0.1)) * smoothstep(-0.05, 0.3, ny) * (1.0 - smoothstep(0.7, 1.0, ny));
   col = mix(col, c1, win * 0.9);
   float rim = clamp(length(n), 0.0, 1.2);

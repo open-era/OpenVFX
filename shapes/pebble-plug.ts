@@ -37,7 +37,7 @@ export const pebbleRock = defineShape({
   col = mix(col, c0, smoothstep(0.62, 0.92, lit) * 0.86);
   col = mix(col, c2, crease * 0.42);
   // Wet mud film clutches the foot of the pebble.
-  float film = smoothstep(0.14, -0.50, uv.y + 0.13 * sin(q.x * 4.4 + 1.2));
+  float film = (1.0 - smoothstep(-0.50, 0.14, uv.y + 0.13 * sin(q.x * 4.4 + 1.2)));
   float gleam = smoothstep(0.82, 0.97, lit + 0.25 * (n - 0.5)) * p_wet;
   col = mix(col, c2, film * p_wet * 0.42);
   col = mix(col, c0, clamp(gleam * 0.6, 0.0, 0.8));

@@ -25,13 +25,13 @@ export const slidePool = defineShape({
   float cov = fill(d);
   // Flow folds rolled out from under the hill foot.
   float wave = sin(r * 9.6 - p_phase * 5.0 + 1.1 * sin(ang * 3.0 + 1.1));
-  float ridge = smoothstep(0.55, 0.95, wave) * smoothstep(0.92, 0.12, r);
-  float trough = smoothstep(-0.20, -0.90, wave);
+  float ridge = smoothstep(0.55, 0.95, wave) * (1.0 - smoothstep(0.12, 0.92, r));
+  float trough = (1.0 - smoothstep(-0.90, -0.20, wave));
   float grit = fbm(q * 4.6 + sd * 1.4);
   vec3 col = mix(c2, c1, clamp(0.30 + 0.48 * smoothstep(0.10, 0.80, r) + ridge * 0.36 + 0.22 * (grit - 0.47), 0.0, 1.0));
   col = mix(col, c2, trough * 0.30);
   // Wet gloss along the spreading front lip and drifting sheen streaks.
-  float lip = smoothstep(0.12, 0.0, abs(r - edge * shrink + 0.04)) * p_wet;
+  float lip = (1.0 - smoothstep(0.0, 0.12, abs(r - edge * shrink + 0.04))) * p_wet;
   float streak = smoothstep(0.54, 0.92, vnoise(vec2(q.x * 2.2 + q.y * 1.5 + p_phase * 0.5, q.y * 1.25 - p_phase * 0.35) + sd));
   col = mix(col, c0, clamp(lip * 0.55 + streak * 0.38 * p_wet * smoothstep(0.10, 0.56, r) + ridge * 0.09, 0.0, 0.66));
   return vec4(inked(col, d), cov);

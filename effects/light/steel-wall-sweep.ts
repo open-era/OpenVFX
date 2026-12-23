@@ -23,7 +23,7 @@ export default defineEffect({
     zh: ['金属墙上升光带', '钢墙向上扫光', '铆钉钢板反光', '舱壁扫描光'],
   },
   events: ['hit.heavy'],
-  timing: 'once', duration: 2.4, center: [0, 2.18], extent: 2.6, extentMax: 3.5,
+  timing: 'once', duration: 2.4, extent: 2.6, extentMax: 3.5,
   kind: 'sweep', objects: ['wall'],
   params: {
     radius: { default: 2.6, min: 1.6, max: 3.5, about: 'Half span of the projection in world units.' },
@@ -74,7 +74,6 @@ export default defineEffect({
     const turn = (u: number) => swing * (Math.PI / 2 - excursion(u) * 0.66);
     const surface = { panels: Math.round(panels), grain, breadth, polish, skew, center, turn };
     const span = (u: number) => size * open(u);
-    const liftY = 0.84 * size;
     const flat = fx.look.solid > 0;
     const solidSize = (u: number) => (open(u) < 0.8 ? 0 : span(u));
     const solidAlpha = flat
@@ -83,24 +82,24 @@ export default defineEffect({
     fx.mesh({
       name: 'wall',
       geometry: { kind: 'extrude', outline: wallOutline, depth: 0.28, bevel: 0.03 },
-      pos: [0, 0, liftY],
+      pos: [0, 0, 0],
       size: solidSize,
       color: 'secondary', color2: 'primary', color3: 'accent',
       rim: 0.45, emissive: 0.06, alpha: solidAlpha,
       fallback: 'none',
     });
     fx.shape(steelWallSweep, {
-      name: 'wall', pos: u => [0, liftY, 0.146 * span(u)], facing: 'upright', size: span,
+      name: 'wall', pos: u => [0, 0, 0.146 * span(u)], facing: 'upright', size: span,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...surface, pass: 0 },
     });
     fx.shape(steelWallSweep, {
-      name: 'band', pos: u => [0, liftY, 0.162 * span(u)], facing: 'upright', size: span,
+      name: 'band', pos: u => [0, 0, 0.162 * span(u)], facing: 'upright', size: span,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.38,
       p: { ...surface, pass: 1 },
     });
     fx.shape(steelWallSweep, {
-      name: 'glints', pos: u => [0, liftY, 0.178 * span(u)], facing: 'upright', size: span,
+      name: 'glints', pos: u => [0, 0, 0.178 * span(u)], facing: 'upright', size: span,
       color: 'accent', color2: 'core', glow: 0.75,
       p: { ...surface, pass: 2 },
     });

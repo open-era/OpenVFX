@@ -37,7 +37,7 @@ export const roosterPlume = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
 
   // s = 0 at the rear track launch throat (right, x = +0.80), s = 1 at the trailing falling snow mist (left, x = -0.84).
   float s = clamp((0.80 - uv.x) / 1.64, 0.0, 1.0);
-  float rootClip = smoothstep(0.86, 0.72, uv.x);
+  float rootClip = (1.0 - smoothstep(0.72, 0.86, uv.x));
   float tailClip = smoothstep(-0.88, -0.70, uv.x);
   float growClip = smoothstep(grow + 0.09, grow - 0.11, s) * step(0.01, grow);
 
@@ -104,8 +104,8 @@ vec4 shape(vec2 uv) {
   float powderDetail = smoothstep(0.24, 0.86, 0.46 * flow1 + 0.28 * flow2 + 0.26 * mistWisp);
 
   float rootJet = exp(-s * 4.2) * exp(-ny * ny * 3.0);
-  float upperLit = smoothstep(-0.08, 0.62, ny + 0.16 * puffField) * smoothstep(0.98, 0.10, s);
-  float coreCrest = smoothstep(0.18, 0.76, ny + 0.16 * mistWisp) * smoothstep(0.92, 0.08, s);
+  float upperLit = smoothstep(-0.08, 0.62, ny + 0.16 * puffField) * (1.0 - smoothstep(0.10, 0.98, s));
+  float coreCrest = smoothstep(0.18, 0.76, ny + 0.16 * mistWisp) * (1.0 - smoothstep(0.08, 0.92, s));
 
   // Colour composition:
   // Main plume: c0 = primary (dense powder cloud), c1 = core/primary (bright sunlit top puffs & launch jet), c2 = accent (cool frosty shear & rim).
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, INK, (1.0 - softMode) * outlineBand * 0.84);
 
   // Soft powder thinning toward the falling tail in neon.
-  float tailThin = mix(1.0, smoothstep(1.03, 0.20, s) * 0.62 + 0.38, softMode);
+  float tailThin = mix(1.0, (1.0 - smoothstep(0.20, 1.03, s)) * 0.62 + 0.38, softMode);
   float softTex = clamp(0.62 + 0.38 * powderDetail + 0.28 * rootJet, 0.0, 1.0);
   float aSoft = bodySoft * tailThin * softTex * quadMask;
   float aFlat = max(bodyFlat, outlineBand) * step(0.10, quadMask);
@@ -155,7 +155,7 @@ const float TAU = 6.2831853;
 ${COMMON}
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -183,12 +183,12 @@ vec4 shape(vec2 uv) {
   );
 
   // Bold protruding rubber paddle lugs marching around the track loop (exact integer cycle wrap).
-  float lugBot = step(0.10, sin(uv.x * 24.0 + phase)) * smoothstep(-0.08, -0.28, uv.y) * smoothstep(-0.48, -0.28, uv.x) * smoothstep(0.64, 0.44, uv.x);
+  float lugBot = step(0.10, sin(uv.x * 24.0 + phase)) * (1.0 - smoothstep(-0.28, -0.08, uv.y)) * smoothstep(-0.48, -0.28, uv.x) * (1.0 - smoothstep(0.44, 0.64, uv.x));
   vec2 relRear = uv - pRear;
   float rearAng = atan(relRear.y, relRear.x);
   float rearR = length(relRear);
-  float lugRear = step(0.08, sin(rearAng * 7.0 - phase)) * smoothstep(-0.18, -0.34, uv.x) * smoothstep(0.18, 0.25, rearR) * smoothstep(0.39, 0.29, rearR);
-  float lugTop = step(0.14, sin(uv.x * 22.0 - phase)) * smoothstep(0.02, 0.20, uv.y) * smoothstep(-0.38, -0.18, uv.x) * smoothstep(0.58, 0.38, uv.x);
+  float lugRear = step(0.08, sin(rearAng * 7.0 - phase)) * (1.0 - smoothstep(-0.34, -0.18, uv.x)) * smoothstep(0.18, 0.25, rearR) * (1.0 - smoothstep(0.29, 0.39, rearR));
+  float lugTop = step(0.14, sin(uv.x * 22.0 - phase)) * smoothstep(0.02, 0.20, uv.y) * smoothstep(-0.38, -0.18, uv.x) * (1.0 - smoothstep(0.38, 0.58, uv.x));
   float lugMask = clamp(lugBot + lugRear + lugTop, 0.0, 1.0);
   float dWithLugs = dTrackOuter - 0.082 * lugMask;
 
@@ -231,19 +231,19 @@ vec4 shape(vec2 uv) {
   // c2 = primary (snow-bite crest & wheel hub frost glint).
   vec3 darkBelt = mix(c0, INK, 0.28);
   vec3 trackCol = darkBelt;
-  float cavity = smoothstep(0.015, -0.02, dInner);
+  float cavity = (1.0 - smoothstep(-0.02, 0.015, dInner));
   trackCol = mix(trackCol, mix(c0, INK, 0.62), cavity * 0.85);
 
   float hardware = clamp(
-    smoothstep(0.015, -0.015, dRail) * 0.92 +
-    smoothstep(0.015, -0.015, dWheelMid) * (0.45 + 0.55 * step(0.45, spokeMid)) +
-    smoothstep(0.015, -0.015, dWheelTop) * 0.80 +
-    smoothstep(0.015, -0.015, dWheelRear) * (0.45 + 0.55 * step(0.45, spokeRear)),
+    (1.0 - smoothstep(-0.015, 0.015, dRail)) * 0.92 +
+    (1.0 - smoothstep(-0.015, 0.015, dWheelMid)) * (0.45 + 0.55 * step(0.45, spokeMid)) +
+    (1.0 - smoothstep(-0.015, 0.015, dWheelTop)) * 0.80 +
+    (1.0 - smoothstep(-0.015, 0.015, dWheelRear)) * (0.45 + 0.55 * step(0.45, spokeRear)),
     0.0,
     1.0
   );
   trackCol = mix(trackCol, c1, hardware * 0.95);
-  trackCol = mix(trackCol, c2, smoothstep(0.015, -0.015, dHubRear) * 0.90);
+  trackCol = mix(trackCol, c2, (1.0 - smoothstep(-0.015, 0.015, dHubRear)) * 0.90);
 
   // Crisp bright paddle lugs along the track exterior.
   float rimLug = lugMask * smoothstep(-0.07, 0.04, dTrackOuter);
@@ -253,7 +253,7 @@ vec4 shape(vec2 uv) {
   float snowHighlight = smoothstep(-0.05, 0.12, snowP.y) * (0.45 + 0.55 * sin(uv.y * 14.0 - phase));
   vec3 snowCol = mix(c2, c1, clamp(snowHighlight * 0.40, 0.0, 0.48));
 
-  float snowOver = mix(maskSnowFlat, maskSnowSoft, softMode) * smoothstep(-0.34, -0.56, uv.x + 0.16 * uv.y);
+  float snowOver = mix(maskSnowFlat, maskSnowSoft, softMode) * (1.0 - smoothstep(-0.56, -0.34, uv.x + 0.16 * uv.y));
   float trackMask = mix(maskTrackFlat, maskTrackSoft, softMode);
   vec3 col = mix(snowCol, trackCol, clamp(trackMask * (1.0 - snowOver * 0.82), 0.0, 1.0));
   col = mix(col, snowCol, snowOver * 0.88);
@@ -285,7 +285,7 @@ export const snowTrailBed = defineShape({
 const float TAU = 6.2831853;
 
 vec4 shape(vec2 uv) {
-  float quadMask = smoothstep(0.97, 0.80, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.80, 0.97, max(abs(uv.x), abs(uv.y))));
   if (quadMask <= 0.001) return vec4(0.0);
 
   float softMode = smoothstep(0.10, 0.30, EDGE);
@@ -297,7 +297,7 @@ vec4 shape(vec2 uv) {
   // s = 0 under track (right, x = +0.78), s = 1 at trailing wake fade (left, x = -0.84).
   float s = clamp((0.78 - uv.x) / 1.62, 0.0, 1.0);
   float xReveal = smoothstep(openAmt + 0.06, openAmt - 0.12, s) * step(0.02, openAmt);
-  float xCap = smoothstep(0.85, 0.68, uv.x) * smoothstep(-0.88, -0.68, uv.x);
+  float xCap = (1.0 - smoothstep(0.68, 0.85, uv.x)) * smoothstep(-0.88, -0.68, uv.x);
 
   // Outer banked snow berm widens gently behind the sled then tapers cleanly.
   float bermRipple = 0.055 * sin(s * 18.0 - phase) + 0.028 * cos(s * 31.0 - phase * 2.0);
@@ -322,7 +322,7 @@ vec4 shape(vec2 uv) {
   // c0 = secondary (recessed carved track rut),
   // c1 = primary (banked disturbed snow berm),
   // c2 = accent (caught-light chevron cleat ridges and frost edges).
-  float inTrench = mix(step(0.0, -dTrench), smoothstep(0.05, -0.05, dTrench), softMode);
+  float inTrench = mix(step(0.0, -dTrench), (1.0 - smoothstep(-0.05, 0.05, dTrench)), softMode);
   vec3 col = mix(c1, c0, inTrench * (0.64 + 0.30 * doubleRut));
   float cleatShade = mix(step(0.55, cleatMask), cleatMask, softMode);
   col = mix(col, c2, cleatShade * 0.74);
@@ -331,7 +331,7 @@ vec4 shape(vec2 uv) {
   float outline = step(-0.04, dBerm) * step(dBerm, 0.018) * step(0.35, xCap * xReveal);
   col = mix(col, INK, (1.0 - softMode) * outline * 0.80);
 
-  float tailFade = mix(1.0, smoothstep(1.02, 0.18, s) * 0.66 + 0.34, softMode);
+  float tailFade = mix(1.0, (1.0 - smoothstep(0.18, 1.02, s)) * 0.66 + 0.34, softMode);
   float aSoft = bermSoft * tailFade * (0.70 + 0.30 * inTrench) * quadMask;
   float aFlat = max(bermFlat, outline) * step(0.10, quadMask);
   float alpha = mix(aFlat, aSoft, softMode);

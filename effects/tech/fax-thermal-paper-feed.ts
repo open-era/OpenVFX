@@ -32,7 +32,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const chunk = fx.look.chunk;
 
   const phase = fx.rand.next();
-  const mount = 1.25 * S;
   const gap = S * fx.rand.range(0.18, 0.24);
 
   const chassisSize: readonly [number, number] = [1.26 * S, 0.80 * S];
@@ -70,7 +69,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'chassis',
       facing: 'upright',
-      pos: [0, mount, -gap * 2.2],
+      pos: [0, 0, -gap * 2.2],
       at: OPEN * 0.4,
       size: [1.15 * S, 0.82 * S],
       color: 'primary',
@@ -94,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'chassis',
     at: OPEN * 0.5,
-    pos: [0, gap * 1.45, mount],
+    pos: [0, gap * 1.45, 0],
     geometry: { kind: 'extrude', outline: chassisOutline, depth: (gap * 1.9) / S, bevel: Math.min(0.06, (gap * 0.45) / S) },
     size: S,
     color: 'secondary',
@@ -105,7 +104,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fallback: 'none',
     close: { size: keys([0, 1], [0.14, 1], [0.54, 0]) },
   });
-  const chassisPlane = { facing: 'upright', pos: [0, mount, -gap * 0.45] } as const;
+  const chassisPlane = { facing: 'upright', pos: [0, 0, -gap * 0.45] } as const;
   fx.shape(faxPlatenChassis, {
     name: 'chassis',
     ...chassisPlane,
@@ -133,7 +132,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- Advancing sheet of thermal paper passing through the platen slot with stepped ripples & curling 3D edges.
-  const paperPlane = { facing: 'upright', pos: [0, mount, gap * 0.06] } as const;
+  const paperPlane = { facing: 'upright', pos: [0, 0, gap * 0.06] } as const;
   fx.shape(faxThermalSheet, {
     name: 'paper',
     ...paperPlane,
@@ -170,7 +169,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const tick = calm ? 0 : Math.exp(-((stepPhase % 1) * 5.0));
         const rippleZ = calm ? 0 : Math.sin(s * TAU * 1.5 + phase * TAU) * 0.05 * rip * (0.35 + 0.65 * tick);
         const curlZ = yNorm > 0 ? -gap * 0.75 * yNorm * yNorm : gap * 1.05 * yNorm * yNorm;
-        return [side * sheetHalfW, mount + yNorm * sheetHalfH, gap * 0.14 + curlZ + rippleZ];
+        return [side * sheetHalfW, yNorm * sheetHalfH, gap * 0.14 + curlZ + rippleZ];
       },
       tail: 0,
       head: 1,
@@ -184,7 +183,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- Twin rubber platen rollers standing proud in front of the paper, joined to the housing by side brackets.
-  const rollerPlane = { facing: 'upright', pos: [0, mount, gap * 0.9] } as const;
+  const rollerPlane = { facing: 'upright', pos: [0, 0, gap * 0.9] } as const;
   fx.shape(faxPlatenRollers, {
     name: 'rollers',
     ...rollerPlane,
@@ -224,14 +223,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const zBack = -gap * 0.6;
         if (s < 1 / 3) {
           const t = s * 3;
-          return [side * rollerEdgeX, mount + rollerSep, zBack + (zFront - zBack) * t];
+          return [side * rollerEdgeX, rollerSep, zBack + (zFront - zBack) * t];
         }
         if (s < 2 / 3) {
           const t = (s - 1 / 3) * 3;
-          return [side * rollerEdgeX, mount + rollerSep * (1 - 2 * t), zFront];
+          return [side * rollerEdgeX, rollerSep * (1 - 2 * t), zFront];
         }
         const t = (s - 2 / 3) * 3;
-        return [side * rollerEdgeX, mount - rollerSep, zFront + (zBack - zFront) * t];
+        return [side * rollerEdgeX, -rollerSep, zFront + (zBack - zFront) * t];
       },
       tail: 0,
       head: 1,
@@ -255,7 +254,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const stepPhase = u * spd * 4;
       const tick = calm ? 0 : Math.exp(-((stepPhase % 1) * 5.0));
       const y = calm ? 0 : Math.sin(s * TAU * 1.5 + phase * TAU) * 0.032 * rip * (0.35 + 0.65 * tick);
-      return [x, mount + y, gap * 1.08 + Math.sin(s * Math.PI) * gap * 0.34];
+      return [x, y, gap * 1.08 + Math.sin(s * Math.PI) * gap * 0.34];
     },
     width: (u) => lineW * (0.78 + 0.22 * pulse(spd * 2)(u)),
     taper: (s) => Math.sin(s * Math.PI) ** 0.5,
@@ -277,7 +276,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: fluffRate * (0.65 + 0.18 * spd) * fx.intensity,
     life: [0.55, 1.0],
-    from: { shape: 'box', w: 1.32 * S, h: 0.24 * S, at: [0, mount + 0.04 * S] },
+    from: { shape: 'box', w: 1.32 * S, h: 0.24 * S, at: [0, 0.04 * S] },
     depthOffset: (p) => gap * 0.85 + (p.r[3] - 0.5) * 0.65 * S * (0.35 + 0.65 * p.u),
     dir: UP,
     spread: 1.1,
@@ -303,7 +302,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(4, fluffRate * 0.45) * k,
       emit: 0.06,
       life: [0.14, 0.22],
-      from: { shape: 'box', w: 1.2 * S, h: 0.22 * S, at: [0, mount] },
+      from: { shape: 'box', w: 1.2 * S, h: 0.22 * S, at: [0, 0] },
       depthOffset: (p) => gap * 0.9 + (p.r[3] - 0.5) * 0.55 * S * p.u,
       dir: -UP,
       spread: 1.4,
@@ -322,7 +321,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Thermal printhead nip point light.
   fx.light({
     name: 'light',
-    pos: [0, mount],
     at: OPEN * 0.4,
     color: 'primary',
     intensity: (u) => (0.6 + 0.35 * Math.min(1.5, grip)) * (0.8 + 0.2 * pulse(spd * 2)(u)),
@@ -368,7 +366,6 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 1.85,
-  center: [0, 1.25],
   extentMax: 2.85,
   elemental: true,
   params: {

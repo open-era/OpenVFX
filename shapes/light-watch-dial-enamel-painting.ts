@@ -41,7 +41,7 @@ vec4 shape(vec2 uv) {
   float softA = max(body * (0.58 + 0.22 * centerHot), EDGE * 0.34 * (0.4 + 0.6 * clamp(warm, 0.0, 1.0)) * halo(max(d, 0.0), 0.12) * on);
 
   // Flat themes: crisp graphic multi-tone enamel face — inner luminous disc, main enamel ring, warm outer lip.
-  float innerCut = smoothstep(0.56, 0.50, rn);
+  float innerCut = (1.0 - smoothstep(0.50, 0.56, rn));
   float outerLip = smoothstep(0.76, 0.82, rn);
   vec3 flatCol = mix(c0, c1, innerCut * (0.48 + 0.34 * clamp(swell, 0.0, 1.0)));
   flatCol = mix(flatCol, c2, outerLip * 0.68 * clamp(warm, 0.0, 1.0));
@@ -200,7 +200,7 @@ vec4 shape(vec2 uv) {
   float knurl = (1.0 - step(0.001, PIXEL)) * 0.14 * smoothstep(0.15, 0.82, across) * (0.5 + 0.5 * cos(ang * 36.0));
 
   // Main bezel body is c0, outer chamfer accent is c1, inner lip and travelling highlight catch bright c2.
-  float innerHot = smoothstep(0.05, -0.88, across);
+  float innerHot = (1.0 - smoothstep(-0.88, 0.05, across));
   float outerLip = smoothstep(0.42, 0.92, across);
   vec3 baseCol = mix(c0, c1, clamp(outerLip * 0.58 + knurl, 0.0, 1.0));
   baseCol = mix(baseCol, c2, clamp(innerHot * 0.36 + spec * (0.52 - 0.18 * S), 0.0, 1.0));

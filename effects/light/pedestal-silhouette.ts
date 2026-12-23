@@ -27,7 +27,7 @@ export default defineEffect({
   },
   events: ['checkpoint'],
   timing: 'sustained', duration: 3, release: 0.56,
-  extent: 1.52, extentMax: 1.95, center: [0, 1.08],
+  extent: 1.52, extentMax: 1.95,
   kind: 'glow', objects: ['stone'], elemental: true,
   params: {
     radius: { default: 1.08, min: 0.76, max: 1.42, about: 'Half the width of the bottom step.' },
@@ -70,22 +70,22 @@ export default defineEffect({
 
     // Upright outer silhouette aura.
     fx.shape(pedestalProfile, {
-      name: 'aura', dur: 3, size, close, facing: 'upright', pos: [0, midY, 0],
+      name: 'aura', dur: 3, size, close, facing: 'upright', pos: [0, 0, 0],
       color: 'secondary', color2: 'primary', glow: 0.64,
       p: { ...profile, pass: 0, beat },
     });
     // Full-height 2D stone silhouette and outer rim bevel drawn behind the 3D lathe so they never slice across its front.
     fx.shape(pedestalProfile, {
-      name: 'stone', dur: 3, size, close, facing: 'upright', pos: [0, midY, 0],
+      name: 'stone', dur: 3, size, close, facing: 'upright', pos: [0, 0, 0],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...profile, pass: 1 },
     });
     fx.shape(pedestalProfile, {
-      name: 'rim', dur: 3, size, close, facing: 'upright', pos: [0, midY, 0],
+      name: 'rim', dur: 3, size, close, facing: 'upright', pos: [0, 0, 0],
       color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.48,
       p: { ...profile, pass: 2, beat },
     });
-    // Solid 3D octagonal stone pedestal standing on the floor plane (0..height).
+    // Solid 3D octagonal stone pedestal centred on its original play point.
     fx.mesh({
       name: 'stone',
       geometry: pedestalLathe(radius / height, waist),
@@ -103,10 +103,10 @@ export default defineEffect({
     });
     // 3D glowing octagonal bands around base, step, crown and top table (flatten to horizontal edge lines in 2D).
     const bands: [number, number][] = [
-      [0.935 * r, 0.025 * h],
-      [0.935 * r, 0.11 * h],
-      [0.895 * r, 0.81 * h],
-      [0.89 * r, 0.962 * h],
+      [0.935 * r, 0.025 * h - midY],
+      [0.935 * r, 0.11 * h - midY],
+      [0.895 * r, 0.81 * h - midY],
+      [0.89 * r, 0.962 * h - midY],
     ];
     for (const [rBand, yBand] of bands) {
       fx.ribbon({
@@ -121,7 +121,7 @@ export default defineEffect({
     }
     // Glowing diamond and flutes placed on the front flat octagonal waist face.
     fx.shape(pedestalProfile, {
-      name: 'inlay', dur: 3, size, close, facing: 'upright', pos: [0, midY, waistFaceZ],
+      name: 'inlay', dur: 3, size, close, facing: 'upright', pos: [0, 0, waistFaceZ],
       color: 'primary', color2: 'accent', glow: 0.42,
       p: { ...profile, pass: 3, beat: u => beat(u - 0.1) },
     });

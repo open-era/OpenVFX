@@ -51,7 +51,7 @@ vec4 shape(vec2 uv) {
 
   float caseMask = fill(dCase / 1.24);
   float topBevel = smoothstep(0.14, 0.40, p.y);
-  float botBevel = smoothstep(-0.22, -0.41, p.y);
+  float botBevel = (1.0 - smoothstep(-0.41, -0.22, p.y));
   vec3 bodyCol = mix(c0, mix(c0, c2, 0.38), topBevel);
   bodyCol = mix(bodyCol, c0 * 0.62, botBevel * 0.55);
 

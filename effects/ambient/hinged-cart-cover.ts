@@ -4,8 +4,6 @@ import { disc } from '../../shapes/basic.ts';
 import { cartBin, cartLid, cartWheel } from '../../shapes/hinged-cart-cover.ts';
 
 const phase = (u: number) => Math.max(0, Math.min(1, u));
-const CART_HEIGHT = 1.35;
-const CART_INSET = CART_HEIGHT * (2 - Math.sqrt(3));
 
 export default defineEffect({
   id: 'ambient.hinged-cart-cover',
@@ -17,7 +15,7 @@ export default defineEffect({
     zh: ['手推车翻盖打开', '掀开小车盖子', '餐车铰链盖抬起', '摊车开盖'],
   },
   events: ['chest.open'],
-  timing: 'once', duration: 1.8, extent: 1.89, extentMax: 2.22, center: [-0.24, CART_HEIGHT + 0.22],
+  timing: 'once', duration: 1.8, extent: 1.89, extentMax: 2.22, center: [-0.24, 0.22],
   kind: 'peel', objects: ['cart', 'wheels'],
   params: {
     span: { default: 1, min: 0.8, max: 1.13, about: 'Length of the cart and its matching cover.' },
@@ -69,7 +67,7 @@ export default defineEffect({
       for (const side of [-1, 1] as const) {
         fx.shape(cartWheel, {
           name: 'wheels', dur, facing: 'upright',
-          pos: u => [side * 0.65 * span * size(u), CART_HEIGHT - (depth + 0.13) * size(u), fz * size(u) - CART_INSET],
+          pos: u => [side * 0.65 * span * size(u), -(depth + 0.13) * size(u), fz * size(u)],
           size: u => wheel * size(u), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
           p: { phase: side * offset },
         });
@@ -78,7 +76,7 @@ export default defineEffect({
     const drawBin = (fz: number) => {
       fx.shape(cartBin, {
         name: 'cart', dur, facing: 'upright',
-        pos: u => [-0.2 * span * size(u), CART_HEIGHT - 0.39 * size(u), fz * size(u) - CART_INSET],
+        pos: u => [-0.2 * span * size(u), -0.39 * size(u), fz * size(u)],
         size: [u => 1.5 * span * size(u), u => 0.75 * size(u)],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { depth, ribs: Math.round(ribs) },
@@ -90,7 +88,7 @@ export default defineEffect({
     fx.mesh({
       name: 'cart', fallback: 'none',
       geometry: { kind: 'extrude', outline: tubOutline, depth: halfD * 1.94, bevel: 0.05 },
-      pos: [0, CART_INSET, CART_HEIGHT], rot: 0, tilt: 0, variation: 0, size,
+      pos: [0, 0, 0], rot: 0, tilt: 0, variation: 0, size,
       color: 'primary', color2: 'secondary', color3: 'accent',
       rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
     });
@@ -116,13 +114,13 @@ export default defineEffect({
           path: (s, u): Vec3 => {
             const [x, y] = joint(u, link);
             const [endX, endY] = joint(u, link + 1);
-            return [x + (endX - x) * s, CART_HEIGHT + y + (endY - y) * s, fz * size(u) - CART_INSET];
+            return [x + (endX - x) * s, y + (endY - y) * s, fz * size(u)];
           },
         });
       }
       fx.shape(disc, {
         name: 'stay', dur, facing: 'upright',
-        pos: u => { const [jx, jy] = joint(u, 1); return [jx, CART_HEIGHT + jy, fz * size(u) - CART_INSET]; },
+        pos: u => { const [jx, jy] = joint(u, 1); return [jx, jy, fz * size(u)]; },
         size: u => 0.09 * size(u),
         color: 'accent', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
       });
@@ -132,8 +130,8 @@ export default defineEffect({
         name: 'cover', dur, rot: turn, facing: 'upright',
         pos: u => [
           pin * (1 - Math.cos(turn(u))) * size(u),
-          CART_HEIGHT - pin * Math.sin(turn(u)) * size(u),
-          fz * size(u) - CART_INSET,
+          -pin * Math.sin(turn(u)) * size(u),
+          fz * size(u),
         ],
         size: [u => 1.17 * span * size(u), u => 0.43 * size(u)],
         color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
@@ -146,7 +144,7 @@ export default defineEffect({
     fx.mesh({
       name: 'cover', fallback: 'none',
       geometry: { kind: 'extrude', outline: lidOutline, depth: halfD * 1.94, bevel: 0.03 },
-      pos: [pin, CART_INSET, CART_HEIGHT], rot: 0, tilt: u => -turn(u), variation: 0, size: u => (full(u) > 0.92 ? size(u) : 0),
+      pos: [pin, 0, 0], rot: 0, tilt: u => -turn(u), variation: 0, size: u => (full(u) > 0.92 ? size(u) : 0),
       color: 'accent', color2: 'secondary', color3: 'core',
       rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
     });
@@ -155,7 +153,7 @@ export default defineEffect({
     for (const fz of [-halfD, halfD] as const) {
       fx.shape(disc, {
         name: 'hinge', dur, facing: 'upright',
-        pos: u => [pin * size(u), CART_HEIGHT, fz * size(u) - CART_INSET],
+        pos: u => [pin * size(u), 0, fz * size(u)],
         size: u => 0.159 * size(u),
         color: 'secondary', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
       });

@@ -70,17 +70,15 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
   };
 
   // 1. Stylized ski-boot cuff shell, toothed ratchet rack, hinge, wire bail, and swinging contoured plastic buckle.
-  const height = 0.72;
-  const recess = height * (2 - Math.sqrt(3));
-  const face = (u: number) => 0.16 * wScale * shrinkCurve(u) - recess;
+  const face = (u: number) => 0.16 * wScale * shrinkCurve(u);
   const fade = flat ? 1 : keys([0, 0.72], [0.07, 1], [closeU, 1], [0.95, 0]);
-  fx.mesh({ name: 'buckle', dur: endTime, pos: [0, recess, height], size: u => wScale * shrinkCurve(u),
+  fx.mesh({ name: 'buckle', dur: endTime, pos: [0, 0, 0], size: u => wScale * shrinkCurve(u),
     geometry: { kind: 'extrude', depth: 0.30, bevel: 0.045, outline: [
       [-0.74, -0.33], [-0.68, -0.38], [0, -0.34], [0.68, -0.38], [0.74, -0.33],
       [0.74, -0.16], [0.67, -0.10], [0, -0.06], [-0.67, -0.10], [-0.74, -0.16],
     ] }, alpha: fade, color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.45, fallback: 'none' });
   for (const layer of [0, 1, 2]) fx.shape(skiBuckleClasp, {
-    name: 'buckle', facing: 'upright', pos: u => [0, height, face(u) + layer * 0.062 * wScale * shrinkCurve(u)],
+    name: 'buckle', facing: 'upright', pos: u => [0, 0, face(u) + layer * 0.062 * wScale * shrinkCurve(u)],
     dur: endTime,
     size: [wScale, hScale],
     color: 'primary',
@@ -100,7 +98,7 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
 
   // 2. Curved motion-arc swoop tracing the outer tip of the buckle wire bail as it swings swiftly down into the notch.
   const pivotX = -0.48 * wScale;
-  const pivotY = height - 0.04 * hScale;
+  const pivotY = -0.04 * hScale;
   const leverRadX = 0.86 * wScale;
   const leverRadY = 0.86 * hScale;
   const arcDur = Math.max(0.22, snapTime + 0.02);
@@ -111,7 +109,7 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
     path: (s) => {
       const a = lerp(openAngle, 0.05, s);
       return [pivotX + Math.cos(a) * leverRadX, pivotY + Math.sin(a) * leverRadY,
-        wScale * (0.222 + 0.044 * Math.sin(a)) - recess];
+        wScale * (0.222 + 0.044 * Math.sin(a))];
     },
     head: calm ? 0.85 : ramp(0.08, 1, ease.outCubic),
     tail: calm ? 0.15 : keys([0, 0], [0.42, 0], [0.92, 1]),
@@ -125,8 +123,8 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
 
   // 3. Sharp specular white/accent snap glint and crisp expanding click-lock ring right on the catch notch.
   const notchX = 0.36 * wScale;
-  const notchY = height + 0.02 * hScale;
-  const notchZ = 0.23 * wScale - recess;
+  const notchY = 0.02 * hScale;
+  const notchZ = 0.23 * wScale;
   const glintDur = Math.max(0.32, endTime - snapTime - 0.04);
   const glintScale = buckleSize * (0.46 + 0.24 * glintSize) * (0.9 + 0.1 * k);
   const glintShrink = (u: number): number => {
@@ -189,8 +187,8 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.snowDust * n,
       emit: 0.08,
       life: [dustLifeMax * 0.5, dustLifeMax * 0.88],
-      from: { shape: 'line', from: [-0.42 * wScale, height - 0.14 * hScale], to: [0.54 * wScale, height - 0.12 * hScale] },
-      depthOffset: p => 0.16 * wScale - recess + (p.r[3] - 0.5) * p.u * 0.42 * wScale,
+      from: { shape: 'line', from: [-0.42 * wScale, -0.14 * hScale], to: [0.54 * wScale, -0.12 * hScale] },
+      depthOffset: p => 0.16 * wScale + (p.r[3] - 0.5) * p.u * 0.42 * wScale,
       dir: 1.55,
       spread: 2.2,
       speed: [0.55 * snapForce * k, 1.55 * snapForce * k],

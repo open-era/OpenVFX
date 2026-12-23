@@ -57,6 +57,18 @@ export default defineEffect({
       speed: 0.85,
       glow: 1.15,
     },
+    ironRail: {
+      about: 'Sunlit dew beads gather in overlapping warm glints along a long level dawn iron rail.',
+      colors: ['#47535f', '#131a22', '#e6edf2'],
+      stretch: [1.1, 0.33],
+      params: { count: 12, length: 2.28, breadth: 0.32, slope: 0, radius: 0.16, rays: 2, linger: 0.28 },
+      parts: {
+        dew: { colors: ['#ffdf9a', '#b85f20', '#fff7df'], size: 1.15 },
+        sparkles: { colors: ['#ffe6a8', '#fffbe8'] },
+      },
+      speed: 0.55,
+      glow: 1.15,
+    },
   },
   build(fx) {
     const { count, length, breadth, slope, radius, rays, linger } = fx.p as Record<'count' | 'length' | 'breadth' | 'slope' | 'radius' | 'rays' | 'linger', number>;

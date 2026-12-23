@@ -176,6 +176,10 @@ export default defineEffect({
       about: 'Amber charge builds in a short wide cell with heavy terminals and a single trailing band.',
       colors: ['#ffa323', '#67322d', '#ffe859', '#fffde9'], params: { length: 2.65, radius: 0.39, collar: 0.19, bands: 1, wake: 1.3, speed: 3 },
     },
+    waveCrest: {
+      about: 'A foam-white highlight races along a long edgeless sea-blue crest with a smooth trailing swell.',
+      colors: ['#2ed6ff', '#0a456e', '#7dffe6', '#f4ffff'], params: { length: 4.8, radius: 0.36, collar: 0.07, speed: 5, wake: 1.55, bands: 1, flicker: 0.15 },
+    },
   },
   build: tube(false),
   reduced: tube(true),

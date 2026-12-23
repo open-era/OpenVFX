@@ -31,7 +31,7 @@ vec4 shape(vec2 uv) {
   vec3 col = c0;
   float back = smoothstep(-0.08, 0.42, p.y + 0.20*(p.x + 0.1));
   col = mix(col, c1, 0.58 * back);
-  col = mix(col, c1, 0.28 * smoothstep(0.0, -0.38, p.y));
+  col = mix(col, c1, 0.28 * (1.0 - smoothstep(-0.38, 0.0, p.y)));
   // back patches
   float spots = min(blob(p, vec2(-0.26, 0.20), vec2(0.15, 0.12)),
     min(blob(p, vec2(0.00, 0.26), vec2(0.12, 0.095)), blob(p, vec2(-0.46, 0.05), vec2(0.11, 0.09))));

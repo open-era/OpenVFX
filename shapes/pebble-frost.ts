@@ -42,7 +42,7 @@ export const pebbleIce = defineShape({
   float axis = q.x * 0.76 + q.y * 0.42 + 0.24 * (fn - 0.5);
   float reach = mix(-1.2, 1.2, p_frost);
   float edgeF = axis - reach;
-  float frost = smoothstep(0.1, -0.1, edgeF);
+  float frost = (1.0 - smoothstep(-0.1, 0.1, edgeF));
   if (EDGE < 0.2) frost = step(0.0, -edgeF);
 
   // Rime: pale c1-to-c2 facets with needle crystals, still showing the stone shading underneath.

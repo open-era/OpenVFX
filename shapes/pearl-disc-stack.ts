@@ -47,7 +47,7 @@ export const pearlDisc = defineShape({
   vec3 H = normalize(vec3(L.x, L.y, L.z + 1.0));
   float spec = pow(max(dot(N, H), 0.0), 12.0);
   body = mix(body, c2, 0.78 * spec);
-  float sweep = smoothstep(0.19, 0.0, abs(q.x * 0.86 + q.y * 0.30 - p_gleam * 0.70));
+  float sweep = (1.0 - smoothstep(0.0, 0.19, abs(q.x * 0.86 + q.y * 0.30 - p_gleam * 0.70)));
   body = mix(body, c2, 0.60 * sweep * (0.55 + 0.45 * dome));
   // Thick reeded rim below the face, dark enough to separate stacked discs.
   float vSide = clamp((uv.y + 0.97) / max(0.001, th + 0.10), 0.0, 1.0);

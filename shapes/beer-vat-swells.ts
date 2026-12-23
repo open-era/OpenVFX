@@ -48,7 +48,7 @@ export const beerVatSwells = defineShape({
     vec2 f = fract(g) - 0.5;
     float rnd = hash21(cell + 17.0);
     float tw = 0.5 + 0.5 * sin(c * 3.0 + rnd * 6.2831853);
-    float spark = step(0.94, rnd) * step(0.45, tw) * smoothstep(0.32, 0.06, length(f))
+    float spark = step(0.94, rnd) * step(0.45, tw) * (1.0 - smoothstep(0.06, 0.32, length(f)))
       * smoothstep(0.1, 0.7, h * amp + 0.25) * smoothstep(0.2, 0.8, p_sheen);
     float t = clamp((q - (ctr - hw)) / max(2.0 * hw, 0.01), 0.0, 1.0);
     float bright = smoothstep(0.25, 0.6, t) * (1.0 - smoothstep(0.7, 0.95, t));

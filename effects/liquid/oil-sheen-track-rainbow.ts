@@ -298,6 +298,19 @@ export default defineEffect({
         glints: { size: 0.85, glow: 0.2, colors: ['#f0fbff', '#ffd7f4', '#fff2c4'] },
       },
     },
+    clearPlasticBands: {
+      about: 'Broad full-spectrum rainbow bands glowing through a clear plastic sheet, with bold magenta, yellow and cyan ribbons and soft plastic gloss.',
+      colors: ['#ff3d8a', '#2fe8ff', '#ffe23d', '#f2fbff'],
+      speed: 0.6,
+      glow: 0.28,
+      params: { slickSpread: 1.5, filmThickness: 1.0, seepRate: 1, sheenGain: 1.6, lobeJitter: 0.15, drips: 0, glints: 10 },
+      parts: {
+        cracks: { off: true },
+        ripples: { off: true },
+        slick: { stretch: [1.3, 1.12], glow: 0.08 },
+        glints: { size: 0.7, glow: 0.2, colors: ['#f2fbff', '#ffd6ee', '#fff3c4'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

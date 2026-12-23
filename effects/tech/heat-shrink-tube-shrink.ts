@@ -37,8 +37,6 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
   const glowAmt = fx.p.highlightGlow;
   const wireHalf = fx.p.wireLength * k;
   const phase = fx.rand.range(-0.35, 0.35);
-  // Lift the assembly clear of the floor plane (z = 0 in three.js).
-  const baseY = 0.52 * gauge;
 
   // Slide stops crisply at slideEndSec (faster at high slideSpeed), then thermal shrink wave tightens the sleeve.
   const slideDur = clamp01(0.40 / Math.max(0.45, slideSpd));
@@ -67,7 +65,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     [0, 0.84 * wireSizeX],
   ];
   fx.mesh({
-    name: 'wireLead', at: 0, dur: wireDur, pos: [0, 0, baseY], tilt: Math.PI / 2, variation: 0, rot: 0,
+    name: 'wireLead', at: 0, dur: wireDur, pos: [0, 0, 0], tilt: Math.PI / 2, variation: 0, rot: 0,
     geometry: { kind: 'lathe', profile: wireProfile, segments: 14 },
     size: (u) => {
       if (flat && u > 0.83) return 0;
@@ -83,7 +81,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     at: 0,
     dur: wireDur,
     facing: 'upright',
-    pos: [0, baseY, jacketR * 0.98],
+    pos: [0, 0, jacketR * 0.98],
     size: [wireSizeX, 0.72 * k],
     color: 'secondary',
     color2: 'primary',
@@ -104,7 +102,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       at: slideDur * 0.5,
       dur: Math.min(0.86, DURATION - 0.1 - slideDur * 0.5),
       facing: 'upright',
-      pos: [stopX, baseY, -0.35 * gauge],
+      pos: [stopX, 0, -0.35 * gauge],
       size: [sleeveLen * 1.15, 0.85 * gauge],
       color: 'secondary',
       color2: 'accent',
@@ -144,7 +142,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     [0, halfSleeveWorld],
   ];
   fx.mesh({
-    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, baseY],
+    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, 0],
     radius: (u) => sleeveX(startX, stopX, slideEndU, u),
     tilt: Math.PI / 2, variation: 0, rot: 0,
     geometry: { kind: 'lathe', profile: sleeveProfile, segments: 16 },
@@ -156,7 +154,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
   });
   // Solid 3D shrink collar riding the leading edge during slide and contracting back across the sleeve as it shrinks.
   fx.mesh({
-    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, baseY],
+    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, 0],
     radius: (u) => {
       const cx = sleeveX(startX, stopX, slideEndU, u);
       const shrunk = shrinkCurve(u);
@@ -181,7 +179,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     at: 0,
     dur: sleeveDur,
     facing: 'upright',
-    pos: (u) => [sleeveX(startX, stopX, slideEndU, u), baseY, 0],
+    pos: (u) => [sleeveX(startX, stopX, slideEndU, u), 0, 0],
     size: [sleeveQuadW, sleeveQuadH],
     color: 'primary',
     color2: 'secondary',
@@ -212,7 +210,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       const radY = (looseHalf * (1 - 0.35 * shrunk) + 0.06) * sleeveQuadH;
       const theta = s * TAU + phase;
       // Cosine bow along x keeps the 2D tangent strictly nonzero everywhere around the circle.
-      return [cx + localX + 0.12 * gauge * Math.cos(theta), baseY + radY * Math.sin(theta), radY * Math.cos(theta)];
+      return [cx + localX + 0.12 * gauge * Math.cos(theta), radY * Math.sin(theta), radY * Math.cos(theta)];
     },
     head: keys([0, 0.2], [0.12, 1], [0.86, 1], [1, 1]),
     tail: keys([0, 0], [0.78, 0], [1, 1]),
@@ -238,7 +236,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       emit: 0.28,
       count: moteTotal,
       life: [0.28, 0.40],
-      from: { shape: 'box', w: sleeveLen * 0.95, h: 0.32 * gauge, at: [stopX, baseY + 0.16 * gauge] },
+      from: { shape: 'box', w: sleeveLen * 0.95, h: 0.32 * gauge, at: [stopX, 0.16 * gauge] },
       depthOffset: (p) => (p.r[3] - 0.5) * (0.9 * gauge + p.u * 0.4),
       dir: UP,
       spread: 0.9,
@@ -268,7 +266,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       emit: 0.24,
       count: glintTotal,
       life: [0.24, 0.38],
-      from: { shape: 'line', from: [stopX - halfSleeveWorld * 0.4, baseY], to: [stopX + halfSleeveWorld + 0.15 * k, baseY] },
+      from: { shape: 'line', from: [stopX - halfSleeveWorld * 0.4, 0], to: [stopX + halfSleeveWorld + 0.15 * k, 0] },
       depthOffset: (p) => (p.r[3] - 0.5) * (0.85 * gauge + p.u * 0.35),
       speed: calm ? [0.6 * k, 1.3 * k] : [1.2 * k, 2.5 * k],
       drag: 3.2,
@@ -288,7 +286,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     name: 'light',
     at: 0.02,
     dur: 1.0,
-    pos: [stopX, baseY + 0.15 * gauge],
+    pos: [stopX, 0.15 * gauge],
     color: 'primary',
     radius: (2.2 + sleeveLen) * k,
     intensity: keys([0, 0.35], [0.3, 1.15 * glowAmt], [0.68, 1.25 * glowAmt], [1, 0]),

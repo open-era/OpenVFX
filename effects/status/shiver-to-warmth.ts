@@ -11,7 +11,7 @@ export default defineEffect({
     en: ['freezing person warms up', 'shivering stops', 'recover from cold', 'frozen character thaws', 'warming up in winter', 'chill wears off'],
     zh: ['冻得发抖的人暖和起来', '停止打寒战', '驱寒回暖', '解除冰冻', '体温恢复'],
   },
-  events: ['pickup.health'], timing: 'once', duration: 2.6, extent: 1.62, center: [0, 1.15], extentMax: 2.04,
+  events: ['pickup.health'], timing: 'once', duration: 2.6, extent: 1.62, extentMax: 2.04,
   kind: 'glow', objects: ['person'],
   params: {
     stature: { default: 1.34, min: 1.1, max: 1.58, about: 'Half size of the bundled figure in units.' },
@@ -33,8 +33,6 @@ export default defineEffect({
       'stature' | 'shiver' | 'thaw' | 'reach' | 'flakes' | 'crystal' | 'heart' | 'curl', number>;
     const k = Math.sqrt(fx.intensity);
     const r = stature * k;
-    // Lift the bundled character so its boots sit cleanly on the floor plane (z = 0 in three.js).
-    const baseY = 0.87 * r;
     const phase = fx.rand.angle();
     const heat = (u: number) => ease.smooth(Math.max(0, Math.min(1, (u - thaw) / 0.22)));
     const settle = keys([0, 0.42], [0.085, 1], [0.83, 1], [0.9, 0.81], [0.981, 0]);
@@ -52,7 +50,7 @@ export default defineEffect({
         name: 'frost', facing: 'upright', dur: fx.duration * (thaw + 0.14 + 0.045 * Math.sin(offset)),
         pos: (u): Vec3 => [
           r * (x + 0.04 * Math.cos(offset + u * 4)),
-          baseY + r * (y - 0.18 * u + 0.04 * Math.sin(offset)),
+          r * (y - 0.18 * u + 0.04 * Math.sin(offset)),
           r * (zLayer + 0.08 * Math.sin(offset + u * 4)),
         ],
         size: u => radius * Math.max(0, Math.min(1, 0.4 + 6 * u, 4 * (1 - u))),
@@ -65,7 +63,7 @@ export default defineEffect({
         name: 'shivers', dur: fx.duration * (thaw + 0.11), color: ['secondary','primary','core'],
         path: (s, u): Vec3 => [
           side * r * (0.515 + 0.047 * Math.cos(19 * s) + shake(u * (thaw + 0.11)) * side),
-          baseY + r * (0.51 * s - 0.19),
+          r * (0.51 * s - 0.19),
           r * (0.14 * side + 0.09 * Math.sin(19 * s)),
         ],
         width: u => 0.047 * k * Math.min(1, (1-u)*5), taper: s => Math.sin(Math.PI * s) ** 0.42,
@@ -78,7 +76,7 @@ export default defineEffect({
           color: [fx.recoloured('heat') ? 'accent' : 'gold', 'core', 'accent'], glow: 0.38,
           path: (s, u): Vec3 => [
             side * r * (0.67 + j * 0.22 + curl * Math.sin((8 - 1.52 * j) * s - (fx.reduced ? 0 : 6 * u) + j * 0.36)),
-            baseY + r * ((1.16 - 0.22 * j) * s - 0.33 + 0.24 * u),
+            r * ((1.16 - 0.22 * j) * s - 0.33 + 0.24 * u),
             r * (zBase + curl * 1.4 * Math.cos((7 - 1.2 * j) * s - (fx.reduced ? 0 : 5 * u) + side * 0.5)),
           ],
           head: u => ease.outCubic(Math.min(1, u*1.85)), tail: u => ease.in(Math.max(0, (u-0.48)/0.52)),
@@ -87,7 +85,7 @@ export default defineEffect({
       }
     }
     fx.shape(winterWalker, {
-      name: 'person', facing: 'upright', pos: [0, baseY, 0], dur: fx.duration, size: u => r * settle(u), color: 'primary', color2: 'secondary', color3: warmth,
+      name: 'person', facing: 'upright', pos: [0, 0, 0], dur: fx.duration, size: u => r * settle(u), color: 'primary', color2: 'secondary', color3: warmth,
       p: { thaw: heat, tremor: shake, reach },
     });
     const start = thaw + 0.07;
@@ -96,7 +94,7 @@ export default defineEffect({
     fx.shape(warmHeart, {
       name: 'heart', facing: 'upright', at: start * fx.duration, dur: (0.96 - start) * fx.duration,
       color: heartColor, color2: 'core', color3: 'secondary', glow: 0.05,
-      pos: u => [0, baseY - 0.273 * r * settle(start + (0.96 - start) * u), 0.16 * r],
+      pos: u => [0, -0.273 * r * settle(start + (0.96 - start) * u), 0.16 * r],
       size: heartSize,
     });
     fx.sound('wind', { volume: 0.19 });

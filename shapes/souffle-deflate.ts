@@ -52,7 +52,7 @@ export const souffleDome = defineShape({
   lit *= 1.0 - 0.50 * crease;
 
   // Torn crumb where the crust pulls away from the mold rim.
-  float tearBand = smoothstep(0.22, 0.06, ny + 0.035 * (mott - 0.5));
+  float tearBand = (1.0 - smoothstep(0.06, 0.22, ny + 0.035 * (mott - 0.5)));
   float tear = clamp(p_sink * 1.15 * tearBand, 0.0, 1.0);
   // Top seams open as the crown sags.
   float seamN = vnoise(vec2(az * 3.6 + 2.0, ny * 1.3) + PLAY * 17.0);

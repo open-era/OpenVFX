@@ -42,7 +42,7 @@ export const stageDeck = defineShape({
   float band = smoothstep(0.74, 0.8, r) * (1.0 - smoothstep(0.9, 0.94, r));
   float lit = smoothstep(-0.85, 0.75, uv.y * 0.62 - uv.x * 0.55 + 0.2);
   vec3 face = mix(c1, c0, 0.22 + 0.78 * lit);
-  float sheen = smoothstep(0.58, 0.0, length(uv - vec2(-0.34, 0.30)));
+  float sheen = (1.0 - smoothstep(0.0, 0.58, length(uv - vec2(-0.34, 0.30))));
   face = mix(face, c2, sheen * p_sheen);
   vec3 rim = mix(c1, c2, smoothstep(0.82, 0.92, r));
   vec3 col = mix(face, rim, band);
@@ -83,7 +83,7 @@ vec4 shape(vec2 uv) {
   float dSkirt = max(abs(q.x) - side, max(q.y - 0.135, hemY - q.y));
   float ridge = 0.5 + 0.5 * cos(q.x * 44.0);
   float pleat = 0.62 + 0.38 * ridge;
-  float trim = smoothstep(0.06, 0.0, q.y - hemY);
+  float trim = (1.0 - smoothstep(0.0, 0.06, q.y - hemY));
 
   // Legs and pointed shoes.
   float legL = limbDist(q, vec2(-0.075, -0.3), vec2(-0.1, -0.86), 0.075, 0.045);

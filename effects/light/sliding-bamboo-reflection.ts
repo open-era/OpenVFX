@@ -5,9 +5,6 @@ type Control =
   | 'count' | 'spread' | 'girth' | 'joints' | 'frond' | 'bands' | 'width' | 'gap'
   | 'angle' | 'bend' | 'travel' | 'dial' | 'glint';
 
-// Height of the scene's centre above the floor in effect units: the canes' feet sit at uv -0.84 of the default
-// 2.4 size (the dial's rim at -0.86), and the play's declared centre moves with it so the flat 2D framing stays put.
-const LIFT = 0.85 * 2.4;
 // Total depth the grove's canes are spread over across the scene, in effect units.
 const LANE_SPREAD = 0.9;
 // The dial's reflection sheet sits just in front of its drawn face; the grove's bands ride each cane's own lane.
@@ -42,51 +39,51 @@ function draw(fx: Fx<Control>, calm: boolean) {
     angle: p.angle, bend: p.bend, sweep,
   };
 
-  // Everything stands upright in space from the floor (pos y = LIFT): the grove's canes are a plant, so each cane
+  // Everything stands upright in space centred on the play point: the grove's canes are a plant, so each cane
   // and its leaves keep their original drawing on their own upright plane at its own depth lane; the dial gains a
   // solid round body behind its drawn face. Flat 2D hosts read only x and y, so the 2D picture is unchanged.
   const laneOf = (i: number): number => (n > 1 ? (i / (n - 1) - 0.5) * LANE_SPREAD : 0);
   if (dial) {
     fx.mesh({
       name: 'bamboo', geometry: dialCoin, size, fallback: 'none', variation: 0, alpha: solidFade,
-      pos: [0, 0.268 * LIFT, LIFT], color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.5, emissive: 0.06,
+      pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.5, emissive: 0.06,
     });
     fx.shape(bambooCanes, {
       name: 'bamboo', dur, size, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
-      alpha: fade, p: rig, pos: [0, LIFT, DIAL_FACE_Z], facing: 'upright',
+      alpha: fade, p: rig, pos: [0, 0, DIAL_FACE_Z], facing: 'upright',
     });
     fx.shape(bambooLeaves, {
       name: 'leaves', dur, size, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
-      alpha: fade, p: { ...rig, frond: p.frond }, pos: [0, LIFT, DIAL_FACE_Z + 0.03], facing: 'upright',
+      alpha: fade, p: { ...rig, frond: p.frond }, pos: [0, 0, DIAL_FACE_Z + 0.03], facing: 'upright',
     });
     fx.shape(slidingReflection, {
       name: 'reflection', dur, size, glow: 0.78, color: 'secondary', color2: 'accent', color3: 'core',
-      alpha: fade, p: light, pos: [0, LIFT, REFLECT_Z], facing: 'upright',
+      alpha: fade, p: light, pos: [0, 0, REFLECT_Z], facing: 'upright',
     });
   } else {
     for (let i = 0; i < n; i += 1) {
       fx.shape(bambooCanes, {
         name: 'bamboo', dur, size, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
-        alpha: fade, p: { ...rig, only: i }, pos: [0, LIFT, laneOf(i)], facing: 'upright',
+        alpha: fade, p: { ...rig, only: i }, pos: [0, 0, laneOf(i)], facing: 'upright',
       });
     }
     for (let i = 0; i < n; i += 1) {
       fx.shape(bambooLeaves, {
         name: 'leaves', dur, size, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
-        alpha: fade, p: { ...rig, frond: p.frond, only: i }, pos: [0, LIFT, laneOf(i) + 0.04], facing: 'upright',
+        alpha: fade, p: { ...rig, frond: p.frond, only: i }, pos: [0, 0, laneOf(i) + 0.04], facing: 'upright',
       });
     }
     for (let i = 0; i < n; i += 1) {
       fx.shape(slidingReflection, {
         name: 'reflection', dur, size, glow: 0.78, color: 'secondary', color2: 'accent', color3: 'core',
-        alpha: fade, pos: [0, LIFT, laneOf(i) + 0.07], facing: 'upright',
+        alpha: fade, pos: [0, 0, laneOf(i) + 0.07], facing: 'upright',
         p: { ...light, stripLo: (2 * i) / n - 1, stripHi: (2 * (i + 1)) / n - 1 },
       });
     }
   }
   fx.shape(jointGlints, {
     name: 'glints', dur, size, glow: 0.85, color: 'core', color2: 'accent', color3: 'primary',
-    alpha: fade, p: { ...light, glint: p.glint }, pos: [0, LIFT, dial ? DIAL_FACE_Z + 0.06 : 0], facing: 'upright',
+    alpha: fade, p: { ...light, glint: p.glint }, pos: [0, 0, dial ? DIAL_FACE_Z + 0.06 : 0], facing: 'upright',
   });
   fx.sound('shimmer', { at: dur * 0.42, volume: 0.34, pitch: 1.05 });
   fx.sound('sparkle', { at: dur * 0.52, volume: 0.15, pitch: 1.28 });
@@ -108,7 +105,6 @@ export default defineEffect({
   timing: 'once',
   duration: 3.2,
   extent: 2.4,
-  center: [0, LIFT],
   kind: 'sweep',
   objects: ['bamboo', 'leaves'],
   params: {

@@ -135,6 +135,17 @@ export default defineEffect({
       params: { gap: 1.32, height: 0.66, radius: 1.28, turns: 1.6, spin: 2.3, spray: 32, foam: 0.9 },
       parts: { whirlwind: { off: true }, wash: { size: 1.28 }, foam: { size: 1.12 }, spray: { size: 1.25 } },
     },
+    ripCurrent: {
+      about: 'A pale foam stream runs seaward through the widened gap between the split breakers while the spiral spins above it.',
+      speed: 1.06,
+      colors: ['#1e86a8', '#0d4e73', '#d9f6ff', '#ffffff'],
+      params: { gap: 1.34, height: 0.98, radius: 0.92, turns: 2.2, spin: 1.9, spray: 26, foam: 1.5 },
+      parts: {
+        wash: { rotation: -Math.PI / 2, stretch: [0.58, 1.6], offset: [0.16, -0.08], size: 1.7, glow: 1.2 },
+        foam: { size: 1.25, glow: 1.15 },
+        spray: { size: 1.24, glow: 1.1 },
+      },
+    },
   },
   build: build(false), reduced: build(true),
 });

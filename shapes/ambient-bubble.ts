@@ -15,7 +15,7 @@ export const bubble = defineShape({
   float dUnits = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
   // Distances in uv-like units, taken against the bubble's height so the ink outline stays a sliver.
   float d = dUnits / half_.y;
-  vec3 body = mix(c0, c2, 0.75 * smoothstep(0.1, -0.9, uv.y));
+  vec3 body = mix(c0, c2, 0.75 * (1.0 - smoothstep(-0.9, 0.1, uv.y)));
   vec3 col = mix(c1, body, fill(d + p_rim));
   return vec4(inked(col, d), fill(d));
 }`,

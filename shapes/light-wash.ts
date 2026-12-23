@@ -141,7 +141,7 @@ vec4 shape(vec2 uv) {
   float uScale = washUnitScale(p_units);
   float hard = step(0.5, p_px);
   if (p_calm > 0.5) {
-    float aCalm = exp(-pow((nd - 0.09) / 0.045, 2.0)) * p_bloom * 0.32;
+    float aCalm = exp(-pow(abs((nd - 0.09) / 0.045), 2.0)) * p_bloom * 0.32;
     return vec4(mix(c0, c1, 0.35), clamp(aCalm, 0.0, 1.0));
   }
   float fSpan = max(0.06, p_feather * 0.58) * (0.35 + 0.65 * smoothstep(0.0, 0.55, p_bloom));

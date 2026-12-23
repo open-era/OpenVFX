@@ -143,8 +143,8 @@ vec4 shape(vec2 uv) {
   float ring = abs(r - p_ring) - 0.024;
   float ang = atan(uv.y, uv.x + 1e-4);
   float spokes = 0.5 + 0.5 * cos(ang * 8.0 + r * 2.5);
-  vec3 rgb = mix(c2, c1, smoothstep(0.5, 0.25, r));
-  rgb = mix(rgb, c0, smoothstep(0.32, 0.0, r));
+  vec3 rgb = mix(c2, c1, (1.0 - smoothstep(0.25, 0.5, r)));
+  rgb = mix(rgb, c0, (1.0 - smoothstep(0.0, 0.32, r)));
   rgb = mix(rgb, c0, 0.25 * spokes * glow);
   rgb = mix(rgb, c2, fillw(ring, 0.04) * 0.55);
   if (EDGE < 0.2) {

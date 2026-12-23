@@ -99,7 +99,7 @@ vec4 shape(vec2 uv) {
 
     float ty = clamp((p.y + 0.72) / 1.44, 0.0, 1.0);
     float sideZone = smoothstep(0.08, 0.44, abs(p.x));
-    vec3 colSoft = mix(c1, c2, smoothstep(0.55, 0.12, ty));
+    vec3 colSoft = mix(c1, c2, (1.0 - smoothstep(0.12, 0.55, ty)));
     colSoft = mix(colSoft, c0, clamp(0.45 + 0.55 * sideZone, 0.0, 1.0));
     vec3 colFlat = mix(c0, c1, step(0.56, ty));
     colFlat = mix(colFlat, c2, step(0.62, 1.0 - ty));
@@ -130,7 +130,7 @@ vec4 shape(vec2 uv) {
   // - Mid torso outline: c0 (primary)
   // - Upper shoulders, head crown & bright inner contour: c2 (accent)
   float ty = clamp((p.y + 0.72) / 1.44, 0.0, 1.0);
-  float lowZone = smoothstep(0.46, 0.10, ty);
+  float lowZone = (1.0 - smoothstep(0.10, 0.46, ty));
   float innerEdge = smoothstep(0.01, -rimW * 0.48, dBody);
   float crestZone = clamp(smoothstep(0.56, 0.86, ty) + innerEdge * 0.45, 0.0, 1.0);
 

@@ -45,7 +45,7 @@ vec4 shape(vec2 uv) {
   float cw = mod(1.5707963 - atan(uv.y, uv.x), 6.2831853) / 6.2831853;
   float sweepHead = clamp(p_wipe * p_span, 0.0, 1.0);
   float wiped = step(cw, sweepHead);
-  float wipeGlow = smoothstep(0.09, 0.0, abs(cw - sweepHead)) * step(0.01, p_wipe) * step(p_wipe, 0.99);
+  float wipeGlow = (1.0 - smoothstep(0.0, 0.09, abs(cw - sweepHead))) * step(0.01, p_wipe) * step(p_wipe, 0.99);
 
   // Recessed dial face in c0 (secondary): dusty dim before wipe, crisp clean face after wipe.
   float radialGrad = clamp(1.0 - 0.28 * (r / bezelInR), 0.65, 1.0);
@@ -143,7 +143,7 @@ vec4 shape(vec2 uv) {
   float pop = clamp(beyond / max(0.035, 0.5 / n), 0.0, 1.0) * inSpan;
 
   // Freshly-revealed tick flashes in c1 (accent), then settles into worn chalk controlled by p_inkFade.
-  float fresh = smoothstep(0.14, 0.0, max(beyond, 0.0)) * step(0.0, beyond) * step(p_sweep, 0.99);
+  float fresh = (1.0 - smoothstep(0.0, 0.14, max(beyond, 0.0))) * step(0.0, beyond) * step(p_sweep, 0.99);
   float ageAfter = clamp(beyond * 1.4, 0.0, 1.0);
   float wear = mix(1.0, mix(1.0, 0.42, p_inkFade), ageAfter);
 

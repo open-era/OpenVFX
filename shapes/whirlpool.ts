@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   float eyeMask = smoothstep(p_eye * 0.42, p_eye * 1.15, w.r);
   vec3 col = mix(abyss, waterCol, eyeMask);
   // Subtle water meniscus glint right around the sinking eye lip.
-  float lip = exp(-pow((w.r - p_eye * 1.08) / max(0.05, p_eye * 0.18), 2.0)) * clamp(p_chop, 0.0, 1.2);
+  float lip = exp(-pow(abs((w.r - p_eye * 1.08) / max(0.05, p_eye * 0.18)), 2.0)) * clamp(p_chop, 0.0, 1.2);
   col = mix(col, c2, lip * 0.30);
 
   vec3 finalCol = mix(col, inked(col, d), isSolid * (1.0 - hard));

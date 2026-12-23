@@ -10,16 +10,15 @@ const BEADS: readonly [number, number] = [1.06, 0.66];
 const FLOAT: readonly [number, number] = [0.78, 1.85];
 const ORBIT_Y = -0.82;
 const FLOAT_Y = -0.42;
-// 3D-first: the liquid and the hydrometer are turned solids standing in space. Everything is lifted by FLOOR so
-// the jar's glass foot rests on the ground at height 0, and the play declares the same centre: flat 2D hosts
-// cancel the lift exactly, keeping the 2D projection where it was.
-const FLOOR = 2.30;
+// 3D-first: the liquid and the hydrometer are turned solids centred on the original play point (no y lift).
 // Flat 2D hosts draw ground solids from 30 degrees above: heights are foreshortened by cos 30 and depth reads
-// half. These two constants line a solid's flat cutout up behind its painted face.
+// half. Z_SLIP lines each solid's flat cutout up behind its painted face; Z_SHIFT keeps all painted cards in
+// front of the solids in 3D at the same relative depth.
 const FLAT_H = Math.sqrt(0.75);
 const Z_SLIP = 2 * (1 - FLAT_H);
+const Z_SHIFT = Z_SLIP * 2.30;
 // Front plane of the painted cards, just in front of the solid liquid's front surface.
-const CARD_Z = 0.87;
+const CARD_Z = 0.87 + Z_SHIFT;
 
 // The jar, the liquid, the beads and the hydrometer share one play: the full version and the calm reduced-motion one.
 function scene(fx: Fx, calm: boolean): void {
@@ -47,7 +46,7 @@ function scene(fx: Fx, calm: boolean): void {
     profile: [[0, 0], [0.86, 0], [0.86, liqTop - liqBottom]],
     segments: 24,
   };
-  const liqBase = FLOOR + liqBottom;
+  const liqBase = liqBottom;
   fx.mesh({
     name: 'liquid', geometry: liquid, size: 1,
     pos: [0, Z_SLIP * liqBase, liqBase], variation: 0,
@@ -72,10 +71,10 @@ function scene(fx: Fx, calm: boolean): void {
     profile.push([bulbX * Math.cos(phi), bulbCentre + bulbZ * Math.sin(phi)]);
   }
   profile.push([stemR, stemTop]);
-  const pivot = FLOOR + level;
-  // The drawn bulb's centre sits at old effect y FLOAT_Y - 1.13; matching it in the 30-degree flat view fixes the
-  // solid's depth slip as Z_SLIP * (FLOOR + FLOAT_Y - 1.13).
-  const floatAway = Z_SLIP * (FLOOR + FLOAT_Y - 1.13);
+  const pivot = level;
+  // The drawn bulb's centre sits at effect y FLOAT_Y - 1.13; matching it in the 30-degree flat view fixes the
+  // solid's depth slip as Z_SLIP * (FLOAT_Y - 1.13).
+  const floatAway = Z_SLIP * (FLOAT_Y - 1.13);
   fx.mesh({
     name: 'hydrometer', geometry: { kind: 'lathe', profile, segments: 20 }, size: 1,
     pos: [0, floatAway, pivot], variation: 0,
@@ -85,27 +84,27 @@ function scene(fx: Fx, calm: boolean): void {
   });
 
   fx.shape(hydrometerLiquid, {
-    name: 'liquid', pos: [0, FLOOR, CARD_Z], facing: [0, 0, 1], size: JAR, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
+    name: 'liquid', pos: [0, 0, CARD_Z], facing: [0, 0, 1], size: JAR, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
     p: { level, wave: surfaceWave, phase, flow, radius, tilt },
   });
   fx.shape(hydrometerRipples, {
-    name: 'ripples', pos: [0, level + FLOOR, 0], facing: 'floor', size: RIPPLE, color: 'accent', color2: 'core', color3: 'primary', glow: 0.12, close,
+    name: 'ripples', pos: [0, level, Z_SHIFT], facing: 'floor', size: RIPPLE, color: 'accent', color2: 'core', color3: 'primary', glow: 0.12, close,
     p: { reach: radius * 0.85 + 0.15, wave: surfaceWave, rate: 0.3333, phase, flow },
   });
   fx.shape(glassBeads, {
-    name: 'beads', pos: [0, ORBIT_Y + FLOOR, CARD_Z + 0.05], facing: [0.16, 0, 0.99], size: BEADS, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.1, close,
+    name: 'beads', pos: [0, ORBIT_Y, CARD_Z + 0.05], facing: [0.16, 0, 0.99], size: BEADS, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.1, close,
     p: { radius, bead, tilt, count: n, speed: speed * flow, phase, side: -1 },
   });
   fx.shape(hydrometerFloat, {
-    name: 'hydrometer', pos: [0, FLOAT_Y + FLOOR, CARD_Z + 0.07], facing: [0, 0, 1], size: FLOAT, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.05, close,
+    name: 'hydrometer', pos: [0, FLOAT_Y, CARD_Z + 0.07], facing: [0, 0, 1], size: FLOAT, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.05, close,
     p: { bob: bob * still, sway: 0.045 * still, phase, level: level - FLOAT_Y },
   });
   fx.shape(glassBeads, {
-    name: 'beads', pos: [0, ORBIT_Y + FLOOR, CARD_Z + 0.09], facing: [-0.16, 0, 0.99], size: BEADS, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.22, close,
+    name: 'beads', pos: [0, ORBIT_Y, CARD_Z + 0.09], facing: [-0.16, 0, 0.99], size: BEADS, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.22, close,
     p: { radius, bead, tilt, count: n, speed: speed * flow, phase, side: 1 },
   });
   fx.shape(hydrometerJar, {
-    name: 'jar', pos: [0, FLOOR, CARD_Z + 0.03], facing: [0, 0, 1], size: JAR, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.15, close,
+    name: 'jar', pos: [0, 0, CARD_Z + 0.03], facing: [0, 0, 1], size: JAR, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.15, close,
   });
   fx.sound('water', { loop: true, volume: 0.24, pitch: 1.06 });
 }
@@ -125,7 +124,6 @@ export default defineEffect({
   attack: 0,
   release: 0.55,
   extent: 2.5,
-  center: [0, FLOOR],
   elemental: true,
   kind: 'orbit',
   objects: ['jar', 'hydrometer'],

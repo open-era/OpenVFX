@@ -10,7 +10,7 @@ export const rootMudArch = defineShape({
   q.x *= ASPECT;
   float seed = 2.0 + 6.0 * p_phase;
   // Shudder: the hanging roots sway, most toward the dangling tips.
-  q.x += p_shake * (0.012 + 0.055 * smoothstep(0.85, -0.3, q.y)) * sin(p_phase * 2.3 + q.y * 3.1);
+  q.x += p_shake * (0.012 + 0.055 * (1.0 - smoothstep(-0.3, 0.85, q.y))) * sin(p_phase * 2.3 + q.y * 3.1);
   q.y += p_shake * 0.012 * sin(p_phase * 1.9 + q.x * 4.2);
 
   float dRoots = 3.0;

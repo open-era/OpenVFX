@@ -4,13 +4,10 @@ import { disc } from '../../shapes/basic.ts';
 import { raisedCup } from '../../shapes/raised-cup.ts';
 import { cupRipple } from '../../shapes/water-raised-cup-ring.ts';
 
-// 3D-first: the cup is a set of real solids standing on the floor. Every height is raised by LIFT so the
-// foot of the settled cup sits on the floor at effect y = 0, and the effect centre is raised with it so the
-// 2D sheet keeps its framing. Local height z = p.y - Z_REF maps the drawing's vertical coordinate to the
-// solid's local up axis; the height plane of the rim is then H_BASE at rest.
-const LIFT = 1.36;
+// 3D-first: the cup is a set of real solids centred on the play origin. Local height z = p.y - Z_REF maps the
+// drawing's vertical coordinate to the solid's local up axis; the height plane of the rim is H_BASE at rest.
 const Z_REF = 0.44;
-const H_BASE = LIFT - 0.16;
+const H_BASE = -0.16;
 type Pt = [number, number];
 
 /** The cup's solids (lathe body, rolled lip, accent belts, loop handle) built from the drawn cup's outline. */
@@ -88,7 +85,7 @@ export default defineEffect({
   },
   events: ['water.splash', 'victory'],
   timing: 'once', duration: 1.9, elemental: true,
-  extent: 1.72, extentMax: 2.16, center: [0, -0.16 + LIFT],
+  extent: 1.72, extentMax: 2.16, center: [0, -0.16],
   kind: 'spray', objects: ['cup'],
   params: {
     width: { default: 1, min: 0.8, max: 1.24, about: 'Width of the cup and its liquid surface.' },
@@ -127,7 +124,7 @@ export default defineEffect({
     const cupPos: [number, number, number] = [0, 0, H_BASE - rise];
     const cupLift = rise * 16;
     const fallbackSpec: ShapeSpec = {
-      name: 'cup', pos: (u: number): [number, number] => [0.13 * width * scale(u), LIFT + rim(u) - 0.6 * scale(u)],
+      name: 'cup', pos: (u: number): [number, number] => [0.13 * width * scale(u), rim(u) - 0.6 * scale(u)],
       size: [(u: number) => width * scale(u), (u: number) => scale(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', p: { taper }, glow: 0,
     };
@@ -159,7 +156,7 @@ export default defineEffect({
     });
     // The drink's surface rests at the cup's mouth, facing the camera at the rim's height in space.
     fx.shape(disc, {
-      name: 'drink', pos: (u: number) => [0, LIFT + rim(u) - 0.022 * scale(u), 0], facing: 'camera', rot: sway,
+      name: 'drink', pos: (u: number) => [0, rim(u) - 0.022 * scale(u), 0], facing: 'camera', rot: sway,
       size: [u => 0.57 * width * scale(u), u => 0.151 * scale(u)],
       color: 'primary', color2: 'accent', glow: 0.05, p: { radius: 0.92, hole: -0.1, bloom: 0 },
     });
@@ -169,20 +166,19 @@ export default defineEffect({
     const flight = Math.sqrt(8 * peak / g);
     for (const at of [0.21, 0.26 + flight * 0.84, 0.26 + flight * (0.9 + rebound)]) {
       fx.shape(cupRipple, {
-        name: 'ripples', at, dur: 0.29, size: [1.0 * width, 0.244], pos: [0, LIFT - 0.015, 0], facing: 'camera',
+        name: 'ripples', at, dur: 0.29, size: [1.0 * width, 0.244], pos: [0, -0.015, 0], facing: 'camera',
         color: 'core', color2: 'primary', glow: 0.16,
         p: { radius: u => 0.12 + 0.81 * ease.outCubic(u), width: u => 0.27 * (1 - u), bloom: 0 },
       });
     }
-    // Each bead collides with the meniscus once, then merges on its next landing. The sim runs in the
-    // lifted space: the meniscus plane sits at the rim height LIFT.
+    // Each bead collides with the meniscus once, then merges on its next landing.
     const n = Math.max(1, Math.round(count * fx.intensity));
     const beads = Array.from({ length: n }, (_, i) => {
       const lane = ((i + fx.rand.range(0.22, 0.78)) / n) * 2 - 1;
       const reach = lane * spread * width;
       const lift = peak * (1 - 0.64 * Math.abs(lane)) * fx.rand.range(0.92, 1.04) * (i % 2 ? 0.9 : 1);
       const r = radius * fx.rand.range(0.72, 1.08) * (1.63 - 0.85 * fx.look.solid);
-      return { x: reach * 0.78, y: LIFT, r, vx: 0.22 * reach / Math.sqrt(8 * lift / g),
+      return { x: reach * 0.78, y: 0, r, vx: 0.22 * reach / Math.sqrt(8 * lift / g),
         vy: Math.sqrt(2 * lift * g), delay: fx.rand.range(0, 0.11), bounce: 0, absorbed: -1 };
     });
     fx.sim({
@@ -195,12 +191,12 @@ export default defineEffect({
             b.vx += io.wind * dt;
             b.y += (b.vy - 0.5 * g * io.gravity * dt) * dt;
             b.vy -= g * io.gravity * dt;
-            if (io.floor && b.y <= io.floor.y + LIFT && b.vy < 0) {
-              b.y = io.floor.y + LIFT;
+            if (io.floor && b.y <= io.floor.y && b.vy < 0) {
+              b.y = io.floor.y;
               b.vy *= -io.floor.bounce;
               b.vx *= 1 - io.floor.friction;
-            } else if (b.y <= LIFT && b.vy < 0 && Math.abs(b.x) < 0.54 * width) {
-              b.y = LIFT;
+            } else if (b.y <= 0 && b.vy < 0 && Math.abs(b.x) < 0.54 * width) {
+              b.y = 0;
               if (b.bounce++) b.absorbed = t;
               else {
                 b.vy *= -rebound;
@@ -217,7 +213,7 @@ export default defineEffect({
           const r = b.r * unit((t - b.delay) / 0.05) * unit((1.37 - t) / 0.16)
             * (b.absorbed < 0 ? 1 : unit(1 - (t - b.absorbed) / 0.078));
           if (r > 0) {
-            const squash = unit(1 - Math.abs(b.y - LIFT) / (1.55 * b.r));
+            const squash = unit(1 - Math.abs(b.y) / (1.55 * b.r));
             const size = r * (1 + 0.33 * squash);
             const aspect = 1 + 0.05 * Math.min(8, Math.abs(b.vy)) - 0.79 * squash;
             const x = b.x, y = b.y + 0.28 * r;

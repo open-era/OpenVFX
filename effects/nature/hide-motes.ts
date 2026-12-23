@@ -108,6 +108,12 @@ export default defineEffect({
       gravity: -2, speed: 0.8,
       params: { lift: 2.7, amplitude: 0.08, travel: 0.9, count: 90, grain: 0.115, scales: 11, thickness: 1.04 },
     },
+    rattler: {
+      about: 'A narrow strip of dry tan scales shudders like a shaking rattlesnake tail and scatters loose pale dust.',
+      colors: ['#c99a55', '#6b4524', '#f2e2b6'],
+      gravity: -1.1, speed: 1.22,
+      params: { span: 0.82, thickness: 0.68, scales: 14, amplitude: 0.35, travel: 0.56, count: 82, grain: 0.075, lift: 0.72, beam: 0.08 },
+    },
   },
   build(fx) { shed(fx, false); },
   reduced(fx) { shed(fx, true); },

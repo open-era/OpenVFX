@@ -17,6 +17,8 @@ export default defineEffect({
   id: 'ambient.greek-traditions',
   title: 'Lime wash morning',
   category: 'ambient',
+  kind: 'creep',
+  objects: ['wall'],
   use: 'A house wall is being whitewashed at dawn. Play it over the wall of a house, a courtyard or a shrine when it is painted, restored or reveals itself, or as a scene dressing for a village at sunrise.',
   find: {
     en: ['lime wash', 'whitewash', 'white wall', 'brush strokes', 'painting a wall', 'greek island', 'village morning', 'repaint', 'plaster', 'wall renewal'],

@@ -26,7 +26,7 @@ export const cellarPickleJar: ShapeDef = {
       if (op <= 0.01) return vec4(0.0);
 
       vec2 q = uv / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
       float cl = clamp(p_clarity, 0.25, 2.0);
       float wLvl = clamp(p_water, 0.1, 0.6);
@@ -129,7 +129,7 @@ export const jarRainCloud: ShapeDef = {
       if (op <= 0.01) return vec4(0.0);
 
       vec2 q = uv / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.78, abs(uv.x)) * smoothstep(0.96, 0.78, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.78, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.96, abs(uv.y)));
 
       float ph = p_phase * 6.2831853;
       float sw = clamp(p_sway, 0.2, 2.0);

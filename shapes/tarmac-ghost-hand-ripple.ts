@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   road = mix(road, c1, smoothstep(0.66, 0.95, fleck) * (0.14 + 0.14 * contrast));
   road *= 0.90 + 0.18 * hash21(vec2(floor(duv.x * 26.0), floor(duv.y * 9.0)) + p_seed * 3.0);
   // Worn tar seam across the slab.
-  float seam = smoothstep(0.024, 0.004, abs(uv.y - 0.30 + 0.035 * sin(uv.x * 3.1 + p_seed * 8.0)));
+  float seam = (1.0 - smoothstep(0.004, 0.024, abs(uv.y - 0.30 + 0.035 * sin(uv.x * 3.1 + p_seed * 8.0))));
   road *= 1.0 - 0.30 * seam;
   // Faded dashed lane paint near one edge.
   float dash = step(0.34, fract(uv.y * 0.82 + 0.22 + p_seed * 0.37));

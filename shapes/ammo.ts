@@ -87,7 +87,7 @@ export const ammoMark = defineShape({
 
   float d = dMin * s;
   float body = fill(d);
-  float bound = smoothstep(0.98, 0.78, length(uv));
+  float bound = (1.0 - smoothstep(0.78, 0.98, length(uv)));
   float glowA = EDGE * 0.55 * halo(max(d, 0.0), 0.18 * s + 0.02) * bound;
 
   // Crisp 3-role colouring: c0 casing, c1 warhead tip + sheen, c2 rim base + crimp collar + shade.
@@ -141,7 +141,7 @@ export const tacticalRing = defineShape({
   float inkD = d * max(1.0, 0.12 / max(p_width, 1e-4));
   float innerMix = clamp(1.0 - abs(r - p_radius) / max(halfW, 0.001), 0.0, 1.0);
   vec3 ringCol = mix(c0, c2, innerMix * 0.45);
-  float tickMask = smoothstep(0.015, -0.015, dTick - dCircle);
+  float tickMask = (1.0 - smoothstep(-0.015, 0.015, dTick - dCircle));
   vec3 col = mix(ringCol, c1, tickMask);
 
   return vec4(inked(col, inkD), a);

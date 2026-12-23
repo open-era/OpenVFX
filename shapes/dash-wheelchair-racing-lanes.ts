@@ -41,7 +41,7 @@ export const racingPushWheel = defineShape({
 
   // Upper-forward push-rim strike zone (+15 deg to +100 deg where the racer's gloves drive the push rim forward).
   float arcDist = abs(atan(sin(ang - 0.75), cos(ang - 0.75)));
-  float strikeZone = smoothstep(1.15, 0.15, arcDist) * smoothstep(0.18, 0.0, abs(r - 0.54));
+  float strikeZone = (1.0 - smoothstep(0.15, 1.15, arcDist)) * (1.0 - smoothstep(0.0, 0.18, abs(r - 0.54)));
   float strikeFlash = strikeZone * clamp(p_strike, 0.0, 1.5) * clamp(p_glow, 0.3, 2.0);
 
   float soft = step(0.2, EDGE);
@@ -51,11 +51,11 @@ export const racingPushWheel = defineShape({
   float a = clamp(max(bodyA, glowA), 0.0, 1.0) * minVis;
 
   // Tyre/spokes in c0, gleaming inner push rim and hub cap in c1, hot arm-push strike flash in c2.
-  float isPush = smoothstep(0.02, -0.02, dPush);
-  float isHub = smoothstep(0.02, -0.02, dHub);
+  float isPush = (1.0 - smoothstep(-0.02, 0.02, dPush));
+  float isHub = (1.0 - smoothstep(-0.02, 0.02, dHub));
   vec3 col = mix(c0, c1, clamp(max(isPush, isHub * 0.75), 0.0, 1.0));
   // Subtle rotating spoke sheen catching track sunlight.
-  float spokeSheen = smoothstep(0.02, -0.015, dSpoke) * (0.35 + 0.65 * pow(max(0.0, cos(ang - 0.9)), 2.0));
+  float spokeSheen = (1.0 - smoothstep(-0.015, 0.02, dSpoke)) * (0.35 + 0.65 * pow(max(0.0, cos(ang - 0.9)), 2.0));
   col = mix(col, c1, clamp(spokeSheen * 0.55, 0.0, 1.0));
   col = mix(col, c2, clamp(strikeFlash * 0.92 + isHub * 0.3, 0.0, 1.0));
 

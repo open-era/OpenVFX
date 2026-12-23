@@ -155,6 +155,13 @@ export default defineEffect({
         steam: { rotation: -Math.PI / 2, offset: [-1.2, 0.52], opacity: 0.85 },
       },
     },
+    shutterSteam: {
+      about: 'Pale dense steam curls low and wide beneath a closing shutter gap, with the wings hidden for a vent under shutters.',
+      colors: ['#ffffff', '#dfe8ec', '#aebfc7', '#f4f8fa'],
+      speed: 0.86, glow: 0.8, stretch: [0.74, 1.18],
+      params: { height: 2.1, radius: 0.92, turns: 1.85, thickness: 0.29, count: 27, interval: 0.5 },
+      parts: { wings: { off: true } },
+    },
   },
   build, reduced: build,
 });

@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
 
   // Thick convex dome of brimming amber syrup rising above the rim and creeping over the right pouring lip.
   float menWave = sin(bp.x * 5.0) * 0.04 * p_wobble * hy;
-  float domeH = hy * 0.34 * max(0.0, 1.0 - pow(clamp(bp.x / max(bowlRx * 0.96, 1e-4), -1.0, 1.0), 2.0));
+  float domeH = hy * 0.34 * max(0.0, 1.0 - pow(abs(clamp(bp.x / max(bowlRx * 0.96, 1e-4), -1.0, 1.0)), 2.0));
   float topSyrupY = rimY + domeH + menWave;
   float dSyrupDom = max(abs(bp.x) - bowlRx * 0.96, max(p.y - topSyrupY, rimY - hy * 0.12 - p.y));
   // Smooth rounded syrup lip bulge clinging right around the pouring spout on the far right.
@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   float glossAmt = clamp(p_gloss, 0.0, 2.2);
   // Crisp horizontal specular streak along the steel handle and curved reflection on the lower bowl belly.
   float handleSpec = smoothstep(handleR * 0.75, 0.0, abs(p.y - mix(hStart.y, hEnd.y, clamp((p.x - hStart.x) / max(hEnd.x - hStart.x, 1e-4), 0.0, 1.0)) - handleR * 0.25));
-  float bowlSpec = smoothstep(0.32, 0.0, abs(length(bn - vec2(-0.18, -0.32)) - 0.38)) * step(0.0, -bp.y);
+  float bowlSpec = (1.0 - smoothstep(0.0, 0.32, abs(length(bn - vec2(-0.18, -0.32)) - 0.38))) * step(0.0, -bp.y);
   steel = mix(steel, c2, max(handleSpec * 0.55, bowlSpec * 0.65) * clamp(0.45 + 0.32 * glossAmt, 0.0, 0.92));
 
   // Rich glossy syrup brimming above the bowl rim with a curved window reflection highlight.
@@ -134,14 +134,14 @@ vec4 shape(vec2 uv) {
   float rimDark = smoothstep(0.42, 0.98, nr);
   vec3 body = mix(c0, c1, rimDark * 0.58);
   // Warm internal caustic refraction pooled near the lower belly of the bead.
-  float caustic = smoothstep(0.75, 0.15, length(n - vec2(0.12, -0.45)));
+  float caustic = (1.0 - smoothstep(0.15, 0.75, length(n - vec2(0.12, -0.45))));
   body = mix(body, mix(c0, c2, 0.62), caustic * 0.48);
 
   // Sharp curved window-light highlight on the upper-left face of the swelling bead.
   float glossAmt = clamp(p_gloss, 0.0, 2.2);
   vec2 hq = n - vec2(-0.36, 0.24);
-  float specArc = smoothstep(0.28, 0.05, length(hq * vec2(1.45, 0.85)));
-  float pinDot = smoothstep(0.16, 0.02, length(n - vec2(0.32, -0.28)));
+  float specArc = (1.0 - smoothstep(0.05, 0.28, length(hq * vec2(1.45, 0.85))));
+  float pinDot = (1.0 - smoothstep(0.02, 0.16, length(n - vec2(0.32, -0.28))));
   body = mix(body, c2, clamp((specArc * 0.92 + pinDot * 0.45) * clamp(0.45 + 0.42 * glossAmt, 0.0, 1.15), 0.0, 1.0));
 
   vec3 rgb = inked(body, d);
@@ -179,14 +179,14 @@ export const syrupDrop = defineShape({
   // Rich liquid shading with deeper outer meniscus and glowing caustic belly.
   float nr = length(n);
   vec3 col = mix(c0, c1, smoothstep(0.45, 0.98, nr) * 0.58);
-  float caustic = smoothstep(0.70, 0.10, length(n - vec2(0.14, -0.44)));
+  float caustic = (1.0 - smoothstep(0.10, 0.70, length(n - vec2(0.14, -0.44))));
   col = mix(col, mix(c0, c2, 0.68), caustic * 0.52);
 
   // Sharp moving specular highlight sliding down the falling drop's upper-left curve.
   float glossAmt = clamp(p_gloss, 0.0, 2.2);
   float glintY = mix(0.38, -0.24, clamp(p_glint, 0.0, 1.0));
   vec2 hq = n - vec2(-0.34, glintY);
-  float streak = smoothstep(0.32, 0.04, length(hq * vec2(1.75, 0.70)));
+  float streak = (1.0 - smoothstep(0.04, 0.32, length(hq * vec2(1.75, 0.70))));
   float glintFlash = 0.65 + 0.55 * sin(clamp(p_glint, 0.0, 1.0) * 3.1415926);
   col = mix(col, c2, clamp(streak * glintFlash * clamp(0.55 + 0.40 * glossAmt, 0.0, 1.2), 0.0, 1.0));
 

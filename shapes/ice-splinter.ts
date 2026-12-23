@@ -71,7 +71,7 @@ vec4 shape(vec2 uv) {
   float d = dist * inside;
 
   float body = fillw(d, 0.45);
-  float border = smoothstep(0.98, 0.72, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.72, 0.98, max(abs(uv.x), abs(uv.y))));
   float aura = EDGE * p_bloom * border * 0.55 * halo(max(d, 0.0), 0.16);
   float a = max(body, aura) * step(0.01, openT);
 

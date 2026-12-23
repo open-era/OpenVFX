@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   if (p_seeInk > 0.5) {
     float dInk = max(di, q.x - surf);
     vec3 body = mix(c2, c0, mix(smoothstep(-0.9, 0.45, yn), step(-0.15, yn), S));
-    float stripe = mix(exp(-pow((q.y - 0.5 * Ri) / (0.1 * Ri), 2.0)), step(abs(q.y - 0.5 * Ri), max(0.1 * Ri, 0.7 * px)), S);
+    float stripe = mix(exp(-pow(abs((q.y - 0.5 * Ri) / (0.1 * Ri)), 2.0)), step(abs(q.y - 0.5 * Ri), max(0.1 * Ri, 0.7 * px)), S);
     body = mix(body, c1, 0.5 * stripe * step(q.x, surf - 0.2 * Ri));
     float dSurf = abs(q.x - (surf - 0.06 * Ri)) - max(0.05 * Ri, 0.6 * px);
     float sline = mix(fill(dSurf), step(dSurf, 0.0), S) * step(dInk, 0.0);

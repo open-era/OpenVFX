@@ -123,7 +123,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle sunlit dawn highlight sliding along the upper crescent arch.
   float upper = smoothstep(-0.22, 0.25, q.y);
-  float glint = exp(-pow((q.x - p_glintX) * 1.15, 2.0)) * upper;
+  float glint = exp(-pow(abs((q.x - p_glintX) * 1.15), 2.0)) * upper;
   vec3 baseCol = p_own > 0.5 ? c0 : p_hi > 0.5 ? mix(c1, c2, 0.45 * upper) : mix(c0, c1, 0.5 * upper);
   vec3 col = p_own > 0.5 ? baseCol : mix(baseCol, c2, 0.42 * glint);
   return vec4(col, a);
@@ -177,7 +177,7 @@ vec4 shape(vec2 uv) {
   float veil = mix(softVeil, flatVeil, cel);
   float a = clamp(veil * p_haze * remain * (cel > 0.5 ? 0.78 : 0.64), 0.0, 0.72);
 
-  float sun = exp(-pow((q.x - p_glintX) * 0.85, 2.0)) * smoothstep(-0.4, 0.5, q.y);
+  float sun = exp(-pow(abs((q.x - p_glintX) * 0.85), 2.0)) * smoothstep(-0.4, 0.5, q.y);
   vec3 col = p_own > 0.5 ? mix(c1, c0, 0.5 + 0.5 * sun) : mix(mix(c1, c2, 0.68), c0, 0.48 * sun);
   return vec4(col, a);
 }`,

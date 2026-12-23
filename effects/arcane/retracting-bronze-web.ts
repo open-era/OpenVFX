@@ -52,15 +52,13 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   const beam = { rays: Math.round(p.rays), rings: Math.round(p.rings), thick: p.thick, sag: p.sag, twist: p.twist, spin, gleam: p.glint };
   const retractSec = retractStart * duration;
   const bellScale = bellBase * p.bellSize * k;
-  // Lift the assembly so the turned 3D bell and its clapper clear the floor plane (y = 0) in Three.js.
-  const yLift = 0.94 * bellScale;
 
   // 1. A short struck star of light behind the bell as it tolls.
   fx.shape(burst, {
     name: 'flare',
     at: 0,
     dur: 0.34,
-    pos: [0, yLift, -0.36 * k],
+    pos: [0, 0, -0.36 * k],
     facing: 'upright',
     size: (u) => 2.2 * k * (0.78 + 0.22 * ease.outCubic(u)) * (0.8 + 0.2 * clamp01(p.glint)),
     color: 'accent',
@@ -73,7 +71,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     name: 'flare',
     at: 0,
     dur: 0.5,
-    pos: [0, yLift],
+    pos: [0, 0],
     color: 'gold',
     intensity: (u) => 1.5 * (1 - u) * (1 - u) * (0.7 + 0.3 * clamp01(p.glint)),
     radius: 2.2 * k,
@@ -83,7 +81,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   fx.shape(retractingBronzeWeb, {
     name: 'web',
     dur: duration,
-    pos: [0, yLift, -0.06 * k],
+    pos: [0, 0, -0.06 * k],
     facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'primary',
@@ -95,7 +93,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   fx.shape(retractingBronzeWeb, {
     name: 'web',
     dur: duration,
-    pos: [0, yLift, 0.06 * k],
+    pos: [0, 0, 0.06 * k],
     facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'secondary',
@@ -109,7 +107,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   fx.shape(retractingBronzeWeb, {
     name: 'glints',
     dur: duration,
-    pos: [0, yLift, 0.12 * k],
+    pos: [0, 0, 0.12 * k],
     facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'core',
@@ -131,7 +129,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     emit: emitSpan,
     count: Math.round(p.sparks * fx.intensity),
     life: [lifeMin, lifeMax],
-    from: { shape: 'disc', r: 0.38 * k, at: [0, yLift] },
+    from: { shape: 'disc', r: 0.38 * k },
     depthOffset: (pt) => (pt.r[3] - 0.5) * 1.45 * k * Math.sin(Math.PI * pt.u),
     speed: [1.15 * k, 2.25 * k],
     drag: 1.35,
@@ -141,7 +139,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     alphaOver: keys([0, 0], [0.07, 1], [0.72, 0.85], [1, 0]),
     color: ['core', 'accent', 'secondary', 'primary'],
     glow: 0.65,
-    pull: { to: [0, yLift], over: (u) => ease.inCubic(clamp01((u - 0.3) / 0.7)) },
+    pull: { to: [0, 0], over: (u) => ease.inCubic(clamp01((u - 0.3) / 0.7)) },
   });
 
   // 5. The hanging bronze bell as a turned 3D lathe solid rocking from its crown; Canvas2D keeps the drawn bell fallback.
@@ -151,7 +149,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'bell',
     dur: duration,
-    pos: [0, 0, yLift],
+    pos: [0, 0, 0],
     geometry: BELL_LATHE,
     size: (u) => bellScale * appear(u),
     tilt: (u) => -swingAmt * 0.24 * osc(u * duration),
@@ -164,7 +162,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
       shape: tolledBronzeBell,
       spec: {
         dur: duration,
-        pos: [0, yLift],
+        pos: [0, 0],
         size: (u) => bellScale * appear(u),
         color: 'gold',
         color2: 'secondary',
@@ -199,7 +197,6 @@ export default defineEffect({
   timing: 'once',
   duration,
   extent: 2.35,
-  center: [0, 1],
   extentMax: 3.45,
   kind: 'branch',
   objects: ['bell'],

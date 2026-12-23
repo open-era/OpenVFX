@@ -42,7 +42,7 @@ export const cobbleSettBlock = defineShape({
   float vis = step(0.10, p_scale);
   float cBlock = fillw(dBlock, max(0.06 * s, 0.03)) * vis;
   float cTop = fillw(dTop, max(0.055 * s, 0.025)) * vis * cBlock;
-  float underLip = smoothstep(0.05, -0.45, q.y) * smoothstep(-0.22 * s, 0.0, dBlock);
+  float underLip = (1.0 - smoothstep(-0.45, 0.05, q.y)) * smoothstep(-0.22 * s, 0.0, dBlock);
 
   // Optional glowing waking-golem eye slits with dark stone sockets carved into the top keystone block (when p_eyes > 0.5)
   float dEyeL = max(abs(q.x + 0.20) - 0.095, abs(q.y - 0.12) - 0.055) * s;
@@ -53,7 +53,7 @@ export const cobbleSettBlock = defineShape({
 
   // Soft mortar ember halo beneath the lifted sett on soft themes only
   float mortarHalo = (1.0 - flatMode) * EDGE * (0.28 + 0.30 * p_glowAmt) * vis
-    * halo(max(dBlock, 0.0), 0.11) * smoothstep(0.35, -0.35, q.y)
+    * halo(max(dBlock, 0.0), 0.11) * (1.0 - smoothstep(-0.35, 0.35, q.y))
     * (1.0 - smoothstep(0.82, 0.96, max(abs(uv.x), abs(uv.y))));
 
   float cover = max(cBlock, mortarHalo);

@@ -58,7 +58,7 @@ export const syrupPool = defineShape({
   float hollow = exp(-rn * rn * 2.1) * (0.42 + 0.46 * depthAmt);
   float rimMeniscus = smoothstep(0.64, 0.98, rn) * (0.44 + 0.34 * depthAmt);
   vec3 baseSyrup = mix(c0, c1, clamp(hollow + rimMeniscus * 0.78, 0.0, 0.92));
-  float subGlow = exp(-pow((rn - 0.52) / 0.21, 2.0)) * (1.0 - 0.40 * depthAmt);
+  float subGlow = exp(-pow(abs((rn - 0.52) / 0.21), 2.0)) * (1.0 - 0.40 * depthAmt);
   baseSyrup = mix(baseSyrup, c0 * 1.16, clamp(subGlow * 0.55, 0.0, 0.6));
 
   // Glossy specular highlight colour: crisp c2 on dark bg, bright self-tinted gloss on light bg (100% pure recolour!).
@@ -79,7 +79,7 @@ export const syrupPool = defineShape({
   float lampSub = 1.0 - smoothstep(0.055, 0.10, length(lampUv - vec2(0.22, -0.17)));
   float lampHalo = exp(-lampArc * lampArc * 10.0) * 0.44;
   // Curved outer meniscus specular arc along the lower-right lip.
-  float lipGlint = exp(-pow((rn - 0.78) / 0.055, 2.0)) * smoothstep(-0.15, 0.85, dot(normalize(uv + vec2(1e-4)), normalize(vec2(0.55, -0.8))));
+  float lipGlint = exp(-pow(abs((rn - 0.78) / 0.055), 2.0)) * smoothstep(-0.15, 0.85, dot(normalize(uv + vec2(1e-4)), normalize(vec2(0.55, -0.8))));
 
   float lampRaw = clamp((lampMain * 0.88 + lampSub * 0.72 + lampHalo + lipGlint * 0.58) * clamp(p_gloss * 0.74, 0.24, 1.25), 0.0, 0.96);
   float lampStyled = mix(lampRaw, step(0.38, lampRaw) * 0.90, flatMode);

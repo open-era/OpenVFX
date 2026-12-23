@@ -313,6 +313,21 @@ export default defineEffect({
       glow: 1.15,
       params: { spin: 2, arms: 3, twist: 8.5, eye: 0.36, foam: 0, chop: 0, debris: 36, spray: 0 },
     },
+    driftShadow: {
+      about: 'A dark spiral shadow of deep water drifting slowly beneath the surface, with bright foam, spray and wave rim smoothed away and a few dark flecks circling inward.',
+      colors: ['#1e3559', '#03070f', '#5885b3'],
+      parts: {
+        basin: { opacity: 0.9 },
+        debris: { colors: ['#4a6a90', '#2a405f', '#6b8db5'], size: 0.85, opacity: 0.85 },
+        rim: { off: true },
+        light: { off: true },
+      },
+      saturation: 0.9,
+      brightness: 0.95,
+      speed: 0.45,
+      glow: 0.05,
+      params: { radius: 1.6, spin: 1, arms: 5, twist: 8.5, eye: 0.28, foam: 0, chop: 0.35, debris: 8, spray: 0 },
+    },
   },
   build(fx) {
     make(fx, false);

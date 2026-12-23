@@ -15,24 +15,25 @@ function scene(motion: number) {
     // Pull the whole tableau in together so the pot never lifts off its wheel.
     const zoom = (u: number) => k * (1 - ease.smooth(clamp01((u - 0.81) / 0.165)));
     const span = (radius: number) => (u: number) => zoom(u) * radius;
+    const baseY = -1.35;
     const wheelH = 0.24;
-    const clayBot = 0.22;
+    const clayBot = baseY + 0.22;
     const claySpanH = 1.51 * clayHeight;
-    const lampZ = 2.65;
+    const lampZ = baseY + 2.65;
     const flat = fx.look.solid > 0;
     const meshSize = flat ? (u: number) => (zoom(u) < k * 0.22 ? 0 : zoom(u)) : zoom;
 
-    // 1. Solid lathe pottery wheel head resting flush on the floor (z = 0).
+    // 1. Solid lathe pottery wheel head positioned at its original play origin.
     const wheelLathe = {
       kind: 'lathe' as const,
       segments: 20,
       profile: [
-        [0, 0],
-        [wheelRadius * 0.88, 0],
-        [wheelRadius * 0.92, 0.045],
-        [wheelRadius * 0.92, wheelH - 0.03],
-        [wheelRadius * 0.88, wheelH],
-        [0, wheelH],
+        [0, baseY],
+        [wheelRadius * 0.88, baseY],
+        [wheelRadius * 0.92, baseY + 0.045],
+        [wheelRadius * 0.92, baseY + wheelH - 0.03],
+        [wheelRadius * 0.88, baseY + wheelH],
+        [0, baseY + wheelH],
       ] as const,
     };
     fx.mesh({
@@ -50,7 +51,7 @@ function scene(motion: number) {
       fallback: {
         shape: potteryWheel,
         spec: {
-          name: 'wheel', pos: [0, 0.12 * k], size: [span(wheelRadius), span(0.47)],
+          name: 'wheel', pos: [0, (baseY + 0.12) * k], size: [span(wheelRadius), span(0.47)],
           color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { angle, power },
         },
       },
@@ -64,7 +65,7 @@ function scene(motion: number) {
         pos: (u): Vec3 => {
           const th = angle(u) + offset;
           const r = wheelRadius * 0.91 * zoom(u);
-          return [Math.sin(th) * r, wheelH * 0.44 * zoom(u), Math.cos(th) * r + 0.025 * zoom(u)];
+          return [Math.sin(th) * r, (baseY + wheelH * 0.44) * zoom(u), Math.cos(th) * r + 0.025 * zoom(u)];
         },
         size: [
           (u) => 0.28 * zoom(u) * Math.max(0, Math.cos(angle(u) + offset)),
@@ -114,7 +115,7 @@ function scene(motion: number) {
     });
 
     // 3. Crossed volumetric light beam cones shining straight down from the shade onto the clay and wheel.
-    const beamPos = (u: number): Vec3 => [0, 1.15 * zoom(u), 0];
+    const beamPos = (u: number): Vec3 => [0, (baseY + 1.15) * zoom(u), 0];
     const beamP = { power, spread: 1, aperture: (0.56 * shadeWidth) / beamWidth };
     const beamAlpha = (u: number) => (flat ? 1 : 0.72 * power(u));
     fx.shape(potteryBeam, {
@@ -126,7 +127,7 @@ function scene(motion: number) {
       alpha: beamAlpha, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.24, p: beamP,
     });
     fx.light({
-      name: 'beam', pos: [0, 1.65 * k], color: 'accent', radius: 1.6 * beamWidth * k,
+      name: 'beam', pos: [0, (baseY + 1.65) * k], color: 'accent', radius: 1.6 * beamWidth * k,
       intensity: (u) => power(u) * zoom(u),
     });
 
@@ -205,7 +206,6 @@ export default defineEffect({
     zh: ['旋转陶泥上方的吊灯渐暗', '陶轮灯光', '陶艺拉坯', '湿陶土反光', '陶艺工作室'],
   },
   events: ['level.complete'], timing: 'once', duration: 3.2,
-  center: [0, 1.35],
   extent: 2.16, extentMax: 2.38, elemental: true,
   params: {
     turns: { default: 2.3, min: 0.65, max: 3.6, about: 'Number of revolutions of the wheel and wet clay before the scene closes.' },

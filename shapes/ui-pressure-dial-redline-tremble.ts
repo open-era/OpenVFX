@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   vec3 face = c0 * vign * brushed;
   face *= 1.0 - 0.34 * smoothstep(0.75, 0.86, r);
   float sheenPos = -0.82 + 1.64 * U;
-  float band = smoothstep(0.15, 0.0, abs(dot(q, vec2(0.64, 0.77)) - sheenPos));
+  float band = (1.0 - smoothstep(0.0, 0.15, abs(dot(q, vec2(0.64, 0.77)) - sheenPos)));
   face = mix(face, mix(c1, c0, 0.35) * 1.16, band * (0.10 + 0.22 * step(0.2, EDGE)));
 
   // Graduated scale in O(1) polar sector math: four minor steps per major division.
@@ -153,8 +153,8 @@ vec4 shape(vec2 uv) {
   float dQ = max(dRad, dAng * max(r, 0.05));
   float cov = fillw(dQ * 0.78, 0.10);
 
-  float hot = smoothstep(0.040, 0.0, abs(r - (inR + (outR - inR) * 0.42)));
-  float inner = smoothstep(0.020, 0.0, abs(r - inR));
+  float hot = (1.0 - smoothstep(0.0, 0.040, abs(r - (inR + (outR - inR) * 0.42))));
+  float inner = (1.0 - smoothstep(0.0, 0.020, abs(r - inR)));
   vec3 rgb = mix(c0, c2, 0.24 * smoothstep(0.595, 0.638, r));
   rgb = mix(rgb, c1, clamp(hot * (0.30 + 0.45 * flick) + inner * 0.20 * flick, 0.0, 1.0));
   rgb *= 0.84 + 0.32 * flick;

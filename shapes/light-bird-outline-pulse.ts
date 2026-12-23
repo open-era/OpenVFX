@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
 
   float innerRim = smoothstep(-0.18, -0.01, d);
   float r = length(p - vec2(0.0, 0.08));
-  float waveBand = exp(-pow((r - p_pulseWave) / 0.20, 2.0));
+  float waveBand = exp(-pow(abs((r - p_pulseWave) / 0.20), 2.0));
   float grad = clamp(0.45 + 0.45 * p.y, 0.0, 1.0);
 
   // c0 = secondary (rich tinted silhouette fill), c1 = primary (subtle inner rim), c2 = core (pulse wash)
@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
   float d = sdBird(p, ws, wa);
 
   float r = length(p - vec2(0.0, 0.08));
-  float wave = exp(-pow((r - p_pulseWave) / 0.22, 2.0)) * clamp(p_pulseBoost, 0.0, 1.5);
+  float wave = exp(-pow(abs((r - p_pulseWave) / 0.22), 2.0)) * clamp(p_pulseBoost, 0.0, 1.5);
   float baseW = clamp(p_stroke, 0.018, 0.12);
   float minW = EDGE < 0.2 ? max(0.034, PIXEL * 1.45) : 0.014;
   float w = max(minW, baseW * (1.0 + 0.62 * wave) * (EDGE < 0.2 ? (0.42 + 0.58 * vis) : 1.0));

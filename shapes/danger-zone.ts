@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   float d = m.x * s;
   float w = max(p_width * s, PIXEL * 1.25) * step(0.02, p_shrink);
   float lineD = abs(d) - w * 0.5;
-  float edgeMask = smoothstep(0.99, 0.91, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.91, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Crisp warning brackets/ticks around the rim: cardinal arcs for circle, side notches for cone/lane.
   float tick = 0.0;
@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
     tick = fillw(td, max(w * 2.0, 0.04)) * inTick * p_ticks;
   } else {
     float stride = abs(fract(su.x * 3.5 + 0.5) - 0.5) * 2.0;
-    float inTick = smoothstep(0.42, 0.28, stride) * step(-0.74, su.x) * step(su.x, 0.74);
+    float inTick = (1.0 - smoothstep(0.28, 0.42, stride)) * step(-0.74, su.x) * step(su.x, 0.74);
     float td = abs(d + w * 1.32) - w * 0.38;
     tick = fillw(td, max(w * 2.0, 0.04)) * inTick * p_ticks;
   }
@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
   vec2 su = uv / s;
   vec3 m = zoneMetrics(su, p_kind, p_spread);
   float d = m.x * s;
-  float edgeMask = smoothstep(0.99, 0.90, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.90, 0.99, max(abs(uv.x), abs(uv.y))));
   float inside = fillw(d, 0.05) * step(0.02, p_shrink);
   if (inside <= 0.001 || p_fill <= 0.001) return vec4(c0, 0.0);
 
@@ -179,7 +179,7 @@ vec4 shape(vec2 uv) {
   vec2 su = uv / scale;
   vec3 m = zoneMetrics(su, p_kind, p_spread);
   float d = m.x * scale;
-  float edgeMask = smoothstep(0.99, 0.90, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.90, 0.99, max(abs(uv.x), abs(uv.y))));
 
   float w = max(p_width * (1.0 - 0.85 * p_grow), PIXEL * 1.2) * step(p_grow, 0.96);
   float ringD = abs(d) - w * 0.5;

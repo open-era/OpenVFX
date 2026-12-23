@@ -16,7 +16,7 @@ export const glassThimbleRim = defineShape({
   float xNorm = x / 0.76;
   float curveY = 0.08 + p_bend * (xNorm * xNorm) - 0.14;
   vec2 rimPt = vec2(x, curveY);
-  float taper = smoothstep(0.82, 0.25, abs(uv.x));
+  float taper = (1.0 - smoothstep(0.25, 0.82, abs(uv.x)));
   float rimW = max(p_thick * (0.48 + 0.52 * taper), PIXEL * 0.75);
   float dRim = length(uv - rimPt) - rimW;
 
@@ -95,7 +95,7 @@ export const lensBead = defineShape({
   float dOuterBelly = length(q - vec2(0.0, -0.06)) - 0.72;
   float dInnerCut = 0.64 - length(q - vec2(-0.04, 0.16 + 0.06 * clamp(p_lens, 0.0, 1.4)));
   float dCrescent = max(dOuterBelly, dInnerCut);
-  float caustic = fillw(dCrescent * sc, 0.26) * smoothstep(0.08, -0.22, q.y);
+  float caustic = fillw(dCrescent * sc, 0.26) * (1.0 - smoothstep(-0.22, 0.08, q.y));
   rgb = mix(rgb, c2, caustic * clamp(0.62 + 0.34 * p_lens, 0.0, 1.0));
 
   // Crisp upper-left curved specular window reflection.
@@ -135,7 +135,7 @@ export const lensCaustic = defineShape({
   float dCircle = abs(r - p_radius) - w * 0.5;
   float ang = atan(uv.y, uv.x);
   // Lower focal arc centred at -PI/2, upper sheen arc centred at +PI/2.
-  float lowerArc = smoothstep(0.18, -0.38, sin(ang));
+  float lowerArc = (1.0 - smoothstep(-0.38, 0.18, sin(ang)));
   float upperArc = smoothstep(0.58, 0.88, sin(ang));
   float arcMask = max(lowerArc, upperArc * 0.85);
   float arcCov = fillw(dCircle, 0.3) * step(0.15, arcMask);
@@ -170,7 +170,7 @@ export const lensCaustic = defineShape({
   // Colour split: c0 accent on the caustic stars & focused lower arc, c1 secondary on cool rim arc, c2 primary glint core.
   float cool = clamp(p_tint, 0.0, 1.0);
   vec3 arcCol = mix(c1, c0, clamp(lowerArc * (0.95 - 0.35 * cool) + 0.15, 0.0, 1.0));
-  vec3 starCol = mix(c0, c2, smoothstep(0.45, 0.0, length(uv - starCenter)));
+  vec3 starCol = mix(c0, c2, (1.0 - smoothstep(0.0, 0.45, length(uv - starCenter))));
   vec3 rgb = mix(arcCol, starCol, clamp(max(starCov, star2Cov), 0.0, 1.0));
   return vec4(rgb, a);
 }`,

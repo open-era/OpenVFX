@@ -164,7 +164,7 @@ export const arenaBeam = defineShape({
   float coneA = mix(flatCone, clamp(softFalloff * (0.24 + 0.68 * clamp(pw, 0.0, 1.18)), 0.0, 0.94), softOn) * vis;
 
   // Colour staging: outer flanks c1 (secondary), mid beam c0 (primary), blazing inner shaft c2 (core) when power is high.
-  float flankMix = mix(step(xNorm, 0.68), smoothstep(0.84, 0.26, xNorm), softOn);
+  float flankMix = mix(step(xNorm, 0.68), (1.0 - smoothstep(0.26, 0.84, xNorm)), softOn);
   float coreBand = mix(step(xNorm, 0.20 + 0.26 * clamp(pw, 0.0, 1.15)), pow(1.0 - xNorm, 2.5), softOn);
   vec3 edgeCol = mix(c1, c0, flankMix * (0.18 + 0.78 * smoothstep(0.14, 0.82, pw)));
   vec3 col = mix(edgeCol, c2, clamp(coreBand * smoothstep(0.44, 1.02, pw) * 0.90, 0.0, 1.0));
@@ -214,7 +214,7 @@ export const arenaPool = defineShape({
   float sg = clamp(p_surge, 0.0, 1.0);
   float surgeVis = smoothstep(0.0, 0.12, sg) * (1.0 - smoothstep(0.75, 1.0, sg));
   float surgeR = mix(0.08, poolR * 0.94, sg);
-  float surgeBand = exp(-pow((r - surgeR) * 8.5, 2.0)) * surgeVis * bodyA;
+  float surgeBand = exp(-pow(abs((r - surgeR) * 8.5), 2.0)) * surgeVis * bodyA;
 
   // Outer floor rim in c1 (secondary), broad illuminated arena floor in c0 (accent), blazing centre & surge in c2 (core).
   float rimN = clamp((poolR - r) / max(poolR, 0.01), 0.0, 1.0);

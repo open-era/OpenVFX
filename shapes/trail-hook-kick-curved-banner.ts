@@ -57,7 +57,7 @@ export const courtyardStones = defineShape({
   rgb = mix(rgb, c2, clamp(edgeHi * 0.55, 0.0, 0.75));
 
   float cov = fillw(dFloor, 0.45) * step(abs(uv.x), 0.92) * step(abs(uv.y), 0.90);
-  float edgeFade = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.78, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.96, abs(uv.y)));
   float softGlow = EDGE * 0.24 * p_bloom * sunBand * halo(max(dFloor, 0.0), 0.16) * edgeFade;
   float a = max(cov, softGlow);
   if (flatStyle > 0.5) {
@@ -89,7 +89,7 @@ export const dawnCourtyardRay = defineShape({
   float wMain = max(0.05, p_width * 0.44);
   float wSub = wMain * 0.46;
 
-  float endFade = smoothstep(0.96, 0.32, abs(uv.y)) * smoothstep(0.96, 0.46, abs(uv.x));
+  float endFade = (1.0 - smoothstep(0.32, 0.96, abs(uv.y))) * (1.0 - smoothstep(0.46, 0.96, abs(uv.x)));
   float c1Beam = (1.0 - smoothstep(-wMain * 0.15, wMain * 0.92, abs(p.x + 0.10))) * 0.46;
   float c2Beam = (1.0 - smoothstep(-wSub * 0.15, wSub * 0.95, abs(p.x - wMain * 1.45))) * 0.30;
   float softA = clamp(c1Beam + c2Beam, 0.0, 0.90) * endFade * p_bloom;
@@ -147,7 +147,7 @@ export const hookHeelGlint = defineShape({
   rgb = mix(rgb, c2, smoothstep(0.55, 0.95, rNorm) * 0.65);
 
   float cov = fillw(dStar, 0.38);
-  float edgeFade = smoothstep(0.96, 0.74, abs(uv.x)) * smoothstep(0.96, 0.74, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.74, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.74, 0.96, abs(uv.y)));
   float softGlow = EDGE * 0.56 * p_bloom * fl * halo(max(dStar, 0.0), 0.24) * edgeFade;
   float a = max(cov, softGlow);
   if (flatStyle > 0.5) {

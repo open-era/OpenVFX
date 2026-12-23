@@ -153,10 +153,10 @@ vec4 shape(vec2 uv) {
   float leadBand = leadFront * leadTrail * leadActive;
 
   // Crisp luminous leading ridge right along the front edge.
-  float spine = exp(-pow(dLead / (bw * mix(0.22, 0.14, isFlat)), 2.0)) * leadActive;
+  float spine = exp(-pow(abs(dLead / (bw * mix(0.22, 0.14, isFlat))), 2.0)) * leadActive;
   // Two graceful trailing wave ripple contours following behind the crest.
-  float echo1 = exp(-pow((dLead + bw * 1.05) / (bw * 0.34), 2.0)) * leadActive * 0.48;
-  float echo2 = exp(-pow((dLead + bw * 2.15) / (bw * 0.42), 2.0)) * leadActive * 0.24;
+  float echo1 = exp(-pow(abs((dLead + bw * 1.05) / (bw * 0.34)), 2.0)) * leadActive * 0.48;
+  float echo2 = exp(-pow(abs((dLead + bw * 2.15) / (bw * 0.42)), 2.0)) * leadActive * 0.24;
 
   // Softer receding crest riding along the clearing wave edge.
   float dClr = w - clrPos;
@@ -164,7 +164,7 @@ vec4 shape(vec2 uv) {
   float clrFront = exp(-pow(max(-dClr, 0.0) / (bw * 0.45), 2.0));
   float clrTrail = exp(-pow(max(dClr, 0.0) / (bw * 1.35), 1.6));
   float clrBand = clrFront * clrTrail * clrActive * 0.62;
-  float clrSpine = exp(-pow(dClr / (bw * 0.20), 2.0)) * clrActive * 0.42;
+  float clrSpine = exp(-pow(abs(dClr / (bw * 0.20)), 2.0)) * clrActive * 0.42;
 
   // Gentle caustic shimmer running along the wave arc.
   float shimmer = 0.78 + 0.22 * sin(across * 7.5 + p_drift * 3.4 + n * 4.0);

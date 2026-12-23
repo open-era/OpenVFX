@@ -21,7 +21,7 @@ export const doughBowl = defineShape({
   float dSil = min(min(dBody, dInner), dFoot);
 
   // Glaze body, lit from the upper left and darkening toward the foot.
-  float lit = smoothstep(0.95, -0.80, uv.x + 0.32 * (uv.y - rimY));
+  float lit = (1.0 - smoothstep(-0.80, 0.95, uv.x + 0.32 * (uv.y - rimY)));
   vec3 wall = mix(c0 * 0.72, mix(c0, c1, 0.82), lit);
   wall *= 0.70 + 0.30 * smoothstep(-0.94, 0.20, uv.y);
   // A painted accent stripe round the upper flank.
@@ -34,12 +34,12 @@ export const doughBowl = defineShape({
 
   // Rolled rim lip.
   float lipMask = fillw(max(dOuter, -dInner), 0.16);
-  float rimLit = smoothstep(0.90, -0.65, uv.x - 0.40 * q.y);
+  float rimLit = (1.0 - smoothstep(-0.65, 0.90, uv.x - 0.40 * q.y));
   vec3 rimCol = mix(c1, c2, 0.35 + 0.65 * rimLit);
 
   // Inner basin, deeper in shadow at the back wall.
   float innerMask = fillw(dInner, 0.16);
-  float deep = smoothstep(0.32, -0.26, q.y);
+  float deep = (1.0 - smoothstep(-0.26, 0.32, q.y));
   vec3 basin = mix(c0 * 0.38, c0 * 0.74, deep);
   basin = mix(basin, c1 * 0.55, 0.55 * smoothstep(0.16, 0.42, q.y) * p_sheen);
   basin *= 1.0 - 0.30 * halo(abs(q.x + 0.30), 0.30);
@@ -70,9 +70,9 @@ export const doughPool = defineShape({
   body = mix(body, c1 * 0.70, smoothstep(0.80, 1.0, t));
   vec2 q = uv / vec2(max(rad, 0.001), max(rad * 0.86, 0.001));
   float hl = halo(abs(length(q - vec2(-0.28, 0.30)) - 0.52), 0.12);
-  float rimHl = halo(abs(length(q) - 0.78), 0.075) * smoothstep(0.75, -0.35, q.x + q.y);
+  float rimHl = halo(abs(length(q) - 0.78), 0.075) * (1.0 - smoothstep(-0.35, 0.75, q.x + q.y));
   vec3 rgb = mix(body, c2, clamp(p_sheen * (0.80 * hl + 0.62 * rimHl), 0.0, 1.0));
-  rgb = mix(rgb, c0 * 1.06, 0.22 * smoothstep(0.55, 0.0, t));
+  rgb = mix(rgb, c0 * 1.06, 0.22 * (1.0 - smoothstep(0.0, 0.55, t)));
   return vec4(inked(rgb, d), fillw(d, 0.92));
 }`,
 });

@@ -34,7 +34,7 @@ export const batonCrescent = defineShape({
   float cov = max(arc, max(glow * 0.85, bandGlow));
   float radial = clamp((r - (p_radius - w * 0.5)) / max(w, 0.0001), 0.0, 1.0);
   vec3 body = mix(c1, c0, smoothstep(0.06, 0.72, radial));
-  float core = exp(-pow((r - p_radius) / max(w * 0.24, 0.012), 2.0));
+  float core = exp(-pow(abs((r - p_radius) / max(w * 0.24, 0.012)), 2.0));
   vec3 col = mix(body, c2, clamp(core * 0.72 * (0.35 + 0.65 * t), 0.0, 0.92));
   col = mix(col, c2, clamp(0.55 * t * t, 0.0, 0.8));
   col = mix(mix(c0, c2, 0.55), col, clamp(arc, 0.0, 1.0));
@@ -70,7 +70,7 @@ export const batonRod = defineShape({
   float isGrip = step(dGrip, dRod) * step(dGrip, dKnob);
   // Shading across the rod: c0 body, c1 shade toward the far side, c2 highlight stripe toward the light.
   float h = clamp(lat / max(rad, 0.0001), -1.0, 1.0);
-  float shine = exp(-pow((h + 0.34) / 0.38, 2.0));
+  float shine = exp(-pow(abs((h + 0.34) / 0.38), 2.0));
   float shade = smoothstep(0.2, 0.95, h);
   vec3 col = mix(c0, c1, 0.55 * shade);
   col = mix(col, c2, 0.72 * shine);
@@ -81,7 +81,7 @@ export const batonRod = defineShape({
   col = mix(col, gcol, isGrip);
   // Heavy end knob.
   float kh = clamp((lat + knobR * 0.3) / max(knobR, 0.0001), -1.0, 1.0);
-  float kshine = exp(-pow((kh + 0.32) / 0.42, 2.0));
+  float kshine = exp(-pow(abs((kh + 0.32) / 0.42), 2.0));
   vec3 kcol = mix(c0, c2, 0.35 + 0.60 * kshine);
   kcol = mix(kcol, c1, 0.55 * smoothstep(0.15, 1.0, kh));
   col = mix(col, kcol, isKnob);

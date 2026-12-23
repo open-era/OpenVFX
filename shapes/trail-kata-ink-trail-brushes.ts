@@ -41,7 +41,7 @@ export const inkMatWash = defineShape({
   float ringW = max(halfT * 0.34, 0.032);
   float dRing = abs(rr - p_ring) - ringW * 0.5;
 
-  float edgeGuard = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Three-role calligraphy wash: c0 deep wash, c1 luminous wet ridges, c2 touch-down accent ring.
   vec3 strokeCol = mix(c0, c1, clamp(ridge * 0.75 + (1.0 - abs(nx)) * 0.25, 0.0, 1.0));
@@ -105,7 +105,7 @@ export const bowBrushTip = defineShape({
   vec3 col = mix(c2, c0, clamp(xNorm * 0.85 + bristles * 0.25, 0.0, 1.0));
   col = mix(col, c1, smoothstep(0.28, 0.85, coreSpot));
 
-  float edgeGuard = smoothstep(0.98, 0.8, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.8, 0.98, max(abs(uv.x), abs(uv.y))));
 
   if (EDGE < 0.2) {
     float vis = fill(dTip) * step(max(0.75 * px, 0.02), sc * p_splay);

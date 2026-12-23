@@ -44,7 +44,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 0.94,
-  extent: 2.12, extentMax: 2.84, center: [0, 1.04],
+  extent: 2.12, extentMax: 2.84, center: [0, 0.46],
   kind: 'rings', objects: ['cup'],
   params: {
     cupSize: { default: 0.98, min: 0.68, max: 1.19, about: 'Size of the cup and the radius where the sound starts.' },
@@ -74,7 +74,6 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const calm = fx.reduced;
     const angle = Math.PI / 2 + tilt + 0.014 * (fx.rand.angle() - Math.PI);
-    const liftY = 0.59 * k * cupSize;
     const cupX = -0.115 * k * cupSize;
     const start = 0.94 * cupSize;
     const reach = (u: number) => k * (start + (radius - start) * (calm ? 0.46 + 0.13 * u : ease.out(u)));
@@ -88,7 +87,7 @@ export default defineEffect({
       name: 'crest', at: 0.025, dur: travel, segments: 56, head: 1, tail: 0,
       path: (s, u) => {
         const a = arc(s, u), r = reach(u);
-        return [r * Math.cos(a), liftY + r * Math.sin(a), 0.18 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
+        return [r * Math.cos(a), r * Math.sin(a), 0.18 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
       },
       taper: s => Math.sin(Math.PI * s) ** 0.6, width: u => band * weight(u),
       color: ['secondary', 'primary', 'core', 'primary', 'secondary'], glow: 0.54,
@@ -97,7 +96,7 @@ export default defineEffect({
       name: 'harmonic', at: 0.105, dur: travel * 0.91, segments: 36, head: 1, tail: 0,
       path: (s, u) => {
         const a = arc(0.19 + 0.62 * s, u), r = reach(u) * (0.79 + 0.058 * u);
-        return [r * Math.cos(a), liftY + r * Math.sin(a), -0.16 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
+        return [r * Math.cos(a), r * Math.sin(a), -0.16 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
       },
       taper: s => Math.sin(Math.PI * s) ** 0.58, width: u => (band * 0.54 + 0.035 * k) * weight(u),
       color: ['primary', 'accent', 'accent', 'primary'], glow: 0.3,
@@ -115,7 +114,7 @@ export default defineEffect({
         path: (s, u) => {
           const a = arc(t + jitter, u * 0.72);
           const r = reach(u * 0.72) + band * 0.83 + s * length * weight(u);
-          return [r * Math.cos(a), liftY + r * Math.sin(a), zSign * 0.18 * r * Math.sin(t * Math.PI)];
+          return [r * Math.cos(a), r * Math.sin(a), zSign * 0.18 * r * Math.sin(t * Math.PI)];
         },
         taper: s => 1 - 0.47 * s, width: u => band * 0.68 * weight(u),
         color: i % 2 ? 'primary' : 'accent', glow: 0.34,
@@ -127,7 +126,7 @@ export default defineEffect({
     fx.mesh({
       name: 'cup', dur: cupDur,
       geometry: { kind: 'lathe', profile: cupProfile, segments: 20 },
-      pos: [cupX, 0, liftY],
+      pos: [cupX, 0, 0],
       size: u => k * cupSize * size(u),
       tilt: u => -wobble(u),
       color: 'secondary', color2: 'primary', color3: 'accent',
@@ -137,7 +136,7 @@ export default defineEffect({
     fx.mesh({
       name: 'cup', dur: cupDur,
       geometry: { kind: 'extrude', outline: handleOutline, depth: 0.14 },
-      pos: [0, 0, liftY],
+      pos: [0, 0, 0],
       size: u => k * cupSize * size(u),
       tilt: u => -wobble(u),
       color: 'secondary', color2: 'primary', color3: 'accent',
@@ -146,7 +145,7 @@ export default defineEffect({
     });
     const bandPos = (lx: number, ly: number, lz: number, u: number): [number, number, number] => {
       const th = wobble(u), c = Math.cos(th), sn = Math.sin(th);
-      return [lx * c - ly * sn, liftY + lx * sn + ly * c, lz];
+      return [lx * c - ly * sn, lx * sn + ly * c, lz];
     };
     fx.ribbon({
       name: 'cup', dur: cupDur, segments: 28, head: 1, tail: 0,

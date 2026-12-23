@@ -210,7 +210,7 @@ vec4 shape(vec2 uv) {
   wetMask = mix(wetMask, step(along, wetLine), flatMode);
 
   // Wet resin bead gleaming along the upper edge of the dipped tip.
-  float wetGlint = exp(-pow((across - 0.042) / 0.034, 2.0)) * wetMask * clamp(p_gloss * 0.72, 0.2, 1.0);
+  float wetGlint = exp(-pow(abs((across - 0.042) / 0.034), 2.0)) * wetMask * clamp(p_gloss * 0.72, 0.2, 1.0);
   vec3 wetTip = mix(dryWood * 0.72, c1, 0.72);
   wetTip = mix(wetTip, c2, clamp(wetGlint * 0.82, 0.0, 0.85));
 

@@ -80,7 +80,7 @@ export const towRope = defineShape({
   float groove = smoothstep(0.08, 0.36, strandRidge);
 
   // Alternating two-tone fibre strands (c0 primary, c1 secondary) with underside depth.
-  float shade = smoothstep(0.42, -0.78, acrossClamped) * 0.42;
+  float shade = (1.0 - smoothstep(-0.78, 0.42, acrossClamped)) * 0.42;
   float secMix = clamp(max((1.0 - groove) * 0.78 + altStrand * 0.62, shade), 0.0, 1.0);
   float secBand = mix(smoothstep(0.42, 0.62, secMix), secMix, EDGE);
   vec3 col = mix(c0, c1, secBand);
@@ -90,7 +90,7 @@ export const towRope = defineShape({
   float sheenDist = abs(fract(t - sheenPos + 0.5) - 0.5);
   float sheenPulse = exp(-pow(sheenDist / 0.14, 2.0)) * (0.48 + 0.52 * load);
   float crestMask = smoothstep(0.32, 0.88, strandRidge);
-  float upperGlint = exp(-pow((acrossClamped - 0.34) / 0.38, 2.0));
+  float upperGlint = exp(-pow(abs((acrossClamped - 0.34) / 0.38), 2.0));
   float sheenRaw = (sheenPulse * (0.55 + 0.65 * crestMask) + upperGlint * crestMask * 0.46 * load) * clamp(p_sheen, 0.2, 1.8);
   float sheenAmt = clamp(sheenRaw, 0.0, 1.0);
   float sheenBand = mix(smoothstep(0.40, 0.64, sheenAmt), sheenAmt, EDGE);
@@ -176,7 +176,7 @@ vec4 shape(vec2 uv) {
 
   // 1. Steel stanchion post & snow-anchor foot (c0: secondary with metallic side highlight).
   float aFrame = fillw(dFrame, postW * 1.5);
-  float postSpec = exp(-pow((uv.x + postW * 0.32) / max(postW * 0.55, 0.01), 2.0));
+  float postSpec = exp(-pow(abs((uv.x + postW * 0.32) / max(postW * 0.55, 0.01)), 2.0));
   vec3 colFrame = inked(mix(c0, c2, 0.34 * postSpec), dFrame * inkPost);
   outCol = postOver(vec4(colFrame, aFrame), outCol);
 

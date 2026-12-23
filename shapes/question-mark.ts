@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
   // Upper-left highlight crescent along the outer top arc in c2 (accent).
   vec2 hiC = q - vec2(-0.03, 0.30);
   float dHiArc = abs(length(hiC) - 0.30) - wDraw * 0.36;
-  float hiMask = fill(dHiArc * 1.5) * smoothstep(-0.02, 0.16, hiC.y) * smoothstep(0.24, -0.04, hiC.x);
+  float hiMask = fill(dHiArc * 1.5) * smoothstep(-0.02, 0.16, hiC.y) * (1.0 - smoothstep(-0.04, 0.24, hiC.x));
   hookRgb = mix(hookRgb, c2, clamp(hiMask * mix(0.85, 1.0, S), 0.0, 1.0));
 
   // Dot painted boldly in c2 (accent) with subtle c1 lower bevel.

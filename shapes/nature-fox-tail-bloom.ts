@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float gBot = max(abs(tipBot.x) * 1.45 + abs(tipBot.y) * 0.9, length(tipBot) * 0.78) - 0.050;
   float dClasp = min(gTop, gBot);
   float claspA = fill(dClasp);
-  vec3 claspCol = inked(mix(c1, c0, smoothstep(0.0, -0.032, dClasp)), dClasp);
+  vec3 claspCol = inked(mix(c1, c0, (1.0 - smoothstep(-0.032, 0.0, dClasp))), dClasp);
   outCol = seamOver(vec4(claspCol, claspA), outCol);
 
   return outCol;
@@ -187,8 +187,8 @@ vec4 shape(vec2 uv) {
   float isTip = smoothstep(tipCut - tipSoft, tipCut + tipSoft, bestS);
 
   // Deep underfur belly shadow and waistband root shading (c1).
-  float bellyMask = smoothstep(0.04, -0.46, sideN + 0.16 * strandWave);
-  float rootMask = smoothstep(0.30, 0.05, bestS);
+  float bellyMask = (1.0 - smoothstep(-0.46, 0.04, sideN + 0.16 * strandWave));
+  float rootMask = (1.0 - smoothstep(0.05, 0.30, bestS));
   float underRaw = clamp(max(bellyMask, rootMask * 0.88) * (1.0 - isTip * 0.82), 0.0, 1.0);
   float underMask = mix(underRaw, step(0.45, underRaw), flatMode);
 

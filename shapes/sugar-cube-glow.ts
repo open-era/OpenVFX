@@ -105,17 +105,17 @@ export const sugarRays = defineShape({
   float dAng = (f - 0.5 * taper) * (6.2831853 / n) * max(r, 0.04);
   float d = max(r - len, dAng);
   float along = 1.0 - tt;
-  vec3 rgb = mix(c0, c1, smoothstep(0.55, 0.05, r));
+  vec3 rgb = mix(c0, c1, (1.0 - smoothstep(0.05, 0.55, r)));
   rgb = mix(rgb, c2, 0.30 * smoothstep(0.75, 1.0, tt));
   if (EDGE > 0.2) {
     float body = 1.0 - smoothstep(0.0, 0.09, d);
     float glow = halo(max(d, 0.0), 0.20) * 0.5;
     float a = max(body, glow) * smoothstep(0.0, 0.5, along) * (0.35 + 0.65 * p_heat);
-    rgb = mix(rgb, c1, smoothstep(0.16, 0.0, r) * 0.6);
+    rgb = mix(rgb, c1, (1.0 - smoothstep(0.0, 0.16, r)) * 0.6);
     return vec4(rgb, a);
   }
   float body = fillw(d, 0.25);
-  rgb = mix(rgb, c1, smoothstep(0.14, 0.0, r) * 0.55);
+  rgb = mix(rgb, c1, (1.0 - smoothstep(0.0, 0.14, r)) * 0.55);
   return vec4(rgb, body);
 }`,
 });

@@ -119,6 +119,17 @@ export default defineEffect({
       params: { count: 3, breadth: 0.84, radius: 1.14, zoom: 3.5, tilt: 0.26, shine: 0.9, ripen: 0.34 },
       parts: { dew: { size: 1.85 } },
     },
+    wetFront: {
+      about: 'Clear beads swell one after another from the midrib outward, spreading a wet sheen along the leaf veins.',
+      colors: ['#3f9e57', '#0b352b', '#a8f2c4', '#f4fffb'],
+      speed: 0.78,
+      params: { count: 8, breadth: 1.26, radius: 1.14, zoom: 3.6, tilt: 0.42, shine: 0.4, ripen: 0.4 },
+      parts: {
+        leaf: { colors: ['#3f9e57', '#0b352b', '#a8f2c4'] },
+        dew: { colors: ['#b6ffe0', '#0f4a45', '#f4fffb'], brightness: 1.12, size: 1.12 },
+        glints: { colors: ['#ffffff', '#d8fff0'], size: 0.5 },
+      },
+    },
   },
   build: fx => paint(fx, false),
   reduced: fx => paint(fx, true),

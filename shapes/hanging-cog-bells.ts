@@ -102,7 +102,7 @@ vec4 shape(vec2 uv) {
   vec3 lipCol = mix(mix(c0, c1, 0.12), c2, 0.22 + 0.36 * lit);
   vec3 mouthCol = mix(c1, c0, 0.06);
   vec3 colCol = mix(c0, c1, 0.25);
-  vec3 loopCol = mix(c1, c0, 0.52 + 0.30 * smoothstep(-0.008, -0.026, abs(dLoop)));
+  vec3 loopCol = mix(c1, c0, 0.52 + 0.30 * (1.0 - smoothstep(-0.026, -0.008, abs(dLoop))));
   vec3 clapCol = mix(c1, c0, 0.42 + 0.28 * lit);
   float mouthCov = fillw(dMouth, 0.22);
   float lipMask = bellMask(dLip, dBody);

@@ -126,6 +126,7 @@ export default defineEffect({
     tidalPool: { about: 'A broad slow eddy rinses amber sand from a tidal pool.', speed: 0.77, colors: ['#57dec7', '#14579e', '#ed963f'], params: { radius: 2, curl: 4.15, bubbles: 7 } },
     cupSwirl: { about: 'Clear blue water swirls gently into a small cup with soft ripples and a light froth of bubbles.', speed: 0.85, colors: ['#8fe8ff', '#2a8fd8', '#d8fbff'], params: { radius: 1.15, curl: 7.2, washTime: 1, stain: 0.16, flow: 0.18, bubbles: 21 } },
     saltwaterTrickle: { about: 'Two thin pale threads of saltwater trickle slowly inward down the drain.', speed: 0.9, colors: ['#1fb8c9', '#6fe0ee', '#d2f7ff'], glow: 1.2, intensity: 1.2, stretch: [1, 0.55], parts: { pigment: { off: true }, flecks: { off: true } }, params: { radius: 1, curl: 3.9, washTime: 1.1, stain: 0.16, flow: 0.1, bubbles: 9 } },
+    brushPaint: { about: 'Deep purple paint curls off a brush in thick violet streaks.', speed: 0.9, colors: ['#9800ff', '#6a1fb8', '#d18cff'], glow: 1.15, parts: { bubbles: { off: true }, ripple: { off: true } }, params: { radius: 1.35, curl: 7.5, washTime: 1.18, stain: 0.45, flow: 0.065, bubbles: 5 } },
   },
   build(fx) { rinse(fx, false); },
   reduced(fx) { rinse(fx, true); },

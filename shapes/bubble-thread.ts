@@ -20,7 +20,7 @@ export const bubbleOrb = defineShape({
   float body = fillw(d, 0.25);
   float filmA = mix(1.0, 0.5, smoothstep(0.2, 0.6, EDGE));
   // Film colour: c0 on the lit top, shading to c2 toward the bottom.
-  vec3 col = mix(c2, c0, 0.45 + 0.4 * smoothstep(0.9, -0.6, q.y));
+  vec3 col = mix(c2, c0, 0.45 + 0.4 * (1.0 - smoothstep(-0.6, 0.9, q.y)));
   float a = body * filmA;
   // Rim over the film.
   col = mix(col, c0, rim);

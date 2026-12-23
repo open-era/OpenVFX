@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
     col = mix(col, c2, clamp(hl * (0.45 + 0.55 * gloss), 0.0, 1.0));
   }
   float body = fill(duv);
-  float edgeFade = smoothstep(0.99, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.88, 0.99, max(abs(uv.x), abs(uv.y))));
   float bloom = cel ? 0.0 : soft * 0.14 * (0.5 + 0.5 * gloss) * halo(max(duv, 0.0), 0.13) * edgeFade;
   float a = max(body * edgeFade, bloom);
   float inkD = duv * 1.8;
@@ -116,11 +116,11 @@ export const glossyRail = defineShape({
     if (n > 0.48 && n < 0.78) col = c2;
   } else {
     col = mix(c0, c1, smoothstep(0.12, 0.82, n) * 0.9);
-    col = mix(col, c0, smoothstep(-0.35, -1.0, n) * 0.55);
+    col = mix(col, c0, (1.0 - smoothstep(-1.0, -0.35, n)) * 0.55);
     float grain = vnoise(vec2(q.x * 1.35 + PLAY * 6.0, q.y * 2.4));
     col = mix(col, c0, smoothstep(0.56, 0.9, grain) * 0.18);
-    float band = smoothstep(0.34, 0.56, n) * smoothstep(0.92, 0.62, n);
-    float hot = smoothstep(0.58, 0.68, n) * smoothstep(0.84, 0.72, n);
+    float band = smoothstep(0.34, 0.56, n) * (1.0 - smoothstep(0.62, 0.92, n));
+    float hot = smoothstep(0.58, 0.68, n) * (1.0 - smoothstep(0.72, 0.84, n));
     col = mix(col, c2, clamp((band * 0.4 + hot * 0.82) * g, 0.0, 1.0));
   }
   float cov = fill(d);
@@ -168,7 +168,7 @@ vec4 shape(vec2 uv) {
     col = nx < -0.28 ? c1 : c0;
     if (nx > -0.70 && nx < -0.44) col = c2;
   } else {
-    col = mix(c0, c1, smoothstep(0.42, -0.45, nx) * 0.9);
+    col = mix(c0, c1, (1.0 - smoothstep(-0.45, 0.42, nx)) * 0.9);
     col = mix(col, c0, smoothstep(0.30, 1.0, nx) * 0.55);
     float band = smoothstep(-0.76, -0.60, nx) * (1.0 - smoothstep(-0.44, -0.28, nx));
     col = mix(col, c2, clamp(band * 0.75 * g, 0.0, 1.0));

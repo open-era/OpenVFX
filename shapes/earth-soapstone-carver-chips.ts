@@ -40,12 +40,12 @@ export const quarryFace = defineShape({
   float wallD = min(min(tier1, tier2), tier3) + rockBump;
 
   // 2. Stepped shelf ledge lines & diagonal steatite mineral veins
-  float ledge1 = smoothstep(0.024, 0.005, abs(q.y - 0.22)) * step(-0.52, q.x) * step(q.x, 0.46);
-  float ledge2 = smoothstep(0.024, 0.005, abs(q.y + 0.22)) * step(-0.72, q.x) * step(q.x, 0.66);
+  float ledge1 = (1.0 - smoothstep(0.005, 0.024, abs(q.y - 0.22))) * step(-0.52, q.x) * step(q.x, 0.46);
+  float ledge2 = (1.0 - smoothstep(0.005, 0.024, abs(q.y + 0.22))) * step(-0.72, q.x) * step(q.x, 0.66);
   float stepRim = clamp(ledge1 + ledge2, 0.0, 1.0);
 
   float veinWave1 = abs(sin((q.x * 4.4 + q.y * 3.1) + 0.45 * sin(q.y * 6.0)));
-  float veinLine = smoothstep(0.14, 0.02, veinWave1);
+  float veinLine = (1.0 - smoothstep(0.02, 0.14, veinWave1));
   float strata = 0.5 + 0.5 * sin(q.y * 22.0 + q.x * 4.0);
 
   // 3. Active saw kerf groove biting vertically down the upper-right face (x = 0.08)
@@ -54,8 +54,8 @@ export const quarryFace = defineShape({
   float kerfX = 0.08 + 0.018 * sin(q.y * 9.0);
   float ky = clamp(q.y, kerfBotY, kerfTopY);
   float kerfD = length(vec2(q.x - kerfX, q.y - ky));
-  float kerfGroove = smoothstep(0.038, 0.012, kerfD) * step(0.02, cutP);
-  float kerfEdge = smoothstep(0.088, 0.030, kerfD) * (1.0 - kerfGroove) * step(0.02, cutP);
+  float kerfGroove = (1.0 - smoothstep(0.012, 0.038, kerfD)) * step(0.02, cutP);
+  float kerfEdge = (1.0 - smoothstep(0.030, 0.088, kerfD)) * (1.0 - kerfGroove) * step(0.02, cutP);
 
   // Bright saw-bite spark & talc bloom right at the descending blade tip (kerfX, kerfBotY)
   float tipDist = length(q - vec2(kerfX, kerfBotY));
@@ -68,7 +68,7 @@ export const quarryFace = defineShape({
     * cutP;
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // Base soapstone colour driven smoothly by faceTint (c0 dark slate -> pearlescent mix(c0, c1))
   float topShade = smoothstep(-0.62, 0.58, q.y);
@@ -163,7 +163,7 @@ export const quarryFerns = defineShape({
   float isMound = step(moundD, frondD + 0.01);
 
   float aa = mix(max(0.014, PIXEL * 1.6), 0.004, S);
-  float edgeFade = smoothstep(0.96, 0.68, length(uv));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, length(uv)));
 
   // Settled pale talc powder dusting the upper leaflets as the quarry cloud passes over them
   float dustMix = clamp(coat * (0.28 + 0.72 * tipMask) * (1.0 - isMound * 0.55), 0.0, 0.88);

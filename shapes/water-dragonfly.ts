@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   float seg = abs(fract(p.x * 5.0 + 0.35) - 0.5);
   col = mix(col, c1 * 0.62, 0.70 * tailW * smoothstep(0.33, 0.43, seg));
   col = mix(col, c0, 0.42 * tailW * smoothstep(-0.02, 0.06, p.y + 0.07 * p.x));
-  col = mix(col, c1 * 0.70, 0.55 * (1.0 - tailW) * smoothstep(0.0, -0.16, p.y));
+  col = mix(col, c1 * 0.70, 0.55 * (1.0 - tailW) * (1.0 - smoothstep(-0.16, 0.0, p.y)));
   float chestW = 1.0 - smoothstep(-0.02, 0.03, thoraxD - min(tailD, headD));
   float chestBand = abs(fract(p.x * 4.2 + p.y * 2.1 + 0.3) - 0.5);
   col = mix(col, c1 * 0.78, 0.32 * chestW * smoothstep(0.36, 0.47, chestBand));
@@ -92,8 +92,8 @@ vec4 shape(vec2 uv) {
   eyeCol = mix(eyeCol, c0, 0.55 * smoothstep(0.72, 1.0, er));
   eyeCol = mix(eyeCol, c0, 0.10 * (0.5 + 0.5 * sin(e.x * 46.0) * sin(e.y * 46.0)));
   float glint = length(e - vec2(0.050, 0.058) * (eRad / 0.16)) - 0.042 * (eRad / 0.16);
-  eyeCol = mix(eyeCol, c0, smoothstep(0.015, -0.015, glint));
-  col = mix(col, eyeCol, smoothstep(0.02, -0.02, eyeD - bodyD));
+  eyeCol = mix(eyeCol, c0, (1.0 - smoothstep(-0.015, 0.015, glint)));
+  col = mix(col, eyeCol, (1.0 - smoothstep(-0.02, 0.02, eyeD - bodyD)));
 
   // Wet sheen on the thorax.
   float wet = length((p - vec2(0.015, 0.155)) / vec2(0.105, 0.050)) - 1.0;
@@ -101,7 +101,7 @@ vec4 shape(vec2 uv) {
 
   // Clip below the waterline while it is still emerging.
   float wl = p_water - 0.040 * (0.5 + 0.5 * sin(uv.x * 9.0 + PLAY * 6.2832));
-  float rim = smoothstep(0.10, 0.0, uv.y - wl) * step(wl, uv.y);
+  float rim = (1.0 - smoothstep(0.0, 0.10, uv.y - wl)) * step(wl, uv.y);
   col = mix(col, mix(c0, c2, 0.3), 0.55 * rim);
   d = max(d, wl - uv.y);
   return vec4(inked(col, d * 1.3), fillw(d, 0.16));
@@ -138,7 +138,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2 * 0.72, 0.34 * smoothstep(0.0, 0.12, -lead));
   // Veins: a thin main rib and cross veins toward the trailing edge.
   float cross = abs(fract((p.x + 0.90) * 5.2) - 0.5);
-  float vein = max(stroke(p.y - sy, 0.010), (1.0 - smoothstep(0.40, 0.46, cross)) * smoothstep(0.0, -0.05, lead));
+  float vein = max(stroke(p.y - sy, 0.010), (1.0 - smoothstep(0.40, 0.46, cross)) * (1.0 - smoothstep(-0.05, 0.0, lead)));
   vein *= 1.0 - smoothstep(-0.02, 0.0, d);
   col = mix(col, c2 * 0.78, 0.55 * p_vein * vein);
   // Small dark tip mark on the leading edge.
@@ -146,7 +146,7 @@ vec4 shape(vec2 uv) {
   float stigma = segDist(p, st, st + vec2(0.105, -0.012), 0.030, 0.022);
   col = mix(col, c2 * 0.70, 0.75 * p_vein * (1.0 - smoothstep(-0.008, 0.008, stigma)));
   // Wet sheen along the wing.
-  col = mix(col, c0, 0.30 * p_sheen * smoothstep(0.07, 0.0, abs(lead - 0.045)) * smoothstep(0.0, 0.2, along));
+  col = mix(col, c0, 0.30 * p_sheen * (1.0 - smoothstep(0.0, 0.07, abs(lead - 0.045))) * smoothstep(0.0, 0.2, along));
 
   return vec4(inked(col, d * 1.35), fillw(d, 0.16));
 }`,

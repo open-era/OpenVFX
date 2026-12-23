@@ -43,14 +43,14 @@ vec4 shape(vec2 uv) {
   float dGlass = lbSmin(dGlobe, dNeck, 0.065);
 
   // Threaded metal screw cap + tiny bottom contact nub.
-  float rib = 0.02 * sin(q.y * 86.0) * smoothstep(-0.52, -0.49, q.y) * smoothstep(-0.32, -0.35, q.y);
+  float rib = 0.02 * sin(q.y * 86.0) * smoothstep(-0.52, -0.49, q.y) * (1.0 - smoothstep(-0.35, -0.32, q.y));
   vec2 bq = abs(q - vec2(0.0, -0.43)) - vec2(0.15 + rib, 0.10);
   float dCap = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.025;
   float dTip = length(q - vec2(0.0, -0.55)) - 0.068;
   float dBase = lbSmin(dCap, dTip, 0.025);
 
   float d = min(dGlass, dBase) * scaleFix;
-  float isGlass = smoothstep(0.02, -0.02, dGlass - dBase);
+  float isGlass = (1.0 - smoothstep(-0.02, 0.02, dGlass - dBase));
   float lit = clamp(p_lit, 0.0, 1.0);
 
   // Inner filament wire: two lead stems rising into a bright M-shaped coil inside the glass dome.
@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   // Radial warmth inside the glass globe when switched on, plus a glossy upper-left specular crescent.
   float rCenter = length(q - vec2(0.0, 0.13));
   float innerGlow = (1.0 - smoothstep(0.0, 0.37, rCenter)) * (0.24 + 0.76 * lit);
-  vec3 glassCol = mix(c1, c0, 0.55 + 0.45 * smoothstep(0.38, 0.05, rCenter));
+  vec3 glassCol = mix(c1, c0, 0.55 + 0.45 * (1.0 - smoothstep(0.05, 0.38, rCenter)));
   glassCol = mix(glassCol, c2, innerGlow * 0.68);
   glassCol = mix(glassCol, c2, filMask * (0.45 + 0.55 * lit));
 
@@ -78,7 +78,7 @@ vec4 shape(vec2 uv) {
   // Threaded screw base shaded clearly deeper than the glowing glass dome, with metallic ridge bands.
   float groove = 0.5 + 0.5 * sin(q.y * 86.0);
   vec3 baseCol = mix(c1 * 0.68, c1, 0.35 + 0.65 * groove);
-  baseCol = mix(baseCol, c2, 0.24 * smoothstep(0.06, -0.11, q.x) * groove);
+  baseCol = mix(baseCol, c2, 0.24 * (1.0 - smoothstep(-0.11, 0.06, q.x)) * groove);
 
   vec3 col = mix(baseCol, glassCol, isGlass);
   float bodyA = fillw(d, 0.45);

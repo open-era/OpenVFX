@@ -112,7 +112,7 @@ vec4 shape(vec2 uv) {
       vec3 body = mix(c0, c1, 0.08 + 0.46 * shade);
       float brush = vnoise(q * (22.0 / hs) + vec2(idx * 5.3, PLAY * 19.0));
       body *= 0.92 + 0.16 * brush;
-      float sheen = smoothstep(0.30, 0.0, abs((q.x + q.y * 0.45) / hs - 0.50 + 0.24 * sin(PLAY * 5.0)));
+      float sheen = (1.0 - smoothstep(0.0, 0.30, abs((q.x + q.y * 0.45) / hs - 0.50 + 0.24 * sin(PLAY * 5.0))));
       body = mix(body, mix(c0, c1, 0.02), 0.26 * sheen);
       body = mix(body, mix(c0, c2, 0.30), 0.28 * smoothstep(0.45 * hs, 0.95 * hs, q.y) * (1.0 - smoothstep(0.95 * hs, 1.05 * hs, abs(q.x))));
       // Dark inset panel behind the numeral.

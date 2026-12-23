@@ -68,11 +68,11 @@ KerbCoord kerbCoord(vec2 w) {
   float sW = max(p_shadowW, 0.2);
   // Car shadow band right at carX (smooth wrapped periodic distance so there is zero seam).
   float distCar = blockCenterX - carX;
-  k.shadow = exp(-pow(distCar / (sW * 0.55), 2.0));
+  k.shadow = exp(-pow(abs(distCar / (sW * 0.55)), 2.0));
   // As the car's shadow clears each block (trailing just behind carX), the block catches a bright warm floodlight flare
   // before settling back to matte!
   float trailDist = (carX - sW * 0.62) - blockCenterX;
-  float rawBright = exp(-pow(trailDist / (sW * 0.85), 2.0)) * (1.0 - 0.55 * k.shadow);
+  float rawBright = exp(-pow(abs(trailDist / (sW * 0.85)), 2.0)) * (1.0 - 0.55 * k.shadow);
   // Subtle baseline warm sheen across all blocks + strong per-block wave as shadow passes.
   k.glow = clamp(0.18 + 0.82 * rawBright, 0.0, 1.0);
   return k;
@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
   float dApron = (dY > 0.0 || dX > 0.0) ? length(vec2(max(dX, 0.0), max(dY, 0.0))) - 0.10 : max(dY, dX) - 0.10;
   float dUv = dApron / max(p_hy, 0.1);
 
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
   float apronA = fillw(dUv, 0.42) * mix(0.84, 1.0, S) * edgeGuard;
 
   // Crisp painted track-edge boundary line along the lower tarmac apron + outer verge trim stripe along the upper edge!
@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   float span = p_len * 2.0 + 1.8;
   float sweepT = p_calm > 0.5 ? 0.52 : fract(U * spd + p_phase);
   float carX = -p_len - 0.9 + span * sweepT;
-  float shadBand = exp(-pow((w.x - carX) / max(p_shadowW * 0.65, 0.2), 2.0));
+  float shadBand = exp(-pow(abs((w.x - carX) / max(p_shadowW * 0.65, 0.2)), 2.0));
   float shadS = mix(shadBand, step(0.45, shadBand), S * 0.8);
 
   // Tarmac base (c0) darkened sharply where car shadow crosses, lifted subtly in c1 behind the shadow, plus c2 track lines!
@@ -167,7 +167,7 @@ vec4 shape(vec2 uv) {
   float seamD = min(k.blockT, 1.0 - k.blockT) * max(p_stripe, 0.14);
   float seamLine = 1.0 - smoothstep(0.012, 0.036, seamD);
   float ridgeLip = 1.0 - smoothstep(0.0, 0.18, abs(k.dy - halfH * 0.34) / max(halfH, 0.05));
-  float frontFace = smoothstep(0.15, -0.55, k.dy / max(halfH, 0.05));
+  float frontFace = (1.0 - smoothstep(-0.55, 0.15, k.dy / max(halfH, 0.05)));
 
   // Matte base paint vs floodlight specular brightening as the car shadow clears each block!
   float g = clamp(p_glare, 0.25, 2.0);
@@ -210,7 +210,7 @@ vec4 shape(vec2 uv) {
   float g = clamp(p_glare, 0.25, 2.0);
   float halfH = p_depth * 0.86;
   float inX = smoothstep(p_len + 0.12, p_len - 0.15, abs(k.x));
-  float edgeGuard = smoothstep(0.98, 0.78, abs(uv.x)) * smoothstep(0.98, 0.78, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.78, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.78, 0.98, abs(uv.y)));
 
   // Soft floodlight glare bloom hovering right over the lit blocks (concentrated along the raised painted lip!).
   float dLip = abs(k.dy - halfH * 0.28);

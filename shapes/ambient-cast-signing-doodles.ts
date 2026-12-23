@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
   // Overlapping diagonal woven plaster bandage seams across the body.
   float wrapCoord = q.x * 4.6 + q.y * 1.9;
   float seamLine = abs(fract(wrapCoord) - 0.5);
-  float seamMask = smoothstep(0.085, 0.015, seamLine);
+  float seamMask = (1.0 - smoothstep(0.015, 0.085, seamLine));
   float weave = 0.5 + 0.5 * sin(q.x * 24.0) * sin(q.y * 24.0);
 
   // Cylindrical shading across y (bright plaster body in c0 so deep secondary ink loops pop with high contrast!).
@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
 
   // Gentle warm afternoon sheen sweeping across the cast once the doodle dries.
   float shPos = mix(-0.85, 0.85, clamp(p_sheen, 0.0, 1.0));
-  float shBand = smoothstep(0.28, 0.0, abs(q.x - shPos)) * step(0.01, p_sheen) * step(p_sheen, 0.99);
+  float shBand = (1.0 - smoothstep(0.0, 0.28, abs(q.x - shPos))) * step(0.01, p_sheen) * step(p_sheen, 0.99);
   castCol = mix(castCol, c2, 0.38 * shBand);
 
   // Padded cotton cuffs in bold accent trim.

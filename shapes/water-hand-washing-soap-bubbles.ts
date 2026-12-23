@@ -63,7 +63,7 @@ vec4 shape(vec2 uv) {
   float lightBand = mix(lightDot, floor(lightDot * 3.0 + 0.3) / 3.0, S * 0.75);
   vec3 bowlCol = mix(c0 * mix(0.68, 0.78, S), mix(c0, c1, 0.38), lightBand);
   // Subtle ceramic foot band near bottom of bowl.
-  float footBand = smoothstep(-0.44, -0.54, uv.y);
+  float footBand = (1.0 - smoothstep(-0.54, -0.44, uv.y));
   bowlCol = mix(bowlCol, c0 * 0.56, footBand * 0.55);
   // Specular glaze streak down the sunlit right cheek of the ceramic bowl.
   float cheekDist = length(vec2((uv.x - 0.48) / 0.14, (uv.y + 0.20) / 0.28));

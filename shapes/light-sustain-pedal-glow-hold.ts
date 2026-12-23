@@ -62,7 +62,7 @@ export const lyrePedalHinge = defineShape({
   vec3 lampCol = mix(c2 * 0.88, c2 * (1.06 + 0.24 * press * min(warm, 1.4)), lampCore);
   float brassSheen = 0.84 + 0.26 * smoothstep(-0.08, 0.09, rotL.y);
   vec3 leverCol = c0 * brassSheen;
-  vec3 housingCol = mix(c1 * 0.85, c2, 0.34 * press * smoothstep(0.5, 0.1, length(uv - lampPos)));
+  vec3 housingCol = mix(c1 * 0.85, c2, 0.34 * press * (1.0 - smoothstep(0.1, 0.5, length(uv - lampPos))));
 
   float isLever = 1.0 - smoothstep(-0.015, 0.015, dLever);
   float isLamp = (1.0 - smoothstep(-0.015, 0.015, dLamp)) * (1.0 - isLever * 0.85);

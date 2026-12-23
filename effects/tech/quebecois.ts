@@ -25,13 +25,6 @@ const BEAD = 0.55;
 /** Width of the neck at the top of a bead, as a share of its quad. */
 const NECK = 0.05;
 
-/**
- * Lift of the drawn design in 2D, putting the default pail's foot on the three.js floor. Every drawn part and the
- * declared centre carry the same lift, so the 2D picture stays exactly where it was.
- */
-const LIFT = 0.658;
-const CENTER: [number, number] = [0, 0.86 + LIFT];
-
 type Params = 'rate' | 'fill' | 'creep' | 'bead' | 'height' | 'pail' | 'splash' | 'ripple';
 
 export default defineEffect({
@@ -50,7 +43,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   extent: 1.6,
-  center: CENTER,
+  center: [0, 0.86],
   // Tallest and widest: a big pail, a long drop. The effect stands on the pail and reaches up to the spout.
   extentMax: 2.7,
   params: {
@@ -151,7 +144,7 @@ export default defineEffect({
     // ---- the tree and the spout (standing part): the drawn spout stands upright in space, set back behind the pail
     // and the falling bead, so its cards turn with the camera and separate in depth.
     fx.shape(sapSpout, {
-      name: 'spout', pos: [spoutX, spoutY + LIFT, Z_SPOUT] as Vec3, facing: 'upright', size: SPOUT,
+      name: 'spout', pos: [spoutX, spoutY, Z_SPOUT] as Vec3, facing: 'upright', size: SPOUT,
       color: 'accent', color2: 'core', color3: 'secondary',
       close: { size: fall(0) },
     });
@@ -163,7 +156,7 @@ export default defineEffect({
       return fx.p.ripple * Math.exp(-4.5 * f);
     };
     fx.shape(sapPail, {
-      name: 'pail', pos: [0, LIFT, Z_PAIL] as Vec3, facing: 'upright', size: P,
+      name: 'pail', pos: [0, 0, Z_PAIL] as Vec3, facing: 'upright', size: P,
       color: 'core', color2: 'primary', color3: 'core', glow: 0.35,
       p: { level: sapAt, wave: rock, phase: (u) => u * 8 * n * 2 * Math.PI },
       close: { size: fall(0) },
@@ -173,7 +166,7 @@ export default defineEffect({
     if (fx.p.ripple > 0) {
       const reach = across * (0.45 + 0.4 * Math.min(1, fx.p.ripple / 1.5));
       fx.shape(ring, {
-        name: 'ripples', dur, pos: [0, surfaceY + LIFT, Z_PAIL] as Vec3, facing: 'floor',
+        name: 'ripples', dur, pos: [0, surfaceY, Z_PAIL] as Vec3, facing: 'floor',
         size: [(u) => (reach / 0.6) * 0.8 * (0.15 + 0.85 * ease.outCubic(u)), (u) => 0.2 * P * (0.15 + 0.85 * ease.outCubic(u))],
         color: 'core', color2: 'primary', alpha: soft ? keys([0, 0], [0.04, 0.9], [0.7, 0.35], [1, 0]) : keys([0, 0], [0.04, 1], [0.8, 1], [1, 0]),
         glow: 0.5, p: { radius: 0.6, width: flat ? keys([0, 0.3], [1, 0.12]) : keys([0, 0.3], [1, 0.08]), bloom: 0.6 },
@@ -187,7 +180,7 @@ export default defineEffect({
       name: 'bead', dur,
       pos: (u): Vec3 => {
         const fall = phase(u).t;
-        return [0, beadShape(u).y + LIFT, Z_SPOUT + (Z_PAIL - Z_SPOUT) * fall * fall];
+        return [0, beadShape(u).y, Z_SPOUT + (Z_PAIL - Z_SPOUT) * fall * fall];
       },
       size: (u) => bead * shrink(u),
       color: 'primary', color2: 'core', alpha: keys([0, 0], [0.04, 1], [0.97, 1], [1, 0]), glow: 0.7,
@@ -200,7 +193,7 @@ export default defineEffect({
     if (fx.p.splash > 0) {
       fx.sprites({
         name: 'splash', sprite: 'mote', dur, count: 4 * fx.p.splash * fx.intensity, emit: 0.02, life: [0.2, 0.25],
-        from: { shape: 'line', from: [-0.08 * bead, surfaceY + LIFT], to: [0.08 * bead, surfaceY + LIFT] }, dir: Math.PI / 2, spread: 1.3, speed: [1.4, 2.7],
+        from: { shape: 'line', from: [-0.08 * bead, surfaceY], to: [0.08 * bead, surfaceY] }, dir: Math.PI / 2, spread: 1.3, speed: [1.4, 2.7],
         gravity: 11, depthOffset: (p) => Z_PAIL + ((p.r[3] ?? 0.5) - 0.5) * 0.22,
         size: [0.04 * fx.p.bead, 0.065 * fx.p.bead], sizeOver: fall(0.5), color: ['core', 'primary', 'primary'],
         alpha: 0.9, alphaOver: fall(0.5), glow: 0.8, close: { size: keys([0, 1], [0.3, 0]) },

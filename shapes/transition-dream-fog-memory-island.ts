@@ -62,9 +62,9 @@ vec4 shape(vec2 uv) {
   float strata = mix(smoothstep(0.28, 0.74, wisp), step(0.48, wisp) * 0.6 + step(0.7, wisp) * 0.4, cel);
   float midShare = clamp(mix(strata, 1.0 - upperSky * 0.65, 0.42), 0.0, 1.0);
 
-  float horizVeil = exp(-pow((yRel - 0.09) / 0.3, 2.0));
-  float nearFerry = exp(-pow((uv.x - p_ferryX) * 0.9, 2.0)) * 0.42 + 0.58;
-  float lowBank = exp(-pow((yRel - 0.38) / 0.24, 2.0)) * smoothstep(0.45, 0.85, mist) * 0.5;
+  float horizVeil = exp(-pow(abs((yRel - 0.09) / 0.3), 2.0));
+  float nearFerry = exp(-pow(abs((uv.x - p_ferryX) * 0.9), 2.0)) * 0.42 + 0.58;
+  float lowBank = exp(-pow(abs((yRel - 0.38) / 0.24), 2.0)) * smoothstep(0.45, 0.85, mist) * 0.5;
   float glowRaw = clamp(horizVeil * nearFerry * 0.84 + lowBank, 0.0, 1.0);
   float glowShare = mix(glowRaw, step(0.36, glowRaw) * 0.65 + step(0.68, glowRaw) * 0.35, cel);
 
@@ -115,11 +115,11 @@ vec4 shape(vec2 uv) {
 
   // ---- 1. Half-remembered memory island ridge surfacing near full cover ----
   float ix = uv.x * ASPECT - 0.16;
-  float h1 = 0.21 * exp(-pow((ix - 0.14) * 1.65, 2.0));
-  float h2 = 0.14 * exp(-pow((ix + 0.38) * 2.2, 2.0));
-  float h3 = 0.095 * exp(-pow((ix - 0.62) * 2.8, 2.0));
+  float h1 = 0.21 * exp(-pow(abs((ix - 0.14) * 1.65), 2.0));
+  float h2 = 0.14 * exp(-pow(abs((ix + 0.38) * 2.2), 2.0));
+  float h3 = 0.095 * exp(-pow(abs((ix - 0.62) * 2.8), 2.0));
   float crag = 0.014 * sin(ix * 8.0 + ph) + 0.008 * cos(ix * 15.0 - ph * 0.8);
-  float tower = 0.052 * exp(-pow((ix - 0.2) * 32.0, 2.0));
+  float tower = 0.052 * exp(-pow(abs((ix - 0.2) * 32.0), 2.0));
   float ridgeH = max(0.0, h1 + h2 + h3 + crag + tower);
   float aboveH = uv.y - hy;
   float dIsland = aboveH - ridgeH;
@@ -133,7 +133,7 @@ vec4 shape(vec2 uv) {
     float baseMist = smoothstep(0.0, 0.12, aboveH) * 0.55 + 0.45;
     islandMask = topMask * baseMask * islAppear * curtain * 0.82 * baseMist;
     float rimW = mix(0.024, 0.011, cel);
-    islandRim = exp(-pow(dIsland / rimW, 2.0)) * baseMask * islAppear * curtain;
+    islandRim = exp(-pow(abs(dIsland / rimW), 2.0)) * baseMask * islAppear * curtain;
   }
 
   // ---- 2. Grey bay water plane below the horizon ----
@@ -230,8 +230,8 @@ export const dreamFogWake = defineShape({
   trail = mix(trail, step(0.24, trail) * (0.72 + 0.28 * step(0.56, trail)), cel);
 
   // 2) Delicate diverging hull V-wake lines fanning gently downward behind the stern
-  float vA = exp(-pow((dy - (0.014 + 0.115 * tc)) / mix(0.01, 0.007, cel), 2.0));
-  float vB = exp(-pow((dy - (0.01 + 0.044 * tc)) / mix(0.0085, 0.006, cel), 2.0));
+  float vA = exp(-pow(abs((dy - (0.014 + 0.115 * tc)) / mix(0.01, 0.007, cel)), 2.0));
+  float vB = exp(-pow(abs((dy - (0.01 + 0.044 * tc)) / mix(0.0085, 0.006, cel)), 2.0));
   float vDrop = smoothstep(0.18 + 0.5 * tc, 0.74, nVal + 0.26);
   float vWake = max(vA, vB * 0.78) * bowFade * (1.0 - smoothstep(0.35, 0.98, tc)) * vDrop * 0.6;
   vWake = mix(vWake, step(0.26, vWake) * 0.74, cel);
@@ -309,7 +309,7 @@ vec4 shape(vec2 uv) {
   float rigging = 1.0 - smoothstep(wireW * 0.45, wireW * 1.25, min(min(dBowPost, dBowArm), min(dRig, dStern)));
 
   float boatMask = clamp(max(max(hull, cabin), rigging), 0.0, 1.0);
-  float gunwaleRim = inX * exp(-pow((q.y - gunwale) / 0.01, 2.0));
+  float gunwaleRim = inX * exp(-pow(abs((q.y - gunwale) / 0.01), 2.0));
 
   // ---- 2. Swinging lanterns: hero bow lantern + smaller deck lanterns along the rigging ----
   float glowFog = 0.0;

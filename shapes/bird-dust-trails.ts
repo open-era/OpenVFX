@@ -96,8 +96,8 @@ export const flyingBird = defineShape({
   // ---- 4. High-contrast three-role plumage shading (c0 primary, c1 bold secondary wings/tail, c2 crisp accent).
   vec3 farCol = mix(c1, c0, 0.14 + 0.16 * (1.0 - fh2));
 
-  float bellyShade = smoothstep(0.08, -0.10, q.y) * 0.88;
-  float tailMask = smoothstep(-0.18, -0.36, q.x);
+  float bellyShade = (1.0 - smoothstep(-0.10, 0.08, q.y)) * 0.88;
+  float tailMask = (1.0 - smoothstep(-0.36, -0.18, q.x));
   float dorsalShine = smoothstep(0.04, 0.17, q.y) * smoothstep(-0.10, 0.42, q.x);
   vec3 bodyCol = mix(c0, c1, clamp(bellyShade + tailMask * 0.85, 0.0, 0.94));
   bodyCol = mix(bodyCol, c2, clamp(dorsalShine * 0.56, 0.0, 0.75));
@@ -107,7 +107,7 @@ export const flyingBird = defineShape({
   bodyCol = mix(bodyCol, c2, fillw(dEye, 0.12));
 
   float tipMask = smoothstep(0.36, 0.92, nh2) * step(dNwOut, dNwIn + 0.04);
-  float trailMask = smoothstep(0.08, -0.06, dNwTrail - dNwBlade);
+  float trailMask = (1.0 - smoothstep(-0.06, 0.08, dNwTrail - dNwBlade));
   float outerFeather = smoothstep(0.18, 0.65, nh2) * (1.0 - tipMask) * 0.68;
   vec3 wingCol = mix(c0, c1, clamp(trailMask * 0.86 + outerFeather, 0.0, 0.9));
   wingCol = mix(wingCol, c2, clamp(tipMask * 0.86 + (1.0 - nh1) * 0.2, 0.0, 0.9));

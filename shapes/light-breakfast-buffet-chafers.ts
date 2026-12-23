@@ -36,7 +36,7 @@ vec4 shape(vec2 uv) {
   float hoodY = 0.46;
   float coneBot = -0.52;
   float beamPow = clamp(p_beam, 0.0, 1.0);
-  float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+  float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
   // Overhead horizontal mounting bar (keep rail bold until clean cutoff on flat themes).
   float railH = max(0.04 * (0.45 + 0.55 * op), 0.9 * PIXEL);
@@ -180,7 +180,7 @@ vec4 shape(vec2 uv) {
   float xT = clamp((uv.x + tw) / max(2.0 * tw, 0.01), 0.0, 1.0);
   float lit = smoothstep(xT - 0.16, xT + 0.14, clamp(p_wave, 0.0, 1.3) * 1.08);
   float frontCrest = smoothstep(-0.08, 0.18, abs(uv.y + th * 0.55));
-  float sheenBand = smoothstep(0.24, 0.02, abs(uv.x - (p_wave * 1.5 - 0.75) * tw));
+  float sheenBand = (1.0 - smoothstep(0.02, 0.24, abs(uv.x - (p_wave * 1.5 - 0.75) * tw)));
 
   // Brushed steel dish body (c1) warmed by the overhead lamps into glowing amber-gold (c0) and specular rim glint (c2).
   vec3 panCol = flatMask > 0.5

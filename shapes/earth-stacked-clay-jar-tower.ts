@@ -92,13 +92,13 @@ vec4 shape(vec2 uv) {
   // Clean diagonal low-sun light shafts slanting from top-left arch down to bottom-right threshold!
   float sunAmt = clamp(0.35 + 0.55 * p_sun, 0.2, 1.45);
   float rayCoord = p.x + p.y * 0.52;
-  float ray1 = exp(-pow((rayCoord - 0.04) / max(0.11, openHalf * 0.55), 2.0));
-  float ray2 = exp(-pow((rayCoord + 0.14) / max(0.075, openHalf * 0.34), 2.0)) * 0.75;
+  float ray1 = exp(-pow(abs((rayCoord - 0.04) / max(0.11, openHalf * 0.55)), 2.0));
+  float ray2 = exp(-pow(abs((rayCoord + 0.14) / max(0.075, openHalf * 0.34)), 2.0)) * 0.75;
   float inPortal = 1.0 - smoothstep(-0.015, 0.03, openD);
   float shaftMask = inPortal * max(ray1, ray2) * smoothstep(-0.52, -0.44, p.y);
 
   if (EDGE > 0.2) {
-    float bodyA = smoothstep(0.024, -0.024, solidD * sc);
+    float bodyA = (1.0 - smoothstep(-0.024, 0.024, solidD * sc));
     float beamA = shaftMask * clamp(0.46 * sunAmt, 0.16, 0.76);
     float g = halo(max(solidD * sc, 0.0), 0.075) * EDGE * clamp(0.16 * sunAmt, 0.08, 0.32);
     vec3 beamCol = mix(c0, c1, 0.72);
@@ -161,7 +161,7 @@ vec4 shape(vec2 uv) {
 
   float fadeThin = 1.0 - smoothstep(0.52, 0.96, clamp(p_thin, 0.0, 1.0));
   if (EDGE > 0.2) {
-    float cloudA = smoothstep(0.1, -0.14, d * sc) * fadeThin * 0.9;
+    float cloudA = (1.0 - smoothstep(-0.14, 0.1, d * sc)) * fadeThin * 0.9;
     float g = halo(max(d * sc, 0.0), 0.11) * EDGE * 0.26 * sunAmt * fadeThin;
     return vec4(col, clamp(max(cloudA, g), 0.0, 0.94));
   }

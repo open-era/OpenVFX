@@ -19,7 +19,6 @@ export default defineEffect({
   events: ['pickup.coin'],
   timing: 'once',
   duration: 1.65,
-  center: [0, 0.88],
   extent: 1.65,
   extentMax: 2.2,
   kind: 'glow',
@@ -48,48 +47,49 @@ export default defineEffect({
     const glazed = fx.recoloured('cup');
     const cupX = -0.105 * k;
     const h = height;
-    // Two-tone dip-glazed porcelain mug resting on the floor (z = 0): lower stoneware foot band in secondary, upper wall with rolled lip.
+    const baseZ = -0.455 * h;
+    // Two-tone dip-glazed porcelain mug centred on the play point: lower stoneware foot band in secondary, upper wall with rolled lip.
     const cupFootLathe = {
       kind: 'lathe' as const,
       segments: 20,
       profile: [
-        [0, 0],
-        [0.37, 0],
-        [0.445, 0.05 * h],
-        [0.495, 0.14 * h],
-        [0.509, 0.21 * h],
-        [0, 0.21 * h],
+        [0, baseZ],
+        [0.37, baseZ],
+        [0.445, baseZ + 0.05 * h],
+        [0.495, baseZ + 0.14 * h],
+        [0.509, baseZ + 0.21 * h],
+        [0, baseZ + 0.21 * h],
       ] as const,
     };
     const cupLathe = {
       kind: 'lathe' as const,
       segments: 20,
       profile: [
-        [0, 0.208 * h],
-        [0.509, 0.208 * h],
-        [0.535, 0.34 * h],
-        [0.555, 0.6 * h],
-        [0.57, 0.72 * h],
-        [0.585, 0.76 * h],
-        [0.545, 0.79 * h],
-        [0, 0.79 * h],
+        [0, baseZ + 0.208 * h],
+        [0.509, baseZ + 0.208 * h],
+        [0.535, baseZ + 0.34 * h],
+        [0.555, baseZ + 0.6 * h],
+        [0.57, baseZ + 0.72 * h],
+        [0.585, baseZ + 0.76 * h],
+        [0.545, baseZ + 0.79 * h],
+        [0, baseZ + 0.79 * h],
       ] as const,
     };
     const teaLathe = {
       kind: 'lathe' as const,
       segments: 20,
       profile: [
-        [0, 0.788 * h],
-        [0.495, 0.788 * h],
-        [0.495, 0.804 * h],
-        [0, 0.804 * h],
+        [0, baseZ + 0.788 * h],
+        [0.495, baseZ + 0.788 * h],
+        [0.495, baseZ + 0.804 * h],
+        [0, baseZ + 0.804 * h],
       ] as const,
     };
     // Concave C-loop handle tucked into the right wall so its opening stays hollow in both 3D and 2D silhouettes.
     const hx0 = 0.45;
     const hxOut = 0.52 + handle * 0.92;
     const hxIn = 0.52 + handle * 0.46;
-    const cy = 0.44 * h;
+    const cy = baseZ + 0.44 * h;
     const handleExtrude = {
       kind: 'extrude' as const,
       depth: 0.115 + handle * 0.06,
@@ -140,7 +140,7 @@ export default defineEffect({
         shape: porcelainCup,
         spec: {
           name: 'cup',
-          pos: [0, 0.455 * h * k],
+          pos: [0, 0],
           size: scale,
           color: glazed ? 'accent' : 'core',
           color2: 'primary',
@@ -185,7 +185,7 @@ export default defineEffect({
       const nx = x / (r || 1);
       const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx));
       return {
-        pos: (u: number): Vec3 => [cupX + xLocal * scale(u), yLocal * scale(u), z * scale(u)],
+        pos: (u: number): Vec3 => [cupX + xLocal * scale(u), (baseZ + yLocal) * scale(u), z * scale(u)],
         facing: [nx, 0, nz] as Vec3,
       };
     };
@@ -228,7 +228,7 @@ export default defineEffect({
       const phase = (u: number) => smooth((u - start) / span);
       fx.shape(cupHeart, { name: 'hearts', facing: 'upright', color: fx.recoloured('hearts') ? 'primary' : 'bad', color2: fx.recoloured('hearts') ? 'accent' : 'bad', color3: 'core', glow: 0,
         size: u => scale(u) * heartSize * (1 - 0.13 * Math.abs(lane)) * smooth((u - start) / 0.092) * smooth((start + span - u) / 0.17),
-        pos: (u): Vec3 => [k * (lane * (0.229 + 0.07 * phase(u)) - 0.105 + offset), k * (h * 0.87 + 0.32 * phase(u) + offset), k * heartZ * (0.35 + 0.65 * phase(u))],
+        pos: (u): Vec3 => [k * (lane * (0.229 + 0.07 * phase(u)) - 0.105 + offset), k * (h * 0.415 + 0.32 * phase(u) + offset), k * heartZ * (0.35 + 0.65 * phase(u))],
         rot: u => -lane * (0.12 + 0.1 * phase(u)) });
     }
     fx.sound('hit', { at: 1.65 * blinkAt, volume: 0.16, pitch: 1.65 });

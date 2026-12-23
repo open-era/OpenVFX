@@ -60,6 +60,12 @@ export default defineEffect({
       params: { strands: 4, width: 0.56, sway: 0.9, curl: 0.75, length: 0.88, glow: 1.05, sparkle: 24, rise: 0.18 },
       speed: 0.82,
     },
+    fallingLantern: {
+      about: 'A warm amber ribbon sinks as it crosses the screen, shedding floating embers like a lantern falling through the night.',
+      colors: ['#ff9a2e', '#ffd36b', '#ff6a1a', '#fff0b8'],
+      params: { width: 0.82, sway: 0.28, curl: 0.66, length: 0.92, glow: 1.28, sparkle: 32, rise: -0.4 },
+      speed: 0.92,
+    },
   },
   build(fx: Fx<Param>) {
     const k = Math.sqrt(fx.intensity);

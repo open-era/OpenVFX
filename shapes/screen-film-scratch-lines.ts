@@ -53,8 +53,8 @@ export const scratchRails = defineShape({
   int nInt = int(nCount);
   float ph = p_seed * 6.2831853;
   // Smooth fade to zero cleanly inside the quad border so lines never clip on the quad edge.
-  float edgeY = smoothstep(0.96, 0.86, abs(uv.y));
-  float edgeX = smoothstep(0.96, 0.88, abs(uv.x));
+  float edgeY = (1.0 - smoothstep(0.86, 0.96, abs(uv.y)));
+  float edgeX = (1.0 - smoothstep(0.88, 0.96, abs(uv.x)));
   float bounds = edgeY * edgeX;
   if (bounds <= 0.001) return vec4(c0, 0.0);
 
@@ -114,8 +114,8 @@ export const scratchRails = defineShape({
       // Alternate main (c0) and companion (c2) tones so both primary and accent colours shine across the frame.
       float isAccentRail = mod(fi, 2.0);
       float glintY = 1.0 - 2.0 * clamp(localU / max(holdEnd, 0.2), 0.0, 1.0);
-      float bead = exp(-pow((uv.y - glintY) / 0.2, 2.0)) * p_glint;
-      float tipFlash = exp(-pow((uv.y - dropTip) / 0.1, 2.0)) * step(localU, 0.3) * p_glint;
+      float bead = exp(-pow(abs((uv.y - glintY) / 0.2), 2.0)) * p_glint;
+      float tipFlash = exp(-pow(abs((uv.y - dropTip) / 0.1), 2.0)) * step(localU, 0.3) * p_glint;
       float coreLine = fillw(dx - halfW * 0.45, max(halfW * 1.4, 0.01));
       float hotMix = clamp(coreLine * (0.42 + 0.48 * clamp(bead + tipFlash, 0.0, 1.0)), 0.0, 0.92);
 

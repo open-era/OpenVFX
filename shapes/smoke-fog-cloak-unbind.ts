@@ -67,9 +67,9 @@ vec4 shape(vec2 uv) {
   float minVis = soft > 0.5 ? 1.0 : step(0.75 * px, 0.28 * sc);
   float a = clamp(max(bodyA, glowA), 0.0, 1.0) * minVis * edgeSafe;
 
-  float sheen = smoothstep(0.18, -0.18, qr.y) * 0.75;
+  float sheen = (1.0 - smoothstep(-0.18, 0.18, qr.y)) * 0.75;
   vec3 col = mix(c0, c1, clamp(sheen, 0.0, 1.0));
-  float latchSel = smoothstep(0.015, -0.015, dLatch);
+  float latchSel = (1.0 - smoothstep(-0.015, 0.015, dLatch));
   col = mix(col, c2, clamp(latchSel * 0.95, 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.11 / max(ringW, 1e-4));
@@ -148,7 +148,7 @@ vec4 shape(vec2 uv) {
   float pleat = 0.5 + 0.5 * sin(fan * 11.0 - ub * 2.2);
   float innerGlow = smoothstep(innerX + 0.24, innerX - 0.03, m.x);
   float hemBand = smoothstep(hemY + 0.24, hemY - 0.02, m.y);
-  float cowlHighlight = smoothstep(0.03, -0.02, dCowl) * 0.72;
+  float cowlHighlight = (1.0 - smoothstep(-0.02, 0.03, dCowl)) * 0.72;
 
   vec3 col = mix(c0, c1, clamp(innerGlow * 0.78 + pleat * 0.24 * (1.0 - 0.4 * yT), 0.0, 1.0));
   col = mix(col, c2, clamp(max(hemBand * 0.85, cowlHighlight), 0.0, 1.0));

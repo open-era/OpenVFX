@@ -36,7 +36,7 @@ export const towelRoll = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float x = abs(uv.x);
   float span = 0.36 + 0.16*p_spread;
-  float h = uv.y - 0.249 + 0.158*pow(min(1.0, x/span), 2.0);
+  float h = uv.y - 0.249 + 0.158*pow(abs(min(1.0, x/span)), 2.0);
   float nap = vnoise(uv*52.0 + p_phase);
   float d = length(vec2(max(x-span, 0.0), h)) - 0.138*p_loft - 0.032*(nap-0.5);
   vec3 cloth = mix(c0, c1, smoothstep(-0.09, 0.108, h));

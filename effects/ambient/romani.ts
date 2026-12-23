@@ -97,6 +97,8 @@ export default defineEffect({
   id: 'ambient.romani',
   title: 'Bow hair sparkle',
   category: 'ambient',
+  kind: 'glints',
+  objects: ['string', 'hair'],
   use: 'A fiddler plays: rosin dust lifts from the horsehair with each stroke and glitters under a warm lamp until the bow slows. Place it where the bow meets the string and stop it when the music stops.',
   find: {
     en: ['bow hair sparkle', 'rosin dust', 'violin bow', 'fiddle', 'dust motes', 'glitter dust', 'music ambience', 'romani music', 'string music'],

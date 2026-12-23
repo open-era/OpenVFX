@@ -162,7 +162,7 @@ export const dustGroundRing = defineShape({
 
   // Soft dusty ground wash in soft themes so the dusty patch reads gently without glowing like a portal.
   float body = fillw(d, max(p_width * 1.35, 0.08)) * edgeFade;
-  float sandWash = softMix * smoothstep(0.92, 0.18, r) * (0.14 + 0.08 * sin(r * 16.0 - a1 * 2.0)) * edgeFade;
+  float sandWash = softMix * (1.0 - smoothstep(0.18, 0.92, r)) * (0.14 + 0.08 * sin(r * 16.0 - a1 * 2.0)) * edgeFade;
   float dustHaze = softMix * halo(max(d, 0.0), p_width * 1.15 + 0.03) * 0.34 * edgeFade;
 
   float bodyA = body * mix(1.0, 0.62, softMix);

@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   float edge = max(fwidth(diag) * 0.75, 0.006 + 0.05 * EDGE);
   float vis = clamp((builtFront - diag) / edge, 0.0, 1.0) * clamp((diag - eraseFront) / edge, 0.0, 1.0);
   // A glowing rim rides the dissolving front.
-  float rim = (1.0 - smoothstep(0.0, 0.6, diag - eraseFront)) * smoothstep(0.0, 0.04, p_erased) * smoothstep(1.0, 0.8, p_erased);
+  float rim = (1.0 - smoothstep(0.0, 0.6, diag - eraseFront)) * smoothstep(0.0, 0.04, p_erased) * (1.0 - smoothstep(0.8, 1.0, p_erased));
   // The rim lives on the stone itself: outside the staircase only the tight bloom below may show.
   rim *= 1.0 - smoothstep(-0.02, 0.04, d);
   rgb = mix(rgb, mix(c2, c1, 0.28), rim * 0.85);

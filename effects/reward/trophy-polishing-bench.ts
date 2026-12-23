@@ -52,10 +52,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   const phase0 = fx.rand.angle();
   const cupQuad = cupR * CUP_ROOM * k;
-  // Lift so the pedestal plinth stands flush on the floor (z = 0 in ground coordinates).
-  const liftY = 0.74 * cupQuad;
   // Centre of the gilt cup's curved bowl in world units.
-  const bowlY = liftY + 0.22 * cupR;
+  const bowlY = 0.22 * cupR;
   const padSize = Math.max(0.29 * cupR, 0.26) * k;
   const breathe = pulse(1);
   // Convex front shell outside the 3D cup bowl so the felt pad and swirls sweep over it without clipping.
@@ -98,12 +96,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
         shape: trophyCup,
         spec: opening
           ? {
-              name: 'cup', loop: false, dur: OPEN, pos: [0, liftY], size,
+              name: 'cup', loop: false, dur: OPEN, size,
               color: 'primary', color2: 'secondary', color3: cupColor3, alpha: flat ? 1 : fade(0.18, 0), glow: 0.45,
               p: { sheen: sheen * 0.85, sweep: introAng, even: 0, bloom: 0.85 },
             }
           : {
-              name: 'cup', at: OPEN, pos: [0, liftY], size: cupQuad,
+              name: 'cup', at: OPEN, size: cupQuad,
               color: 'primary', color2: 'secondary', color3: cupColor3, glow: 0.5,
               p: { sheen: (u) => sheen * (0.9 + 0.22 * breathe(u)), sweep: loopAng, even: 0.15, bloom: 0.85 },
               close: { size: cupCloseSize, p: { sheen: ramp(1, 1.55), even: ramp(1, 5.5) } },
@@ -387,9 +385,9 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  extent: 2.35,
-  center: [0, 1.45],
-  extentMax: 4.15,
+  extent: 2.1,
+  center: [0, 0.25],
+  extentMax: 3.8,
   elemental: true,
   source: 'trophy-polishing-bench/felt-pad-circle-gilt-cup',
   params: {

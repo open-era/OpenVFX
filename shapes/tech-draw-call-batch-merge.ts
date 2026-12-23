@@ -61,21 +61,21 @@ vec4 shape(vec2 uv) {
 
   // Right bumper stop block (c0 chassis with bright c1/c2 impact face on left side)
   float stopMask = fill(dStop / 1.16);
-  float stopFace = smoothstep(0.82, 0.77, p.x);
+  float stopFace = (1.0 - smoothstep(0.77, 0.82, p.x));
   vec3 stopCol = mix(c0 * 0.85, mix(c1, c2, 0.45), stopFace * (0.45 + 0.55 * crowd));
   col = batchOver(vec4(stopCol, stopMask * mix(0.95, 1.0, S)), col);
 
   // Lower horizontal conveyor belt
   float beltMask = fill(dBelt / 1.16);
   float beltTopRim = smoothstep(-0.32, -0.25, p.y);
-  float beltBotRim = smoothstep(-0.50, -0.57, p.y);
+  float beltBotRim = (1.0 - smoothstep(-0.57, -0.50, p.y));
   vec3 beltCol = mix(c0, c2, 0.42 * beltTopRim);
   beltCol = mix(beltCol, c0 * 0.58, 0.55 * beltBotRim);
 
   // Moving tread chevrons along upper belt edge (O(1) tiling)
   float treadBand = step(-0.33, p.y) * step(p.y, -0.255) * step(abs(p.x), 0.80);
   float treadCell = fract((p.x - p_scroll * 0.35) * 6.5);
-  float treadTick = smoothstep(0.32, 0.20, abs(treadCell - 0.5)) * treadBand;
+  float treadTick = (1.0 - smoothstep(0.20, 0.32, abs(treadCell - 0.5))) * treadBand;
   beltCol = mix(beltCol, mix(c1, c2, 0.45), treadTick * 0.82);
 
   // Repeating rotating roller drums along the center of the conveyor housing (O(1) tiled circles)
@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
   // Upper-left slanted feed chute lip
   float chuteMask = fill(dChute / 1.16);
   float chuteTop = smoothstep(0.01, 0.085, chuteLocal.y);
-  float chuteChev = smoothstep(0.32, 0.20, abs(fract((chuteLocal.x - p_scroll * 0.45) * 7.0) - 0.5)) * step(abs(chuteLocal.x), 0.24) * step(0.0, chuteLocal.y);
+  float chuteChev = (1.0 - smoothstep(0.20, 0.32, abs(fract((chuteLocal.x - p_scroll * 0.45) * 7.0) - 0.5))) * step(abs(chuteLocal.x), 0.24) * step(0.0, chuteLocal.y);
   vec3 chuteCol = mix(c0 * 0.85, c2, 0.45 * chuteTop);
   chuteCol = mix(chuteCol, c1, chuteChev * 0.78);
   // Bright drop lip beacon at the right tip of the feed chute

@@ -46,9 +46,9 @@ vec4 shape(vec2 uv) {
     float e = length(b / vec2(p_rx, p_ry));
     float dBody = (e - 1.0) * min(p_rx, p_ry);
     float ang = asin(clamp(b.x / p_rx, -0.999, 0.999));
-    float rib = smoothstep(0.1, 0.02, abs(fract(ang / 0.5236 + 0.5) - 0.5));
+    float rib = (1.0 - smoothstep(0.02, 0.1, abs(fract(ang / 0.5236 + 0.5) - 0.5)));
     // Paper warms toward the fittings' colour at the foot and along the ribs, and glows from inside.
-    vec3 paper = mix(c0, c1, clamp(0.5 * smoothstep(0.3, -1.0, b.y / p_ry) + 0.4 * rib, 0.0, 1.0));
+    vec3 paper = mix(c0, c1, clamp(0.5 * (1.0 - smoothstep(-1.0, 0.3, b.y / p_ry)) + 0.4 * rib, 0.0, 1.0));
     vec3 lit = mix(paper, c2, fill((e - 0.5) * min(p_rx, p_ry) * inv));
     float topY = p_cy + p_ry * 0.9;
     float botY = p_cy - p_ry * 0.9;

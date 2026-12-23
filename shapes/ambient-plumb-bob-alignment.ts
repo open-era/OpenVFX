@@ -95,7 +95,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, mix(hi * 0.88, step(0.40, hi) * 0.88, flatStyle));
 
   float cov = fillw(d, 0.65);
-  float edgeFade = smoothstep(1.0, 0.86, abs(uv.x)) * smoothstep(1.0, 0.88, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.86, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.88, 1.0, abs(uv.y)));
   float glowA = EDGE * 0.36 * p_bloom * (0.4 + 0.6 * p_flash) * halo(max(d, 0.0), 0.14) * edgeFade;
   float a = max(cov, glowA);
   vec3 outRgb = mix(c2, inked(rgb, d), smoothstep(0.0, 0.35, cov));
@@ -147,7 +147,7 @@ export const plumbBenchGlint = defineShape({
   float barH = max(0.038, hh * 0.52);
   float dBar = (ap.x / barW + ap.y / barH - 1.0) * min(barW, barH);
 
-  float edgeFade = smoothstep(0.98, 0.72, abs(uv.y)) * smoothstep(0.98, 0.80, abs(uv.x));
+  float edgeFade = (1.0 - smoothstep(0.72, 0.98, abs(uv.y))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.x)));
   float coreCov = fillw(dStar, 0.38);
   float barCov = fillw(dBar, 0.42) * mix(0.68, 1.0, flatStyle) * mix(edgeFade, 1.0, flatStyle);
   float softGlow = EDGE * 0.54 * p_bloom * fl * halo(max(dStar, 0.0), 0.20) * edgeFade;

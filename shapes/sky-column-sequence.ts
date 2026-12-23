@@ -106,8 +106,8 @@ export const skyBank = defineShape({
     here += pl * on * exp(-(dx * dx) / max(p_r * p_r, 0.0001));
   }
   here = clamp(here, 0.0, 1.25);
-  float under = smoothstep(0.55, -0.75, q.y);
-  float edgeIn = smoothstep(0.30, 0.02, mass);
+  float under = (1.0 - smoothstep(-0.75, 0.55, q.y));
+  float edgeIn = (1.0 - smoothstep(0.02, 0.30, mass));
   float glow = here * (0.18 + 0.95 * under);
   float bodyMix = clamp(0.12 + 0.56 * under + 0.26 * edgeIn + 0.10 * n1, 0.0, 0.95);
   vec3 col = mix(c2, c1, bodyMix);
@@ -142,7 +142,7 @@ export const skyHalo = defineShape({
   float appear = smoothstep(0.0, 0.16, t);
   float p = clamp(p_pulse, 0.0, 1.0);
   vec3 tone = mix(c1, c0, smoothstep(0.0, 0.85, e));
-  tone = mix(tone, c2, p * 0.62 * smoothstep(0.85, 0.15, e));
+  tone = mix(tone, c2, p * 0.62 * (1.0 - smoothstep(0.15, 0.85, e)));
   if (EDGE < 0.201) {
     float r = (0.46 + 0.16 * p) * (0.35 + 0.65 * fade) * appear;
     return vec4(tone, fill(e - r) * step(0.04, fade));

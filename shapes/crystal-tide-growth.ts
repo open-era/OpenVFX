@@ -65,7 +65,7 @@ export const crystalFacet = defineShape({
   col = mix(col, mix(c1 * 0.72, c0 * 1.2, side), fillw(innerLine, 0.08) * 0.7);
   float ridgeLine = abs(ridge) - 0.045;
   col = mix(col, c2, fillw(ridgeLine, 0.07));
-  float sweep = exp(-pow((y - p_shine) * 4.5, 2.0)) * (0.4 + 0.6 * smoothstep(-0.5, 0.4, q.x));
+  float sweep = exp(-pow(abs((y - p_shine) * 4.5), 2.0)) * (0.4 + 0.6 * smoothstep(-0.5, 0.4, q.x));
   col = mix(col, c2, 0.75 * sweep);
   col = mix(col, c1 * 0.55, (1.0 - smoothstep(-0.94, -0.4, y)) * 0.55);
   return vec4(inked(col, d * 1.6), fillw(d, 0.24));

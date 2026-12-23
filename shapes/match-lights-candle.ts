@@ -33,7 +33,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, mix(c0, c1, smoothstep(top - 0.22, top - 0.06, uv.y)), face);
   float pool = 1.0 - smoothstep(-0.012, 0.012, dPool);
   col = mix(col, mix(c2, c0, 0.35), pool * 0.8);
-  float lip = smoothstep(0.035, 0.0, abs(dRim));
+  float lip = (1.0 - smoothstep(0.0, 0.035, abs(dRim)));
   col = mix(col, c1, lip * 0.55);
   float bead = 1.0 - smoothstep(0.02, 0.055, length(vec2((uv.x - 0.41) / 0.86, uv.y - tipY)));
   col = mix(col, c1, bead * (1.0 - smoothstep(-0.02, 0.01, dDrip)) * 0.5);
@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float edgeX = -0.1 - 0.35 * clamp(p_burn, 0.0, 1.0);
   float charT = 1.0 - smoothstep(edgeX, edgeX + 0.22, uv.x);
   vec3 col = mix(c0, c1, max(headMask, charT * 0.9));
-  col = mix(col, c1, smoothstep(0.06, 0.0, abs(uv.y - 0.06)) * 0.12 * (1.0 - charT));
+  col = mix(col, c1, (1.0 - smoothstep(0.0, 0.06, abs(uv.y - 0.06))) * 0.12 * (1.0 - charT));
   float er = length(uv - vec2(-0.50, 0.03)) - 0.23;
   float emb = clamp(p_ember, 0.0, 1.0) * max(fillw(er, 0.3), EDGE * 0.55 * halo(max(er, 0.0), 0.3));
   col = mix(col, c2, emb);

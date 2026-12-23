@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
 
   // Sandstone strata bands, sunlit top and glowing core veins between the blocks.
   float veinN = fbm(w * 3.7 + vec2(3.1, p_phase * 13.0));
-  float vein = smoothstep(0.085, 0.015, abs(veinN - 0.47)) * p_veins;
+  float vein = (1.0 - smoothstep(0.015, 0.085, abs(veinN - 0.47))) * p_veins;
   float band = 0.5 + 0.5 * sin(w.y * 12.0 + n * 3.4 + p_phase * 6.0);
   float tone = smoothstep(0.22, 0.78, band);
   vec3 col = mix(c1, c0, mix(0.45, tone, clamp(p_strata, 0.0, 1.0)));
@@ -90,7 +90,7 @@ vec4 shape(vec2 uv) {
   // Two slanted glowing eye slits in the head.
   vec2 eyeL = (p - vec2(-0.085, 0.86)) * vec2(1.0, 1.0);
   vec2 eyeR = (p - vec2( 0.125, 0.86)) * vec2(1.0, 1.0);
-  float eye = max(smoothstep(0.075, 0.025, length(eyeL * vec2(1.7, 0.9))), smoothstep(0.075, 0.025, length(eyeR * vec2(1.7, 0.9))));
+  float eye = max((1.0 - smoothstep(0.025, 0.075, length(eyeL * vec2(1.7, 0.9)))), (1.0 - smoothstep(0.025, 0.075, length(eyeR * vec2(1.7, 0.9)))));
   col = mix(col, c2, eye * p_veins);
   return vec4(inked(col, dE), fill(dE));
 }`,

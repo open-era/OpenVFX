@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   // Colours.
   float groove = smoothstep(0.34, 0.48, abs(fract(s * 7.0 + 0.5) - 0.5));
   vec3 abdCol = mix(c0, c2, groove * 0.82);
-  float stripe = smoothstep(0.050, 0.010, abs(uy + width * 0.36));
+  float stripe = (1.0 - smoothstep(0.010, 0.050, abs(uy + width * 0.36)));
   abdCol = mix(abdCol, c1, stripe * 0.55);
   vec3 thorCol = mix(c0, c1, smoothstep(0.02, 0.14, uv.y - yTh) * 0.65);
   thorCol = mix(thorCol, c2, smoothstep(0.02, 0.16, -(uv.y - yTh)) * 0.42);

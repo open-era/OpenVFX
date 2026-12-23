@@ -187,7 +187,7 @@ export const warmHalo = defineShape({
   float band = smoothstep(0.34, 0.56, r) * (1.0 - smoothstep(0.80, 0.96, r)) * 0.30;
   float a = (inner + band) * pf * guard;
   vec3 col = mix(c1, c0, smoothstep(0.34, 0.62, r));
-  col = mix(col, c2, smoothstep(0.34, 0.08, r) * (0.25 + 0.45 * pulse));
+  col = mix(col, c2, (1.0 - smoothstep(0.08, 0.34, r)) * (0.25 + 0.45 * pulse));
   return vec4(col, a);
 }`,
 });

@@ -222,6 +222,8 @@ export default defineEffect({
   id: 'ambient.reverb-tail-cloud',
   title: 'Reverb Tail Cloud',
   category: 'ambient',
+  kind: 'vapour',
+  objects: ['vaultRibs'],
   use: 'A struck bell opens a pale multi-lobed cloud of acoustic light under nested pointed stone vault arches, climbing along the ribs and thinning softly as the reverberation dies away.',
   find: {
     en: ['reverb tail', 'vault mist', 'cathedral echo', 'bell afterglow', 'stone arches', 'acoustic cloud', 'nave haze', 'lingering resonance'],

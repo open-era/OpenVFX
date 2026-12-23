@@ -32,7 +32,7 @@ vec4 shape(vec2 uv) {
   float edgeFade = 1.0 - smoothstep(-0.20, 0.04, dPad);
   if (edgeFade < 0.002) return vec4(0.0);
 
-  float edgeGuard = smoothstep(1.0, 0.78, abs(uv.x)) * smoothstep(1.0, 0.76, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.78, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.76, 1.0, abs(uv.y)));
 
   // Crisp etched floor grid lines around the channel (secondary colour c0).
   float gFreq = max(p_gridDens, 1.0);
@@ -123,7 +123,7 @@ export const springSeamWell = defineShape({
 }
 vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeGuard = smoothstep(1.0, 0.74, r);
+  float edgeGuard = (1.0 - smoothstep(0.74, 1.0, r));
   float pulsePhase = fract(p_phase * p_cycles);
   float breath = 0.88 + 0.12 * sin(p_phase * p_cycles * 6.2831853);
 
@@ -195,7 +195,7 @@ vec4 shape(vec2 uv) {
 
   float halfLen = 0.5 * p_len;
   float tAlong = clamp((q.x + halfLen) / max(p_len, 1e-4), 0.0, 1.0);
-  float edgeGuard = smoothstep(1.0, 0.80, abs(uv.x)) * smoothstep(1.0, 0.76, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.76, 1.0, abs(uv.y)));
 
   // Sliding bright packet crests travelling outward along +x (strictly periodic in p_phase * p_cycles).
   float packetCoord = tAlong * 2.0 - p_phase * p_cycles;
@@ -248,7 +248,7 @@ export const confluenceNode = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edgeGuard = smoothstep(1.0, 0.76, r);
+  float edgeGuard = (1.0 - smoothstep(0.76, 1.0, r));
   float angle = atan(uv.y, uv.x);
   float rotAng = angle - p_phase * p_spin * 6.2831853;
   float arrival = 0.82 + 0.18 * cos(p_phase * p_cycles * 6.2831853);

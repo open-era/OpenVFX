@@ -132,7 +132,7 @@ vec4 shape(vec2 uv) {
     float prog = (tt - 0.04 - p_lead) / max(8.0 * p_wave, 0.08);
     float sOn = step(0.0, prog) * (1.0 - smoothstep(0.82, 1.22, prog));
     float yS = mix(0.98, -0.98, clamp(prog, 0.0, 1.0));
-    scan = exp(-pow((p.y - yS) * 11.0, 2.0)) * sOn * br;
+    scan = exp(-pow(abs((p.y - yS) * 11.0), 2.0)) * sOn * br;
   }
   body = mix(body, c2, clamp(scan * 0.50, 0.0, 0.80) * (0.45 + 0.55 * well));
 

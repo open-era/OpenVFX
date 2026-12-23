@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   float s = 0.075 + EDGE * 0.22;
   vec3 rgb = mix(c2, c1, smoothstep(0.3 - s, 0.3 + s, shade));
   rgb = mix(rgb, c0, smoothstep(0.6 - s, 0.6 + s, shade));
-  float gather = smoothstep(-0.18, -0.02, d) * smoothstep(0.2, 0.0, d) * p_rim;
+  float gather = smoothstep(-0.18, -0.02, d) * (1.0 - smoothstep(0.0, 0.2, d)) * p_rim;
   rgb = mix(rgb, c2, clamp(gather, 0.0, 1.0) * 0.7);
   rgb *= 1.0 + (vnoise(uv * 26.0 + 3.7) - 0.5) * 0.1;
   return vec4(inked(rgb, d), fillw(d, 0.95));

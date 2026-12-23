@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   // Edge-on strip: the sheet's thickness when the faces collapse to a line.
   float halfT = max(0.004, 0.5 * p_thick * abs(sn));
   float dStrip = cardBox(vec2(uv.x, uv.y - p_tabH * 0.5), vec2(halfT, p_halfH + p_tabH * 0.5), 0.012);
-  float eo = smoothstep(0.02, 0.0, abs(cs));
+  float eo = (1.0 - smoothstep(0.0, 0.02, abs(cs)));
   float sMask = fillw(dStrip, 0.08) * eo;
 
   float grain = vnoise(q * vec2(38.0, 46.0));
@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
 
   // Light sheen sweeping diagonally over the face as the card turns.
   float sd = q.x * 0.68 - q.y * 0.73;
-  float band = smoothstep(0.30, 0.0, abs(sd - p_sheen));
+  float band = (1.0 - smoothstep(0.0, 0.30, abs(sd - p_sheen)));
   band *= band;
   face = mix(face, mix(c0, c2, 0.32), 0.62 * band * p_sheenAmt);
 

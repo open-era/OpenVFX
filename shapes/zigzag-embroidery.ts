@@ -122,7 +122,7 @@ vec4 shape(vec2 uv) {
   }
   float d = (best - 1.0) * p_radius;
   vec3 col = mix(c1, c0, smoothstep(0.15, 0.95, best));
-  col = mix(col, c2, smoothstep(0.62, 0.08, best) * mix(0.85, 0.52, p_flat));
+  col = mix(col, c2, (1.0 - smoothstep(0.08, 0.62, best)) * mix(0.85, 0.52, p_flat));
   return vec4(col, fillw(d, max(p_radius * 1.5, 0.018)));
 }`,
 });

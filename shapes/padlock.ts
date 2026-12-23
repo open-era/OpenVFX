@@ -103,9 +103,9 @@ export const unlockShine = defineShape({
   float flatA = fillw(d, 0.22);
   float softBar = p_bars > 0.5 ? (halo(max(dBar1, 0.0), 0.11) + 0.65 * halo(max(dBar2, 0.0), 0.08)) * taper : 0.0;
   float softStar = p_star > 0.01 ? halo(max(dStar, 0.0), 0.18) : 0.0;
-  float softA = clamp(max(softBar, softStar), 0.0, 1.0) * smoothstep(0.95, 0.72, length(uv));
+  float softA = clamp(max(softBar, softStar), 0.0, 1.0) * (1.0 - smoothstep(0.72, 0.95, length(uv)));
   float a = mix(flatA, max(flatA * 0.95, softA), soft);
-  float coreMix = smoothstep(0.14, 0.0, abs(diag - sweepX));
+  float coreMix = (1.0 - smoothstep(0.0, 0.14, abs(diag - sweepX)));
   vec3 rgb = mix(c1, c0, clamp(max(coreMix * p_bars, p_star * (1.0 - smoothstep(0.0, 0.34, length(uv)))), 0.0, 1.0));
   rgb = mix(rgb, c2, (1.0 - coreMix) * 0.22);
   return vec4(rgb, a);

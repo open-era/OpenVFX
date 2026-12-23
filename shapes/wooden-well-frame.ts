@@ -139,7 +139,7 @@ void wellPart(vec2 S, float toUv, inout vec4 acc) {
     col *= 0.76 + 0.34 * (0.5 * (1.0 - rr) + 0.5 * hb);
     float moss = smoothstep(0.55, 0.85, vnoise(vec2(ang * 26.0, rr * 5.0 + 3.0)));
     col = mix(col, c2, 0.58 * smoothstep(0.36, 0.9, hb) + 0.34 * moss);
-    col = mix(col, c2, 0.36 * smoothstep(0.20, 0.0, rr));
+    col = mix(col, c2, 0.36 * (1.0 - smoothstep(0.0, 0.20, rr)));
     col = mix(col, c1 * 0.74, 0.35 * smoothstep(0.86, 1.0, rr));
     col = mix(col, c1 * 0.42, mortar);
     col = inked(col, dRing * toUv);
@@ -170,7 +170,7 @@ void wellPart(vec2 S, float toUv, inout vec4 acc) {
       vec3 col = mix(c1, c0, 0.28 + 0.42 * hb);
       col *= 0.66 + 0.30 * (0.5 - 0.5 * (Xc / R)) + 0.12 * (1.0 - v);
       float moss = smoothstep(0.60, 0.92, vnoise(vec2(ta * 22.0, v * 6.0)));
-      col = mix(col, c2, 0.42 * moss * smoothstep(0.62, 0.05, v) + 0.44 * smoothstep(0.55, 0.95, hb));
+      col = mix(col, c2, 0.42 * moss * (1.0 - smoothstep(0.05, 0.62, v)) + 0.44 * smoothstep(0.55, 0.95, hb));
       col = mix(col, c1 * 0.40, mortar * 0.85);
       col = inked(col, dW * toUv);
       paint(acc, col, fillw(dW * toUv, 0.25));
@@ -195,7 +195,7 @@ void postsPart(vec2 S, float toUv, inout vec4 acc) {
       if (cov > 0.002) {
         vec3 col = woodCol(q, 1.0, p_grain + sx * 4.3);
         col *= 0.85 + 0.09 * (1.0 - q.x) + 0.10 * q.y;
-        col = mix(col, c2, 0.40 * smoothstep(0.12, 0.0, q.x));
+        col = mix(col, c2, 0.40 * (1.0 - smoothstep(0.0, 0.12, q.x)));
         col = mix(col, c1, 0.35 * smoothstep(0.86, 1.0, q.x));
         float b1 = 1.0 - smoothstep(0.065, 0.085, q.y);
         float b2 = smoothstep(0.76, 0.777, q.y) * (1.0 - smoothstep(0.89, 0.907, q.y));
@@ -228,7 +228,7 @@ void postsPart(vec2 S, float toUv, inout vec4 acc) {
       float cov = fillw(d * toUv, edgeDetail(la, lb, toUv, 0.4));
       if (cov > 0.002) {
         vec3 col = woodCol(q, 0.0, p_grain + sx * 7.9) * 0.88;
-        col = mix(col, c2, 0.30 * smoothstep(0.16, 0.0, q.y));
+        col = mix(col, c2, 0.30 * (1.0 - smoothstep(0.0, 0.16, q.y)));
         col = mix(col, c1, 0.35 * smoothstep(0.84, 1.0, q.y));
         float p1 = length(vec2((q.x - 0.08) * la, (q.y - 0.5) * lb));
         float p2 = length(vec2((q.x - 0.92) * la, (q.y - 0.5) * lb));
@@ -259,7 +259,7 @@ void beamPart(vec2 S, float toUv, inout vec4 acc) {
         vec3 col = woodCol(q, 0.0, p_grain + 11.3);
         col = mix(col, c0, 0.30);
         col *= 0.88 + 0.16 * (1.0 - q.y);
-        col = mix(col, c1, 0.35 * smoothstep(0.3, 0.0, q.y));
+        col = mix(col, c1, 0.35 * (1.0 - smoothstep(0.0, 0.3, q.y)));
         col = inked(col, d * toUv);
         paint(acc, col, cov);
       }
@@ -276,7 +276,7 @@ void beamPart(vec2 S, float toUv, inout vec4 acc) {
       if (cov > 0.002) {
         vec3 col = woodCol(q, 0.0, p_grain + 6.1);
         col *= 0.85 + 0.15 * q.y;
-        col = mix(col, c1, 0.35 * smoothstep(0.16, 0.0, q.y));
+        col = mix(col, c1, 0.35 * (1.0 - smoothstep(0.0, 0.16, q.y)));
         float xw = mix(-halfL, halfL, q.x);
         float end = min(q.x, 1.0 - q.x);
         col = mix(col, c1 * 0.8, (1.0 - smoothstep(0.015, 0.06, end)) * 0.55);
@@ -330,7 +330,7 @@ void pulleyPart(vec2 S, float toUv, inout vec4 acc) {
   }
   if (best < 0.14) {
     vec3 col = mix(c0, c1, 0.25 + 0.30 * sin(along * 15.0 + across * 9.0 + p_grain * 4.0));
-    col = mix(col, c2, 0.25 * smoothstep(0.01, -0.04, across));
+    col = mix(col, c2, 0.25 * (1.0 - smoothstep(-0.04, 0.01, across)));
     col *= 0.86 + 0.14 * smoothstep(-0.048, 0.048, across);
     col = inked(col, best * 0.95 * toUv * inkScale(0.096 * toUv));
     paint(acc, col, fillw(best * 0.95 * toUv, 0.12));
@@ -384,7 +384,7 @@ void pulleyFront(vec2 S, float toUv, inout vec4 acc) {
       if (cov > 0.002) {
         vec3 col = mix(c0, c1, 0.35) * (0.78 + 0.30 * (1.0 - q.x));
         col = mix(col, c1, 0.35 * smoothstep(0.75, 1.0, q.x));
-        col = mix(col, c2, 0.40 * smoothstep(0.22, 0.0, q.x));
+        col = mix(col, c2, 0.40 * (1.0 - smoothstep(0.0, 0.22, q.x)));
         float rd = min(length(vec2((q.x - 0.5) * la, (q.y - 0.06) * lb)), length(vec2((q.x - 0.5) * la, (q.y - 0.56) * lb)));
         col = mix(col, c2, 1.0 - smoothstep(0.016, 0.032, rd));
         col = inked(col, d * toUv * inkScale(0.072 * toUv));
@@ -402,7 +402,7 @@ void pulleyFront(vec2 S, float toUv, inout vec4 acc) {
     float d = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0);
     if (d < 0.12) {
       vec3 col = mix(c0, c1, 0.30) * (0.78 + 0.26 * smoothstep(-0.045, 0.045, Q.y));
-      col = mix(col, c2, 0.45 * smoothstep(-0.01, -0.04, Q.y));
+      col = mix(col, c2, 0.45 * (1.0 - smoothstep(-0.04, -0.01, Q.y)));
       col = inked(col, d * 0.95 * toUv * inkScale(0.09 * toUv));
       paint(acc, col, fillw(d * 0.95 * toUv, 0.12));
     }
@@ -421,7 +421,7 @@ void pulleyFront(vec2 S, float toUv, inout vec4 acc) {
   {
     float d = (length(Pw) - 0.062) * 0.95;
     if (d < 0.08) {
-      vec3 col = mix(c0, c2, 0.55 + 0.3 * smoothstep(0.3, 0.0, Pw.y / 0.062));
+      vec3 col = mix(c0, c2, 0.55 + 0.3 * (1.0 - smoothstep(0.0, 0.3, Pw.y / 0.062)));
       col = inked(col, d * 0.95 * toUv);
       paint(acc, col, fillw(d * 0.95 * toUv, 0.1));
     }
@@ -540,7 +540,7 @@ export const wellMist = defineShape({
       cov = max(cov, EDGE * 0.45 * halo(max(dd, 0.0), rad * 1.4));
     }
     vec3 col = mix(c1, c0, smoothstep(0.35, 1.0, r) * 0.62);
-    col = mix(col, c1, smoothstep(0.95, 0.45, r) * 0.2);
+    col = mix(col, c1, (1.0 - smoothstep(0.45, 0.95, r)) * 0.2);
     vec2 hl = rel + vec2(0.22, -0.26) * rad;
     col = mix(col, c2, 0.52 * (1.0 - clamp(length(hl) / (rad * 0.55), 0.0, 1.0)));
     float k = clamp(0.10 / max(1.6 * rad, 0.02), 1.0, 2.5);

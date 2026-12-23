@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
       float age = fract(cyc);
       float maxR = prRadius(fi) * scale * g * (0.75 + 0.25 * rip);
       float rr = (0.07 + 0.93 * age) * maxR;
-      float w = w0 * smoothstep(0.0, 0.08, age) * smoothstep(1.0, 0.72, age);
+      float w = w0 * smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.72, 1.0, age));
       float band = fillw(abs(length(q - prCenter(fi)) - rr) - w * 0.5, 0.42);
       band *= step(0.0015, w);
       if (band > a) { a = band; ageMin = age; }

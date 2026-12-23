@@ -67,12 +67,12 @@ export const fingerTip = defineShape({
   float d = length(pa - ba * h) - p_radius;
   // Underside darker, body c0, a lit ridge in c1 along the top, a small glint in c2.
   vec3 col = mix(c0 * 0.66, c0, smoothstep(-0.46, -0.10, uv.y));
-  float ridge = smoothstep(0.085, 0.0, abs(uv.y + 0.02 + 0.04 * uv.x));
-  col = mix(col, c1, p_crown * ridge * smoothstep(-0.66, -0.30, uv.x) * smoothstep(0.58, 0.34, uv.x));
+  float ridge = (1.0 - smoothstep(0.0, 0.085, abs(uv.y + 0.02 + 0.04 * uv.x)));
+  col = mix(col, c1, p_crown * ridge * smoothstep(-0.66, -0.30, uv.x) * (1.0 - smoothstep(0.34, 0.58, uv.x)));
   // A soft knuckle crease across the base.
-  float crease = smoothstep(0.028, 0.0, abs(uv.x + 0.44 + 0.04 * sin(uv.y * 7.0)));
-  col = mix(col, c0 * 0.5, crease * p_crease * smoothstep(0.30, 0.10, abs(uv.y + 0.24)));
-  float glint = smoothstep(0.04, 0.0, length((uv - vec2(-0.18, -0.06)) * vec2(1.0, 2.2)));
+  float crease = (1.0 - smoothstep(0.0, 0.028, abs(uv.x + 0.44 + 0.04 * sin(uv.y * 7.0))));
+  col = mix(col, c0 * 0.5, crease * p_crease * (1.0 - smoothstep(0.10, 0.30, abs(uv.y + 0.24))));
+  float glint = (1.0 - smoothstep(0.0, 0.04, length((uv - vec2(-0.18, -0.06)) * vec2(1.0, 2.2))));
   col = mix(col, c2, glint * 0.55);
   return vec4(inked(col, d), fill(d));
 }`,
@@ -92,11 +92,11 @@ export const nailPlate = defineShape({
   float d = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - rr;
   // Body c0, lighter toward the free edge c1, cuticle and gloss in c2.
   vec3 col = mix(c0, c1, smoothstep(0.08, p_halfW * 0.94, q.x));
-  float cut = smoothstep(0.05, 0.0, abs(q.x + p_halfW * 0.74 - 0.16 * q.y * q.y));
+  float cut = (1.0 - smoothstep(0.0, 0.05, abs(q.x + p_halfW * 0.74 - 0.16 * q.y * q.y)));
   cut *= smoothstep(p_halfH * 0.98, p_halfH * 0.52, abs(q.y));
   col = mix(col, c2, cut * 0.55);
-  float g1 = smoothstep(0.06, 0.0, abs(q.x * 0.55 + q.y * 0.84 - 0.05));
-  float g2 = smoothstep(0.045, 0.0, abs(q.x * 0.55 + q.y * 0.84 - 0.32));
+  float g1 = (1.0 - smoothstep(0.0, 0.06, abs(q.x * 0.55 + q.y * 0.84 - 0.05)));
+  float g2 = (1.0 - smoothstep(0.0, 0.045, abs(q.x * 0.55 + q.y * 0.84 - 0.32)));
   col = mix(col, c2, clamp(g1 * 0.55 + g2 * 0.32, 0.0, 1.0) * p_gloss);
   float tip = smoothstep(p_halfW * 0.66, p_halfW * 0.96, q.x) * smoothstep(p_halfH * 0.96, p_halfH * 0.55, abs(q.y));
   col = mix(col, c1, tip * 0.55);
@@ -119,12 +119,12 @@ export const nailBuffer = defineShape({
   // Emery face below the seam in c0, foam back above in c1, speckles and highlights in c2.
   vec3 col = mix(c0, c1, smoothstep(-0.06, 0.06, line));
   vec2 g = floor(q * vec2(13.0, 9.0) + 3.0);
-  float speck = step(0.82, hash21(g)) * smoothstep(0.05, -0.06, line);
+  float speck = step(0.82, hash21(g)) * (1.0 - smoothstep(-0.06, 0.05, line));
   col = mix(col, c2, speck * p_grit);
-  float rim = smoothstep(0.09, 0.0, abs(q.y - 0.52 + 0.05 * cos(q.x * 2.0)));
-  col = mix(col, c2, rim * smoothstep(0.68, 0.44, abs(q.x)) * 0.5);
-  float groove = smoothstep(0.035, 0.0, abs(q.y - 0.32));
-  col *= 1.0 - 0.35 * groove * smoothstep(0.54, 0.34, abs(q.x));
+  float rim = (1.0 - smoothstep(0.0, 0.09, abs(q.y - 0.52 + 0.05 * cos(q.x * 2.0))));
+  col = mix(col, c2, rim * (1.0 - smoothstep(0.44, 0.68, abs(q.x))) * 0.5);
+  float groove = (1.0 - smoothstep(0.0, 0.035, abs(q.y - 0.32)));
+  col *= 1.0 - 0.35 * groove * (1.0 - smoothstep(0.34, 0.54, abs(q.x)));
   return vec4(inked(col, d), fill(d));
 }`,
 });

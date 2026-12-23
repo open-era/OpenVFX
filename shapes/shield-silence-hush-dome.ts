@@ -20,7 +20,7 @@ export const chalkForumRing: ShapeDef = {
       if (op <= 0.01) return vec4(0.0);
 
       vec2 q = uv / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
       float sw = clamp(p_sweep, 0.0, 1.0);
       float gl = clamp(p_glow, 0.25, 2.0);
@@ -110,7 +110,7 @@ export const silenceHushDome: ShapeDef = {
       // Anchor dome equator neatly at baseY = -0.46 so the curved front lip hugs the elliptical chalk ring
       vec2 base = vec2(0.0, -0.46);
       vec2 q = (uv - base) / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
       float R = 0.76;
       float hScale = max(0.14, rs);
@@ -141,8 +141,8 @@ export const silenceHushDome: ShapeDef = {
 
       // Smooth curved glass refraction highlight crescent hugging the upper-left dome shoulder
       float specAng = atan(domeP.y, -domeP.x);
-      float specArc = smoothstep(0.085, 0.025, abs(rad - R * 0.76));
-      float specSpan = smoothstep(0.38, 0.58, specAng) * smoothstep(1.30, 1.06, specAng);
+      float specArc = (1.0 - smoothstep(0.025, 0.085, abs(rad - R * 0.76)));
+      float specSpan = smoothstep(0.38, 0.58, specAng) * (1.0 - smoothstep(1.06, 1.30, specAng));
       float specCrescent = specArc * specSpan * inside;
 
       // Horizontal acoustic hush-wave band bending light midway up the dome

@@ -131,7 +131,7 @@ vec4 shape(vec2 uv) {
   // Prothorax and head: pale lit green with a shaded jaw.
   float headM = fillw(min(headD, neckD), 0.20);
   vec3 faceCol = mix(c0, c2, 0.12 + 0.24 * clamp(0.55 - p.x, 0.0, 1.0));
-  faceCol = mix(faceCol, c1, smoothstep(0.49, 0.36, p.y) * 0.55);
+  faceCol = mix(faceCol, c1, (1.0 - smoothstep(0.36, 0.49, p.y)) * 0.55);
   col = mix(col, faceCol, headM);
   float thorM = fillw(thoraxD, 0.20);
   vec3 thorCol = mix(c1, c0, 0.50 + 0.30 * clamp(0.20 - p.x, 0.0, 1.0));
@@ -190,8 +190,8 @@ vec4 shape(vec2 uv) {
   float silD = min(farD, min(nearD, spines));
   vec3 col = mix(c1, c0, 0.20);
   // Near arm in the accent colour with a pale leading edge.
-  vec3 nearCol = mix(c0, c1, 0.16 + 0.26 * smoothstep(0.24, -0.05, p.y));
-  nearCol = mix(nearCol, c1 * 0.72, 0.35 * smoothstep(0.02, -0.12, p.y));
+  vec3 nearCol = mix(c0, c1, 0.16 + 0.26 * (1.0 - smoothstep(-0.05, 0.24, p.y)));
+  nearCol = mix(nearCol, c1 * 0.72, 0.35 * (1.0 - smoothstep(-0.12, 0.02, p.y)));
   float highlight = min(cap(p, vec2(-0.120, 0.355), vec2(-0.440, 0.405), 0.017, 0.010),
                         cap(p, vec2(-0.440, 0.200), vec2(-0.272, 0.070), 0.014, 0.009));
   nearCol = mix(nearCol, c2, 0.70 * fillw(highlight, 0.06));

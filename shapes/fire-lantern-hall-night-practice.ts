@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   float dTimberN = dTimber / H;
   float timberA = fillw(dTimberN, 0.25);
   float grain = vnoise(vec2(p.x * 3.5 + p_phase * 6.0, p.y * 18.0 + p_phase * 4.0));
-  float underBounce = smoothstep(0.68, 0.50, p.y) * litGlow;
+  float underBounce = (1.0 - smoothstep(0.50, 0.68, p.y)) * litGlow;
   vec3 woodCol = mix(c0, c1, clamp(0.14 * mix(grain, step(0.55, grain), S) + underBounce * 0.52, 0.0, 0.72));
 
   vec4 col = vec4(inked(c2, dCords / H), fillw(dCords / H, 0.28));

@@ -94,7 +94,7 @@ export const polishedWoodFloor = defineShape({
   float washMix = clamp(poolFalloff * (0.26 + 0.32 * p_sheen) * lit * (0.82 + 0.30 * woodGrain), 0.0, 0.62);
 
   // Glossy specular catch on plank bevels and grain ridges aligned with the dancer's light cone.
-  float sheenBand = exp(-pow((nx - p_glide * 0.55) / (0.50 + 0.20 * p_sheen), 2.0)) * smoothstep(0.95, 0.05, depth);
+  float sheenBand = exp(-pow(abs((nx - p_glide * 0.55) / (0.50 + 0.20 * p_sheen)), 2.0)) * (1.0 - smoothstep(0.05, 0.95, depth));
   float specMix = clamp(
     bevelLip * sheenBand * (0.20 + 0.40 * p_sheen) * lit
     + smoothstep(0.66, 0.95, woodGrain) * sheenBand * 0.26 * p_sheen,
@@ -381,9 +381,9 @@ export const woodGrainSheen = defineShape({
 
   // Restrained soft anisotropic varnish glow on soft themes only.
   float edgeFade = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
-  float g1 = soft * (0.12 + 0.22 * p_sheen) * lit * exp(-pow((uv.y - 0.48) / max(thick * 2.0, 0.045), 2.0)) * exp(-pow(ax1 / max(len1 * 0.76, 0.14), 2.0)) * edgeFade;
-  float g2 = soft * (0.09 + 0.16 * p_sheen) * lit * exp(-pow((uv.y + 0.06) / max(thick * 1.7, 0.04), 2.0)) * exp(-pow(ax2 / max(len2 * 0.76, 0.14), 2.0)) * edgeFade;
-  float g3 = soft * (0.08 + 0.14 * p_sheen) * lit * exp(-pow((uv.y + 0.64) / max(thick * 1.6, 0.04), 2.0)) * exp(-pow(ax3 / max(len3 * 0.76, 0.14), 2.0)) * edgeFade;
+  float g1 = soft * (0.12 + 0.22 * p_sheen) * lit * exp(-pow(abs((uv.y - 0.48) / max(thick * 2.0, 0.045)), 2.0)) * exp(-pow(ax1 / max(len1 * 0.76, 0.14), 2.0)) * edgeFade;
+  float g2 = soft * (0.09 + 0.16 * p_sheen) * lit * exp(-pow(abs((uv.y + 0.06) / max(thick * 1.7, 0.04)), 2.0)) * exp(-pow(ax2 / max(len2 * 0.76, 0.14), 2.0)) * edgeFade;
+  float g3 = soft * (0.08 + 0.14 * p_sheen) * lit * exp(-pow(abs((uv.y + 0.64) / max(thick * 1.6, 0.04)), 2.0)) * exp(-pow(ax3 / max(len3 * 0.76, 0.14), 2.0)) * edgeFade;
   float glowA = max(g1, max(g2, g3));
 
   float cover = max(bodyA, glowA);
@@ -435,7 +435,7 @@ export const dancerContactPool = defineShape({
 
   // Soft theme: smooth elliptical contact reflection pool + bright pointe glint.
   float softPool = exp(-pow(length(vec2(p.x / (rx * 0.95), p.y / (ry * 1.25))), 2.1)) * (0.46 + 0.36 * p_sheen) * lit;
-  float softPivot = smoothstep(0.032, -0.008, dPivot) * (0.82 + 0.18 * p_pulse);
+  float softPivot = (1.0 - smoothstep(-0.008, 0.032, dPivot)) * (0.82 + 0.18 * p_pulse);
   float softA = clamp(max(softPool, softPivot) * edgeFade, 0.0, 1.0);
   vec3 softCol = mix(c1, c0, clamp(softPool * 1.2, 0.0, 1.0));
   softCol = mix(softCol, c2, clamp(softPivot * 0.90, 0.0, 1.0));

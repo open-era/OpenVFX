@@ -44,7 +44,7 @@ export const pitchBloomSepals = defineShape({
   float dAll = min(dSepal, dCup);
 
   // Central midrib vein running along q.y = 0 and subtle lateral shading across each leaf blade.
-  float vein = exp(-pow(q.y / 0.022, 2.0)) * smoothstep(0.08, 0.25, t) * (1.0 - smoothstep(0.82, 0.98, t));
+  float vein = exp(-pow(abs(q.y / 0.022), 2.0)) * smoothstep(0.08, 0.25, t) * (1.0 - smoothstep(0.82, 0.98, t));
   float tipLight = smoothstep(0.58, 0.96, t);
   float cupShade = smoothstep(0.06, 0.42, r);
 
@@ -98,7 +98,7 @@ export const pitchBloomPetalRing = defineShape({
   float dPetal = max(dEdge, dEnds);
 
   // Subtle folded centerline crease and luminous petal rim; deepen base cup so petals separate cleanly in neon bloom.
-  float crease = exp(-pow(q.y / max(halfW * 0.18, 0.015), 2.0)) * smoothstep(0.1, 0.35, t) * (1.0 - smoothstep(0.85, 0.99, t));
+  float crease = exp(-pow(abs(q.y / max(halfW * 0.18, 0.015)), 2.0)) * smoothstep(0.1, 0.35, t) * (1.0 - smoothstep(0.85, 0.99, t));
   float edgeRim = smoothstep(-0.045, -0.004, dEdge) * smoothstep(0.24, 0.72, t);
   float baseCup = 1.0 - smoothstep(0.06, 0.62, t);
   float tipBloom = smoothstep(0.58, 0.98, t);

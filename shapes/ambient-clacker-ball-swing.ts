@@ -18,7 +18,7 @@ export const clackerWoodenBase = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
   float nDowels = clamp(floor(p_count + 0.5), 2.0, 4.0);
 
@@ -47,7 +47,7 @@ export const clackerWoodenBase = defineShape({
   vec3 frontRgb = mix(c1 * 0.72, c1 * 0.90, grainStep * 0.40);
 
   // Crisp satin bevel line separating the top deck from the front fascia.
-  float bevelLine = smoothstep(0.032, 0.005, abs(uv.y - midY)) * solidA;
+  float bevelLine = (1.0 - smoothstep(0.005, 0.032, abs(uv.y - midY))) * solidA;
   topRgb = mix(topRgb, c2 * (1.02 + 0.20 * p_glow), bevelLine * 0.65);
 
   // Pre-drilled circular/oval dowel sockets recessed cleanly into the wooden top deck!
@@ -61,8 +61,8 @@ export const clackerWoodenBase = defineShape({
       float hy = (0.10 + ((mod(fi, 2.0) < 0.5) ? -0.03 : 0.03)) * sc;
       vec2 hq = vec2((uv.x - hx) / max(0.088 * sc, 0.01), (uv.y - hy) / max(0.042 * sc, 0.01));
       float hr = length(hq);
-      holeMask = max(holeMask, smoothstep(1.05, 0.80, hr));
-      holeRim = max(holeRim, smoothstep(0.24, 0.04, abs(hr - 1.05)));
+      holeMask = max(holeMask, (1.0 - smoothstep(0.80, 1.05, hr)));
+      holeRim = max(holeRim, (1.0 - smoothstep(0.04, 0.24, abs(hr - 1.05))));
     }
   }
 
@@ -98,7 +98,7 @@ export const clackerDowelFrame = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float prog = clamp(p_progress, 0.0, 1.0);
@@ -140,11 +140,11 @@ export const clackerDowelFrame = defineShape({
       if (dPost < minD) {
         minD = dPost;
         float xRel = clamp((uv.x - dx) / max(postW, 0.01), -1.0, 1.0);
-        float cylLit = smoothstep(0.65, -0.55, xRel);
+        float cylLit = (1.0 - smoothstep(-0.55, 0.65, xRel));
         float grain = 0.5 + 0.5 * sin(uv.y * 36.0 + xRel * 4.0 + fi);
         vec3 woodCol = mix(c1 * 0.78, c0 * (0.98 + 0.10 * grain), mix(cylLit, step(0.44, cylLit), flatMode));
         // Subtle chamfered tenon ring glowing softly at the joint on tap!
-        float jointBand = smoothstep(0.07, 0.0, abs(uv.y - (yBot + 0.03)));
+        float jointBand = (1.0 - smoothstep(0.0, 0.07, abs(uv.y - (yBot + 0.03))));
         woodCol = mix(woodCol, c2 * 1.15, jointBand * (0.28 + 0.72 * tapFlash));
         bestRgb = woodCol;
       }
@@ -179,8 +179,8 @@ export const clackerDowelFrame = defineShape({
   float sheenU = clamp(sinceLock / 0.28, 0.0, 1.0);
   float sheenX = mix(-barHalfW * 1.15, barHalfW * 1.15, sheenU);
   float sheenActive = step(barSeat, prog) * (1.0 - smoothstep(0.85, 1.0, sheenU));
-  float sheenWave = exp(-pow((uv.x - sheenX) / max(0.22 * sc, 0.04), 2.0)) * sheenActive;
-  float topEdgeLine = smoothstep(0.026, 0.004, abs(uv.y - (barY + barHalfH * 0.55)));
+  float sheenWave = exp(-pow(abs((uv.x - sheenX) / max(0.22 * sc, 0.04)), 2.0)) * sheenActive;
+  float topEdgeLine = (1.0 - smoothstep(0.004, 0.026, abs(uv.y - (barY + barHalfH * 0.55))));
 
   if (dHooks < minD && uBar > 0.15) {
     minD = dHooks;

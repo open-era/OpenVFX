@@ -92,9 +92,9 @@ vec4 shape(vec2 uv) {
   float rimDepth = smoothstep(-0.16, -0.01, d);
   vec3 col = mix(c0, c2, 0.78 * rimDepth);
 
-  float glossMask = smoothstep(-0.04, -0.09, d);
-  float shine1 = smoothstep(0.17, 0.04, length((p - vec2(-0.11, 0.11) * p_open) * vec2(1.0, 1.55)));
-  float shine2 = smoothstep(0.1, 0.02, length(p - vec2(0.14, -0.08) * p_open));
+  float glossMask = (1.0 - smoothstep(-0.09, -0.04, d));
+  float shine1 = (1.0 - smoothstep(0.04, 0.17, length((p - vec2(-0.11, 0.11) * p_open) * vec2(1.0, 1.55))));
+  float shine2 = (1.0 - smoothstep(0.02, 0.1, length(p - vec2(0.14, -0.08) * p_open)));
   // A broad reflected band breaks up along the wet fingers and vanishes with matte ink.
   float band = smoothstep(-0.17, -0.06, d) * (1.0 - smoothstep(-0.06, -0.01, d)) * smoothstep(-0.35, 0.17, dir.y);
   float glossAmt = clamp(((shine1 * 0.9 + shine2 * 0.5) * glossMask + band * 0.72) * p_gloss, 0.0, 0.92);

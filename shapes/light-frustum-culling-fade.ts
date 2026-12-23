@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
   float frameCov = fillw(dFrame, 0.20);
   float tickCov = fillw(dTicks, 0.18);
 
-  float edgeGuard = smoothstep(1.0, 0.78, abs(uv.x)) * smoothstep(1.0, 0.78, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.78, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.78, 1.0, abs(uv.y)));
   float bandT = clamp((q.x - edgeX) / fadeW, 0.0, 1.0);
   float inBandY = 1.0 - smoothstep(halfH * 0.82, halfH * 1.02, abs(q.y));
   float inBandX = smoothstep(-0.06 * p_softness, 0.04, q.x - edgeX) * (1.0 - smoothstep(0.45, 1.02, bandT));
@@ -128,7 +128,7 @@ vec4 shape(vec2 uv) {
   float spanHalf = max(p_spanHalf, 0.25);
   float fadeW = max(p_fadeW, 0.12);
   float soft = max(p_softness, 0.2);
-  float edgeGuard = smoothstep(1.0, 0.78, abs(uv.x)) * smoothstep(1.0, 0.76, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.78, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.76, 1.0, abs(uv.y)));
 
   float shiftedX = q.x - p_slide;
   float rawIdx = floor((shiftedX + spanHalf) / slot);
@@ -288,7 +288,7 @@ export const lanternHaloBand = defineShape({
   float rawIdx = floor((shiftedX + spanHalf) / slot);
   float baseIdx = clamp(rawIdx, 0.0, max(p_count - 1.0, 0.0));
   float pxEdgeT = clamp((q.x - p_edgeX) / fadeW, 0.0, 1.0);
-  float edgeGuard = smoothstep(1.0, 0.76, abs(uv.x)) * smoothstep(1.0, 0.74, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.76, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.74, 1.0, abs(uv.y)));
 
   if (EDGE > 0.2) {
     // Seamless 3-neighbour halo accumulation: zero vertical cell seams even at max lanternGlow.

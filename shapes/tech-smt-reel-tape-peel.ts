@@ -55,9 +55,9 @@ export const smtCarrierStrip = defineShape({
   // 1 behind the peel (exposed/unsealed!), 0 ahead (still covered under film)
   float unsealed = smoothstep(peelX + 0.07, peelX - 0.05, q.x);
   // Crisp bright zip-seam flash across the tape right at peelX
-  float seamLine = exp(-pow((q.x - peelX) / (0.045 + 0.03 * p_tug), 2.0)) * step(-0.78, peelX) * step(peelX, 0.80);
+  float seamLine = exp(-pow(abs((q.x - peelX) / (0.045 + 0.03 * p_tug)), 2.0)) * step(-0.78, peelX) * step(peelX, 0.80);
   // Thin glowing unsealed heat-seal rail along the bottom edge behind peelX
-  float railEdge = exp(-pow((q.y + 0.31) / 0.04, 2.0)) * unsealed;
+  float railEdge = exp(-pow(abs((q.y + 0.31) / 0.04), 2.0)) * unsealed;
 
   // Punch sprocket holes cleanly through the plastic strip
   float dBody = max(dStrip, -dHole);

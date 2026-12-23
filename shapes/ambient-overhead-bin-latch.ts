@@ -52,7 +52,7 @@ vec4 shape(vec2 uv) {
   float bayLight = smoothstep(-0.36, 0.32, uv.y) * openAmt * clamp(p_glow, 0.2, 1.5);
   vec3 bayCol = mix(c1 * 0.62, mix(c1, c2, 0.38), clamp(bayLight * 0.55, 0.0, 0.55));
   // Thin crisp shadow line opening right above the lower shelf lip beneath the lifting lid.
-  float seamLine = smoothstep(0.055, 0.01, abs(uv.y - (-0.28 + 0.03 * openAmt))) * step(-0.34, uv.x) * step(uv.x, 0.52);
+  float seamLine = (1.0 - smoothstep(0.01, 0.055, abs(uv.y - (-0.28 + 0.03 * openAmt)))) * step(-0.34, uv.x) * step(uv.x, 0.52);
   bayCol = mix(bayCol, c1 * 0.32, seamLine * (0.35 + 0.65 * openAmt));
 
   // Crisp cabin shell frame shading.
@@ -60,7 +60,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(bayCol, frameCol, isFrame);
 
   // Bright overhead cabin LED valance & hinge pin highlight.
-  float pinMask = smoothstep(0.095, 0.035, length(uv - vec2(-0.42, 0.24)));
+  float pinMask = (1.0 - smoothstep(0.035, 0.095, length(uv - vec2(-0.42, 0.24))));
   col = mix(col, c2, clamp(ledMask * 0.94 + pinMask * 0.62, 0.0, 1.0));
 
   vec3 haloCol = mix(c2, c0, 0.35);
@@ -103,14 +103,14 @@ vec4 shape(vec2 uv) {
   float a = max(cov, glowA);
 
   // Crisp top contour highlight + thin underside shadow bevel line.
-  float underBevel = smoothstep(0.02, -0.11, p.y);
+  float underBevel = (1.0 - smoothstep(-0.11, 0.02, p.y));
   float topRim = smoothstep(0.02, 0.12, p.y);
   vec3 col = mix(c0, c1, underBevel * 0.68);
   col = mix(col, c2, topRim * 0.30);
 
   // Highlight the latch handle & flash a crisp glint when the catch releases.
   float latchMask = fillw(latch, 0.45);
-  float pinMask = smoothstep(0.095, 0.035, length(uv - vec2(-0.58, 0.0)));
+  float pinMask = (1.0 - smoothstep(0.035, 0.095, length(uv - vec2(-0.58, 0.0))));
   col = mix(col, c2, clamp(latchMask * (0.76 + 0.24 * p_glint) + pinMask * 0.58, 0.0, 1.0));
 
   vec3 haloCol = mix(c0, c2, 0.4);

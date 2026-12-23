@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float f = fract(t);
   float s = sunwards(uv, row);
   float lit = smoothstep(0.0, 0.3, p_front - s);
-  float band = exp(-pow((p_front - s) / 0.07, 2.0)) * step(-0.2, p_front);
+  float band = exp(-pow(abs((p_front - s) / 0.07), 2.0)) * step(-0.2, p_front);
   float shaded = shadedRow(row) * (1.0 - p_cloud);
   float dim = 1.0 - 0.45 * shaded;
   float soft = clamp((EDGE - 0.2) * 5.0, 0.0, 1.0);

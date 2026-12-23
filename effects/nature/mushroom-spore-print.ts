@@ -16,7 +16,7 @@ export default defineEffect({
   duration: 2.4,
   extent: 2.4,
   extentMax: 2.9,
-  kind: 'growth',
+  kind: 'creep',
   objects: ['paper'],
   params: {
     size: { default: 2.25, min: 1.6, max: 2.7, about: 'Half-size of the specimen sheet and its print in world units.' },
@@ -34,6 +34,7 @@ export default defineEffect({
     chestnut: { about: 'Wide russet gills leave a coarse field specimen on warm cream paper.', colors: ['#edb680', '#603728', '#ffdda0'], params: { count: 18, load: 1.24, stalk: 0.24, curl: -0.19 } },
     violet: { about: 'Fine violet spokes curl into a dense print on a lavender specimen sheet.', colors: ['#bc9ae9', '#4d2c84', '#c6bdff'], params: { count: 46, bleed: 0.68, curl: 0.45, radius: 0.86 } },
     button: { about: 'A small, quickly developing cap leaves a sparse ring of stray spores.', speed: 1.25, params: { radius: 0.56, count: 23, scatter: 0.72, bleed: 0.15, settle: 0.32 } },
+    crowded: { about: 'Tightly packed sage gills bunch right around a tiny stalk scar on a pale specimen sheet.', colors: ['#e4e6da', '#2b3530', '#c2b98a'], params: { stalk: 0.08, count: 52, load: 1.3, bleed: 0.16, curl: 0.32, scatter: 0.68 } },
   },
   build(fx) {
     const { size, radius, count, stalk, curl, load, bleed, settle, scatter, fold } = fx.p as Record<

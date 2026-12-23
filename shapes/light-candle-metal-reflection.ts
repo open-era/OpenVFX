@@ -76,15 +76,15 @@ export const curvedMetalSurface = defineShape({
   float litStrength = 0.45 + 0.55 * p_flicker;
 
   // Warm candle light pool wrapping around the curved belly (restrained so flame stays crisp on top).
-  float warmColumn = exp(-pow(dxAxis / (0.42 + 0.14 * p_flicker), 2.0)) * exp(-pow((np.y + 0.02) * 1.25, 2.0));
+  float warmColumn = exp(-pow(abs(dxAxis / (0.42 + 0.14 * p_flicker)), 2.0)) * exp(-pow(abs((np.y + 0.02) * 1.25), 2.0));
   float washMix = clamp(warmColumn * 0.56 * litStrength * (0.80 + 0.32 * grain), 0.0, 0.68);
 
   // Curved metallic rim bevels and specular flank highlight column.
   float rimInset = min(localHalfW * asp, localHalfH) * 0.10;
   float rimBevel = clamp(1.0 - abs(dBody + rimInset) / max(0.024, PIXEL * 1.25), 0.0, 1.0);
   float topArcGlint = smoothstep(-rimInset * 1.15, -0.005, dBody) * step(dBody, 0.004) * smoothstep(0.15, 0.85, np.y);
-  float botArcGlint = smoothstep(-rimInset * 1.15, -0.005, dBody) * step(dBody, 0.004) * smoothstep(-0.25, -0.88, np.y);
-  float flankCol = exp(-pow((np.x + sDir * 0.62) / 0.11, 2.0)) * smoothstep(0.96, 0.22, abs(np.y));
+  float botArcGlint = smoothstep(-rimInset * 1.15, -0.005, dBody) * step(dBody, 0.004) * (1.0 - smoothstep(-0.88, -0.25, np.y));
+  float flankCol = exp(-pow(abs((np.x + sDir * 0.62) / 0.11), 2.0)) * (1.0 - smoothstep(0.22, 0.96, abs(np.y)));
 
   // Soft theme shading: deep shaded metal (c0) -> warm curved wash (c1) -> rim bevels & metallic sheen (c2).
   vec3 softCol = c0 * clamp(cylLuma, 0.38, 1.02);

@@ -24,7 +24,7 @@ export const dawnPlain = defineShape({
   float r = 0.15 + 0.16 * h3 * h2 + 0.06 * h2;
   float d = length(f - off) / r;
   float bowl = d < 1.0 ? -(1.0 - d * d) : 0.0;
-  float rim = exp(-pow((d - 1.0) / 0.2, 2.0)) * 0.5;
+  float rim = exp(-pow(abs((d - 1.0) / 0.2), 2.0)) * 0.5;
   return (0.45 * bowl + rim * 0.7) * r;
 }
 float terrain(vec2 p) {

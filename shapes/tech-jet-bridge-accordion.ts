@@ -126,7 +126,7 @@ vec4 shape(vec2 uv) {
     // Smooth ease-out slide for each individual nested section!
     float eased = 1.0 - (1.0 - localE) * (1.0 - localE) * (1.0 - localE);
     // Lock clunk flash fires right as localE hits 1.0!
-    float fHit = exp(-pow((ext - s1) * 14.0, 2.0)) * step(0.05, ext);
+    float fHit = exp(-pow(abs((ext - s1) * 14.0), 2.0)) * step(0.05, ext);
     float segLen = segSpan * (0.28 + 0.72 * eased);
     float xL = prevEnd - (i > 0 ? 0.06 : 0.0);
     float xR = xL + segLen;

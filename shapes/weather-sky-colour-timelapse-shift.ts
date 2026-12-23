@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   float softBot = smoothstep(-0.08, 0.24, q.y - baseLine);
   float softMask = radialFade * softTop * softBot;
 
-  float horizonBand = exp(-pow((h - 0.22) * 4.0, 2.0)) * (0.30 + 0.70 * sweep);
+  float horizonBand = exp(-pow(abs((h - 0.22) * 4.0), 2.0)) * (0.30 + 0.70 * sweep);
   vec3 softRgb = mix(c1, c0, clearZone);
   softRgb = mix(softRgb, c2, clamp(crestZone * 0.80 + horizonBand * 0.40 * tintAmt, 0.0, 0.92));
   float softAlpha = softMask * wisps * clamp(0.46 + 0.34 * p_tint, 0.30, 0.88) * smoothstep(0.015, 0.18, open);
@@ -201,7 +201,7 @@ vec4 shape(vec2 uv) {
   float dRidge = max(max(uv.y - openCrest, foot - uv.y), abs(uv.x) - rockSlope);
 
   // Mesa rock shading: secondary basalt body, sunlit primary escarpment lip and layered canyon strata.
-  float crestRim = smoothstep(0.16, 0.0, openCrest - uv.y);
+  float crestRim = (1.0 - smoothstep(0.0, 0.16, openCrest - uv.y));
   float strataA = 1.0 - smoothstep(0.0, 0.042, abs(uv.y - (openCrest - 0.17 + 0.025 * sin(uv.x * 6.0))));
   float strataB = 1.0 - smoothstep(0.0, 0.036, abs(uv.y - (openCrest - 0.32 - 0.02 * cos(uv.x * 4.5))));
   vec3 ridgeRgb = mix(c1, c0, clamp(crestRim * 0.72 + strataA * 0.28 + strataB * 0.16, 0.0, 0.86));
@@ -244,7 +244,7 @@ vec4 shape(vec2 uv) {
 
       // Horizontal structural cooling louvers along the spire.
       float localH = clamp((uv.y - baseY) / max(rigH, 0.04), 0.0, 1.0);
-      float ribs = step(0.18, localH) * step(localH, 0.80) * smoothstep(0.026, 0.004, abs(fract(localH * 5.0) - 0.5) * 0.16);
+      float ribs = step(0.18, localH) * step(localH, 0.80) * (1.0 - smoothstep(0.004, 0.026, abs(fract(localH * 5.0) - 0.5) * 0.16));
       ribMask = max(ribMask, ribs * step(dMast, 0.01));
 
       // Secondary collar ring right beneath the diffuser nozzle.

@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
     float a = max(aBody, aPen) * edgeFade;
     vec3 body = mix(c0 * 0.72, c0 * 1.08, smoothstep(-0.85, 0.65, uv.y));
     vec3 warmCol = mix(c2, c1, smoothstep(0.0, reach, d));
-    vec3 col = mix(warmCol, body, smoothstep(0.02, -0.06, d));
+    vec3 col = mix(warmCol, body, (1.0 - smoothstep(-0.06, 0.02, d)));
     return vec4(col, clamp(a, 0.0, 1.0));
   }
   float inside = fillw(d, 0.35);

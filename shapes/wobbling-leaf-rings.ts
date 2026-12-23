@@ -344,7 +344,7 @@ vec4 shape(vec2 uv) {
 
   // Wet sheen sliding across the rocking leaf.
   float slide = 0.28 * sin(t + ph * 2.0);
-  float sheen = exp(-pow((q.x - 0.08 - slide) * 2.1, 2.0)) * (1.0 - smoothstep(0.12, 0.36, abs(r.y + 0.06)));
+  float sheen = exp(-pow(abs((q.x - 0.08 - slide) * 2.1), 2.0)) * (1.0 - smoothstep(0.12, 0.36, abs(r.y + 0.06)));
 
   float bodyCov = fillw(duv, 0.4);
   float stemCov = fillw(stemUv, 0.12);

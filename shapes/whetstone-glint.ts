@@ -73,7 +73,7 @@ export const honeBlade = defineShape({
   float band = 1.0 - smoothstep(0.0, 0.30, abs(q.x - p_sheen));
   vec3 steel = mix(c0 * 0.98, c0 * 0.52, 0.65 * h);
   steel = mix(steel, c1, 0.7 * band * (1.0 - smoothstep(0.7, 0.98, h)));
-  steel = mix(steel, c1, smoothstep(0.17, 0.02, h));
+  steel = mix(steel, c1, (1.0 - smoothstep(0.02, 0.17, h)));
   steel *= 1.0 - 0.25 * smoothstep(0.84, 1.0, h);
   steel *= 0.93 + 0.12 * vnoise(q * vec2(30.0, 12.0) + PLAY * 17.0);
   // Handle in the accent colour with a little grain and two rivet pins.

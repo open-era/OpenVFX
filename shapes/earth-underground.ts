@@ -65,8 +65,8 @@ vec4 shape(vec2 uv) {
   float dy = max(uv.y - p_top, bot - uv.y) * SIZE.y;
   float d = max(dx, dy) / SIZE.y;
   vec3 col = bandColour(bandCoord(uv.y), q);
-  float lit = 0.6 + 0.5 * rnd - 0.1 * nx + 0.3 * exp(-pow((nx + 0.5) * 5.0, 2.0));
-  float sh = exp(-pow((uv.y + uv.x * 0.5 - p_shine) * 6.0, 2.0)) * p_amt;
+  float lit = 0.6 + 0.5 * rnd - 0.1 * nx + 0.3 * exp(-pow(abs((nx + 0.5) * 5.0), 2.0));
+  float sh = exp(-pow(abs((uv.y + uv.x * 0.5 - p_shine) * 6.0), 2.0)) * p_amt;
   col = col * lit * (1.0 + 1.1 * sh);
   return vec4(inked(col, d), fillw(d, 0.12));
 }`,
@@ -112,7 +112,7 @@ export const spoil = defineShape({
   vec2 q = uv * SIZE;
   float ax = abs(q.x);
   float xc = p_bore + 0.4;
-  float g = max(0.0, 1.0 - pow((ax - xc) / 0.55, 2.0));
+  float g = max(0.0, 1.0 - pow(abs((ax - xc) / 0.55), 2.0));
   g = g * sqrt(g);
   float rough = 0.8 + 0.4 * vnoise(vec2(q.x * 6.0, 1.7 + floor(PLAY * 50.0)));
   float surf = p_top * SIZE.y + p_pile * g * rough;
@@ -120,7 +120,7 @@ export const spoil = defineShape({
   d = max(d, (0.03 - g) * 0.6) / SIZE.y;
   float n = vnoise(q * 9.0);
   vec3 col = mix(c0, c1, n) * 0.85;
-  col = mix(col, c2, 0.4 * smoothstep(0.35, 0.0, surf - q.y));
+  col = mix(col, c2, 0.4 * (1.0 - smoothstep(0.0, 0.35, surf - q.y)));
   return vec4(inked(col, d), fillw(d, 0.2));
 }`,
 });

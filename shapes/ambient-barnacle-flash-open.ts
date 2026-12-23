@@ -332,7 +332,7 @@ export const barnacleRock = defineShape({
     rock = mix(rock, c0, 0.22 * lit * smoothstep(0.18, 0.55, uv.y));
   }
   // Darker wet lower face
-  rock = mix(rock, c1 * 0.55, smoothstep(-0.22, -0.66, uv.y) * 0.70);
+  rock = mix(rock, c1 * 0.55, (1.0 - smoothstep(-0.66, -0.22, uv.y)) * 0.70);
   // Damp glint flecks on the upper face
   float gn = vnoise(uv * vec2(14.0, 18.0) + 9.0);
   float fleck = EDGE < 0.2 ? step(0.88, gn) : smoothstep(0.86, 0.97, gn);

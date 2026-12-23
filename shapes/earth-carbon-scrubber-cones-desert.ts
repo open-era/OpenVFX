@@ -18,7 +18,7 @@ export const scrubberDuneBase = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
   float scour = clamp(p_scour, 0.2, 2.2);
   float tint = clamp(p_tint, 0.0, 1.0);
@@ -52,12 +52,12 @@ export const scrubberDuneBase = defineShape({
   float rippleStep = mix(ripple, step(0.48, ripple), flatMode);
 
   // Windward (left) sunlit slope vs shaded leeward (right) slope, warmed by shellTint.
-  float sunSide = smoothstep(0.65, -0.55, xn);
+  float sunSide = (1.0 - smoothstep(-0.55, 0.65, xn));
   vec3 sandBase = mix(c1 * 0.86, c0 * (0.94 + 0.14 * tint), 0.30 + 0.54 * sunSide * yFrac);
   vec3 rgb = mix(sandBase * 0.86, mix(c0, c2, 0.28 + 0.32 * tint), rippleStep * (0.42 + 0.28 * yFrac));
 
   // Bright wind-scoured sand lip hugging the crest where the tower base seats into the dune.
-  float crestBand = smoothstep(0.09, 0.0, abs(uv.y - topY)) * smoothstep(0.85, 0.18, abs(xn));
+  float crestBand = (1.0 - smoothstep(0.0, 0.09, abs(uv.y - topY))) * (1.0 - smoothstep(0.18, 0.85, abs(xn)));
   rgb = mix(rgb, c2 * 1.12, crestBand * (0.52 + 0.36 * clamp(scour * 0.6, 0.0, 1.0)));
   rgb = inked(rgb, dDune);
 
@@ -88,7 +88,7 @@ export const scrubberConeTower = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float rDepth = clamp(p_ribDepth, 0.25, 2.0);
@@ -104,8 +104,8 @@ export const scrubberConeTower = defineShape({
 
   // Architectural flared plinth foot, sleek tapering cone shaft, subtle mid-band collar and beveled saucer crown.
   float footFlare = 0.08 * pow(1.0 - hNorm, 3.2);
-  float midRing = 0.014 * exp(-pow((hNorm - 0.52) * 26.0, 2.0));
-  float crownFlare = 0.055 * exp(-pow((hNorm - 0.96) * 18.0, 2.0));
+  float midRing = 0.014 * exp(-pow(abs((hNorm - 0.52) * 26.0), 2.0));
+  float crownFlare = 0.055 * exp(-pow(abs((hNorm - 0.96) * 18.0), 2.0));
   float widthScale = 0.42 + 0.58 * smoothstep(0.0, 0.55, op);
   float halfW = (mix(0.45, 0.19, pow(hNorm, 0.92)) + footFlare + midRing + crownFlare) * widthScale;
 
@@ -163,24 +163,24 @@ export const scrubberConeTower = defineShape({
   bodyRgb = mix(bodyRgb, c2 * (1.02 + 0.18 * tint), mix(ridgeHi, step(0.46, ridgeHi) * 0.72, flatMode));
 
   // Horizontal mid-collar seam band (architectural joint around the middle of the cone).
-  float seamLine = smoothstep(0.024, 0.0, abs(hNorm - 0.52));
+  float seamLine = (1.0 - smoothstep(0.0, 0.024, abs(hNorm - 0.52)));
   bodyRgb = mix(bodyRgb, c1 * 0.62, seamLine * 0.55);
 
   // Lower intake vent louvre band with warm inner sorbent glow peeking through the slots.
-  float ventBand = smoothstep(0.07, 0.10, hNorm) * smoothstep(0.22, 0.19, hNorm);
+  float ventBand = smoothstep(0.07, 0.10, hNorm) * (1.0 - smoothstep(0.19, 0.22, hNorm));
   float ventSlots = step(0.25, sin(ribArg));
-  float ventMask = ventBand * (1.0 - ventSlots * 0.88) * smoothstep(0.90, 0.72, abs(xNorm));
+  float ventMask = ventBand * (1.0 - ventSlots * 0.88) * (1.0 - smoothstep(0.72, 0.90, abs(xNorm)));
   vec3 ventRgb = mix(c1 * 0.52, c2 * 1.08, 0.34 + 0.24 * sin(ph + hNorm * 6.0));
   bodyRgb = mix(bodyRgb, ventRgb, ventMask * 0.85);
 
   // Upper collar rim band just under the beveled crown saucer.
-  float collarBand = smoothstep(0.89, 0.92, hNorm) * smoothstep(0.98, 0.95, hNorm);
+  float collarBand = smoothstep(0.89, 0.92, hNorm) * (1.0 - smoothstep(0.95, 0.98, hNorm));
   bodyRgb = mix(bodyRgb, mix(c2, c0, 0.30) * 1.08, collarBand * 0.66);
 
   // Beveled crown saucer cap with slow rotating 3-blade fan shadow inside the aperture (exact 1 turn per period!).
   float fanAng = atan(capQ.y, capQ.x) - ph;
   float fanBlades = 0.5 + 0.5 * cos(fanAng * 3.0);
-  float innerHole = smoothstep(0.76, 0.56, capR);
+  float innerHole = (1.0 - smoothstep(0.56, 0.76, capR));
   vec3 rimRgb = mix(c0 * 0.96, c2 * 1.18, smoothstep(0.50, 0.95, capR));
   vec3 fanRgb = mix(c1 * 0.64, c2 * 1.12, mix(fanBlades * 0.75, step(0.52, fanBlades) * 0.75, flatMode));
   vec3 capRgb = mix(rimRgb, fanRgb, innerHole);

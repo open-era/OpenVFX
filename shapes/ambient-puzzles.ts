@@ -2,7 +2,7 @@
 // match costs one draw item, not one per tile. Every size here is in effect units, read through SIZE.
 import { defineShape } from '../core/define.ts';
 
-const BACK = `float outBack(float x) { return 1.0 + 2.70158 * pow(x - 1.0, 3.0) + 1.70158 * pow(x - 1.0, 2.0); }`;
+const BACK = `float outBack(float x) { return 1.0 + 2.70158 * pow(x - 1.0, 3.0) + 1.70158 * pow(abs(x - 1.0), 2.0); }`;
 
 /**
  * A row of cut gems, each an octagon with a flat table and eight crown facets. c0 is the body, c1 the lit facets and

@@ -27,11 +27,6 @@ function wire(fx: Fx<Params>, calm: boolean) {
   const shine = (u: number) => show(u) * (1 - clamp01((u - travel - 0.055) / 0.14));
   const swayDir = fx.rand.sign();
   const glintTilt = fx.rand.range(-0.1, 0.1);
-  // Suspend the wire above the floor so its full sag and helical ripple stay visible in 3D.
-  // Offset the terminal meshes along away so their 30°-down flat silhouette matches height in 2D.
-  const height = 1.85;
-  const back = height * (2 - Math.sqrt(3));
-  const midZ = -back;
   // A short packet of transverse 3D waves travels between two fixed terminal insulators.
   function path(s: number, u: number): Vec3 {
     const d = s - front(u);
@@ -40,7 +35,7 @@ function wire(fx: Fx<Params>, calm: boolean) {
     const bend = calm ? 0 : envWave * Math.cos(TAU * waves * d);
     const zWave = calm ? 0 : envWave * Math.sin(TAU * waves * d) * 1.15 * swayDir;
     const zBow = 4 * s * (1 - s) * (0.42 + 0.45 * sag) * swayDir;
-    return [(s - 0.5) * span, height + 4 * s * (1 - s) * (bend - sag), midZ + zBow + zWave];
+    return [(s - 0.5) * span, 4 * s * (1 - s) * (bend - sag), zBow + zWave];
   }
   const pos = (u: number): Vec3 => path(front(u), u);
   const cable = { name: 'wire', path, segments: 80, taper: () => 1, alpha: show };
@@ -55,10 +50,10 @@ function wire(fx: Fx<Params>, calm: boolean) {
     width: u => gauge * k * show(u) * 0.35, color: 'accent', glow: 0.15,
   });
   for (const side of [-1, 1] as const) {
-    const socket: Vec3 = [side * span * 0.5, height, midZ];
+    const socket: Vec3 = [side * span * 0.5, 0, 0];
     fx.mesh({
       name: 'contacts',
-      pos: [socket[0], back, height],
+      pos: [socket[0], 0, 0],
       geometry: TERMINAL_LATHE,
       size: u => 1.55 * gauge * k * show(u),
       variation: 0,
@@ -114,7 +109,6 @@ export default defineEffect({
   timing: 'once',
   duration: 1.2,
   extent: 3.8,
-  center: [0, 1.85],
   extentMax: 4.9,
   kind: 'pathpulse',
   objects: ['wire', 'contacts'],

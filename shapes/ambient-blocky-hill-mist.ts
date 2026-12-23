@@ -200,7 +200,7 @@ vec4 shape(vec2 uv) {
 
   // Clean quad-border margin so neither soft glow nor billows ever clip against the quad boundary.
   float quadWin = (1.0 - smoothstep(0.76, 0.95, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.95, abs(uv.y)));
-  float softAlpha = smoothstep(0.11, -0.11, dSoft) * quadWin * mix(0.76, 1.04, cloudTex) * clamp(0.62 + 0.28 * dens, 0.46, 0.95);
+  float softAlpha = (1.0 - smoothstep(-0.11, 0.11, dSoft)) * quadWin * mix(0.76, 1.04, cloudTex) * clamp(0.62 + 0.28 * dens, 0.46, 0.95);
   float flatAlpha = fillw(d, 0.05) * step(abs(uv.x), 0.92) * step(abs(uv.y), 0.92);
   float a = mix(clamp(softAlpha, 0.0, 0.95), flatAlpha, c);
 

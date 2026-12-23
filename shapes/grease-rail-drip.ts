@@ -21,7 +21,7 @@ export const railBar = defineShape({
   col = mix(col, c1, 0.42 * web);
   // Top flange catches light; the bottom flange drops into shadow.
   col = mix(col, c2, 0.32 * smoothstep(0.42, 0.79, y));
-  col = mix(col, c1, 0.55 * smoothstep(-0.34, -0.79, y));
+  col = mix(col, c1, 0.55 * (1.0 - smoothstep(-0.79, -0.34, y)));
   // Seams where the web joins each flange.
   float seam = abs(abs(y) - 0.40);
   col = mix(col, c1, 0.72 * (1.0 - smoothstep(0.012, 0.06, seam)));

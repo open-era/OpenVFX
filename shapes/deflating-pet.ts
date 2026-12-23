@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   vec3 pale = mix(c2, c1, 0.55 * (1.0 - lit)) * (0.55 + 0.60 * lit);
 
   vec3 col = fur;
-  float under = smoothstep(0.06, -0.50, q.y);
+  float under = (1.0 - smoothstep(-0.50, 0.06, q.y));
   col = mix(col, furDeep, under * 0.78);
   float spots = 1.0;
   for (int i = 0; i < 3; i++) {
@@ -80,7 +80,7 @@ vec4 shape(vec2 uv) {
   }
 
   vec3 tailCol = mix(c1, c0, 0.18 + 0.50 * lit);
-  float tip = smoothstep(-1.98, -2.40, ta);
+  float tip = (1.0 - smoothstep(-2.40, -1.98, ta));
   tailCol = mix(tailCol, pale, tip * 0.9);
   col = mix(col, shade, fillw(tail - 0.014, 0.04));
   col = mix(col, tailCol, fillw(tail, 0.04));

@@ -215,7 +215,7 @@ vec4 shape(vec2 uv) {
   if (S > 0.5) return vec4(inked(col, dMask), cover);
 
   float softA = cover * clamp((0.38 + 0.26 * rim * p_front + 0.10 * grain + 0.28 * vein) * p_weight, 0.0, 0.84);
-  float glow = EDGE * 0.26 * halo(max(dMask, 0.0), 0.07) * p_front * smoothstep(1.0, 0.9, r);
+  float glow = EDGE * 0.26 * halo(max(dMask, 0.0), 0.07) * p_front * (1.0 - smoothstep(0.9, 1.0, r));
   return vec4(col, clamp(max(softA, glow), 0.0, 1.0));
 }`,
 });

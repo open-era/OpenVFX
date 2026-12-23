@@ -21,7 +21,7 @@ export default defineEffect({
     zh: ['进入镜子时折痕泛蓝光', '纸飞机飞入镜中', '折纸折痕闪光', '穿过镜面'],
   },
   events: ['teleport.out'],
-  timing: 'once', duration: 1.5, extent: 2.05, extentMax: 2.55, center: [-0.7, 1.76],
+  timing: 'once', duration: 1.5, extent: 2.05, extentMax: 2.55, center: [-0.7, 0],
   kind: 'sweep', objects: ['mirror', 'paper', 'reflection'], elemental: true,
   params: {
     height: { default: 1.72, min: 1.38, max: 2.12, about: 'Half height of the standing mirror.' },
@@ -53,17 +53,17 @@ export default defineEffect({
     const contact = (u: number) => Math.sin(Math.PI * through(u));
     const cut = (u: number) => through(u) * 1.05;
     const glimmer = (u: number) => Math.max(0, cut(u) + 0.12 - glide(u));
-    const y = (u: number) => 1.76 + lean * unfold(u) + 0.12 * glide(u);
+    const y = (u: number) => lean * unfold(u) + 0.12 * glide(u);
     const mirrorDepth = 0.26;
     const glassZ = mirrorDepth * 0.5 + 0.01;
     // Solid extruded bevel backing gives the standing oval mirror real depth in 3D while hiding cleanly inside the face in 2D.
     fx.mesh({
-      name: 'mirror', pos: [0, 0, 1.76], size: open, fallback: 'none',
+      name: 'mirror', pos: [0, 0, 0], size: open, fallback: 'none',
       geometry: { kind: 'extrude', outline: ellipseOutline(radius * 0.93, height * 0.93), depth: mirrorDepth },
       color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0.14,
     });
     fx.shape(creaseMirror, {
-      name: 'mirror', pos: [0, 1.76, glassZ], facing: 'upright', size: [u => radius * open(u), u => height * open(u)],
+      name: 'mirror', pos: [0, 0, glassZ], facing: 'upright', size: [u => radius * open(u), u => height * open(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.04,
       p: { shift: u => quiet ? 0 : 0.25 * Math.cos(Math.PI * u), ripple: u => quiet ? 0 : 0.18 * contact(u) },
     });
@@ -97,7 +97,7 @@ export default defineEffect({
     const gleam = keys([0, 0], [0.15, 1], [0.52, 0.48], [0.79, 0.82], [1, 0]);
     fx.shape(creaseStar, {
       name: 'contact', at: entry * 1.5, dur: (0.8 - entry) * 1.5,
-      pos: u => [0, 1.76 + lean - 0.16 * wings * u, glassZ + 0.05], facing: 'upright', rot: 0.13,
+      pos: u => [0, lean - 0.16 * wings * u, glassZ + 0.05], facing: 'upright', rot: 0.13,
       size: [u => 0.42 * k * gleam(u), u => 0.92 * k * gleam(u)], color: 'primary', color2: 'core', glow: 0.95,
     });
     const count = Math.max(1, Math.round(glints * k));
@@ -110,7 +110,7 @@ export default defineEffect({
         name: 'glints', at, dur: 0.34,
         pos: u => {
           const scale = 0.87 * open((at + u * 0.34) / 1.5);
-          return [radius * Math.cos(a) * scale, 1.76 + height * Math.sin(a) * scale, glassZ + 0.025];
+          return [radius * Math.cos(a) * scale, height * Math.sin(a) * scale, glassZ + 0.025];
         },
         facing: 'camera', size: u => r * Math.sin(Math.PI * u) ** 2, rot: a * 0.35,
         color: 'accent', color2: 'core', glow: 0.85,

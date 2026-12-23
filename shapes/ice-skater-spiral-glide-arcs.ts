@@ -91,9 +91,9 @@ vec4 shape(vec2 uv) {
   float d = min(min(dBody, dLegs), dAccent);
 
   // Material colour zones: primary leotard/head (c0), secondary tights/legs (c1), accent flowing skirt/blades/sleeves (c2).
-  float onBody = smoothstep(0.015, -0.015, dBody - dLegs);
-  float onAccent = smoothstep(0.015, -0.015, dAccent - min(dBody, dLegs));
-  float tipAccent = smoothstep(0.24, 0.04, min(length(p - armLeadTip), length(p - armBackTip)));
+  float onBody = (1.0 - smoothstep(-0.015, 0.015, dBody - dLegs));
+  float onAccent = (1.0 - smoothstep(-0.015, 0.015, dAccent - min(dBody, dLegs)));
+  float tipAccent = (1.0 - smoothstep(0.04, 0.24, min(length(p - armLeadTip), length(p - armBackTip))));
 
   vec3 legCol = mix(c1 * 0.84, c1 * 1.10, smoothstep(-0.5, 0.25, p.y));
   vec3 torsoCol = mix(c0 * 0.88, c0 * 1.14, smoothstep(-0.1, 0.40, p.y));
@@ -101,7 +101,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, clamp(onAccent + tipAccent * 0.78, 0.0, 1.0));
 
   // Crisp metallic gleam along the standing steel blade.
-  float bladeGleam = smoothstep(0.024, 0.0, dBladeStand);
+  float bladeGleam = (1.0 - smoothstep(0.0, 0.024, dBladeStand));
   col = mix(col, c2 * 1.25, bladeGleam * 0.68);
 
   float bodyA = fillw(d, 0.38);
@@ -150,10 +150,10 @@ export const iceRinkReflection = defineShape({
   float dLane = max(dY, dX) - 0.010;
 
   // Engraved bright blade groove down the centre + two parallel scraped frost ridges.
-  float groove = smoothstep(0.050, 0.0, abs(uv.y - arcY));
-  float ridge = smoothstep(0.028, 0.0, abs(uv.y - (arcY + 0.10))) * 0.60
-    + smoothstep(0.026, 0.0, abs(uv.y - (arcY - 0.09))) * 0.60;
-  float spot = exp(-pow((uv.x - (headX - 0.10)) * 3.2, 2.0));
+  float groove = (1.0 - smoothstep(0.0, 0.050, abs(uv.y - arcY)));
+  float ridge = (1.0 - smoothstep(0.0, 0.028, abs(uv.y - (arcY + 0.10)))) * 0.60
+    + (1.0 - smoothstep(0.0, 0.026, abs(uv.y - (arcY - 0.09)))) * 0.60;
+  float spot = exp(-pow(abs((uv.x - (headX - 0.10)) * 3.2), 2.0));
 
   vec3 col = mix(c1 * 0.82, c1 * 1.08, smoothstep(max(halfBand, 0.03), 0.0, abs(uv.y - arcY)));
   col = mix(col, c0, clamp(groove * 0.90 + ridge * 0.55, 0.0, 0.94));
@@ -162,7 +162,7 @@ export const iceRinkReflection = defineShape({
   float quadSafe = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
   float envIn = smoothstep(0.05, 0.14, t);
   float envOut = 1.0 - smoothstep(0.68, 0.88, t);
-  float softMask = smoothstep(0.05, -0.05, dLane) * (0.45 + 0.55 * clamp(groove + spot * 0.85, 0.0, 1.0)) * envIn * envOut * spanCap * quadSafe;
+  float softMask = (1.0 - smoothstep(-0.05, 0.05, dLane)) * (0.45 + 0.55 * clamp(groove + spot * 0.85, 0.0, 1.0)) * envIn * envOut * spanCap * quadSafe;
 
   // On flat/pixel themes, crisp hard-cut curved frost lane vanishing cleanly at t > 0.82 (zero checkerboard dither or puck).
   float flatMask = (t < 0.07 || t > 0.82 || xSpan < 0.18) ? 0.0 : fillw(dLane, 0.30) * step(0.01, quadSafe);

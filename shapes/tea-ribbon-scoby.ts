@@ -21,7 +21,7 @@ export const teaPellicle = defineShape({
   float rings = sin(k * 19.0 + 0.8 * sin(ang * 2.0)) * 0.5 + 0.5;
   col = mix(col, c2, smoothstep(0.76, 1.0, rings) * 0.28 * p_rings * (1.0 - rim));
   vec2 gl = uv - vec2(-0.3, 0.34);
-  float glint = smoothstep(0.24, 0.04, length(gl * vec2(1.0, 1.35)));
+  float glint = (1.0 - smoothstep(0.04, 0.24, length(gl * vec2(1.0, 1.35))));
   col = mix(col, c1, glint * 0.85 * p_sheen);
   return vec4(inked(col, d), fill(d));
 }`,
@@ -45,7 +45,7 @@ export const teaPool = defineShape({
   float ripple = sin((r - p_ring * 0.34) * 30.0 / max(edge, 0.001));
   col = mix(col, c1, smoothstep(0.78, 1.0, ripple) * (1.0 - rim) * 0.16 * smoothstep(0.12, 0.3, k));
   vec2 sh = uv - vec2(-0.26, 0.26);
-  float sheen = smoothstep(0.42, 0.08, length(sh * vec2(1.0, 1.25)));
+  float sheen = (1.0 - smoothstep(0.08, 0.42, length(sh * vec2(1.0, 1.25))));
   col = mix(col, c1, sheen * 0.5 * p_sheen * (1.0 - rim));
   return vec4(inked(col, d), fill(d));
 }`,

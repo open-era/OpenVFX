@@ -41,7 +41,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, smoothstep(0.025, 0.14, p.y) * 0.88);
   float mantle = ovalDist(p, vec2(-0.08, 0.06), vec2(0.30, 0.060));
   col = mix(col, c1, fillw(mantle, 0.2) * 0.55);
-  col = mix(col, c0, smoothstep(0.0, -0.12, p.y) * 0.45);
+  col = mix(col, c0, (1.0 - smoothstep(-0.12, 0.0, p.y)) * 0.45);
   col = mix(col, c2, fillw(bill - 0.004, 0.1));
   col = mix(col, c2, fillw(feet - 0.003, 0.08) * 0.92);
   float eye = length(p - vec2(0.578, 0.150)) - 0.021;
@@ -77,9 +77,9 @@ vec4 shape(vec2 uv) {
 
   vec3 col = mix(c1, c0, smoothstep(-0.27, 0.31, p.y) * 0.62 + 0.38);
   col = mix(col, c0, smoothstep(-0.23, 0.27, p.x) * 0.5);
-  col = mix(col, c1, smoothstep(0.06, -0.29, p.y) * 0.55);
-  col = mix(col, c0, smoothstep(-0.35, -0.82, p.x) * 0.28);
-  col = mix(col, c2, clamp(smoothstep(-1.02, -1.55, p.x) * 0.9 + fillw(tips, 0.12) * 0.45, 0.0, 1.0));
+  col = mix(col, c1, (1.0 - smoothstep(-0.29, 0.06, p.y)) * 0.55);
+  col = mix(col, c0, (1.0 - smoothstep(-0.82, -0.35, p.x)) * 0.28);
+  col = mix(col, c2, clamp((1.0 - smoothstep(-1.55, -1.02, p.x)) * 0.9 + fillw(tips, 0.12) * 0.45, 0.0, 1.0));
   vec3 fin = inked(col, d * 1.15);
   return vec4(fin, fillw(d, 0.15));
 }`,

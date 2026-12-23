@@ -22,7 +22,7 @@ export const holoEmitter = defineShape({
   float rot = 6.2831853 * U * p_motion + PLAY * 6.2831853;
   float isSoft = step(0.2, EDGE);
   float box = max(abs(uv.x), abs(uv.y));
-  float border = mix(step(box, 0.94), smoothstep(0.98, 0.84, box), isSoft);
+  float border = mix(step(box, 0.94), (1.0 - smoothstep(0.84, 0.98, box)), isSoft);
 
   // Outer segmented emitter ring turning 1 whole turn per 2 s period (exact seamless loop).
   float dOuter = abs(r - p_radius) - max(0.046, PIXEL * 0.6);
@@ -83,7 +83,7 @@ export const holoCone = defineShape({
   float d = ax - halfW;
 
   float yEnvSoft = smoothstep(-0.92, -0.78, uv.y) * smoothstep(topY + 0.06, topY - 0.28 * op, uv.y);
-  float borderSoft = smoothstep(0.98, 0.84, max(ax, abs(uv.y))) * yEnvSoft * smoothstep(0.0, 0.25, op);
+  float borderSoft = (1.0 - smoothstep(0.84, 0.98, max(ax, abs(uv.y)))) * yEnvSoft * smoothstep(0.0, 0.25, op);
   float borderFlat = step(-0.86, uv.y) * step(uv.y, topY - 0.04) * step(ax, 0.94) * step(0.05, op);
   float border = mix(borderFlat, borderSoft, isSoft);
 
@@ -150,10 +150,10 @@ vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x, (uv.y - bob) / max(op, 0.08));
 
   // Occasional brief horizontal scan-line slice slip (around U=0.42 and U=0.80, cleanly away from loop seam U=0/1).
-  float s1 = exp(-pow((U - 0.42) / 0.032, 2.0));
-  float s2 = exp(-pow((U - 0.80) / 0.025, 2.0));
-  float band1 = smoothstep(0.26, 0.12, abs(q.y - 0.14));
-  float band2 = smoothstep(0.24, 0.1, abs(q.y + 0.24));
+  float s1 = exp(-pow(abs((U - 0.42) / 0.032), 2.0));
+  float s2 = exp(-pow(abs((U - 0.80) / 0.025), 2.0));
+  float band1 = (1.0 - smoothstep(0.12, 0.26, abs(q.y - 0.14)));
+  float band2 = (1.0 - smoothstep(0.1, 0.24, abs(q.y + 0.24)));
   float slipDir = (PLAY > 0.5 ? 1.0 : -1.0);
   float slip = p_flicker * p_motion * slipDir * (0.17 * s1 * band1 - 0.14 * s2 * band2);
   q.x -= slip;
@@ -167,7 +167,7 @@ vec4 shape(vec2 uv) {
   float dLat = abs(abs(q.y) - R * 0.34) - max(0.018, PIXEL * 0.45);
   float inBody = fillw(dOuter, 0.45);
   float box = max(abs(uv.x), abs(uv.y));
-  float border = mix(step(box, 0.94), smoothstep(0.98, 0.84, box), isSoft);
+  float border = mix(step(box, 0.94), (1.0 - smoothstep(0.84, 0.98, box)), isSoft);
 
   // Horizontal scan lines crawling steadily upward (exact integer 6 lines per 2 s period -> 0% seam jump).
   float lineFreq = clamp(floor(p_lines + 0.5), 6.0, 24.0);

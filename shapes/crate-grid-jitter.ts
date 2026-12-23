@@ -44,7 +44,7 @@ float cgHeat(vec2 uv) {
   float rx = max(p_reach, 1e-3);
   float r = length(vec2(uv.x - p_front, uv.y / 0.74));
   float contact = exp(-(r * r) / (rx * rx * 0.42));
-  float ring = exp(-pow((r - p_wave) / (rx * 0.62), 2.0)) * smoothstep(0.0, 0.12, p_wave);
+  float ring = exp(-pow(abs((r - p_wave) / (rx * 0.62)), 2.0)) * smoothstep(0.0, 0.12, p_wave);
   float behind = p_front - uv.x;
   float trail = step(0.0, behind) * exp(-behind / max(p_trail, 1e-3)) * exp(-(uv.y * uv.y) / (rx * rx * 0.3));
   return clamp(clamp(contact * 1.08 + ring * 0.82 + trail * 0.78, 0.0, 1.5) * p_power, 0.0, 1.6);

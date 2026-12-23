@@ -35,40 +35,40 @@ export const rustLedge = defineShape({
   float exposed = smoothstep(0.52, 0.66, fbm(vec2(x * 2.3 + 4.7, y * 4.4 + 1.2))) * (1.0 - 0.35 * crust);
   vec3 steel = mix(c0 * 0.42, c0, smoothstep(0.15, 0.75, grain * 0.75 + y * 0.25 + 0.2));
   vec3 body = mix(steel, c1, crust * 0.9);
-  float crease = smoothstep(0.07, 0.0, abs(crust - 0.5));
+  float crease = (1.0 - smoothstep(0.0, 0.07, abs(crust - 0.5)));
   body = mix(body, c0 * 0.34, crease * 0.55);
-  float lip = smoothstep(0.10, 0.02, abs(crust - 0.63)) * (0.35 + 0.35 * grain);
+  float lip = (1.0 - smoothstep(0.02, 0.10, abs(crust - 0.63))) * (0.35 + 0.35 * grain);
   body = mix(body, mix(c1, c2, 0.45), lip * 0.5);
   body = mix(body, mix(c0, c2, 0.5 + 0.3 * grain), exposed * 0.85);
 
   // A riveted plate seam left of centre.
   float seamD = abs(x + 0.13 + 0.026 * sin(y * 7.0 + ph));
-  float seam = smoothstep(0.024, 0.006, seamD);
-  float seamLip = smoothstep(0.046, 0.028, abs(seamD - 0.056));
+  float seam = (1.0 - smoothstep(0.006, 0.024, seamD));
+  float seamLip = (1.0 - smoothstep(0.028, 0.046, abs(seamD - 0.056)));
   body = mix(body, c0 * 1.08, seamLip * 0.28);
   body = mix(body, c0 * 0.28, seam * 0.72);
 
   // Two rusted rivets set into the slab (p_fat is the quad's width over height, so they stay round).
   vec2 rv = vec2(abs(x) - 0.47, (y - 0.26) / p_fat);
-  float boltRim = smoothstep(0.095, 0.066, length(rv));
-  float bolt = smoothstep(0.066, 0.042, length(rv));
+  float boltRim = (1.0 - smoothstep(0.066, 0.095, length(rv)));
+  float bolt = (1.0 - smoothstep(0.042, 0.066, length(rv)));
   body = mix(body, c0 * 0.42, boltRim * (1.0 - bolt) * 0.75);
   body = mix(body, mix(c0, c2, 0.42), bolt * 0.9);
 
   // Torn notch: bright fresh metal where the big scale broke off, plus a chipped rim along the underside.
-  float nearTear = exp(-pow((x - p_notch) / (0.08 + 0.045 * p_tear), 2.0));
-  float inward = smoothstep(0.32, 0.0, y - botY);
+  float nearTear = exp(-pow(abs((x - p_notch) / (0.08 + 0.045 * p_tear)), 2.0));
+  float inward = (1.0 - smoothstep(0.0, 0.32, y - botY));
   float fresh = clamp(p_tear * nearTear * inward * (0.7 + 0.3 * grain), 0.0, 0.94);
   body = mix(body, c2, fresh);
-  float rim = smoothstep(0.045, 0.0, y - botY) * (0.3 + 0.32 * abs(sin(x * 20.0 + ph)));
+  float rim = (1.0 - smoothstep(0.0, 0.045, y - botY)) * (0.3 + 0.32 * abs(sin(x * 20.0 + ph)));
   body = mix(body, mix(c2, c0, 0.2), rim * 0.55);
 
   // Dark underside shadow so the slab reads as thick metal rather than a flat stripe.
-  float under = smoothstep(0.12, 0.0, y - botY);
+  float under = (1.0 - smoothstep(0.0, 0.12, y - botY));
   body = mix(body, c0 * 0.42, under * 0.5);
 
   // Worn light along the bowed top edge.
-  float topLit = smoothstep(0.07, 0.0, topY - y) * (0.35 + 0.35 * grain);
+  float topLit = (1.0 - smoothstep(0.0, 0.07, topY - y)) * (0.35 + 0.35 * grain);
   body = mix(body, mix(c0, c2, 0.5), topLit * 0.42);
 
   return vec4(inked(body, d), fill(d));

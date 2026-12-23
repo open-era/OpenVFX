@@ -19,7 +19,7 @@ export const fluteBody = defineShape({
   // cylinder shading: deep under the tube, lit glass on top
   vec3 rgb = mix(c0 * 0.68, c0, smoothstep(-0.9, 0.2, c));
   rgb = mix(rgb, c1, smoothstep(-0.3, 0.9, c) * 0.6);
-  rgb = mix(rgb, c2, exp(-pow((c - 0.52) / 0.2, 2.0)) * 0.62);
+  rgb = mix(rgb, c2, exp(-pow(abs((c - 0.52) / 0.2), 2.0)) * 0.62);
   // the darker bore the bright line runs inside
   rgb = mix(rgb, c0 * 0.45, fillw(abs(uv.y) - R * 0.42, 0.5) * 0.55);
   // headjoint collar: two bands near the left end
@@ -124,8 +124,8 @@ export const flutePool = defineShape({
   float wv = pow(0.5 + 0.5 * cos(6.2831853 * ((hxu + 1.0) * 0.5 * p_pulses - U * p_cycles)), 2.5);
   float sx = (ux + 1.0) * 0.5;
   float stream = pow(0.5 + 0.5 * cos(6.2831853 * (sx * p_pulses - U * p_cycles)), 2.5);
-  float band = exp(-pow(uv.y / 0.15, 2.0)) * smoothstep(0.97, 0.4, abs(uv.x));
-  float spot = exp(-pow((uv.x - hxu * p_fx) / 0.075, 2.0) - pow(uv.y / 0.17, 2.0));
+  float band = exp(-pow(abs(uv.y / 0.15), 2.0)) * (1.0 - smoothstep(0.4, 0.97, abs(uv.x)));
+  float spot = exp(-pow(abs((uv.x - hxu * p_fx) / 0.075), 2.0) - pow(abs(uv.y / 0.17), 2.0));
   float lit = clamp(band * (0.32 + 0.68 * stream) + spot * (0.3 + 0.7 * wv), 0.0, 1.0);
   float pool = fillw(d, 0.5);
   vec3 rgb = mix(c0 * 0.52, c1 * 0.66, 0.62);

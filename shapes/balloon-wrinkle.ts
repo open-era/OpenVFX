@@ -171,7 +171,7 @@ vec4 bwField(vec2 q) {
   // Family 2: cross crinkles bunched around the neck and lower bulb.
   float ph2 = r * p_crinkles * 7.6 + p_bend * (2.4 * sin(a * 3.2 + p_salt * 0.5 + 2.6 * wob2)) + p_salt * 2.3 - 0.62 * p_shift;
   float v2 = abs(sin(ph2 * 0.5));
-  float e2 = smoothstep(0.92, 0.12, q.y) * smoothstep(0.04, 0.22, r) * (1.0 - smoothstep(0.52, 0.92, r));
+  float e2 = (1.0 - smoothstep(0.12, 0.92, q.y)) * smoothstep(0.04, 0.22, r) * (1.0 - smoothstep(0.52, 0.92, r));
   // Family 3: broad, soft undulation over the upper bulb.
   float ph3 = (q.x * 0.72 + q.y * 0.68) * p_folds * 1.6 + p_bend * 1.8 * sin(q.y * 2.5 - p_salt) + p_salt * 0.7 + 0.35 * p_shift;
   float v3 = abs(sin(ph3 * 0.5));
@@ -195,7 +195,7 @@ vec4 shape(vec2 uv) {
   float dKnot = bwCapsule(uv, vec2(0.0, -0.70), vec2(0.0, -0.87), 0.074);
   float dCollar = length(vec2(uv.x, (uv.y + 0.70) * 2.3)) - 0.102;
   float d = bwSmin(dBody, min(dKnot, dCollar), 0.06);
-  float onSkin = smoothstep(0.005, -0.035, dBody);
+  float onSkin = (1.0 - smoothstep(-0.035, 0.005, dBody));
 
   float e = max(0.01, PIXEL * 0.8);
   vec4 f0 = bwField(uv);
@@ -226,7 +226,7 @@ vec4 shape(vec2 uv) {
   }
   if (p_pass < 1.5) {
     // Moving shade: deep in the creases and on the flank turned away from the swinging light.
-    float flank = smoothstep(0.14, -0.30, lamSkin);
+    float flank = (1.0 - smoothstep(-0.30, 0.14, lamSkin));
     float crease = f0.y * (0.52 + 0.48 * clamp(0.5 - lamSkin * 0.9, 0.0, 1.0));
     float shade = clamp(onSkin * (crease + 0.46 * flank) * strength, 0.0, 1.0);
     vec3 col = mix(c1, c0, smoothstep(0.05, 0.55, shade));

@@ -47,7 +47,7 @@ export const stripCameraFrame = defineShape({
 
   // Active timing tick highlight tracking the moving hairwire coordinate
   float wireX = -0.70 + p_scan * 1.40;
-  float nearWire = exp(-pow((tx - wireX) / max(pitch * 1.25, 0.08), 2.0));
+  float nearWire = exp(-pow(abs((tx - wireX) / max(pitch * 1.25, 0.08)), 2.0));
 
   float vis = step(0.12, p_scale);
   float cBezel = fill(dBezel) * vis;
@@ -117,8 +117,8 @@ export const slitExposureBand = defineShape({
   float diff = fract(p_scan - normCol + 1.0);
   // Active exposure window width controlled by p_colWidth
   float decay = mix(10.5, 3.0, clamp((p_colWidth - 0.45) / 1.45, 0.0, 1.0));
-  float trail = exp(-diff * decay) * smoothstep(1.0, 0.90, diff);
-  float direct = exp(-pow(min(diff, 1.0 - diff) / (0.048 * p_colWidth), 2.0));
+  float trail = exp(-diff * decay) * (1.0 - smoothstep(0.90, 1.0, diff));
+  float direct = exp(-pow(abs(min(diff, 1.0 - diff) / (0.048 * p_colWidth)), 2.0));
   float exposure = clamp(max(trail, direct), 0.0, 1.0);
 
   // Crisp column separation gap so individual exposed slit columns read clearly
@@ -135,7 +135,7 @@ export const slitExposureBand = defineShape({
 
   // Edge glow fringe right beside the active hairwire slit
   float slitDist = abs(q.x - wireX);
-  float edgeFringe = exp(-pow(slitDist / (0.06 * p_colWidth + 0.035 * p_edgeGlow), 2.0));
+  float edgeFringe = exp(-pow(abs(slitDist / (0.06 * p_colWidth + 0.035 * p_edgeGlow)), 2.0));
   float softHalo = (1.0 - flatMode) * EDGE * (0.38 + 0.48 * p_edgeGlow) * edgeFringe * inWin;
 
   float cover = max(inWin * colMask * colAlpha, softHalo);

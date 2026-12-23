@@ -49,7 +49,7 @@ vec4 clothCell(float k, float u, float row, float v, float waveK, float wavetime
     col = mix(c2, col, smoothstep(0.02, 0.13, fold01));
   }
   col = mix(col, mix(c1, lit, 0.25), 0.30 * (1.0 - fill) * smoothstep(0.82, 1.0, abs(s)));
-  col = mix(col, mix(c1, lit, 0.15), 0.25 * smoothstep(0.14, 0.0, t));
+  col = mix(col, mix(c1, lit, 0.15), 0.25 * (1.0 - smoothstep(0.0, 0.14, t)));
   float hem = smoothstep(tMax - 0.10, tMax - 0.045, tRaw);
   if (EDGE < 0.2) hem = step(tMax - 0.085, tRaw);
   col = mix(col, mix(c1, lit, 0.2), 0.50 * hem * (1.0 - 0.8 * fill));
@@ -85,13 +85,13 @@ vec4 shape(vec2 uv) {
     float wphase = 6.2831853 * (fx * 1.35 - travel) + h * 6.2831853;
     float curve = 0.5 + p_curl * 0.32 * sin(wphase) + p_curl * 0.10 * sin(2.0 * wphase + 1.0 + lane * 2.0);
     float env = pow(max(sin(3.1415927 * fract((fx - travel) * 2.0 + h + lane * 0.37)), 0.0), 0.9);
-    env *= smoothstep(0.0, 0.07, fx) * smoothstep(1.0, 0.93, fx);
+    env *= smoothstep(0.0, 0.07, fx) * (1.0 - smoothstep(0.93, 1.0, fx));
     float halfW = max(0.016, PIXEL * 0.55) * env * (0.65 + 0.35 * clamp(p_motion, 0.0, 1.0));
     float across = clamp((yl - curve) * laneW / max(halfW, 1e-4), -1.0, 1.0);
     float d = abs(yl - curve) * laneW - halfW;
     d = max(d, -min((0.86 - abs(uv.x)) * asp, 0.86 - abs(uv.y)));
     vec3 col = mix(c1, c0, 0.35 + 0.5 * (1.0 - abs(across)));
-    col = mix(col, c2, 0.35 * smoothstep(0.55, 0.0, abs(across)));
+    col = mix(col, c2, 0.35 * (1.0 - smoothstep(0.0, 0.55, abs(across))));
     return vec4(col, fillw(d, 0.05));
   }
   if (p_panel > 0.5) {

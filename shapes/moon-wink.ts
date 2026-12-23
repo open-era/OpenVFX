@@ -86,7 +86,7 @@ export const moonWinkEye = defineShape({
   a = max(a, lashLine);
 
   // The closed lid line: a gentle arch with lashes when the wink shuts the eye.
-  float lidVis = mix(smoothstep(0.28, 0.04, op), step(op, 0.16), cel);
+  float lidVis = mix((1.0 - smoothstep(0.04, 0.28, op)), step(op, 0.16), cel);
   float lid = stroke(uv.y - cy, max(0.070, 0.9 * PIXEL)) * lidVis * fillw(abs(uv.x) - 0.86, 0.2);
   float browY = 0.70 + 0.15 * clamp(p_brow, 0.0, 1.0) * bow;
   float brow = stroke(uv.y - browY, max(0.040, 0.65 * PIXEL)) * fillw(abs(uv.x) - 0.80, 0.2);

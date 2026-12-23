@@ -17,7 +17,7 @@ vec4 shape(vec2 uv) {
   float grain = fbm(uv * 8.5 + 4.0);
   // Dull paper body, deeper toward the near edge, with a grain like dried pulp.
   vec3 col = mix(c0, c1, 0.32 + 0.3 * grain + 0.2 * (fibre - 0.5));
-  col = mix(col, c1, 0.26 * smoothstep(0.1, -0.8, uv.y) + 0.12 * smoothstep(0.2, 0.86, uv.x));
+  col = mix(col, c1, 0.26 * (1.0 - smoothstep(-0.8, 0.1, uv.y)) + 0.12 * smoothstep(0.2, 0.86, uv.x));
   // A broad pale sheen where the old adhesive film sat, so the sheet reads as paper, not a flat slab.
   float band = 0.5 + 0.5 * sin((uv.x * 0.8 - uv.y * 1.2) * 2.1 + 0.7);
   float sheen = smoothstep(0.3, 0.78, band) * smoothstep(0.15, 0.55, fbm(uv * 2.4 + 9.0));

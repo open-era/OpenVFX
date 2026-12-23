@@ -10,7 +10,7 @@ float shellSmin(float a, float b, float k) {
   return mix(b, a, h) - k * h * (1.0 - h);
 }
 float shellBody(vec2 q) {
-  float taper = 1.0 - 0.13 * smoothstep(0.10, -0.86, q.y);
+  float taper = 1.0 - 0.13 * (1.0 - smoothstep(-0.86, 0.10, q.y));
   vec2 e = vec2(q.x / (0.74 * taper), (q.y + 0.10) / 0.78);
   float dEly = (length(e) - 1.0) * 0.74;
   vec2 p = vec2(q.x / 0.60, (q.y - 0.54) / 0.34);
@@ -36,7 +36,7 @@ vec4 shape(vec2 uv) {
   if (cover <= 0.001) return vec4(0.0);
   float soft = step(0.2, EDGE);
   float px = max(PIXEL, 0.006);
-  float taper = 1.0 - 0.13 * smoothstep(0.10, -0.86, uv.y);
+  float taper = 1.0 - 0.13 * (1.0 - smoothstep(-0.86, 0.10, uv.y));
   float across = clamp(uv.x / max(0.74 * taper, 0.08), -1.0, 1.0);
   float dome = sqrt(max(0.0, 1.0 - across * across));
   vec3 n = normalize(vec3(uv.x * 1.25, (uv.y - 0.10) * 0.85, 0.42 + 0.62 * dome));
@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
   float specMask = soft > 0.5 ? smoothstep(0.18, 0.55, spec) : step(0.72, spec) * 0.65;
   paint = mix(paint, c2, 0.6 * specMask * (0.55 + 0.45 * p_heat));
   float rimMask = 1.0 - smoothstep(0.0, 0.10, -d);
-  float rimA = soft > 0.5 ? smoothstep(0.06, 0.0, -d) * 0.55 : step(0.35, rimMask) * 0.40;
+  float rimA = soft > 0.5 ? (1.0 - smoothstep(0.0, 0.06, -d)) * 0.55 : step(0.35, rimMask) * 0.40;
   paint = mix(paint, c2, (0.22 + 0.58 * p_heat) * rimA);
   float dorsal = 1.0 - smoothstep(0.0, 0.95, length((uv - vec2(0.0, 0.06)) * vec2(1.15, 0.92)));
   paint = mix(paint, c0, 0.2 * p_heat * dorsal * (soft > 0.5 ? 1.0 : step(0.45, dorsal)));

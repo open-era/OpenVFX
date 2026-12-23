@@ -13,7 +13,7 @@ export const blowpipe = defineShape({
   thin: '',
   glsl: `vec4 shape(vec2 uv) {
   // The mouthpiece is a swelling at the far end.
-  float lip = smoothstep(-0.8, -0.86, uv.x) * 0.45;
+  float lip = (1.0 - smoothstep(-0.86, -0.8, uv.x)) * 0.45;
   float th = p_thick * (1.0 + lip);
   float body = abs(uv.y) - th;
   // The quad is much longer than it is wide, so the end cut is measured in its own length.
@@ -22,8 +22,8 @@ export const blowpipe = defineShape({
 
   // Light turns round the pipe: a reflection that slides across the width, and a second, fainter one half a turn behind.
   float ph = p_turn;
-  float r1 = exp(-pow((across - 0.62 * sin(ph)) / 0.2, 2.0)) * (0.5 + 0.5 * cos(ph));
-  float r2 = exp(-pow((across + 0.55 * sin(ph)) / 0.3, 2.0)) * (0.5 - 0.5 * cos(ph)) * 0.45;
+  float r1 = exp(-pow(abs((across - 0.62 * sin(ph)) / 0.2), 2.0)) * (0.5 + 0.5 * cos(ph));
+  float r2 = exp(-pow(abs((across + 0.55 * sin(ph)) / 0.3), 2.0)) * (0.5 - 0.5 * cos(ph)) * 0.45;
   // Bands round the pipe, drifting along it as it turns.
   float band = smoothstep(0.35, 0.5, abs(fract(uv.x * 5.0 + across * 0.12 + ph / 6.2831853) - 0.5));
 

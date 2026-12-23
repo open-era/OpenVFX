@@ -70,7 +70,7 @@ export const envelopeFlap = defineShape({
   face = mix(face, c2 * (0.86 + 0.14 * lightTop), fillw(-(dFlap + 0.072) * 0.8, 0.2));
   face = mix(face, c1 * 0.58, stroke((dFlap + 0.014) * 0.8, 0.013));
   // Sheen streak running down the flap to its tip as it folds and lands.
-  float streak = exp(-pow((t - p_sheen) / 0.26, 2.0));
+  float streak = exp(-pow(abs((t - p_sheen) / 0.26), 2.0));
   float sweep = smoothstep(0.04, 0.6, p_sheen);
   face += mix(c0, c2, 0.5) * 0.34 * streak * sweep;
   lining += c0 * 0.24 * streak * sweep;

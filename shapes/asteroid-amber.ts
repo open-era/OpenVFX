@@ -46,9 +46,9 @@ export const sunlitRock = defineShape({
   vec3 rock = mix(c1 * dim * 0.82, c0 * dim, lit);
 
   // Shallow filled craters and pits catching shadow on the lit side.
-  float pit = smoothstep(0.11, 0.055, length(q - vec2(0.24, 0.19)));
-  pit = max(pit, smoothstep(0.085, 0.04, length(q - vec2(-0.19, -0.15))));
-  pit = max(pit, smoothstep(0.065, 0.03, length(q - vec2(-0.04, 0.32))));
+  float pit = (1.0 - smoothstep(0.055, 0.11, length(q - vec2(0.24, 0.19))));
+  pit = max(pit, (1.0 - smoothstep(0.04, 0.085, length(q - vec2(-0.19, -0.15)))));
+  pit = max(pit, (1.0 - smoothstep(0.03, 0.065, length(q - vec2(-0.04, 0.32)))));
   rock = mix(rock, c1 * 0.46, 0.42 * pit * (0.35 + 0.65 * lit));
 
   // A thin warm glint along the sunward facets and limb before the heat front arrives.

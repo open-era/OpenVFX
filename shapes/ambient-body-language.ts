@@ -38,8 +38,8 @@ vec4 shape(vec2 uv) {
   }
   float thumb = hSeg(p, vec2(-0.08, 0.14), vec2(0.18 + 0.07 * p_thumb, 0.19 + 0.15 * p_thumb), 0.062);
   float d = hMin(hMin(arm, palm, 0.045), min(fingers, thumb), 0.025);
-  float lit = smoothstep(0.07, 0.0, abs(p.y - 0.13) - 0.025) * step(-0.32, p.x) * step(p.x, 0.34);
-  float cuff = smoothstep(0.035, 0.0, abs(p.x + 0.45)) * clamp(p_sleeve, 0.0, 1.0);
+  float lit = (1.0 - smoothstep(0.0, 0.07, abs(p.y - 0.13) - 0.025)) * step(-0.32, p.x) * step(p.x, 0.34);
+  float cuff = (1.0 - smoothstep(0.0, 0.035, abs(p.x + 0.45))) * clamp(p_sleeve, 0.0, 1.0);
   vec3 skin = mix(c0, c1, clamp(lit * 0.72, 0.0, 1.0));
   vec3 base = mix(skin, c2, step(p.x, -0.45) * clamp(p_sleeve, 0.0, 1.0));
   vec3 col = mix(base, c1, cuff * 0.75);

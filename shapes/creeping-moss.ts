@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
     // Cushion ridge/crevice height map so moss reads as lush pillowy cushions even in flat toon/pixel styles.
     float pillow = clamp(0.42 * nMed + 0.38 * nFine + 0.20 * nVelvet, 0.0, 1.0);
     float rimBand = smoothstep(-0.14, 0.0, d);
-    float deepMask = smoothstep(-0.05, -0.28, d) * smoothstep(0.58, 0.28, pillow);
+    float deepMask = (1.0 - smoothstep(-0.28, -0.05, d)) * (1.0 - smoothstep(0.28, 0.58, pillow));
     float frostTip = smoothstep(0.60, 0.84, pillow) * smoothstep(-0.28, -0.02, d);
 
     // Three-role velvety moss palette: c1 deep damp crevices (~35%), c0 plush moss body (~40%), c2 pale scalloped rim & ash tips (~25%).

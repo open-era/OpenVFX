@@ -47,7 +47,7 @@ export const inkDrop = defineShape({
   float k = 0.18;
   float h = clamp(0.5 + 0.5 * (cone - body) / k, 0.0, 1.0);
   float d = mix(cone, body, h) - k * h * (1.0 - h);
-  float glint = smoothstep(0.16, 0.0, length(uv - vec2(-0.2, -0.05)));
+  float glint = (1.0 - smoothstep(0.0, 0.16, length(uv - vec2(-0.2, -0.05))));
   return vec4(inked(mix(c0, c1, glint * 0.6), d), fill(d));
 }`,
 });

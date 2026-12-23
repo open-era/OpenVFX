@@ -8,8 +8,6 @@ type Params = 'span' | 'spread' | 'rise' | 'strutWidth' | 'pulseSpeed' | 'beads'
 const PERIOD = 2;
 /** How long the crown powers down after stop(). */
 const RELEASE = 0.6;
-// Tower neck bottom is at local uv.y = -0.74; lift default crown so it stands flush on z = 0 in 3D.
-const BASE_LIFT = 0.74 * 1.8;
 
 const CROWN_PROFILE: readonly [number, number][] = [
   [0, -0.74],
@@ -83,12 +81,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const phase = (u: number): number => phase0 + u * (calm ? 0 : speed);
   const layout = { spread, rise, strutWidth, phase, beads, pulseWidth };
   const closeShape = { size: keys([0, 1], [0.26, 0.96], [0.78, 0], [1, 0]) };
-  const lift = 0.74 * span;
-  const gemY = lift + (-0.28 + 0.91 * rise) * span;
+  const gemY = (-0.28 + 0.91 * rise) * span;
 
-  // Solid 3D round tower crown, deck lip trim and 8 battlement merlons standing flush on z = 0.
+  // Solid 3D round tower crown, deck lip trim and 8 battlement merlons.
   fx.mesh({
-    name: 'crown', pos: [0, 0, lift], size: span,
+    name: 'crown', pos: [0, 0, 0], size: span,
     geometry: { kind: 'lathe', profile: CROWN_PROFILE, segments: 16 },
     color: 'secondary', color2: 'primary', color3: 'accent',
     rim: 0.36, emissive: 0.24,
@@ -96,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fallback: 'none',
   });
   fx.mesh({
-    name: 'crown', pos: [0, 0, lift], size: span,
+    name: 'crown', pos: [0, 0, 0], size: span,
     geometry: { kind: 'lathe', profile: LIP_PROFILE, segments: 16 },
     color: 'accent', color2: 'core', color3: 'primary',
     rim: 0.45, emissive: 0.48,
@@ -104,7 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fallback: 'none',
   });
   fx.mesh({
-    name: 'crown', pos: [0, 0, lift], size: span,
+    name: 'crown', pos: [0, 0, 0], size: span,
     geometry: MERLONS,
     color: 'primary', color2: 'secondary', color3: 'accent',
     rim: 0.34, emissive: 0.28,
@@ -114,42 +111,42 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Crossed perpendicular truss planes form a 4-sided 3D space-frame rising from the deck.
   fx.shape(crownStruts, {
-    name: 'struts', facing: 'upright', pos: [0, lift, 0], size: [span, span],
+    name: 'struts', facing: 'upright', pos: [0, 0, 0], size: [span, span],
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: flat ? 0 : 0.16,
     p: { ...layout, pass: 1 },
     close: closeShape,
   });
   fx.shape(crownStruts, {
-    name: 'struts', facing: [1, 0, 0], pos: [0, lift, 0], size: [span, span],
+    name: 'struts', facing: [1, 0, 0], pos: [0, 0, 0], size: [span, span],
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: flat ? 0 : 0.14,
     p: { ...layout, pass: 1 },
     close: closeShape,
   });
   fx.shape(crownStruts, {
-    name: 'pulses', facing: 'upright', pos: [0, lift, 0], size: [span, span],
+    name: 'pulses', facing: 'upright', pos: [0, 0, 0], size: [span, span],
     color: 'core', color2: 'accent', color3: 'primary',
     glow: flat ? 0.2 : 0.75,
     p: { ...layout, pass: 2 },
     close: closeShape,
   });
   fx.shape(crownStruts, {
-    name: 'pulses', facing: [1, 0, 0], pos: [0, lift, 0], size: [span, span],
+    name: 'pulses', facing: [1, 0, 0], pos: [0, 0, 0], size: [span, span],
     color: 'core', color2: 'accent', color3: 'primary',
     glow: flat ? 0.15 : 0.52,
     p: { ...layout, pass: 2 },
     close: closeShape,
   });
   fx.shape(crownStruts, {
-    name: 'beacon', facing: 'upright', pos: [0, lift, 0], size: [span, span],
+    name: 'beacon', facing: 'upright', pos: [0, 0, 0], size: [span, span],
     color: 'core', color2: 'accent', color3: 'primary',
     glow: flat ? 0.2 : 0.8,
     p: { ...layout, pass: 3 },
     close: closeShape,
   });
   fx.shape(crownStruts, {
-    name: 'beacon', facing: [1, 0, 0], pos: [0, lift, 0], size: [span, span],
+    name: 'beacon', facing: [1, 0, 0], pos: [0, 0, 0], size: [span, span],
     color: 'core', color2: 'accent', color3: 'primary',
     glow: flat ? 0.15 : 0.52,
     p: { ...layout, pass: 3 },
@@ -174,7 +171,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', sprite: 'mote', rate: sparkRate * n * 0.7,
       life: [0.5, 1],
-      from: { shape: 'box', w: 0.92 * span, h: 0.78 * span, at: [0, lift + 0.18 * span] },
+      from: { shape: 'box', w: 0.92 * span, h: 0.78 * span, at: [0, 0.18 * span] },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.92 * span,
       dir: Math.PI / 2, spread: 0.7,
       speed: [0.18 * k, 0.48 * k], drag: 1.4, gravity: -0.5,
@@ -188,7 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', sprite: 'spark', rate: sparkRate * n * 0.35,
       life: [0.25, 0.5],
-      from: { shape: 'box', w: 0.9 * span, h: 0.5 * span, at: [0, lift + 0.12 * span] },
+      from: { shape: 'box', w: 0.9 * span, h: 0.5 * span, at: [0, 0.12 * span] },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * span,
       dir: Math.PI / 2, spread: 1.2,
       speed: [0.45 * k, 0.95 * k], drag: 1.2, gravity: 2.4,
@@ -220,7 +217,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   extent: 1.55,
-  center: [0, 0.08 + BASE_LIFT],
+  center: [0, 0.08],
   extentMax: 2.12,
   kind: 'pathpulse',
   objects: ['crown', 'struts'],

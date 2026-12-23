@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, mix(c2, c0, 0.12), fillw(dV, 0.22));
   col = mix(col, mix(c2, c1, 0.18), fillw(dRim, 0.22));
 
-  float a = fillw(dSil, 0.55) * smoothstep(1.09, 1.02, max(abs(w.x), abs(w.y)));
+  float a = fillw(dSil, 0.55) * (1.0 - smoothstep(1.02, 1.09, max(abs(w.x), abs(w.y))));
   return vec4(inked(col, dSil * 1.2), a);
 }`,
 });
@@ -194,7 +194,7 @@ export const windBlurredGrass = defineShape({
     alpha = max(alpha, a);
   }
   if (alpha < 0.004) return vec4(0.0);
-  alpha *= smoothstep(1.09, 1.02, max(abs(z.x), abs(z.y)));
+  alpha *= (1.0 - smoothstep(1.02, 1.09, max(abs(z.x), abs(z.y))));
   return vec4(inked(bestCol, bestD * 0.8), alpha);
 }`,
 });

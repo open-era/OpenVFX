@@ -66,7 +66,7 @@ export const hoofPress = defineShape({
   lipCol = mix(lipCol, c2, smoothstep(0.76, 0.87, r) * (0.32 + 0.68 * light) * 0.9);
   col = mix(col, lipCol, smoothstep(0.735, 0.775, r));
   // A wet glint on the sole.
-  float glint = smoothstep(0.10, 0.015, length((q - vec2(0.10, 0.22)) * vec2(1.5, 1.0)));
+  float glint = (1.0 - smoothstep(0.015, 0.10, length((q - vec2(0.10, 0.22)) * vec2(1.5, 1.0))));
   col = mix(col, c2, p_wet * glint * 0.8 * (1.0 - grooveMask) * (1.0 - smoothstep(0.74, 0.78, r)));
   col *= 0.92 + 0.16 * grain;
   return vec4(inked(col, d * 1.6), fillw(d, 0.30));

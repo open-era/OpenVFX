@@ -23,7 +23,7 @@ vec4 shape(vec2 uv) {
   float dBody = sdRound(q, he, 0.17);
   float body = fillw(dBody, 0.35);
   float box = max(abs(uv.x), abs(uv.y));
-  float border = mix(step(box, 0.985), smoothstep(1.0, 0.94, box), isSoft);
+  float border = mix(step(box, 0.985), (1.0 - smoothstep(0.94, 1.0, box)), isSoft);
 
   float rim = body * (1.0 - fillw(dBody + 0.085, 0.22));
   float g1 = 0.5 + 0.5 * sin(q.y * 23.0 + sin(q.x * 1.9 + p_phase * 6.2831853) * 1.5);
@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   float sock = fillw(abs(rC - p_socket) - 0.011, 0.09) * body;
   float seat = fillw(rC - p_socket + 0.015, 0.3) * body;
 
-  float sheen = isSoft * EDGE * 0.7 * body * smoothstep(0.34, 0.0, abs(q.x * 0.5 + q.y * 0.86 - (p_phase - 0.5) * 1.1 - 0.08));
+  float sheen = isSoft * EDGE * 0.7 * body * (1.0 - smoothstep(0.0, 0.34, abs(q.x * 0.5 + q.y * 0.86 - (p_phase - 0.5) * 1.1 - 0.08)));
 
   vec3 col = mix(c0, c1, clamp(0.10 + grain * 0.30 + seat * 0.14, 0.0, 1.0));
   col = mix(col, c1, clamp(rim * 0.5 + sheen, 0.0, 1.0));
@@ -69,7 +69,7 @@ export const deskHoloPad = defineShape({
   float fl = clamp(p_flare, 0.0, 1.0);
   float rot = 6.2831853 * T * 0.42 * p_motion + PLAY * 6.2831853;
   float box = max(abs(uv.x), abs(uv.y));
-  float border = mix(step(box, 0.95), smoothstep(1.0, 0.88, box), isSoft);
+  float border = mix(step(box, 0.95), (1.0 - smoothstep(0.88, 1.0, box)), isSoft);
 
   float dOut = abs(r - R) - max(0.034, PIXEL * 0.6);
   float seg = smoothstep(-0.22, 0.22, cos((ang - rot) * 9.0));
@@ -126,7 +126,7 @@ export const deskHoloBeam = defineShape({
   float d = ax - hw;
 
   float yEnvSoft = smoothstep(0.0, 0.05, yn) * smoothstep(topY + 0.02, topY - 0.20 * op + 0.001, yn);
-  float borderSoft = smoothstep(0.94, 0.84, max(ax, abs(uv.y))) * yEnvSoft * smoothstep(0.0, 0.2, op);
+  float borderSoft = (1.0 - smoothstep(0.84, 0.94, max(ax, abs(uv.y)))) * yEnvSoft * smoothstep(0.0, 0.2, op);
   float borderFlat = step(0.04, yn) * step(yn, topY - 0.03) * step(ax, 0.86) * step(0.05, op);
   float border = mix(borderFlat, borderSoft, isSoft);
 
@@ -197,8 +197,8 @@ vec4 shape(vec2 uv) {
 
   float above = mix(step(cut, uv.y), smoothstep(cut - 0.015, cut + 0.025, uv.y), isSoft);
   float van = 1.0 - smoothstep(slideFull - 0.05, slideFull, p_slide);
-  float hx = smoothstep(0.95, 0.87, abs(uv.x));
-  float hy = smoothstep(0.95, 0.87, abs(uv.y));
+  float hx = (1.0 - smoothstep(0.87, 0.95, abs(uv.x)));
+  float hy = (1.0 - smoothstep(0.87, 0.95, abs(uv.y)));
   float edgeMask = mix(step(abs(uv.x), 0.9) * step(abs(uv.y), 0.9), hx * hy, isSoft);
   float border = edgeMask * above * van;
 
@@ -208,8 +208,8 @@ vec4 shape(vec2 uv) {
   float d2 = (fract(T * 0.51 + PLAY * 0.63 + 0.2) - 0.78) / 0.026;
   float t1 = exp(-d1 * d1);
   float t2 = exp(-d2 * d2);
-  float band1 = smoothstep(0.30, 0.12, abs(pc.y - H * 0.18));
-  float band2 = smoothstep(0.26, 0.10, abs(pc.y + H * 0.32));
+  float band1 = (1.0 - smoothstep(0.12, 0.30, abs(pc.y - H * 0.18)));
+  float band2 = (1.0 - smoothstep(0.10, 0.26, abs(pc.y + H * 0.32)));
   float sgn = PLAY > 0.5 ? 1.0 : -1.0;
   pc.x -= slipAmp * sgn * (0.20 * t1 * band1 - 0.15 * t2 * band2);
 

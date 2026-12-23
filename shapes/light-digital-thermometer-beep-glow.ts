@@ -273,7 +273,7 @@ vec4 shape(vec2 uv) {
   float st = clamp(p_strength, 0.2, 2.0);
   float haloOut = halo(max(dWin, 0.0), 0.52 + 0.22 * st) * quadGuard;
   // Subtle glow concentration tracking the active left-to-right segment climb.
-  float scanGlow = exp(-pow((p.x - p_scanX) / 0.38, 2.0)) * halo(max(dWin, 0.0), 0.42) * quadGuard;
+  float scanGlow = exp(-pow(abs((p.x - p_scanX) / 0.38), 2.0)) * halo(max(dWin, 0.0), 0.42) * quadGuard;
 
   float softA = clamp((haloOut * 0.54 + scanGlow * 0.42) * st, 0.0, 0.88);
   vec3 softCol = mix(c0, c1, clamp(p_fillHue * 0.65 + 0.22, 0.0, 0.92));

@@ -49,7 +49,7 @@ vec3 napkinPattern(float s, float u, float lit, float stripeW, float cel, vec3 c
   if (stripeW > 0.006) {
     band = smoothstep(gap, gap + 0.012, edge) * (1.0 - smoothstep(gap + stripeW, gap + stripeW + 0.012, edge));
   }
-  float crease = exp(-pow(s / 0.06, 2.0));
+  float crease = exp(-pow(abs(s / 0.06), 2.0));
   float weave = (0.5 + 0.5 * sin(u * 96.0 + s * 9.0) * sin(s * 48.0 - u * 8.0)) * (1.0 - cel);
   return clothCol(lit, band, crease, weave, cel, cA, cB, cC);
 }
@@ -311,23 +311,23 @@ vec4 shape(vec2 uv) {
 
   vec3 col;
   if (yF <= yLapF && abs(xF) <= xLap && dFront <= 0.0) {
-    float windF = exp(-pow((xF - kx) / kw, 2.0)) + exp(-pow((xF + kx) / kw, 2.0));
-    float seamF = exp(-pow(xF / (0.05 * psz), 2.0));
+    float windF = exp(-pow(abs((xF - kx) / kw), 2.0)) + exp(-pow(abs((xF + kx) / kw), 2.0));
+    float seamF = exp(-pow(abs(xF / (0.05 * psz)), 2.0));
     float litF = (0.12 + 0.52 * windF + 0.14 * (yF - yBot) / max(yLapF - yBot, 0.2)) * (1.0 - 0.55 * seamF);
     if (cel > 0.5) litF = floor(clamp(litF, 0.0, 1.0) * 3.0 + 0.5) / 3.0;
     col = mix(c1, c0, clamp(litF, 0.0, 1.0));
     col *= 1.0 - 0.3 * seamF;
     col = mix(col, c2, 0.4 * seamF);
   } else {
-    float k1 = exp(-pow((x - kx) / kw, 2.0));
-    float k2 = exp(-pow((x + kx) / kw, 2.0));
+    float k1 = exp(-pow(abs((x - kx) / kw), 2.0));
+    float k2 = exp(-pow(abs((x + kx) / kw), 2.0));
     float dydx = drape * (-2.0 * (x - kx) / (kw * kw) * k1 - 2.0 * (x + kx) / (kw * kw) * k2);
     vec3 N = normalize(vec3(-dydx, 1.0, 0.0));
     float diff = dot(N, LGT);
     float wind = k1 + k2;
     float ao = 0.4 + 0.6 * smoothstep(0.0, 0.5, wind);
     float frontFade = 0.84 + 0.16 * clamp((zT - zFar) / max(zNear - zFar, 0.1), 0.0, 1.0);
-    float seam = exp(-pow(x / (0.05 * psz), 2.0));
+    float seam = exp(-pow(abs(x / (0.05 * psz)), 2.0));
     float foldLine = (0.5 + 0.5 * sin((zT / psz) * 7.2 + 0.8 * sin((x / psz) * 4.0))) * smoothstep(0.12, 0.42, wind);
     float litT = clamp((0.5 + 0.6 * diff) * ao * frontFade, 0.0, 1.0);
     litT *= 1.0 - 0.42 * seam;

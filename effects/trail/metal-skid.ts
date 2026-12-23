@@ -3,21 +3,13 @@ import { skidMetal, skidMetalPair } from '../../shapes/metal-skid.ts';
 
 type Param = 'count' | 'radius' | 'reach' | 'length' | 'width' | 'spread' | 'rim' | 'pace';
 
-// 3D-first: the milled counter is a thick beveled metal coin standing upright on the floor on its rim, sliding
-// along +x. Its drawn face rides upright just off the solid's front face, so the 2D view keeps the exact
+// 3D-first: the milled counter is a thick beveled metal coin sliding along +x, centred on the play point.
+// Its drawn face rides upright just off the solid's front face, so the 2D view keeps the exact
 // drawing while the coin turns and shows its thickness at 45 degrees. The shavings slip off the rim on upright
-// planes at their own depths. The whole play sits LIFT above the floor so the coin's rim meets the floor, and
-// the declared centre moves with it so flat hosts project the picture exactly where it was.
-const LIFT = 0.626;
+// planes at their own depths.
 const COIN_RADIUS = 0.55;
 const COIN_DEPTH = 0.6;
 const COIN_BEVEL = 0.09;
-// Local peak size of the drawn coin at default parameters: its lower rim sits at the floor when the play is lifted.
-const COIN_PEAK = 1.15 * 0.76;
-// Height of the solid's centre so its rim rests on the floor, and flat-host away offset that lands its flat cutout
-// centred on the drawn face (flat hosts foreshorten height by cos 30 = 0.866 and depth by 0.5: 0.5 * away + 0.866 * height = LIFT).
-const COIN_HEIGHT = COIN_RADIUS * COIN_PEAK;
-const BACK = 2 * (LIFT - Math.sqrt(0.75) * COIN_HEIGHT);
 const FACING: Vec3 = [0, 0, 1];
 /** From this many shavings on, two same-part shavings share one paired quad to stay inside the 16-item budget. */
 const PAIR_FROM = 15;
@@ -76,7 +68,7 @@ function skid(fx: Fx<Param>, calm: boolean) {
   }
   const quadW = (s: Shaving, u: number) => 1.32 * s.half(u);
   const quadH = (s: Shaving, u: number) => 2.6 * s.thick * s.size(u);
-  const posOf = (s: Shaving, u: number): [number, number] => [s.tip(u) - s.half(u), LIFT + s.y * (0.58 + s.life(u))];
+  const posOf = (s: Shaving, u: number): [number, number] => [s.tip(u) - s.half(u), s.y * (0.58 + s.life(u))];
   const emit = (s: Shaving): void => {
     fx.shape(skidMetal, {
       name: s.name, dur: fx.duration, size: [u => quadW(s, u), u => quadH(s, u)],
@@ -157,18 +149,18 @@ function skid(fx: Fx<Param>, calm: boolean) {
   } else {
     for (const s of shavings) emit(s);
   }
-  // The solid milled coin standing upright on the floor on its rim, then its drawn face upright just off its
+  // The solid milled coin centred on the play point, then its drawn face upright just off its
   // front face; the face takes the game's colours when the token part is recoloured, as the drawing does.
   const solid = fx.recoloured('token');
   fx.mesh({
     name: 'token', dur: fx.duration, variation: 0, geometry: COIN,
-    pos: [0, BACK, COIN_HEIGHT], radius: u => x(u), size: u => coinSize(u) * fit(u),
+    pos: [0, 0, 0], radius: u => x(u), size: u => coinSize(u) * fit(u),
     color: solid ? 'primary' : 'light', color2: solid ? 'secondary' : 'dark', color3: solid ? 'accent' : 'light',
     rim: 0.52, emissive: 0.12, fallback: 'none',
   });
   fx.shape(skidMetal, {
     name: 'token', dur: fx.duration,
-    pos: u => [x(u), LIFT, -BACK + (COIN_DEPTH / 2) * coinSize(u) * fit(u) + 0.012],
+    pos: u => [x(u), 0, (COIN_DEPTH / 2) * coinSize(u) * fit(u) + 0.012],
     facing: FACING, size: coinSize,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { rim, silver: fx.recoloured('token') ? 0 : 0.9, shine: u => 2.4 * u / pace - 1.2 },
@@ -191,7 +183,6 @@ export default defineEffect({
   events: ['dash'],
   timing: 'once',
   duration: 0.96,
-  center: [0, LIFT],
   extent: 2.25,
   extentMax: 3.2,
   params: {

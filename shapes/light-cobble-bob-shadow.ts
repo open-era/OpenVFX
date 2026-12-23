@@ -83,7 +83,7 @@ export const cobbleBed = defineShape({
 
   // Deep far-side bevel shadow on each stone away from the lantern.
   float sideDot = dot(lf / max(length(lf), 0.02), L.xy);
-  float farShade = smoothstep(0.24, -0.32, sideDot) * (1.0 - dome * 0.50) * raking;
+  float farShade = (1.0 - smoothstep(-0.32, 0.24, sideDot)) * (1.0 - dome * 0.50) * raking;
   lit = clamp(lit * (1.0 - farShade * 0.68), 0.0, 1.0);
 
   // Wet crown specular catchlight shifting across stone tops as lantern bobs.
@@ -101,7 +101,7 @@ export const cobbleBed = defineShape({
     float stoneMask = (1.0 - smoothstep(-aa, aa, sd)) * inPatch;
     vec3 stoneCol = mix(shadeStone, brightStone, smoothstep(0.08, 0.72, lit));
     stoneCol = mix(stoneCol, c2, clamp(spec * 1.35 + smoothstep(0.62, 0.96, lit) * 0.34, 0.0, 0.95));
-    float crevice = smoothstep(0.09, 0.0, sd) * (1.0 - stoneMask);
+    float crevice = (1.0 - smoothstep(0.0, 0.09, sd)) * (1.0 - stoneMask);
     vec3 bedCol = mortarCol * (1.0 - crevice * 0.36);
     vec3 col = mix(bedCol, stoneCol, stoneMask);
     float a = clamp(max(stoneMask * 0.96, bedEdge * 0.66), 0.0, 1.0);
@@ -166,7 +166,7 @@ export const bobbingLightPool = defineShape({
   if (EDGE > 0.2) {
     float body = pow(clamp(1.0 - rnW, 0.0, 1.0), 1.6);
     float coreSpot = exp(-rnW * rnW * 6.2) * hotBoost;
-    float haloRing = exp(-pow((rnW - 0.66) * 4.8, 2.0)) * 0.30;
+    float haloRing = exp(-pow(abs((rnW - 0.66) * 4.8), 2.0)) * 0.30;
     vec3 col = mix(c2, c0, smoothstep(0.05, 0.55, body));
     col = mix(col, c1, clamp(coreSpot * 0.84, 0.0, 0.95));
     float a = clamp((body * 0.52 + coreSpot * 0.42 + haloRing) * outerFade, 0.0, 0.90);

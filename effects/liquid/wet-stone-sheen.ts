@@ -58,6 +58,17 @@ export default defineEffect({
         sheen: { colors: ['#c9e08a', '#eef7c9'], glow: 0.85, brightness: 0.9 },
       },
     },
+    riverSpray: {
+      about: 'Cold river water beads across a dark shoreline rock, spreading a wide wet patch that darkens the stone and glints with foam-pale reflections.',
+      params: { radius: 2.05, depth: 0.64, grit: 1.4, spread: 1.44, peak: 0.4, shine: 1.3, drops: 6 },
+      colors: ['#5f7476', '#24353a', '#d7eff4'],
+      parts: {
+        stone: { colors: ['#7a807b', '#2f3634', '#98a5a0'] },
+        water: { colors: ['#3f7b86', '#15323d', '#bfe6ee'] },
+        sheen: { colors: ['#aedfe8', '#f0fbff'], glow: 1.05, brightness: 1.03 },
+      },
+      speed: 1.55,
+    },
   },
   build(fx) {
     const { radius, depth, grit, spread, peak, shine, drops } = fx.p;

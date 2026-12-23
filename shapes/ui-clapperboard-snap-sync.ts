@@ -30,7 +30,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle top stripe bar region (y in [0.30, 0.52])
   float inBar = smoothstep(0.285, 0.305, uv.y);
-  float barSep = exp(-pow(abs(uv.y - 0.298) / mix(0.018, 0.012, cel), 2.0));
+  float barSep = exp(-pow(abs(abs(uv.y - 0.298) / mix(0.018, 0.012, cel)), 2.0));
 
   // Diagonal clapper stripes along the fixed lower bar (angled opposite to the upper arm!)
   float nStripes = clamp(floor(p_stripes + 0.5), 3.0, 9.0);
@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
   float chalk = clamp(max(max(max(hRule1, hRule2), max(vRule1, vRule2)), max(max(dash1, dash2), max(dash3, dash4))) * inInner, 0.0, 1.0);
 
   // Outer crisp board rim bevel
-  float rim = exp(-pow(abs(dBoard) / mix(0.04, 0.024, cel), 2.0));
+  float rim = exp(-pow(abs(abs(dBoard) / mix(0.04, 0.024, cel)), 2.0));
 
   // Corner metal hinge plate & pin at top-left (x = -0.71, y = 0.44)
   float dHinge = length(uv - vec2(-0.7, 0.42)) - 0.065;
@@ -131,7 +131,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(crispCol, greyBand * smearStreak, bl * 0.86);
 
   // Glowing pale leading edge along the swinging outer edge & tip (c2 = accent)
-  float edgeHi = exp(-pow(abs(uv.y + halfY * 0.85) / mix(0.16, 0.09, cel), 2.0));
+  float edgeHi = exp(-pow(abs(abs(uv.y + halfY * 0.85) / mix(0.16, 0.09, cel)), 2.0));
   float tipHi = smoothstep(0.35, 0.78, uv.x);
   float edgeGlow = clamp(edgeHi * (0.45 + 0.55 * tipHi) * (0.45 + 0.55 * clamp(p_glowEdge, 0.0, 1.0)), 0.0, 1.0);
   col = mix(col, c2, mix(edgeGlow * 0.82, step(0.45, edgeGlow) * 0.82, cel));

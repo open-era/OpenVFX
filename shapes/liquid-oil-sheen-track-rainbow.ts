@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
   // Subtle wet floodlight reflection gliding across the glossy oil skin without blowing out to white.
   float lightAxis = dot(uv, vec2(-0.55, 0.83)) + 0.32 * (swirl - 0.5);
   float sheenWave = 0.5 + 0.5 * sin(flow * 6.2831853);
-  float specBand = exp(-pow((lightAxis - (0.08 + 0.14 * sheenWave)) * 5.5, 2.0));
+  float specBand = exp(-pow(abs((lightAxis - (0.08 + 0.14 * sheenWave)) * 5.5), 2.0));
   float rimGloss = smoothstep(-0.14, -0.02, d) * (1.0 - smoothstep(-0.02, 0.03, d));
   float glossAmt = clamp((specBand * 0.34 + rimGloss * 0.28) * clamp(p_sheen, 0.25, 2.0), 0.0, 0.52);
 

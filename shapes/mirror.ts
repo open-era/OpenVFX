@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
 
   // Concentric ripple refraction when touched or settling open.
   float ripAmp = clamp(p_touch + p_ripple, 0.0, 1.5);
-  float ripEnv = smoothstep(0.02, 0.18, r) * smoothstep(1.0, 0.22, r);
+  float ripEnv = smoothstep(0.02, 0.18, r) * (1.0 - smoothstep(0.22, 1.0, r));
   float ripWave = sin(r * 16.0 - 6.2831853 * U * 2.0) * ripEnv;
   float breath = 0.5 + 0.5 * cos(6.2831853 * U);
 
@@ -86,11 +86,11 @@ vec4 shape(vec2 uv) {
 
   // Soft optical reflection gradient vs crisp cel-shaded glossy mirror bands in flat themes.
   float hiSoft = smoothstep(0.08, 0.58, diag);
-  float lowSoft = smoothstep(0.05, -0.45, diag);
+  float lowSoft = (1.0 - smoothstep(-0.45, 0.05, diag));
   float hiFlat = step(0.16, diag) * step(r, 0.91);
   float lowFlat = clamp(step(diag, -0.22) + step(0.86, r) * step(diag, 0.35), 0.0, 1.0);
   float gleamBand = mix(
-    smoothstep(0.24, 0.0, abs(diag + 0.44)) * 0.42,
+    (1.0 - smoothstep(0.0, 0.24, abs(diag + 0.44))) * 0.42,
     step(abs(diag + 0.44), 0.09) * 0.75 * step(r, 0.88),
     S
   );
@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
   float crackReach = crackP * 1.75;
   float cracked = step(0.001, crackP) * smoothstep(crackReach + 0.05, crackReach - 0.04, cr.z);
   float tiltC2 = smoothstep(0.45, 0.9, cr.y);
-  float tiltC1 = smoothstep(0.55, 0.1, cr.y);
+  float tiltC1 = (1.0 - smoothstep(0.1, 0.55, cr.y));
   vec3 tilted = mix(mix(col, c1, tiltC1 * 0.38), c2, tiltC2 * 0.36);
   col = mix(col, tilted, cracked * 0.9);
   float darkLine = (1.0 - smoothstep(0.008, 0.028, cr.x)) * cracked;

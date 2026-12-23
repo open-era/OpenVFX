@@ -296,6 +296,8 @@ export default defineEffect({
   id: 'ambient.suitcase-packing-tuck',
   title: 'Suitcase Packing Tuck',
   category: 'ambient',
+  kind: 'peel',
+  objects: ['shirt', 'stack'],
   source: 'suitcase-packing-tuck/shirt-sleeve-tuck-stack',
   use: 'A cotton shirt folds its sleeves across the back, folds neatly in thirds and settles onto a folded garment stack with a puff of lint and tidy sparkles. Place at the packing spot or inventory slot.',
   find: {

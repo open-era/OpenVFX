@@ -125,7 +125,7 @@ vec4 shape(vec2 uv) {
   float sweepX = -p_halfW * 1.15 + p_halfW * 2.30 * clamp(ph / 0.45, 0.0, 1.0);
   float sweepEnv = step(ph, 0.46) * (1.0 - smoothstep(0.32, 0.46, ph));
   float inLoop = fillw(dOuter, 0.06);
-  float sweepBand = exp(-pow((uv.x - sweepX) / 0.16, 2.0)) * inLoop * sweepEnv;
+  float sweepBand = exp(-pow(abs((uv.x - sweepX) / 0.16), 2.0)) * inLoop * sweepEnv;
 
   float edgeGuard = 1.0 - smoothstep(0.86, 0.99, max(abs(uv.x), abs(uv.y)));
   float softHalo = EDGE * (0.35 * hum + 0.55 * trig) * g * halo(max(dWire, 0.0), 0.12) * edgeGuard;

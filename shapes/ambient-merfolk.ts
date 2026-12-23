@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
   float tone = hash21(vec2(floor(g.x + 0.5 * mod(row, 2.0)), row));
   // Sheen: a diagonal band of light that slides down the body.
   float band = 1.0 - smoothstep(0.0, 0.34, abs(uv.y * 0.7 + uv.x * 0.45 - (0.9 - 1.8 * p_sheen)));
-  vec3 skin = mix(c0, c1, 0.7 * smoothstep(0.45, -0.45, uv.y) + tone * 0.2);
+  vec3 skin = mix(c0, c1, 0.7 * (1.0 - smoothstep(-0.45, 0.45, uv.y)) + tone * 0.2);
   skin = mix(skin, c2, clamp(band * 0.9, 0.0, 1.0));
   skin = mix(skin, mix(c1, INK, 0.35), edge * 0.85);
   float a = max(fill(d), EDGE * 0.4 * p_bloom * halo(max(d, 0.0), 0.1));

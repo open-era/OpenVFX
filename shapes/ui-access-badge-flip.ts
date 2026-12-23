@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
 
   // Diagonal window-light specular sweep across the card face & intense sheen along the turning plastic edge.
   float sweepPos = sin(p_turn) * 1.1;
-  float sheenBand = exp(-pow((cardUv.x * 0.7 + cardUv.y * 0.45 - sweepPos) * 3.2, 2.0));
+  float sheenBand = exp(-pow(abs((cardUv.x * 0.7 + cardUv.y * 0.45 - sweepPos) * 3.2), 2.0));
   float sheenAmt = clamp(p_glint * (0.3 + 0.55 * abs(s)) * sheenBand, 0.0, 0.88);
   faceCol = mix(faceCol, c2, sheenAmt * 0.72);
 

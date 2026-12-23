@@ -110,7 +110,7 @@ export const tissueSheet = defineShape({
   // Unmistakable soft shadow cast from the upright left cardboard flap across the top sheet (sweeps rightward).
   float shEdge = mix(-ASPECT * 0.55, ASPECT * 0.38, clamp(p_shadowReach, 0.0, 1.0));
   float shDiag = (xRel - shEdge) + (yFrac - 0.35) * 0.42 * ASPECT;
-  float shBand = (1.0 - smoothstep(-0.22 * ASPECT, 0.24 * ASPECT, shDiag)) * smoothstep(0.95, 0.10, yFrac);
+  float shBand = (1.0 - smoothstep(-0.22 * ASPECT, 0.24 * ASPECT, shDiag)) * (1.0 - smoothstep(0.10, 0.95, yFrac));
   float shAmt = clamp(shBand * p_shadow * 0.82, 0.0, 0.80);
   col = mix(col, c2 * 0.42, shAmt);
 

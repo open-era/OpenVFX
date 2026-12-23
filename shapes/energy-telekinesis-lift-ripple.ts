@@ -171,7 +171,7 @@ export const telekinesisColumn = defineShape({
   // Graceful hourglass lift envelope (y in -1..1).
   float y01 = clamp(uv.y * 0.5 + 0.5, 0.0, 1.0);
   float env = smoothstep(0.0, 0.24, y01) * (1.0 - smoothstep(0.72, 1.0, y01));
-  float flare = 0.8 + 0.28 * pow(2.0 * y01 - 1.0, 2.0);
+  float flare = 0.8 + 0.28 * pow(abs(2.0 * y01 - 1.0), 2.0);
   float halfW = w * flare * (0.45 + 0.55 * env);
   float dx = abs(uv.x) - halfW;
   float dCol = max(dx, abs(uv.y) - 0.92);

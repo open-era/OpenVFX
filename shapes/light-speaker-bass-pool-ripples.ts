@@ -151,7 +151,7 @@ vec4 shape(vec2 uv) {
       vec2 dq = uv - origin;
       // Slightly oval in ground space so rings stretch gracefully across the pool width and depth.
       float r = length(dq * vec2(0.74, 0.92));
-      float inWater = smoothstep(0.05, -0.04, dq.y);
+      float inWater = (1.0 - smoothstep(-0.04, 0.05, dq.y));
 
       float ph = p_calm > 0.5 ? fract(0.28 + fi * 0.15) : fract(U * rate - dir * f * 0.72 + p_phase);
       float ph2 = fract(ph + 0.5);
@@ -216,7 +216,7 @@ vec4 shape(vec2 uv) {
 
   // Travelling pale rim wave running smoothly along the coping ledge from end to end.
   float wave = p_calm > 0.5 ? 0.6 : beatWave(nx, p_chase, U, p_phase);
-  float rimStrip = smoothstep(0.55, 0.0, abs(ny - 0.35));
+  float rimStrip = (1.0 - smoothstep(0.0, 0.55, abs(ny - 0.35)));
 
   vec3 stoneCol = mix(c2 * 0.58, c0 * 0.92, ny * 0.75 + 0.2);
   stoneCol = mix(stoneCol, c2 * 0.42, jointMask * 0.62);

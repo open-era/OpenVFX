@@ -72,7 +72,7 @@ export const stageRails = defineShape({
   float a = max(line, glowA);
   float wx = p.x + p_cx;
   float gx = (p.y >= 0.0 ? p_glint : -p_glint) * p_fullW;
-  float g = p_glintOn * exp(-pow((wx - gx) / max(p_fullW * 0.22, 0.25), 2.0));
+  float g = p_glintOn * exp(-pow(abs((wx - gx) / max(p_fullW * 0.22, 0.25)), 2.0));
   float coreBand = smoothstep(hw, 0.0, dy) * 0.3;
   vec3 rgb = mix(c0, c1, clamp(g * 0.92 + coreBand, 0.0, 1.0));
   return vec4(rgb, a);

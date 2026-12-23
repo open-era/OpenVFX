@@ -44,27 +44,27 @@ export const startRampGantry = defineShape({
   float d = min(dFrame, dDeck);
 
   // Structural colours: crisp painted gantry frame (c1) with subtle vertical shading and racing trim (c2).
-  float onBar = smoothstep(0.015, -0.015, dBar - min(dPylons, dDeck));
-  float onDeck = smoothstep(0.015, -0.015, dDeck - dFrame);
+  float onBar = (1.0 - smoothstep(-0.015, 0.015, dBar - min(dPylons, dDeck)));
+  float onDeck = (1.0 - smoothstep(-0.015, 0.015, dDeck - dFrame));
   vec3 frameCol = mix(c1 * 0.78, c1, smoothstep(-0.45, 0.55, uv.y));
 
   // Racing accent trim band along top lip of gantry & pylon collar stripes (c2).
-  float topTrim = smoothstep(0.055, 0.01, abs(uv.y - 0.555)) * smoothstep(0.79, 0.72, abs(uv.x));
-  float pylonBand = smoothstep(0.045, 0.008, abs(uv.y + 0.24)) * smoothstep(0.015, -0.015, dPylons - dBar);
+  float topTrim = (1.0 - smoothstep(0.01, 0.055, abs(uv.y - 0.555))) * (1.0 - smoothstep(0.72, 0.79, abs(uv.x)));
+  float pylonBand = (1.0 - smoothstep(0.008, 0.045, abs(uv.y + 0.24))) * (1.0 - smoothstep(-0.015, 0.015, dPylons - dBar));
   frameCol = mix(frameCol, c2, clamp(topTrim * 0.88 + pylonBand * 0.85, 0.0, 0.92));
 
   // Sloped start ramp deck: crisp painted surface (c1) with centre launch lane (c0) and start-line bar (c2).
   vec3 deckCol = mix(c1 * 0.86, c1 * 0.64, deckT);
-  float laneCenter = smoothstep(0.11, 0.06, abs(uv.x)) * smoothstep(0.04, 0.14, deckT) * smoothstep(0.96, 0.84, deckT);
-  float sideRail = smoothstep(0.055, 0.015, abs(abs(uv.x) - (deckHalfW - 0.06)));
-  float startLine = smoothstep(0.045, 0.008, abs(uv.y + 0.46));
+  float laneCenter = (1.0 - smoothstep(0.06, 0.11, abs(uv.x))) * smoothstep(0.04, 0.14, deckT) * (1.0 - smoothstep(0.84, 0.96, deckT));
+  float sideRail = (1.0 - smoothstep(0.015, 0.055, abs(abs(uv.x) - (deckHalfW - 0.06))));
+  float startLine = (1.0 - smoothstep(0.008, 0.045, abs(uv.y + 0.46)));
   deckCol = mix(deckCol, c0, laneCenter * 0.82);
   deckCol = mix(deckCol, c2, clamp(startLine * 0.90 + sideRail * 0.70, 0.0, 0.92));
 
   // Recessed dark visor slot across the gantry face holding the countdown lamps.
   vec2 qVisor = abs(uv - vec2(0.0, 0.37)) - vec2(0.66, 0.11);
   float dVisor = length(max(qVisor, 0.0)) + min(max(qVisor.x, qVisor.y), 0.0) - 0.02;
-  float inVisor = smoothstep(0.014, -0.014, dVisor);
+  float inVisor = (1.0 - smoothstep(-0.014, 0.014, dVisor));
 
   // Evenly spaced circular countdown lamps inside the gantry visor.
   float n = clamp(floor(p_lamps + 0.5), 2.0, 5.0);
@@ -96,7 +96,7 @@ export const startRampGantry = defineShape({
 
   // Combine visor, lamps, and halo bleed onto the gantry face.
   vec3 barCol = mix(frameCol, visorBg, inVisor * 0.86);
-  float inLamp = smoothstep(0.012, -0.012, dLamp);
+  float inLamp = (1.0 - smoothstep(-0.012, 0.012, dLamp));
   float lampHalo = exp(-max(dLamp, 0.0) * 14.0) * activeStrength * clamp(p_glowAmt, 0.3, 1.8) * 0.45 * inVisor;
   barCol = mix(barCol, activeCol, clamp(lampHalo, 0.0, 0.65));
   barCol = mix(barCol, lampCol, inLamp);
@@ -151,13 +151,13 @@ export const tarmacFlashWave = defineShape({
   float waveR = mix(0.14, 0.86, grow);
   float bandW = mix(0.24, 0.04, t);
   float dBand = abs(rEll - waveR) - bandW;
-  float waveBand = exp(-pow((rEll - waveR) * 5.2, 2.0));
+  float waveBand = exp(-pow(abs((rEll - waveR) * 5.2), 2.0));
   float innerSheet = smoothstep(waveR + 0.12, waveR * 0.15, rEll) * (1.0 - t * 0.65);
 
   // Painted start-box guide rails and centre sprint chevron illuminated by the flash.
-  float rail = smoothstep(0.055, 0.012, abs(abs(uv.x) - (halfW - 0.07)));
-  float dash = smoothstep(0.042, 0.010, abs(uv.x)) * smoothstep(0.35, 0.55, fract(uv.y * 5.0));
-  float startCross = smoothstep(0.050, 0.010, abs(uv.y - 0.16));
+  float rail = (1.0 - smoothstep(0.012, 0.055, abs(abs(uv.x) - (halfW - 0.07))));
+  float dash = (1.0 - smoothstep(0.010, 0.042, abs(uv.x))) * smoothstep(0.35, 0.55, fract(uv.y * 5.0));
+  float startCross = (1.0 - smoothstep(0.010, 0.050, abs(uv.y - 0.16)));
 
   vec3 col = mix(c1, c2, clamp(innerSheet * 0.72 + waveBand * 0.95, 0.0, 1.0));
   col = mix(col, c0, clamp((rail * 0.75 + dash * 0.65) * (0.55 + 0.45 * waveBand), 0.0, 0.85));

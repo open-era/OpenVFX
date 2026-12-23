@@ -34,7 +34,7 @@ vec4 shape(vec2 uv) {
   body = mix(body, c2 * 0.9, lip * 0.5);
 
   // Recessed socket well, darker toward its upper wall, with a thin lit lip.
-  float well = smoothstep(0.012, -0.012, dWell);
+  float well = (1.0 - smoothstep(-0.012, 0.012, dWell));
   vec3 wellCol = mix(c1 * 0.46, c2 * 0.66, clamp(0.42 + 0.36 * top, 0.0, 1.0));
   wellCol *= 1.0 - 0.32 * halo(abs(dWell), 0.075);
   wellCol *= 0.80 + 0.28 * smoothstep(-0.04, 0.10, -dWell);
@@ -45,11 +45,11 @@ vec4 shape(vec2 uv) {
   // Shadow pooled around the cut-outs, screw heads, then the dark recessed holes.
   body *= 1.0 - 0.38 * halo(max(hole, 0.0), 0.10) * top;
   vec3 screwCol = mix(c0, c2, 0.55);
-  screwCol *= 1.0 - 0.35 * smoothstep(0.01, -0.042, screw);
+  screwCol *= 1.0 - 0.35 * (1.0 - smoothstep(-0.042, 0.01, screw));
   body = mix(body, screwCol, fillw(screw, 0.08));
   body = mix(body, c1 * 0.22, fillw(sSlot, 0.08));
   vec3 holeCol = c1 * 0.13 + c0 * 0.02;
-  holeCol *= 0.70 + 0.58 * smoothstep(0.07, -0.08, hole);
+  holeCol *= 0.70 + 0.58 * (1.0 - smoothstep(-0.08, 0.07, hole));
   body = mix(body, holeCol, fillw(hole, 0.14));
   float glint = fillw(abs(slot - 0.016) - 0.007, 0.06) * smoothstep(-0.1, 0.5, uv.y);
   body = mix(body, c2, glint * 0.6);

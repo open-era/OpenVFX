@@ -27,10 +27,10 @@ export const ironTipVeil = defineShape({
   // Distinct flat chisel bevel face carved into the lower front of the cone.
   vec2 fq = (q - vec2(0.0, -0.3)) / vec2(max(chiselHalf * 1.45, 0.14), 0.42);
   float faceD = length(fq) - 1.0;
-  float inFace = smoothstep(0.06, -0.06, faceD) * step(ny, 0.56);
-  float bevelRidge = exp(-pow(faceD / 0.11, 2.0)) * step(ny, 0.58);
+  float inFace = (1.0 - smoothstep(-0.06, 0.06, faceD)) * step(ny, 0.56);
+  float bevelRidge = exp(-pow(abs(faceD / 0.11), 2.0)) * step(ny, 0.58);
   // Machined barrel groove separating upper collar from conical iron tip.
-  float collarGroove = exp(-pow((q.y - 0.34) / 0.04, 2.0));
+  float collarGroove = exp(-pow(abs((q.y - 0.34) / 0.04), 2.0));
 
   // Patchy matte oxide veil driven by multi-scale noise + fine pitted metal speckles underneath.
   vec2 np = q * vec2(4.4, 5.0) + vec2(PLAY * 13.7, PLAY * 7.3);

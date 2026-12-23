@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
 
   // Main spirit silhouette body in c0, shading smoothly toward c2 at the lower robe tail and fingertips.
   float bodyCov = fill(dBody);
-  float tailShade = smoothstep(-0.14, -0.56, p.y) * 0.55;
+  float tailShade = (1.0 - smoothstep(-0.56, -0.14, p.y)) * 0.55;
   vec3 bodyC = mix(c0, c2, tailShade);
   col = astralFormOver(vec4(bodyC, clamp(bodyCov * mix(0.94, 1.0, S), 0.0, 1.0)), col);
 

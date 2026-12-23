@@ -467,6 +467,29 @@ export default defineEffect({
       },
       speed: 0.85,
     },
+    paperLantern: {
+      about: 'A warm glowing paper lantern hanging from a round golden cap, its ribbed amber paper skin rippling and curling in the wind.',
+      colors: ['#f08a3a', '#9c2f1e', '#e0a94a', '#ffe6ae'],
+      params: {
+        sheetWidth: 1.22,
+        sheetHeight: 1.28,
+        flutterAmp: 0.58,
+        flutterCycles: 3,
+        edgeCurl: 0.62,
+        sheetLayers: 3,
+        cylinder: 0.72,
+        breezeWidth: 0.058,
+        fleckRate: 0,
+      },
+      parts: {
+        paper: { rotation: -Math.PI / 2, glow: 1.3 },
+        holder: { rotation: -Math.PI / 2, stretch: [0.58, 1.1], offset: [0, -0.168], glow: 1.15 },
+        edgeFlutter: { rotation: -Math.PI / 2 },
+        flecks: { off: true },
+      },
+      glow: 1.45,
+      speed: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

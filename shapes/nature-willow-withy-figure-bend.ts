@@ -18,7 +18,7 @@ export const willowCoppiceStool = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Low, broad, organic coppice stool with asymmetric gnarled root buttresses (-0.38 to +0.16).
@@ -55,7 +55,7 @@ export const willowCoppiceStool = defineShape({
   float cylShade = 0.78 + 0.28 * (1.0 - clamp(abs(sx) / max(halfW, 0.12), 0.0, 1.0));
   vec3 barkRgb = c1 * barkShade * cylShade;
   // Subtle damp moss/sap sheen tucked into the root base clefts.
-  float rootMoss = smoothstep(0.42, 0.0, yNorm) * smoothstep(0.55, 0.92, barkRidge) * 0.38;
+  float rootMoss = (1.0 - smoothstep(0.0, 0.42, yNorm)) * smoothstep(0.55, 0.92, barkRidge) * 0.38;
   barkRgb = mix(barkRgb, c0 * 0.92, rootMoss);
 
   // Concentric wood growth rings & glowing waking cambium sap rim on the cut face (c0 + c2).
@@ -100,7 +100,7 @@ export const willowShoots = defineShape({
   float open = clamp(p_open, 0.0, 1.0);
   if (open <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float nShoots = clamp(floor(p_count + 0.5), 3.0, 7.0);
@@ -151,7 +151,7 @@ export const willowShoots = defineShape({
         float stemX = baseX + bendX;
 
         // Shoots thicken visibly as they climb with subtle willow leaf-scar nodes and taper cleanly to zero on retract.
-        float nodeBump = 1.0 + 0.08 * exp(-pow((t - 0.62) * 10.0, 2.0));
+        float nodeBump = 1.0 + 0.08 * exp(-pow(abs((t - 0.62) * 10.0), 2.0));
         float baseThick = (0.021 + 0.027 * climb) * (1.0 - 0.56 * pow(t, 1.3)) * nodeBump;
         float thick = baseThick * smoothstep(0.05, 0.22, g);
         if (PIXEL > 0.0) thick = max(thick, PIXEL * 0.55 * smoothstep(0.05, 0.18, g));

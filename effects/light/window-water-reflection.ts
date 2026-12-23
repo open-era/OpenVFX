@@ -258,6 +258,13 @@ export default defineEffect({
       speed: 1.25,
       params: { windowCount: 6, span: 3.4, windowHeight: 0.72, arch: 0, flicker: 1, streakLength: 2.55, waveFreq: 6, waveAmp: 0.6, glitter: 22 },
     },
+    coastalFort: {
+      about: 'Warm arched fort windows rippling gently across dark tidal moat water, with only the lit panes reflected and no walls.',
+      colors: ['#ffc15a', '#1c3a5c', '#ffe08a', '#fff8dc'],
+      speed: 0.8,
+      glow: 1.05,
+      params: { windowCount: 4, span: 2.25, windowHeight: 0.68, arch: 0.9, flicker: 0.6, streakLength: 2.2, waveFreq: 4.2, waveAmp: 0.58, glitter: 9 },
+    },
   },
   build(fx) {
     make(fx, false);

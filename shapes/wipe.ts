@@ -105,8 +105,8 @@ vec4 shape(vec2 uv) {
   // Smoothly tuck the band width to 0 right as the sweep reaches the hold seam (prog = 1) or ends (0 / 2) so the
   // cover holds completely uniform during hold even with a tight margin.
   float seg = p_prog <= 1.0 ? p_prog : p_prog - 1.0;
-  float holdEnv = p_prog <= 1.0 ? smoothstep(1.0, 0.84, seg) : smoothstep(0.0, 0.16, seg);
-  float endEnv = p_prog <= 1.0 ? smoothstep(0.0, 0.06, seg) : smoothstep(1.0, 0.94, seg);
+  float holdEnv = p_prog <= 1.0 ? (1.0 - smoothstep(0.84, 1.0, seg)) : smoothstep(0.0, 0.16, seg);
+  float endEnv = p_prog <= 1.0 ? smoothstep(0.0, 0.06, seg) : (1.0 - smoothstep(0.94, 1.0, seg));
   float bw = max(p_band, 0.04) * holdEnv;
   if (bw < 0.005) return vec4(c0, 0.0);
 
@@ -194,7 +194,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(bodyC, c1, mix(clamp(0.22 + 0.72 * core * (0.85 + 0.15 * glint), 0.0, 1.0), flatCore * 0.85, isFlat));
   float a = mix(softA, flatA, isFlat);
   float seg = p_prog <= 1.0 ? p_prog : p_prog - 1.0;
-  float endGuard = mix(smoothstep(0.002, 0.04, seg) * smoothstep(0.998, 0.96, seg), 1.0, isFlat);
+  float endGuard = mix(smoothstep(0.002, 0.04, seg) * (1.0 - smoothstep(0.96, 0.998, seg)), 1.0, isFlat);
   return vec4(col, clamp(a * endGuard, 0.0, 1.0));
 }`,
 });

@@ -32,7 +32,7 @@ export const alpenglowRidge = defineShape({
     float jitter = (hash21(vec2(fi * 5.31, fract(PLAY * 7.3) + 0.17)) - 0.5) * 0.06;
     float cx = baseX + colBias + jitter;
     // Varied alpine summit heights: hero summit left-of-centre, lower shoulders, crisp right horn.
-    float hero = 0.76 + 0.44 * exp(-pow((cx + 0.24) * 2.2, 2.0)) + 0.24 * exp(-pow((cx - 0.46) * 2.7, 2.0));
+    float hero = 0.76 + 0.44 * exp(-pow(abs((cx + 0.24) * 2.2), 2.0)) + 0.24 * exp(-pow(abs((cx - 0.46) * 2.7), 2.0));
     float varH = 0.90 + 0.18 * sin(fi * 2.3 + 0.8);
     float pkH = -0.16 + (0.46 * hero * varH) * st;
     float dx = x - cx;
@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
 
   // Faceted sunlit vs shadowed upper peaks; silky uninterrupted curved shading across the foreground snow bowl.
   float peakFacet = slopeSign > 0.0 ? 1.08 : 0.78;
-  float bowlShade = 1.0 + 0.06 * p.x - 0.05 * smoothstep(-0.2, -0.7, p.y);
+  float bowlShade = 1.0 + 0.06 * p.x - 0.05 * (1.0 - smoothstep(-0.7, -0.2, p.y));
   float facet = mix(peakFacet, bowlShade, inBowl);
   vec3 coolSnow = mix(c1 * 0.85, c1 * 1.08, inBowl) * facet;
   float warmMix = clamp(p_warmth, 0.0, 1.0) * (0.48 + 0.44 * (1.0 - inBowl));
@@ -120,7 +120,7 @@ vec4 shape(vec2 uv) {
   mtnCol = mix(mtnCol, c2, fRim * 0.9);
 
   vec3 col = inked(mtnCol, dMtn);
-  float edgeGuard = smoothstep(0.96, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowA = soft * EDGE * 0.38 * p_shrink * edgeGuard * halo(max(dMtn, 0.0), 0.1);
   vec3 outCol = mix(mix(c0, c2, 0.55), col, fMtn);
   return vec4(outCol, max(fMtn, glowA));
@@ -168,7 +168,7 @@ export const dawnSunCrest = defineShape({
   float fBeamsSoft = spoke * rayTaper * upperMask * 0.68;
   float fBeams = mix(fBeamsFlat, fBeamsSoft, soft);
 
-  float edgeGuard = smoothstep(0.96, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.74, 0.96, max(abs(uv.x), abs(uv.y))));
   float skyGlow = soft * EDGE * 0.44 * p_shrink * edgeGuard * (0.62 + 0.38 * spoke) * halo(max(dDisc, 0.0), 0.22);
 
   // Bright sun disc: core-lit center fading cleanly into warm accent rim (never dark-core when recoloured).

@@ -30,7 +30,7 @@ export const ashSnowDrift = defineShape({
   vec2 meltQ = vec2(uv.x / 0.48, (uv.y - 0.10) / 0.17);
   float meltR = length(meltQ);
   float pool = exp(-meltR * meltR * 2.4);
-  float rim = exp(-pow((meltR - 0.82) * 2.6, 2.0));
+  float rim = exp(-pow(abs((meltR - 0.82) * 2.6), 2.0));
   float warm = clamp(p_heat, 0.0, 1.0);
   col = mix(col, c2, clamp((pool * 0.92 + rim * 0.35) * warm, 0.0, 1.0));
 

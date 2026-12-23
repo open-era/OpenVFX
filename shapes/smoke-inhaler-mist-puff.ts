@@ -194,7 +194,7 @@ vec4 shape(vec2 uv) {
   float dWisp = d + wisp;
 
   float bodyA = fill(dWisp);
-  float silkyA = smoothstep(0.22, -0.20, dWisp) * 0.92;
+  float silkyA = (1.0 - smoothstep(-0.20, 0.22, dWisp)) * 0.92;
   float softHalo = (1.0 - S) * EDGE * 0.52 * halo(max(dWisp, 0.0), 0.18);
   float a = mix(max(silkyA, softHalo), bodyA, S);
 

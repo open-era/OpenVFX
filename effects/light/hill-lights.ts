@@ -4,9 +4,9 @@ import { eveningHill, hillLightGroup } from '../../shapes/light-hill-lights.ts';
 
 type Params = 'count' | 'span' | 'rise' | 'radius' | 'spill' | 'sweep' | 'thread' | 'twinkle';
 
-// ---- 3D-first design: the ridge is a solid extruded hill standing on the floor in the three.js floor view,
+// ---- 3D-first design: the ridge is a solid extruded hill standing upright in space,
 // with the original drawn face placed upright on its front and the lights anchored at depth on that face.
-// The flat hosts draw a solid's silhouette squashed vertically by 0.866 and shifted by its ground placement,
+// The flat hosts draw a solid's silhouette squashed vertically by 0.866 and shifted by its away offset,
 // so the outline is pre-stretched by 1/0.866 about a point chosen so its 2D silhouette sits a small margin
 // inside the drawn hill (which is drawn over it in 2D). In 3D that stretch is invisible: the solid under the
 // face only shows its depth and sides as the camera orbits.
@@ -15,17 +15,6 @@ const UNSQUASH = 1 / Math.sqrt(0.75);
 const crestOf = (rise: number, u: number) => rise * ((1 - u * u) * (1 + 0.19 * Math.sin(4.8 * u + 0.5)) - 0.55);
 /** Drawn body thickness below the crest once the hill is fully open. */
 const thickOf = (rise: number, u: number) => Math.max(0, 1 - u * u) * (0.33 + rise * (0.85 + 0.19 * Math.sin(4.8 * u + 0.5)));
-/** Lowest point of the drawn hill above the effect origin. */
-const baseOf = (rise: number) => {
-  let low = Infinity;
-  for (let i = 0; i <= 400; i += 1) {
-    const u = -1 + (2 * i) / 400;
-    low = Math.min(low, crestOf(rise, u) - thickOf(rise, u));
-  }
-  return low;
-};
-/** Steady vertical offset so the default ridge's foot rests on floor height 0 in the floor view. */
-const RIDGE_LIFT = -baseOf(1.15);
 
 type RidgeSolid = { kind: 'extrude'; outline: readonly (readonly [number, number])[]; depth: number };
 type RidgeLayout = { solid: RidgeSolid; py: number; depth: number; front: number };
@@ -68,7 +57,7 @@ function ridgeLayout(span: number, rise: number): RidgeLayout {
   }
   const depth = 0.9 * horizon + 0.1;
   // Away offset that places the flat silhouette inside the drawn hill and sets the solid's depth in 3D.
-  const py = 2 * (shift + 0.134 * RIDGE_LIFT);
+  const py = 2 * shift;
   const layout: RidgeLayout = { solid: { kind: 'extrude', outline, depth }, py, depth, front: depth / 2 - py };
   ridges.set(key, layout);
   return layout;
@@ -85,16 +74,16 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
   const open = (u: number) => ease.outCubic(clamp01(u / 0.115)) * ease.smooth(clamp01((0.94-u)/0.19));
   const ridge = ridgeLayout(span, rise);
   const faceZ = ridge.front + 0.015;
-  // The solid hillside ridge stands on the floor; its drawn face is the original shape on the solid's front, and in
-  // 2D the solid's silhouette is tucked under that drawn face, so the 2D picture is unchanged.
+  // The solid hillside ridge stays centred on the play point; its drawn face is the original shape on the solid's
+  // front, and in 2D the solid's silhouette is tucked under that drawn face, so the 2D picture is unchanged.
   fx.mesh({
-    name: 'hill', geometry: ridge.solid, pos: [0, ridge.py, RIDGE_LIFT], size: 1, count: 1, variation: 0, dur: fx.duration,
+    name: 'hill', geometry: ridge.solid, pos: [0, ridge.py, 0], size: 1, count: 1, variation: 0, dur: fx.duration,
     color: 'secondary', color2: 'accent', color3: 'primary', rim: 0.45, emissive: 0.12,
     alpha: u => ease.smooth(clamp01((open(u) - 0.995) / 0.005)),
     fallback: 'none',
   });
   fx.shape(eveningHill, {
-    name: 'hill', dur: fx.duration, pos: [0, RIDGE_LIFT, faceZ], facing: 'upright', size: [span / 0.96, horizon],
+    name: 'hill', dur: fx.duration, pos: [0, 0, faceZ], facing: 'upright', size: [span / 0.96, horizon],
     color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
     p: { rise: rise / horizon, depth: 0.33 / horizon, open, shade: fx.recoloured('hill') ? 1 : 0.5 },
     alpha: u => flat ? (open(u) > 0.015 ? 1 : 0) : open(u),
@@ -145,7 +134,7 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
         };
       });
       fx.shape(hillLightGroup, {
-        name, pos: [x, y + RIDGE_LIFT, faceZ + 0.02 + pass * 0.013], size: [w,h], dur: fx.duration, p,
+        name, pos: [x, y, faceZ + 0.02 + pass * 0.013], size: [w,h], dur: fx.duration, p,
         color: pass === 0 ? warm(name) : pass === 1 ? 'accent' : 'core',
         color2: pass === 0 ? 'secondary' : warm(name), color3: 'core',
         glow: flat ? 0 : pass === 0 ? 0.72 : pass === 1 ? 0.3 : 0.6,
@@ -167,7 +156,7 @@ export default defineEffect({
     zh: ['山坡上的一排暖灯', '山脊灯火', '黄昏山路亮灯', '依次点亮的灯光'],
   },
   events: ['checkpoint'],
-  timing: 'once', duration: 3.2, extent: 3.25, extentMax: 4.45, center: [0, RIDGE_LIFT],
+  timing: 'once', duration: 3.2, extent: 3.25, extentMax: 4.45,
   kind: 'lamprow', objects: ['hill'],
   params: {
     count: { default: 9, min: 5, max: 13, about: 'Number of lights along the crest.' },

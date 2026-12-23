@@ -47,7 +47,7 @@ export const cinderChar = defineShape({
   float body = fill(d);
   float outerHalo = soft * (0.42 + 0.34 * p_pulse) * halo(max(d, 0.0), 0.13 + 0.05 * p_pulse);
   float innerHaze = soft * (0.1 + 0.12 * p_pulse) * smoothstep(r0 + 0.06, 0.0, r) * step(0.02, p_width);
-  float edgeFade = smoothstep(0.96, 0.8, r);
+  float edgeFade = (1.0 - smoothstep(0.8, 0.96, r));
   float a = max(body, max(outerHalo, innerHaze)) * edgeFade;
 
   float inkD = d * max(1.0, 0.12 / max(localHW * 2.0, 1e-4));
@@ -105,7 +105,7 @@ export const cinderSeed = defineShape({
   vec3 rayCol = mix(c1, c2, smoothstep(seedR * 0.5, max(rayLen, seedR + 0.05), r));
   vec3 col = mix(seedCol, rayCol, inRay);
 
-  float edgeFade = smoothstep(0.96, 0.76, r);
+  float edgeFade = (1.0 - smoothstep(0.76, 0.96, r));
   float glowA = soft * (0.48 + 0.44 * fl) * halo(max(d, 0.0), 0.24) * edgeFade;
   float a = max(body * edgeFade, glowA);
 

@@ -25,7 +25,7 @@ export const tubeRaster = defineShape({
   float reserve = exp(-dot(c, c) / (0.24 * p_focus * p_focus));
   energy += 0.26 * reserve * smoothstep(0.0, 0.22, p_heat) * (1.0 - heat);
   // Relay snap: a bright horizontal tear that also lifts the whole tube.
-  float tear = exp(-pow(b.y / (0.085 * p_aspect), 2.0));
+  float tear = exp(-pow(abs(b.y / (0.085 * p_aspect)), 2.0));
   float snap = p_snap * (0.34 + 0.66 * tear);
   float emission = clamp(energy + snap, 0.0, 1.5);
   float charge = heat + 0.30 * p_snap * (0.35 + 0.65 * tear);

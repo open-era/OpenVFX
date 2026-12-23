@@ -79,6 +79,16 @@ export default defineEffect({
         froth: { colors: ['#ffc22e', '#d98712', '#fff0a8'], size: 2.5, sprite: 'disc' },
       },
     },
+    moltenGlass: {
+      about: 'Creamy pale veins turn slowly through glowing amber molten glass.',
+      speed: 0.72,
+      params: { radius: 2, turns: 1.26, channel: 0.128, rim: 0.078, stir: 1.24, bubbles: 8, rotation: 0.7 },
+      parts: {
+        milk: { colors: ['#b63f05', '#fff3d6', '#ffb532'] },
+        meniscus: { colors: ['#fff6dc', '#ffb848', '#ffffff'] },
+        froth: { colors: ['#ffd98a', '#fff9ea'], size: 1.7 },
+      },
+    },
   },
   build, reduced: build,
 });

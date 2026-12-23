@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
 
   // Upper clear blue/accent sky band (c0), pale-gold thinning transition belt (c2), draining ochre haze (c1).
   float aboveHaze = mix(step(hazeLine, uv.y), smoothstep(hazeLine - 0.16, hazeLine + 0.16, uv.y), softOn);
-  float goldBelt = exp(-pow((uv.y - hazeLine) * 4.2, 2.0)) * clamp(0.48 + 0.40 * p_gold, 0.25, 1.0);
+  float goldBelt = exp(-pow(abs((uv.y - hazeLine) * 4.2), 2.0)) * clamp(0.48 + 0.40 * p_gold, 0.25, 1.0);
   float flatGold = step(abs(uv.y - hazeLine), 0.075 + 0.035 * min(p_gold, 1.8));
   float goldMask = mix(flatGold * 0.85, goldBelt, softOn);
 

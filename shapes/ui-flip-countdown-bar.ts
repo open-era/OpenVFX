@@ -56,7 +56,7 @@ vec4 shape(vec2 uv) {
 
   float grad = smoothstep(-cy, cy, p.y);
   vec3 face = c0 * mix(0.84, 0.58, soft) * mix(1.0, 0.88 + 0.20 * grad, soft);
-  float sw = exp(-pow((p.x * 0.8 + p.y * 0.6 - (p_phase - 0.5) * 1.05) / 0.34, 2.0));
+  float sw = exp(-pow(abs((p.x * 0.8 + p.y * 0.6 - (p_phase - 0.5) * 1.05) / 0.34), 2.0));
   face = mix(face, c2, clamp(p_gloss * sw * mix(0.08, 0.22, soft), 0.0, 0.5));
 
   float f = clamp(p_flap, 0.0, 1.0);
@@ -150,7 +150,7 @@ vec4 shape(vec2 uv) {
   body = mix(body, c1, fillw(abs(dT + 0.016) - 0.014, 0.07) * 0.45);
 
   // Gloss sweep across the face.
-  float sw = exp(-pow((p.x * 0.75 + p.y * 0.65 - (p_phase - 0.5) * 1.3) / 0.55, 2.0));
+  float sw = exp(-pow(abs((p.x * 0.75 + p.y * 0.65 - (p_phase - 0.5) * 1.3) / 0.55), 2.0));
   body = mix(body, c2, clamp(p_gloss * sw * mix(0.07, 0.20, soft), 0.0, 0.45));
 
   // Corner rivets.
@@ -192,13 +192,13 @@ vec4 shape(vec2 uv) {
 
   float t = clamp((p.x + hx) / fillW, 0.0, 1.0);
   vec3 col = mix(c0, c1, clamp(t * t, 0.0, 1.0));
-  float warn = smoothstep(0.26, 0.04, f);
+  float warn = (1.0 - smoothstep(0.04, 0.26, f));
   col = mix(col, c1, warn * 0.66);
 
-  float head = exp(-pow((p.x - frontX) / max(0.14, 0.08 * fillW), 2.0));
+  float head = exp(-pow(abs((p.x - frontX) / max(0.14, 0.08 * fillW)), 2.0));
   col = mix(col, c2, clamp(head * (0.30 + 0.45 * p_gloss) + p_flash * 0.35, 0.0, 0.9));
 
-  float sw = exp(-pow((p.x * 0.45 + p.y * 0.85 - (p_phase - 0.5) * 1.6) / 0.55, 2.0));
+  float sw = exp(-pow(abs((p.x * 0.45 + p.y * 0.85 - (p_phase - 0.5) * 1.6) / 0.55), 2.0));
   col = mix(col, c2, clamp(p_gloss * sw * 0.16, 0.0, 0.35));
   col = col * mix(1.0, 0.9 + 0.16 * smoothstep(-hy, hy, p.y), soft);
 

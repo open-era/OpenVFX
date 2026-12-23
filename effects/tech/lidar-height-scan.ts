@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['激光雷达点云', '按高度着色', '高程扫描', '地形测绘', '三维点云'],
   },
   events: ['ui.confirm'],
-  timing: 'once', duration: 2.4, center: [0, 1.92], extent: 3.2, extentMax: 4,
+  timing: 'once', duration: 2.4, extent: 3.2, extentMax: 4,
   kind: 'sweep', objects: [],
   params: {
     radius: { default: 3.2, min: 2.5, max: 4, about: 'Half-width of the survey window.' },
@@ -34,7 +34,6 @@ export default defineEffect({
     const { radius, columns, point, relief, depth, sweep, band } = fx.p as Record<
       'radius' | 'columns' | 'point' | 'relief' | 'depth' | 'sweep' | 'band', number>;
     const size = radius * Math.sqrt(fx.intensity);
-    const lift = 1.92;
     const zSpan = depth * 1.65 * size;
     const phase = fx.rand.angle();
     const calm = fx.reduced === true;
@@ -50,7 +49,7 @@ export default defineEffect({
     for (const [name, row] of slices) {
       const zOff = ((row + 0.5) / 17 - 0.5) * zSpan;
       fx.shape(lidarReturns, {
-        name, facing: 'upright', pos: [0, lift, zOff], size,
+        name, facing: 'upright', pos: [0, 0, zOff], size,
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.24,
         p: { row, count: 2, columns: cols, point, relief, depth, phase, front, band, end, calm: calm ? 1 : 0 },
         alpha: keys([0, 1], [0.87, 1], [0.96, 0], [1, 0]),
@@ -62,7 +61,7 @@ export default defineEffect({
         name: 'cursor', dur: fx.duration * sweep, segments: 2, color: ['primary', 'core', 'primary'],
         path: (s, u) => [
           size * ((calm ? 0 : 1.97 * u - 0.96) + 0.12 * (s - 0.5)),
-          lift + size * side * (0.755 + 0.06 * Math.abs(2 * s - 1)),
+          size * side * (0.755 + 0.06 * Math.abs(2 * s - 1)),
           -side * zSpan * 0.5,
         ],
         width: keys([0, 0], [0.09, size * point * 2.6], [0.88, size * point * 2.6], [1, 0]),
@@ -77,7 +76,7 @@ export default defineEffect({
       const shoulder = 0.68 * Math.exp(-23 * spur * spur - 10 * (zn - 0.56) * (zn - 0.56));
       const elev = Math.max(summit, shoulder) + 0.22 * Math.min(summit, shoulder);
       const h = 0.038 + elev * (0.91 + 0.08 * Math.sin(29 * x + 5 * zn + phase));
-      return lift + size * (-0.32 + depth * (0.5 - zn) + h * relief * 0.91);
+      return size * (-0.32 + depth * (0.5 - zn) + h * relief * 0.91);
     };
     fx.ribbon({
       name: 'cursor', dur: fx.duration * sweep, segments: 18, color: ['primary', 'core', 'accent'],

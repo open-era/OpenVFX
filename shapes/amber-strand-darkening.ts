@@ -32,7 +32,7 @@ export const amberStrandDarkening = defineShape({
 
   // Organic taper: sturdier collar at the left end, tapering naturally toward the right tip with subtle nodules.
   float sMain = clamp((x + 0.62) / 1.24, 0.0, 1.0);
-  float bodyTaper = mix(1.06, 0.6, sMain) * smoothstep(0.0, 0.11, sMain) * smoothstep(1.0, 0.86, sMain);
+  float bodyTaper = mix(1.06, 0.6, sMain) * smoothstep(0.0, 0.11, sMain) * (1.0 - smoothstep(0.86, 1.0, sMain));
   float nodule = 1.0 + 0.13 * sin(sMain * 21.0 + playPhase) + 0.07 * cos(sMain * 37.0 - playPhase * 0.6);
   float rMain = p_thickness * (0.38 + 0.65 * bodyTaper) * nodule;
   float dMain = length(vec2(perp, dxEnd)) - rMain;
@@ -85,8 +85,8 @@ export const amberStrandDarkening = defineShape({
   // Continuous arc progression from 0 (left collar) to 1 (tip and branch ends).
   float sBr1 = 0.32 + h1 * 0.34 * p_branches;
   float sBr2 = 0.58 + h2 * 0.32 * p_branches;
-  float wBr1 = smoothstep(0.032, -0.018, dBr1 - dMain);
-  float wBr2 = smoothstep(0.032, -0.018, dBr2 - min(dMain, dBr1));
+  float wBr1 = (1.0 - smoothstep(-0.018, 0.032, dBr1 - dMain));
+  float wBr2 = (1.0 - smoothstep(-0.018, 0.032, dBr2 - min(dMain, dBr1)));
   float sAlong = mix(mix(sMain, sBr1, wBr1), sBr2, wBr2);
 
   // Ragged organic creeping darkening front.

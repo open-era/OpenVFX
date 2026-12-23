@@ -54,7 +54,7 @@ vec4 shape(vec2 uv) {
   float sq = clamp(p_squash, -0.45, 0.45);
   vec2 q = uv * vec2(1.0 / (1.0 + 0.36 * sq), 1.0 / (1.0 - 0.48 * sq));
   vec3 dark = c0 * 0.14;
-  vec3 bodyRgb = mix(c0, c0 * 0.74, smoothstep(0.16, -0.62, q.y));
+  vec3 bodyRgb = mix(c0, c0 * 0.74, (1.0 - smoothstep(-0.62, 0.16, q.y)));
 
   // Tail: two tapering capsules that swing with p_tail, behind the body.
   float t = clamp(p_tail, -1.0, 1.0);
@@ -170,7 +170,7 @@ vec4 shape(vec2 uv) {
 
   // Carcass with shading toward the floor and beveled sides, plus a carved base rail.
   float dBody = cbRBox(q - vec2(0.0, -0.03), vec2(0.63, 0.785), 0.055);
-  vec3 bodyRgb = mix(c0, c0 * 0.78, smoothstep(0.22, -0.82, q.y));
+  vec3 bodyRgb = mix(c0, c0 * 0.78, (1.0 - smoothstep(-0.82, 0.22, q.y)));
   bodyRgb = mix(bodyRgb, c0 * 0.66, smoothstep(0.50, 0.63, abs(q.x)));
   col = cbOver(vec4(inked(bodyRgb, dBody), fill(dBody)), col);
   float dRail = cbRect(q, vec2(0.0, -0.755), vec2(0.55, 0.028));

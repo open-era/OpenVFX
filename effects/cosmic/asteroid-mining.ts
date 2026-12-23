@@ -9,8 +9,6 @@ const PERIOD = 2;
 const RELEASE = 0.5;
 // The nugget's outline reaches this share of its radius at the left, where the beam enters (see oreNugget).
 const FACE = 0.863;
-// How far the lumpy outline reaches below the rock's centre, in radii: the solid rock rests on the floor.
-const REST = 1.104;
 // Where the beam starts, to the left of the nugget.
 const SOURCE = -3.3;
 const TAU = Math.PI * 2;
@@ -67,8 +65,8 @@ export default defineEffect<Param>({
   release: RELEASE,
   attack: 0,
   extent: 2.4,
-  // The nugget stands on the origin and the beam comes from the left, so the square sits a little left and up.
-  center: [-1.05, REST],
+  // The nugget is centred on the origin, the beam comes from the left, so the square sits a little left of it.
+  center: [-1.05, 0],
   // The widest beam, the largest nugget and the farthest, widest fan of grains.
   extentMax: 3.3,
   params: {
@@ -114,14 +112,12 @@ export default defineEffect<Param>({
 
     // The nugget: a quad this much bigger than its radius, and where its face meets the beam.
     const NQ = Rn / 0.74;
-    // The rock rests on the floor: its centre is one REST radius above the effect origin.
-    const H = REST * Rn;
     // The bore sits on the rock's front face, turned a little toward the beam; the beam slants to meet it in space.
     const holeX = -0.48 * Rn;
     const zFront = 0.5 * ROCK_DEPTH * NQ;
     const holeZ = zFront + 0.095 * Rn;
     const emitterZ = 0.3 * Rn;
-    const bore: Vec2 = [holeX, H];
+    const bore: Vec2 = [holeX, 0];
     const mouth = 0.3 * Rn;
     // The bore's quad: its mouth is a share (0.5) of the quad's half-size.
     const BQ = 2 * mouth;
@@ -137,12 +133,12 @@ export default defineEffect<Param>({
     // hosts the old ore drawing stands in for its silhouette, so 2D keeps the flecks and the heated face.
     const rockColours = { color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.45, emissive: 0.12, variation: 0 } as const;
     fx.mesh({
-      name: 'nugget', geometry: ROCK, size: NQ, pos: [0, 0, H], rot: rockTurn, tilt: rockTilt, close: shut,
+      name: 'nugget', geometry: ROCK, size: NQ, pos: [0, 0, 0], rot: rockTurn, tilt: rockTilt, close: shut,
       ...rockColours,
       fallback: {
         shape: oreNugget,
         spec: {
-          name: 'nugget', size: NQ, pos: (u) => { const t = tremble(u); return [t[0], H + t[1]]; },
+          name: 'nugget', size: NQ, pos: tremble,
           color: 'secondary', color2: 'accent', color3: 'accent', close: shut,
           p: { rad: 0.74, spotX: holeX / NQ, spotY: 0, heat: clamp01(0.25 + 0.35 * melt), fleck: Math.max(0.014, 0.012 * chunk) },
         },
@@ -150,24 +146,24 @@ export default defineEffect<Param>({
     });
     // Two smaller lobes, one proud of the front face and one of the back, break the slab's outline in depth.
     fx.mesh({
-      name: 'nugget', geometry: LOBE_FRONT, size: NQ, pos: [0.24 * Rn, -0.42 * Rn, H - 0.05 * Rn],
+      name: 'nugget', geometry: LOBE_FRONT, size: NQ, pos: [0.24 * Rn, -0.42 * Rn, -0.05 * Rn],
       rot: rockTurn, tilt: rockTilt, close: shut, ...rockColours, rim: 0.38, fallback: 'none',
     });
     fx.mesh({
-      name: 'nugget', geometry: LOBE_BACK, size: NQ, pos: [-0.08 * Rn, 0.4 * Rn, H + 0.1 * Rn],
+      name: 'nugget', geometry: LOBE_BACK, size: NQ, pos: [-0.08 * Rn, 0.4 * Rn, 0.1 * Rn],
       rot: rockTurn, tilt: rockTilt, close: shut, ...rockColours, rim: 0.38, fallback: 'none',
     });
     // Ore flecks set into the front face, in the accent role as before.
     for (const [fx_, fy] of FLECKS) {
       fx.mesh({
-        name: 'nugget', geometry: FLECK, size: NQ, pos: [fx_ * Rn, -0.62 * Rn, H + fy * Rn],
+        name: 'nugget', geometry: FLECK, size: NQ, pos: [fx_ * Rn, -0.62 * Rn, fy * Rn],
         rot: rockTurn, tilt: rockTilt, close: shut,
         color: 'accent', color2: 'primary', color3: 'accent', rim: 0.2, emissive: 0.25, variation: 0, fallback: 'none',
       });
     }
     // The heated face round the bore: a thin melting plate proud of the front face, accent as oreNugget's hot patch.
     fx.mesh({
-      name: 'nugget', geometry: HEAT, size: NQ, pos: [holeX, -0.505 * NQ, H],
+      name: 'nugget', geometry: HEAT, size: NQ, pos: [holeX, -0.505 * NQ, 0],
       rot: rockTurn, tilt: rockTilt, close: shut,
       color: 'accent', color2: 'accent', color3: 'accent', rim: 0.28, emissive: 0.22, variation: 0, fallback: 'none',
     });
@@ -175,14 +171,14 @@ export default defineEffect<Param>({
     // Heat spreading over the rock round the hole, for themes with soft light.
     if (!flat) {
       fx.shape(glow, {
-        name: 'melt', pos: [holeX + 0.06 * Rn, H, holeZ + 0.03 * Rn], size: 1.5 * Rn, color: 'primary', color2: 'accent',
+        name: 'melt', pos: [holeX + 0.06 * Rn, 0, holeZ + 0.03 * Rn], size: 1.5 * Rn, color: 'primary', color2: 'accent',
         glow: 1, close: shut, alpha: (u) => clamp01(0.24 * melt * (0.85 + 0.15 * Math.sin(TAU * 4 * u))), p: { power: 1.7 },
       });
     }
 
     // The hole lies on the rock's front face, its normal leaning a little left toward the beam.
     fx.shape(boreHole, {
-      name: 'hole', pos: [holeX, H, holeZ], facing: [-0.16, 0, 0.987], size: BQ, color: hot, color2: 'accent',
+      name: 'hole', pos: [holeX, 0, holeZ], facing: [-0.16, 0, 0.987], size: BQ, color: hot, color2: 'accent',
       color3: 'secondary', close: shut,
       p: { mouth: 0.5, squash: 0.55, rings, melt, line: Math.max(0.02, 0.016 * chunk) },
     });
@@ -194,13 +190,13 @@ export default defineEffect<Param>({
       width: (u) => half * (1 + 0.08 * Math.sin(TAU * 8 * u)),
       path: (s) => {
         const x = SOURCE + (bore[0] + 0.05 * Rn - SOURCE) * s;
-        return [x, H, emitterZ + (holeZ - emitterZ) * s];
+        return [x, 0, emitterZ + (holeZ - emitterZ) * s];
       },
       close: { size: shut.size, alpha: (e) => 1 - ease.in(e) },
     });
     // Where the beam leaves its emitter: a soft light, or in flat themes a solid disc.
     fx.shape(flat ? disc : glow, {
-      name: 'beam', pos: [SOURCE + 0.15, H, emitterZ], size: 0.35 + 0.8 * half, color: 'primary', color2: hot,
+      name: 'beam', pos: [SOURCE + 0.15, 0, emitterZ], size: 0.35 + 0.8 * half, color: 'primary', color2: hot,
       glow: 1, alpha: flat ? 1 : 0.8, close: shut,
       p: flat ? { radius: 0.6, bloom: 0 } : { power: 1.4 },
     });
@@ -208,8 +204,8 @@ export default defineEffect<Param>({
     // Molten grains thrown back from the hole in a fan, falling as they go, fanned out in depth too.
     fx.sprites({
       name: 'grains', sprite: 'spark', rate: fx.p.grains * n, life: [0.3, 0.5],
-      from: { shape: 'disc', r: 0.05, at: [holeX - 0.05 * Rn, H] },
-      flight: { from3d: { shape: 'sphere', at: [holeX - 0.05 * Rn, H, holeZ + 0.02 * Rn], r: 0.05 }, tilt: 0, dragZ: 1.1, flowZ: 0.12 },
+      from: { shape: 'disc', r: 0.05, at: [holeX - 0.05 * Rn, 0] },
+      flight: { from3d: { shape: 'sphere', at: [holeX - 0.05 * Rn, 0, holeZ + 0.02 * Rn], r: 0.05 }, tilt: 0, dragZ: 1.1, flowZ: 0.12 },
       dir: Math.PI, spread: fx.p.fan, speed: [2.2 * reach, 5 * reach], gravity: 4, drag: 1.1,
       size: [0.05, 0.09], aspect: [1.8, 3.5], sizeOver: keys([0, 1], [0.7, 0.8], [1, 0]), alphaOver: pix ? undefined : fade(0.05, 0.4),
       color: [hot, 'primary', 'accent', 'accent'], glow: clamp01(0.45 + 0.4 * melt), close: { size: keys([0, 1], [0.4, 0]) },
@@ -217,8 +213,8 @@ export default defineEffect<Param>({
     // Cooler rock dust drifting off the face, lifting away in depth as well.
     fx.sprites({
       name: 'dust', sprite: 'puff', rate: 0.22 * fx.p.grains * n, life: [0.6, 1],
-      from: { shape: 'disc', r: 0.1, at: [holeX - 0.05 * Rn, H] },
-      flight: { from3d: { shape: 'sphere', at: [holeX - 0.05 * Rn, H, holeZ + 0.02 * Rn], r: 0.1 }, tilt: 0, dragZ: 1.4, flowZ: 0.08 },
+      from: { shape: 'disc', r: 0.1, at: [holeX - 0.05 * Rn, 0] },
+      flight: { from3d: { shape: 'sphere', at: [holeX - 0.05 * Rn, 0, holeZ + 0.02 * Rn], r: 0.1 }, tilt: 0, dragZ: 1.4, flowZ: 0.08 },
       dir: Math.PI, spread: Math.min(3, fx.p.fan + 0.4), speed: [0.4, 1.1 * reach], gravity: -0.2, drag: 1.4,
       size: [0.1, 0.18], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0]), alphaOver: pix ? undefined : fade(0.1, 0.5), color: ['secondary', 'accent'], glow: 0.1,
       close: { size: keys([0, 1], [0.4, 0]) },

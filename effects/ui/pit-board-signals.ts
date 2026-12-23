@@ -35,11 +35,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const bounceAmt = calm ? 0 : fx.p.snapBounce;
 
   // Row layout: N boards centered horizontally, top hinge line sits at hingeWorldY.
-  const lift = 1.0;
   const stride = bW + gap;
   const rowW = count * bW + (count - 1) * gap;
   const halfRowW = rowW * 0.5;
-  const hingeWorldY = lift + bH * 0.52;
+  const hingeWorldY = bH * 0.52;
 
   // Quad sizing with >= 0.28 margin so halos and ink never clip on quad edges.
   const flapQuadH = bH / 1.32;
@@ -74,7 +73,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       facing: 'upright',
       at: 0,
       dur: ACTIVE_DUR,
-      pos: (u) => [0, lift + (hingeWorldY - lift + 0.04) * exitScale(u), rz],
+      pos: (u) => [0, (hingeWorldY + 0.04) * exitScale(u), rz],
       size: [(u) => railQuadW * exitScale(u), (u) => railQuadH * exitScale(u)],
       color: 'primary',
       color2: 'secondary',
@@ -151,7 +150,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       facing: 'upright',
       at: 0,
       dur: ACTIVE_DUR,
-      pos: (u) => [bx * exitScale(u), lift + (flapCenterY - lift) * exitScale(u), Math.sin(boardAngle(u)) * bH * 0.48],
+      pos: (u) => [bx * exitScale(u), flapCenterY * exitScale(u), Math.sin(boardAngle(u)) * bH * 0.48],
       size: [(u) => flapQuadW * exitScale(u), (u) => flapQuadH * exitScale(u)],
       color: 'primary',
       color2: 'secondary',
@@ -270,7 +269,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: [0, lift],
+    pos: [0, 0],
     color: 'primary',
     intensity: keys([0, 0.25], [lastSnapT / ACTIVE_DUR, 1.4], [EXIT_U, 0.85], [1, 0]),
     radius: Math.max(2.4, rowW * 1.15),
@@ -309,7 +308,6 @@ export default defineEffect({
   events: ['checkpoint', 'ui.confirm', 'level.complete'],
   timing: 'once',
   duration: DURATION,
-  center: [0, 1.0],
   extent: 2.45,
   // At boardCount 6, boardWidth 0.85, flapGap 0.34, rowW = 6.80 -> halfRowW = 3.40; railQuadW ~3.65, snapRing on last board ~4.15.
   extentMax: 4.5,

@@ -24,7 +24,7 @@ export const blizzardHaze = defineShape({
 
   // Rolling gust curtain band sweeping left to right across the screen.
   float bandDist = abs(uv.x - p_sweep);
-  float band = smoothstep(1.2, 0.0, bandDist) * p_gust;
+  float band = (1.0 - smoothstep(0.0, 1.2, bandDist)) * p_gust;
   // Slightly thicker near the windward edges and floor for atmospheric depth.
   float edge = 0.58 + 0.42 * smoothstep(0.18, 1.15, length(uv * vec2(0.85, 1.0)));
   float mist = clamp(0.36 + 0.38 * streaks + 0.58 * band * (0.65 + 0.35 * streaks), 0.0, 1.0);

@@ -14,7 +14,7 @@ vec3 chromeBubble(vec2 lens, float depth, float phase, float sheen) {
   float crescent = halo(abs(radial - 0.63), 0.15) * smoothstep(0.20, 0.82, dot(lens, vec2(-0.50, 0.86)));
   float pin = 1.0 - smoothstep(0.09, 0.17, length(lens - vec2(-0.33, 0.52)));
   float spec = clamp((crescent * 1.10 + pin * 1.05) * sheen, 0.0, 1.0);
-  float bounce = smoothstep(0.30, 0.78, radial) * smoothstep(-0.08, -0.78, lens.y) * (1.0 - 0.45 * rim);
+  float bounce = smoothstep(0.30, 0.78, radial) * (1.0 - smoothstep(-0.78, -0.08, lens.y)) * (1.0 - 0.45 * rim);
   float edge = smoothstep(0.92, 0.985, radial);
   vec3 col = body;
   if (EDGE < 0.2) {
@@ -26,7 +26,7 @@ vec3 chromeBubble(vec2 lens, float depth, float phase, float sheen) {
     col = mix(col, mix(c1, c0, 0.55), step(0.50, bounce));
     col = mix(col, c2 * 0.38, step(0.58, rim));
   } else {
-    col = mix(col, c1, 0.55 * smoothstep(0.25, -0.45, lens.y));
+    col = mix(col, c1, 0.55 * (1.0 - smoothstep(-0.45, 0.25, lens.y)));
     col = mix(col, c1, 0.62 * band * (0.55 + 0.45 * sheen));
     col = mix(col, c2 * 0.26, 0.66 * slit);
     col = mix(col, c2 * 0.36, 0.72 * rim);
@@ -56,7 +56,7 @@ export const metalBowl = defineShape({
   float innerMask = fillw(inner, 0.18);
   float sh = p_sheen;
 
-  float lit = smoothstep(1.05, -0.75, uv.x + 0.25 * (uv.y - 0.10));
+  float lit = (1.0 - smoothstep(-0.75, 1.05, uv.x + 0.25 * (uv.y - 0.10)));
   float grain = vnoise(vec2(uv.x * 7.0 + PLAY * 3.0, uv.y * 46.0)) - 0.5;
   vec3 metal = mix(c0 * 0.86, c1, lit);
   metal *= 0.72 + 0.30 * grain + 0.26 * smoothstep(-0.55, 0.45, uv.y);
@@ -91,7 +91,7 @@ export const metalBowl = defineShape({
   rgb = mix(rgb, rimMetal, ringMask);
   rgb = mix(rgb, inked(basin, inner * 1.6), innerMask);
   rgb = mix(rgb, c2, clamp(sh * rimEdge * 0.75, 0.0, 1.0) * (1.0 - innerMask * 0.4));
-  rgb *= 1.0 - 0.28 * smoothstep(-0.45, -0.62, uv.y) * (1.0 - ringMask);
+  rgb *= 1.0 - 0.28 * (1.0 - smoothstep(-0.62, -0.45, uv.y)) * (1.0 - ringMask);
   return vec4(inked(clamp(rgb, 0.0, 1.0), d * 1.4), fill(d));
 }`,
 });

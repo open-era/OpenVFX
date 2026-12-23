@@ -47,7 +47,7 @@ vec4 shape(vec2 uv) {
   float nPass = max(1.0, floor(p_passes + 0.5));
   float ph = fract(U * nPass);
   float sweepX = -p_halfW * 1.35 + p_halfW * 2.70 * ph;
-  float beam = exp(-pow((uv.x - sweepX) / max(p_halfW * 0.36, 0.12), 2.0));
+  float beam = exp(-pow(abs((uv.x - sweepX) / max(p_halfW * 0.36, 0.12)), 2.0));
   float endFade = smoothstep(0.0, 0.10, ph) * (1.0 - smoothstep(0.90, 1.0, ph));
   float raking = beam * endFade * clamp(p_glint, 0.25, 2.0);
 
@@ -117,7 +117,7 @@ vec4 shape(vec2 uv) {
   float sweepX = -p_halfW * 1.35 + p_halfW * 2.70 * ph;
   float dx = center.x - sweepX;
   float endFade = smoothstep(0.0, 0.10, ph) * (1.0 - smoothstep(0.90, 1.0, ph));
-  float waveHit = exp(-pow(dx / max(cellW * 1.35, 0.12), 2.0)) * endFade;
+  float waveHit = exp(-pow(abs(dx / max(cellW * 1.35, 0.12)), 2.0)) * endFade;
   // Trailing shadow behind the lip after the sunbeam slides past
   float inShadow = smoothstep(0.0, cellW * 2.2, -dx) * endFade;
 
@@ -202,7 +202,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: translucent low winter sunbeam glaze with fine ray striations so domes stay sharp inside the beam
-  float ray = exp(-pow(bx / max(halfW, 0.05), 2.0));
+  float ray = exp(-pow(abs(bx / max(halfW, 0.05)), 2.0));
   float rays = 0.78 + 0.22 * cos(bx * 24.0 + uv.y * 4.0);
   float a = clamp(ray * rays * tileMask * env * (0.20 + 0.14 * clamp(p_glint, 0.3, 1.8)), 0.0, 0.56);
   vec3 col = mix(c2, mix(c0, c1, ray * 0.55), clamp(ray + 0.35, 0.0, 1.0));

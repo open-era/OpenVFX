@@ -213,6 +213,8 @@ export default defineEffect({
   id: 'ambient.grid-position-board',
   title: 'Grid Position Board',
   category: 'ambient',
+  kind: 'grains',
+  objects: ['gridBoxes', 'positionBoard'],
   source: 'grid-position-board/grid-chalk-box-powder-settle',
   use: 'Fresh chalk is pressed into painted motorsport starting-grid boxes beside a trackside position board, lifting a haze of powder that drifts down and settles into the asphalt cracks; play when a starting grid or checkpoint sets up.',
   find: {

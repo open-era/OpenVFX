@@ -61,7 +61,7 @@ vec3 mbGrassLayer(vec2 uv, float R, float frontR, float ringW, float lean, float
   // Gust press envelope at this stem's root: crisp press at frontR, slow trailing recovery wave behind frontR.
   float behind = frontR - rootR;
   float bW = max(ringW, 0.05);
-  float pressAhead = exp(-pow(max(0.0, -behind) / (bW * 0.55), 2.0));
+  float pressAhead = exp(-pow(abs(max(0.0, -behind) / (bW * 0.55)), 2.0));
   float tailLen = bW * (0.95 + 1.35 * clamp(rec, 0.35, 2.0));
   float pressBehind = exp(-max(0.0, behind) / max(tailLen, 0.05));
   float press = behind < 0.0 ? pressAhead : pressBehind;
@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
   float behind = p_frontR - len;
   float bW = max(p_ringW, 0.05);
   float waveBand = behind < 0.0
-    ? exp(-pow(-behind / (bW * 0.55), 2.0))
+    ? exp(-pow(abs(-behind / (bW * 0.55)), 2.0))
     : exp(-behind / max(bW * (0.9 + 1.2 * p_recovery), 0.06));
   waveBand *= smoothstep(R, R * 0.65, len) * smoothstep(0.02, 0.15, p_frontR) * vis;
   float underA = (1.0 - S) * 0.34 * waveBand * clamp(0.55 + 0.45 * p_lean, 0.4, 1.2);

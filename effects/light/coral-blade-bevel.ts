@@ -131,18 +131,16 @@ export default defineEffect({
     const close = { size: keys([0, 1], [0.76, 1], [0.84, 0]), p: { reach: keys([0, 1], [0.73, 0]) } };
     const soft = fx.look.edge > 0.2;
     const warm = (part: string) => fx.recoloured(part) ? 'primary' : 'bad';
-    // Lift slightly above y = 0 so the cutting edge and spill clear the lit floor in 3D.
-    const yLift = 0.48 * breadth;
     const bevelZ = 0.056 * breadth;
 
     fx.shape(bladeBevel, {
-      name: 'spill', size, facing: 'upright', pos: [0, yLift, -0.01 * breadth], close, p: { ...p, layer: 1 },
+      name: 'spill', size, facing: 'upright', pos: [0, 0, -0.01 * breadth], close, p: { ...p, layer: 1 },
       color: warm('spill'), color2: 'accent',
       alpha: soft ? 0.57 : 1, glow: soft ? 0.83 : 0,
     });
     fx.mesh({
       name: 'steel',
-      pos: [-0.5 * length, 0, yLift],
+      pos: [-0.5 * length, 0, 0],
       geometry: buildBladeSolid(length, breadth, bevel, sweep),
       size: 1,
       close: { size: keys([0, 1], [0.5, 0.32], [0.73, 0]) },
@@ -151,7 +149,7 @@ export default defineEffect({
       rim: soft ? 0.72 : 0.45,
       fallback: {
         shape: bladeBevel,
-        spec: { size, pos: [0, yLift], close, p: { ...p, layer: 0 }, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0 },
+        spec: { size, pos: [0, 0], close, p: { ...p, layer: 0 }, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0 },
       },
     });
     // Spine catchlight ribbon mirrors the original bladeBevel top ridge along the 3D spine edge (hidden with steel).
@@ -164,7 +162,7 @@ export default defineEffect({
         const tip = Math.max(0, (t - 1 + sweep) / sweep);
         const spineY = (0.36 - 0.07 * t - 0.13 * tip) * breadth;
         const z = 0.075 * breadth * Math.max(0.14, Math.sqrt(Math.max(0, 1 - 0.88 * tip * tip)));
-        return [x, spineY + yLift - 0.03 * breadth, z];
+        return [x, spineY - 0.03 * breadth, z];
       },
       width: 0.1 * breadth,
       taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, s * 1.15)),
@@ -174,12 +172,12 @@ export default defineEffect({
       close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) },
     });
     fx.shape(bladeBevel, {
-      name: 'bevel', size, facing: 'upright', pos: [0, yLift, bevelZ], close, p: { ...p, layer: 2 },
+      name: 'bevel', size, facing: 'upright', pos: [0, 0, bevelZ], close, p: { ...p, layer: 2 },
       color: warm('bevel'),
       color2: fx.recoloured('bevel') ? 'accent' : 'gold', color3: 'secondary', glow: 0.26,
     });
     fx.shape(bladeBevel, {
-      name: 'filament', size, facing: 'upright', pos: [0, yLift, bevelZ + 0.015 * breadth], close, p: { ...p, layer: 3 },
+      name: 'filament', size, facing: 'upright', pos: [0, 0, bevelZ + 0.015 * breadth], close, p: { ...p, layer: 3 },
       color: fx.recoloured('filament', true) ? 'primary' : 'accent', color2: 'core', glow: 0.78,
     });
     fx.sound('charge', { loop: true, pitch: 1.28, volume: 0.12 });

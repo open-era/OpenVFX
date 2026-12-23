@@ -64,7 +64,7 @@ vec4 shape(vec2 uv) {
 
   // Diagonal warm metallic gleam sweeping slowly across the cast bronze surface.
   float gPos = sin(p_gleam * 6.2831853) * 0.72;
-  float gleamBand = exp(-pow((p.x * 0.62 + p.y * 0.78 - gPos) / 0.24, 2.0));
+  float gleamBand = exp(-pow(abs((p.x * 0.62 + p.y * 0.78 - gPos) / 0.24), 2.0));
 
   if (EDGE < 0.2) {
     float stepP = min(length(dFdx(p)), length(dFdy(p)));
@@ -86,24 +86,24 @@ vec4 shape(vec2 uv) {
   }
 
   float body = fillw(plateD, 0.075);
-  float inPlate = smoothstep(0.03, -0.03, plateD);
+  float inPlate = (1.0 - smoothstep(-0.03, 0.03, plateD));
 
   // Sculpted bronze base (c1) with beveled rim highlight and warm moving metallic sheen.
-  float bevel = smoothstep(0.03, -0.02, rimD);
+  float bevel = (1.0 - smoothstep(-0.02, 0.03, rimD));
   vec3 bronze = mix(c1 * 0.78, c1, 0.55 + 0.45 * (1.0 - abs(p.x) * 0.55));
   bronze = mix(bronze, mix(c1, c2, 0.48), bevel * 0.55 + gleamBand * 0.42);
 
   // Crusted verdigris patina lace (c0) crawling outward along seams & rivets.
-  float patMask = smoothstep(0.035, -0.028, patD) * inPlate;
-  float laceFringe = exp(-pow(patD / 0.042, 2.0)) * inPlate;
+  float patMask = (1.0 - smoothstep(-0.028, 0.035, patD)) * inPlate;
+  float laceFringe = exp(-pow(abs(patD / 0.042), 2.0)) * inPlate;
   vec3 col = mix(bronze, c0, patMask * 0.92);
   col = mix(col, mix(c0, c2, 0.6), laceFringe * 0.62);
 
   // Waking hairline weld glow, central forged boss, and rivets (c2).
-  float seamCore = smoothstep(0.024, -0.015, seamCrackD) * inPlate;
+  float seamCore = (1.0 - smoothstep(-0.015, 0.024, seamCrackD)) * inPlate;
   float seamHalo = exp(-pow(max(seamCrackD, 0.0) / (0.075 * seamW), 2.0)) * inPlate;
   float bossRing = exp(-pow(abs(bossD) / 0.035, 2.0)) * inPlate;
-  float rivetMask = smoothstep(0.02, -0.015, rivetD) * inPlate;
+  float rivetMask = (1.0 - smoothstep(-0.015, 0.02, rivetD)) * inPlate;
   float wakeAccent = clamp(seamCore + seamHalo * 0.52 + bossRing * 0.75 + rivetMask * 0.85, 0.0, 1.0);
   col = mix(col, c2, wakeAccent);
 

@@ -18,12 +18,12 @@ export const benchPool = defineShape({
   float r = length(vec2(uv.x, uv.y * 1.55));
   float pool = pow(clamp(1.0 - r, 0.0, 1.0), 1.6);
   float cx = uv.x * p_span;
-  float cols = exp(-pow((cx + 0.66) / 0.24, 2.0))
-             + 0.85 * exp(-pow((cx - 0.02) / 0.18, 2.0))
-             + exp(-pow((cx - 0.62) / 0.22, 2.0))
-             + 0.75 * exp(-pow((cx + 0.34) / 0.16, 2.0));
+  float cols = exp(-pow(abs((cx + 0.66) / 0.24), 2.0))
+             + 0.85 * exp(-pow(abs((cx - 0.02) / 0.18), 2.0))
+             + exp(-pow(abs((cx - 0.62) / 0.22), 2.0))
+             + 0.75 * exp(-pow(abs((cx + 0.34) / 0.16), 2.0));
   cols = clamp(cols, 0.0, 1.0);
-  float fall = smoothstep(1.0, 0.05, abs(uv.y - 0.05));
+  float fall = (1.0 - smoothstep(0.05, 1.0, abs(uv.y - 0.05)));
   float sw = clamp(p_sweep, 0.0, 1.0);
   float edgeFade = (1.0 - smoothstep(0.86, 0.995, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.995, abs(uv.y)));
 

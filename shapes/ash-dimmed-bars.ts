@@ -233,7 +233,7 @@ export const ashPool = defineShape({
       float d = (r - 0.95) * min(rx, ry);
       a2 = fill(d) * step(0.04, pw) * ok;
       float rim = smoothstep(0.45, 0.95, r);
-      vec3 pc = mix(mix(c0, c1, smoothstep(0.85, 0.05, r) * 0.65), c2, rim * 0.6);
+      vec3 pc = mix(mix(c0, c1, (1.0 - smoothstep(0.05, 0.85, r)) * 0.65), c2, rim * 0.6);
       pcol = inked(pc, d / max(ry, 1e-3));
     }
     if (a2 > a) { a = a2; col = pcol; }

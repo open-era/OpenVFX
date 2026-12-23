@@ -45,7 +45,7 @@ float faceHeight(vec2 uv) {
   // Cheekbones.
   h += 0.10 * softBump(length(vec2(x - 0.365, p.y + 0.075) / vec2(0.20, 0.17)), 1.0);
   // Nose bridge widening toward the tip.
-  float widen = mix(0.042, 0.078, smoothstep(0.22, -0.085, p.y));
+  float widen = mix(0.042, 0.078, (1.0 - smoothstep(-0.085, 0.22, p.y)));
   h += 0.24 * softBump(length(vec2(p.x / widen, (p.y - 0.065) / 0.185)), 1.0);
   // Nostril wings.
   h += 0.075 * softBump(length(vec2(x - 0.070, p.y + 0.080) / vec2(0.042, 0.036)), 1.0);
@@ -72,7 +72,7 @@ vec3 marbleSurface(vec2 uv, float veins, float phase, float shade, vec3 t0, vec3
   float r1 = abs(n1 - 0.50);
   float n2 = fbm(uv * 2.7 + vec2(-phase * 3.7, phase * 5.3) + 7.0);
   float r2 = abs(n2 - 0.47);
-  float vein = max(smoothstep(0.026, 0.003, r1), smoothstep(0.016, 0.002, r2) * 0.66) * veins;
+  float vein = max((1.0 - smoothstep(0.003, 0.026, r1)), (1.0 - smoothstep(0.002, 0.016, r2)) * 0.66) * veins;
   vein = clamp(vein, 0.0, 1.0);
   // Sculpted relief lit from the upper left.
   float e = 0.014;

@@ -20,7 +20,7 @@ vec3 psWood(vec2 st, float id) {
   float shade = clamp(0.02 + 0.40 * g + 0.18 * streak + 0.46 * (0.5 - st.y), 0.0, 1.0);
   vec3 col = mix(c0, c1, shade);
   col = mix(col, c2, 0.55 * smoothstep(0.26, 0.46, st.y) * (0.55 + 0.45 * g));
-  col *= mix(1.0, 0.66, smoothstep(-0.20, -0.46, st.y));
+  col *= mix(1.0, 0.66, (1.0 - smoothstep(-0.46, -0.20, st.y)));
   col *= 0.93 + 0.12 * fract(id * 0.6180339 + PLAY);
   return col;
 }

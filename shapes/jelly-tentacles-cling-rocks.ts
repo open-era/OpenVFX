@@ -18,7 +18,7 @@ export const clingBell = defineShape({
   float d = max(dEll, lipY - q.y);
   // inner luminous belly
   float inner = (length(vec2(q.x / 0.60, (q.y - 0.14) / 0.50)) - 1.0) * 0.50;
-  float core = smoothstep(0.06, -0.10, inner) * (0.30 + 0.70 * p_charge);
+  float core = (1.0 - smoothstep(-0.10, 0.06, inner)) * (0.30 + 0.70 * p_charge);
   // soft radial canals fanning from the crown down to the lips
   float can = abs(sin(3.14159265 * p_flutes * 0.5 * xn + 0.5 * q.y + 0.3));
   float canal = (1.0 - smoothstep(0.0, 0.30, can)) * smoothstep(-0.30, 0.20, q.y);
@@ -31,7 +31,7 @@ export const clingBell = defineShape({
   vec3 skin = mix(c1, c0, clamp(0.20 + 0.82 * smoothstep(-0.45, 0.58, q.y) + 0.16 * p_charge, 0.0, 1.0));
   vec3 col = mix(skin, c2, clamp(0.42 * core + 0.20 * canal + 0.34 * crown * p_charge, 0.0, 1.0));
   col = mix(col, c2, clamp(0.92 * margin + 0.68 * glint, 0.0, 1.0));
-  col = mix(col, mix(c0, c2, 0.35 + 0.65 * p_charge), 0.45 * p_charge * smoothstep(-0.25, -0.55, q.y + 0.5 * xn * xn));
+  col = mix(col, mix(c0, c2, 0.35 + 0.65 * p_charge), 0.45 * p_charge * (1.0 - smoothstep(-0.55, -0.25, q.y + 0.5 * xn * xn)));
   float film = EDGE > 0.2 ? mix(0.86, 1.0, clamp(max(margin, core * 0.75 + 0.2 * p_charge), 0.0, 1.0)) : 1.0;
   return vec4(inked(col, d), fillw(d, 0.26) * film);
 }`,

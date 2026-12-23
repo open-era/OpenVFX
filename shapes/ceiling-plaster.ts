@@ -32,7 +32,7 @@ export const ceilingSlab = defineShape({
   float chipA = vnoise(vec2(uv.x * 5.4 + ph, 2.3)) - 0.34;
   float chipB = vnoise(vec2(uv.x * 11.5 + ph * 1.7, 5.9)) - 0.42;
   float chipNotch = (max(0.0, chipA) * 0.24 + max(0.0, chipB) * 0.14) * p_jagged * spallZone;
-  float centerBreak = smoothstep(0.24, 0.0, abs(uv.x)) * 0.14 * prog * p_jagged;
+  float centerBreak = (1.0 - smoothstep(0.0, 0.24, abs(uv.x))) * 0.14 * prog * p_jagged;
 
   float midY = 0.14;
   float yTop = mix(midY, clamp(p_thickness, 0.35, 0.92), rev);
@@ -50,9 +50,9 @@ export const ceilingSlab = defineShape({
   float grain = vnoise(uv * vec2(9.0, 4.5) + vec2(ph * 0.7, 2.1));
   float fine = vnoise(uv * vec2(22.0, 10.5) + vec2(ph * 1.3, 6.7));
   float tex = clamp(grain * 0.6 + fine * 0.4, 0.0, 1.0);
-  float underBand = smoothstep(0.38, 0.0, uv.y - yBot);
-  float corniceStep = smoothstep(0.06, 0.0, abs((uv.y - yBot) - 0.22));
-  float topBevel = smoothstep(0.36, 0.0, yTop - uv.y);
+  float underBand = (1.0 - smoothstep(0.0, 0.38, uv.y - yBot));
+  float corniceStep = (1.0 - smoothstep(0.0, 0.06, abs((uv.y - yBot) - 0.22)));
+  float topBevel = (1.0 - smoothstep(0.0, 0.36, yTop - uv.y));
 
   vec3 col = mix(c0, c1, 0.22 + 0.5 * tex + 0.22 * topBevel);
   col = mix(col, c2, clamp(underBand * (0.48 + 0.36 * spallZone) + corniceStep * 0.28, 0.0, 0.92));
@@ -192,7 +192,7 @@ vec4 shape(vec2 uv) {
 
   // Paint fissure spine with c0, fractured plaster lip with c1, and secondary branches with c2.
   float isMain = step(sMain, sBranch + 0.005);
-  float inCore = smoothstep(0.014, -0.008, dCore);
+  float inCore = (1.0 - smoothstep(-0.008, 0.014, dCore));
   vec3 rimCol = mix(c2, c1, isMain * 0.7 + 0.2);
   vec3 col = mix(rimCol, c0, inCore);
   vec3 outCol = mix(col, inked(col, dRim * 1.45), solidMode * 0.65);

@@ -27,7 +27,7 @@ export const mug = defineShape({
   vec3 body = mix(c0, c1, 0.0);
   vec3 drink = mix(c1, c2, p_heat * (0.5 + 0.5 * (1.0 - length(e))));
   // A light band down the body's left side, the curve of the glaze.
-  float shine = smoothstep(0.1, 0.0, abs(q.x + 0.33)) * step(q.y, 0.3) * step(-0.35, q.y);
+  float shine = (1.0 - smoothstep(0.0, 0.1, abs(q.x + 0.33))) * step(q.y, 0.3) * step(-0.35, q.y);
   vec3 col = mix(body, mix(body, c2, 0.35), shine * 0.6);
   col = mix(col, drink, inDrink);
   return vec4(inked(col, d), fill(d));

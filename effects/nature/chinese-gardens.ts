@@ -22,7 +22,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   kind: 'shadow', objects: ['wall', 'grove'],
-  center: [0, 1.53], extent: 1.7,
+  extent: 1.7,
   params: {
     frameRadius: { default: 0.5, min: 0.35, max: 0.62, about: 'Radius of the round opening, as a share of half the wall height.' },
     wallThickness: { default: 1, min: 0.4, max: 2.2, about: 'How thick the wall is: the width of its inner face seen at an angle.' },
@@ -61,9 +61,8 @@ export default defineEffect({
     const S = 1.7;
     const { frameRadius: R, viewShift, wallThickness, rim: rimScale, stalkWidth, bamboo, sway, shade, leaves, motes } = fx.p as Record<
       'frameRadius' | 'viewShift' | 'wallThickness' | 'rim' | 'stalkWidth' | 'bamboo' | 'sway' | 'shade' | 'leaves' | 'motes', number>;
-    const lift = S * 0.9;
     const recess = S * 0.09 * wallThickness;
-    const plane = (z: number) => ({ facing: 'upright', pos: [0, lift, z] } as const);
+    const plane = (z: number) => ({ facing: 'upright', pos: [0, 0, z] } as const);
     const amp = 0.2 * viewShift;
     const lean = (u: number): number => Math.sin(TAU * u);
     const dx = (u: number): number => amp * lean(u);
@@ -95,7 +94,7 @@ export default defineEffect({
     fx.sprites({
       name: 'leaves', sprite: 'shard', rate: 2.2 * leaves * k, life: [1.5, 2],
       depthOffset: p => S * (0.05 + p.r[3] * 0.22 + p.u * 0.13),
-      from: { shape: 'box', w: 1.1 * S, h: 0.1 * S, at: [0, lift + 0.85 * S] }, dir: -UP, spread: 0.5, speed: [0.1, 0.3], gravity: 0.5, drag: 0.6,
+      from: { shape: 'box', w: 1.1 * S, h: 0.1 * S, at: [0, 0.85 * S] }, dir: -UP, spread: 0.5, speed: [0.1, 0.3], gravity: 0.5, drag: 0.6,
       size: [0.035, 0.06], aspect: [1.8, 2.6], rot: [-1.2, 1.2], spin: [-1.5, 1.5], sizeOver: keys([0, 0], [0.15, 1], [0.8, 1], [1, 0]),
       wobble: { amp: 0.15, freq: 1.2 }, color: [green, green, 'primary'], alphaOver: flat ? undefined : fall(0.8),
       close: { size: keys([0, 1], [0.5, 0]) },
@@ -104,11 +103,11 @@ export default defineEffect({
     fx.sprites({
       name: 'motes', sprite: 'mote', rate: 3 * motes * k, life: [2, 3],
       depthOffset: p => recess * (2 * p.r[3] - 0.9),
-      from: { shape: 'disc', r: 0.8 * R * S, at: [0, lift] }, dir: UP, spread: 3, speed: [0.02, 0.1], gravity: -0.05, drag: 0.5,
+      from: { shape: 'disc', r: 0.8 * R * S, at: [0, 0] }, dir: UP, spread: 3, speed: [0.02, 0.1], gravity: -0.05, drag: 0.5,
       size: [0.04, 0.07], sizeOver: keys([0, 0], [0.3, 1], [0.7, 1], [1, 0]), color: ['core', 'core', 'accent'], glow: 1,
       close: { size: keys([0, 1], [0.5, 0]) },
     });
-    fx.light({ name: 'light', pos: [0, lift], color: 'core', intensity: (u) => 0.3 + 0.12 * Math.sin(TAU * 2 * u), radius: 2.4 });
+    fx.light({ name: 'light', pos: [0, 0], color: 'core', intensity: (u) => 0.3 + 0.12 * Math.sin(TAU * 2 * u), radius: 2.4 });
 
     fx.sound('rise', { volume: 0.12 });
     fx.sound('sweep', { when: 'stop', volume: 0.25 });

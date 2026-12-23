@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
   float isPin = fillw(dHingePin, 0.2);
 
   // Diagonal metallic comic sheen band gliding across the aluminium tubes on clicks.
-  float sheenBand = exp(-pow((uv.x * 0.8 + uv.y * 0.6 - (0.6 - 1.2 * p_sheen)) * 4.5, 2.0));
+  float sheenBand = exp(-pow(abs((uv.x * 0.8 + uv.y * 0.6 - (0.6 - 1.2 * p_sheen)) * 4.5), 2.0));
   vec3 tubeCol = mix(c0, c2, clamp(sheenBand * 0.55 * (0.45 + 0.55 * p_sheen), 0.0, 0.72));
 
   vec3 col = c1;

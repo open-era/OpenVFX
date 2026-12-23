@@ -16,7 +16,7 @@ export const photocellPost = defineShape({
     'A slim piste photocell timing post: c1 shaft/housing/snow collar, c0 optical lens and stripe, c2 bezel, racing band and base halo.',
   params: { side: -1, pulse: 0.4, glow: 1, lens: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  float edgeM = smoothstep(0.98, 0.85, abs(uv.x)) * smoothstep(0.98, 0.85, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.85, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.85, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Facing direction of the optical lens (+1 on left emitter post, -1 on right receiver post).
@@ -124,7 +124,7 @@ export const timingBeam = defineShape({
 
   // Keep ends tucked cleanly inside the quad (no border clipping!) and fade out vertically before ±0.96.
   float xCap = 1.0 - smoothstep(0.80, 0.94, abs(uv.x));
-  float yMargin = smoothstep(0.98, 0.84, abs(uv.y));
+  float yMargin = (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
 
   float pulse = clamp(p_pulse, 0.0, 1.0);
   // Subtle cold-air shimmer along the piste line + traveling optical pulse packet from emitter (-x) to receiver (+x).
@@ -176,7 +176,7 @@ export const lensHalo = defineShape({
   float open = clamp(p_open, 0.0, 1.0);
   if (open <= 0.01) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float r = length(uv);

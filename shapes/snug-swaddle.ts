@@ -76,7 +76,7 @@ export const swaddleFold = defineShape({
     float rounding = min(0.118, 0.032 + 0.33*span);
     vec2 g = vec2(max(lo-h,h-hi) - bulge, max(v-top,bottom-v)) + rounding;
     d = length(max(g,vec2(0.0))) + min(max(g.x,g.y),0.0) - rounding;
-    edge = (top - v) / sqrt(1.0 + pow((0.164 + 0.42*f) / max(span,0.13),2.0));
+    edge = (top - v) / sqrt(1.0 + pow(abs((0.164 + 0.42*f) / max(span,0.13)),2.0));
     along = mix(s * span,arc,roll);
     rim = mix(0.74 - 0.33*s + bend*0.23, z, roll);
   }

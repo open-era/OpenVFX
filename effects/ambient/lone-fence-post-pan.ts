@@ -15,8 +15,6 @@ function build(fx: Fx) {
   const phase = fx.rand.next() * 5;
   const lean = (fx.rand.next() - 0.7) * 0.22;
   const foot = -1.18;
-  const base = 1.52;
-  const recess = 2 * base * (1 - Math.sqrt(0.75));
   const dur = fx.duration * 0.95;
   const frame = (u: number) => k * smooth(u / 0.105) * smooth((1 - u) / 0.19);
   const pan = (u: number) => (calm ? 0.08 : 1) * travel * (1 - smooth(u / settle));
@@ -27,7 +25,7 @@ function build(fx: Fx) {
   // The distant skyline is sampled through a stationary window. The closer the
   // ridge, the more ground it crosses while the post travels to the centre.
   fx.shape(disc, {
-    dur, name: 'sun', facing: 'upright', pos: u => [(-1.04 + pan(u) * 0.09) * frame(u), base + 0.58 * frame(u), -recess - 0.61 * frame(u)],
+    dur, name: 'sun', facing: 'upright', pos: u => [(-1.04 + pan(u) * 0.09) * frame(u), 0.58 * frame(u), -0.61 * frame(u)],
     size: u => sun * frame(u), color: 'accent', color2: 'core', glow: 0.12,
     p: { hole: -0.1, radius: 0.9, bloom: 0.12 },
   });
@@ -39,8 +37,8 @@ function build(fx: Fx) {
         const x = (s - 0.5) * (i ? 4.5 : 4.9);
         const q = x - pan(u) * (i ? 0.53 : 0.26);
         const hill = Math.sin(1.8 * q + phase + i * 2) + 0.21 * Math.cos(q * 4.1 + i);
-        return [x * frame(u), base + frame(u) * (-0.56 - i * 0.32 + relief * hill * (i ? 0.33 : 0.77)),
-          -recess - frame(u) * (0.45 - i * 0.18 + 0.065 * hill)];
+        return [x * frame(u), frame(u) * (-0.56 - i * 0.32 + relief * hill * (i ? 0.33 : 0.77)),
+          -frame(u) * (0.45 - i * 0.18 + 0.065 * hill)];
       },
     });
   }
@@ -52,25 +50,25 @@ function build(fx: Fx) {
       name: 'wind', segments: 12, color: i % 2 ? 'primary' : 'accent', glow: 0.14,
       taper: s => Math.sin(Math.PI * s), width: u => frame(u) * (0.045 + 0.036 * (i % 2)),
       path: (s, u) => [frame(u) * (x + span * (s - 0.5) + pan(u) * 0.22 - u * (calm ? 0.08 : 0.4)),
-        base + frame(u) * (y + 0.042 * Math.sin(s * 5 + phase + u * 3)),
-        -recess - frame(u) * (0.35 + 0.18 * i + 0.12 * Math.sin(s * 4 + phase))],
+        frame(u) * (y + 0.042 * Math.sin(s * 5 + phase + u * 3)),
+        -frame(u) * (0.35 + 0.18 * i + 0.12 * Math.sin(s * 4 + phase))],
     });
   }
   fx.ribbon({ dur,
     name: 'bank', segments: 36, color: ['secondary', 'primary', 'secondary'], glow: 0,
     width: u => frame(u) * 0.54, taper: s => edge(s) * (0.72 + 0.28 * Math.sin(Math.PI * s)),
-    path: (s, u) => [(s - 0.5) * 4.96 * frame(u), base + frame(u) * (foot + 0.045 + 0.035 * Math.sin(12 * s - pan(u))),
-      -recess + frame(u) * 0.09 * Math.sin(8 * s)],
+    path: (s, u) => [(s - 0.5) * 4.96 * frame(u), frame(u) * (foot + 0.045 + 0.035 * Math.sin(12 * s - pan(u))),
+      frame(u) * 0.09 * Math.sin(8 * s)],
   });
 
   // Local timber coordinates: x in post widths and y in fractions of its height.
   // Closing the whole drawing about the same point keeps wire and staples together.
   const timber = (x: number, y: number, u: number): Vec3 => [
-    frame(u) * (xPost(u) + lean * y + x * width * enter(u)), base + frame(u) * (foot + y * height),
-    -recess + frame(u) * width * 0.4,
+    frame(u) * (xPost(u) + lean * y + x * width * enter(u)), frame(u) * (foot + y * height),
+    frame(u) * width * 0.4,
   ];
   const half = width * 0.48;
-  fx.mesh({ name: 'post', dur, pos: [0, recess, base], radius: u => xPost(u) * frame(u),
+  fx.mesh({ name: 'post', dur, pos: [0, 0, 0], radius: u => xPost(u) * frame(u),
     size: frame, alpha: enter, variation: 0, fallback: 'none',
     geometry: { kind: 'extrude', depth: width * 0.78, bevel: width * 0.042, outline: [
       [-half, foot], [half, foot], [lean + half, foot + height * 0.997],
@@ -140,8 +138,8 @@ function build(fx: Fx) {
         name: 'grass', color: side < 0 ? 'accent' : 'secondary', segments: 5, glow: 0,
         width: u => frame(u) * 0.105 * smooth((2.3 - Math.abs(root(u))) / 0.42), taper: s => 1 - s * s,
         path: (s, u) => [frame(u) * (root(u) + size * s * s * (0.48 * side - 0.19)),
-          base + frame(u) * (foot - 0.16 + s * size * (side < 0 ? 0.78 : 1)),
-          -recess + frame(u) * (0.28 + size * (0.32 + 0.19 * side * s))],
+          frame(u) * (foot - 0.16 + s * size * (side < 0 ? 0.78 : 1)),
+          frame(u) * (0.28 + size * (0.32 + 0.19 * side * s))],
       });
     }
   }
@@ -156,7 +154,7 @@ export default defineEffect({
     en: ['pan to lone fence post', 'camera pans to an isolated wooden post', 'prairie parallax reveal', 'broken barbed wire fence post'],
     zh: ['镜头平移到孤零零的篱笆桩', '草原横移镜头', '孤立木桩', '断开的铁丝网'],
   },
-  timing: 'once', duration: 2.8, center: [0, 1.52], extent: 2.68, extentMax: 2.85, events: ['level.start'], kind: 'sweep',
+  timing: 'once', duration: 2.8, extent: 2.68, extentMax: 2.85, events: ['level.start'], kind: 'sweep',
   objects: ['sun', 'ridge', 'bank', 'grass', 'post', 'wire'],
   params: {
     travel: { default: 2.85, min: 1.45, max: 3.55, about: 'Horizontal distance covered before the camera stops.' },

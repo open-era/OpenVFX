@@ -78,7 +78,7 @@ export default defineEffect({
     en: ['shivering mirrors reflecting light', 'trembling mirror reflections', 'shaking glass catching light', 'vibrating mirrors', 'mirror triptych'],
     zh: ['颤动的镜子反光', '抖动的镜面', '三面镜子反射光线', '镜面闪光'],
   },
-  events: ['shield.on', 'buff.defense'], kind: 'glow', objects: ['mirrors'], elemental: true,
+  events: ['shield.on', 'buff.defense'], kind: 'glints', objects: ['mirrors'], elemental: true,
   timing: 'loop', duration: 3, release: 0.45, extent: 2.55, extentMax: 3.05,
   params: {
     height: { default: 1.58, min: 1.14, max: 2.05, about: 'Height of each cut pane relative to its width.' },
@@ -97,6 +97,14 @@ export default defineEffect({
       colors: ['#b091ff', '#41236d', '#ffacd3'], speed: 0.72, params: { height: 2.04, gap: 1.94, rim: 0.08, band: 0.2, count: 1 } },
     rattle: { about: 'Short thick-framed mirrors vibrate hard around a single white light.',
       params: { height: 1.17, tremor: 1.45, rate: 16, count: 1, radius: 0.16, rim: 0.16, band: 0.07 } },
+    crackedPearls: { about: 'A pale fractured triptych shudders and reflects scattered pink-white pearls.',
+      colors: ['#ffe9f2', '#211d35', '#ffd9e8', '#ffffff'], speed: 0.82,
+      params: { height: 1.32, gap: 2.0, tremor: 0.8, rate: 9, rim: 0.078, band: 0.21, count: 4, radius: 0.17 },
+      parts: {
+        mirrors: { colors: ['#2b2542', '#d9e0f5', '#ffd9e8'] },
+        gleam: { off: true },
+        beads: { size: 1.15, rotation: -0.09, stretch: [1.45, 1] },
+      } },
   },
   build: mirrors(false), reduced: mirrors(true),
 });

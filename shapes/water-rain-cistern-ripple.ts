@@ -31,8 +31,8 @@ float jarProfile(float y) {
   float t = clamp((y + 0.58) / 1.1, 0.0, 1.0);
   // Flat sturdy foot -> swelling rounded belly -> tapered neck -> flared rolled lip.
   float belly = 0.28 + 0.25 * sin(t * 3.14159265 * 0.92);
-  float neckPinch = -0.14 * exp(-pow((t - 0.84) / 0.12, 2.0));
-  float lipFlare = 0.085 * exp(-pow((t - 0.97) / 0.065, 2.0));
+  float neckPinch = -0.14 * exp(-pow(abs((t - 0.84) / 0.12), 2.0));
+  float lipFlare = 0.085 * exp(-pow(abs((t - 0.97) / 0.065), 2.0));
   return clamp(belly + neckPinch + lipFlare, 0.16, 0.56);
 }
 

@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
   float hw = 0.40 * max(1.0 - dx / (L * 0.46), 0.0);
   float tip = max(abs(q.y) - hw, max(-dx, dx - L * 0.46));
   float d = min(min(base, shaft), min(head, tip));
-  vec3 col = mix(c1, c0, smoothstep(0.34, -0.02, d));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(-0.02, 0.34, d)));
   return vec4(col, fill(d));
 }`,
 });

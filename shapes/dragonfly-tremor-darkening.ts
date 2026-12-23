@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
 
   // Abdomen: chitin plates with dark segment creases and a faint dorsal ridge.
   float crease = 1.0 - smoothstep(0.0, 0.24, abs(fract(tail * 9.0 + 0.5) - 0.5));
-  float ridge = exp(-pow(xx / (halfW * 0.70 + 0.002), 2.0));
+  float ridge = exp(-pow(abs(xx / (halfW * 0.70 + 0.002)), 2.0));
   vec3 abdCol = mix(c0, c1, clamp(0.36 + 0.52 * crease, 0.0, 1.0));
   abdCol = mix(abdCol, c2, (0.13 + 0.20 * ridge) * (1.0 - 0.60 * crease));
   abdCol *= 0.84 + 0.20 * ridge;
@@ -76,8 +76,8 @@ vec4 shape(vec2 uv) {
   float ee = min(length(vec2(xx - 0.170, y - 0.695)), length(vec2(xx + 0.170, y - 0.695))) / 0.112;
   vec3 eyeCol = mix(c2, c0, 0.30 * (1.0 - smoothstep(0.25, 1.0, ee)));
   eyeCol *= 0.86 + 0.18 * vnoise(vec2(xx * 40.0 + PLAY * 2.0, y * 40.0));
-  float glR = smoothstep(0.036, 0.0, length(vec2(xx - 0.170 + 0.038, y - 0.695 - 0.040)));
-  float glL = smoothstep(0.036, 0.0, length(vec2(xx + 0.170 + 0.038, y - 0.695 - 0.040)));
+  float glR = (1.0 - smoothstep(0.0, 0.036, length(vec2(xx - 0.170 + 0.038, y - 0.695 - 0.040))));
+  float glL = (1.0 - smoothstep(0.0, 0.036, length(vec2(xx + 0.170 + 0.038, y - 0.695 - 0.040))));
   float glint = max(glR, glL) * (1.0 - 0.82 * darkAmt);
   eyeCol = mix(eyeCol, mix(c2, c0, 0.75), 0.85 * glint);
   eyeCol = inked(eyeCol, dEyes);
@@ -157,7 +157,7 @@ export const dragonflyWings = defineShape({
   float covStig = fillw(dStig, 0.06);
 
   float flatMode = step(EDGE, 0.2);
-  float sheenBand = exp(-pow((s - p_sheen) / 0.34, 2.0));
+  float sheenBand = exp(-pow(abs((s - p_sheen) / 0.34), 2.0));
   float shimmer = 0.55 + 0.45 * sin(s * 10.0 + vN * 4.5 + p_phase + PLAY * 5.0);
   float irid = clamp(sheenBand * (0.55 + 0.45 * shimmer) * (0.65 + 0.45 * p_sheen), 0.0, 1.0);
 

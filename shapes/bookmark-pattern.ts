@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   vec3 page = mix(c0 * 0.84, c0, 0.30 + 0.70 * smoothstep(-0.574, 0.582, q.y));
   float gutter = exp(-(q.x * q.x) / 0.0070);
   page = mix(page, c1 * 0.60, 0.46 * gutter);
-  float bow = exp(-pow((ax - 0.44) / 0.23, 2.0));
+  float bow = exp(-pow(abs((ax - 0.44) / 0.23), 2.0));
   page = mix(page, mix(c0, c2, 0.20), 0.20 * bow);
   page = mix(page, c1 * 0.55, 0.26 * smoothstep(-0.085, 0.0, dPage));
 
@@ -74,7 +74,7 @@ export const bookmarkRibbon = defineShape({
   const float TOP = 0.655;
   const float HALF = 0.080;
   float bot = -0.675 - clamp(p_drop, 0.0, 1.2) * 0.26;
-  float below = smoothstep(-0.42, -1.02, uv.y);
+  float below = (1.0 - smoothstep(-1.02, -0.42, uv.y));
   float cx = p_sway * below + p_wave * sin(uv.y * 8.0 + p_phase) * below;
   float dx = uv.x - cx;
   float notch = 0.108 * clamp(0.32 + 0.68 * p_drop, 0.0, 1.0);
@@ -281,7 +281,7 @@ vec4 shape(vec2 uv) {
     return vec4(col, cov);
   }
 
-  float core = exp(-(pow(uv.x / 0.30, 2.0) + pow((y - 0.05) / 0.42, 2.0)));
+  float core = exp(-(pow(abs(uv.x / 0.30), 2.0) + pow(abs((y - 0.05) / 0.42), 2.0)));
   float haloMark = halo(max(dMark, 0.0), 0.115);
   float rayGlow = max(0.0, 1.0 - smoothstep(-0.025, 0.065, rayD));
   float glow = (0.42 * haloMark + 0.08 * core + 0.46 * rayGlow) * pageMask;

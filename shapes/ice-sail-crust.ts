@@ -121,7 +121,7 @@ vec4 shape(vec2 uv) {
     float step_ = 0.19;
     float kk = floor(ang / step_ + 0.5);
     float distW = abs(ang - kk * step_) * r;
-    float wrinkle = stroke(distW, 0.010 + 0.005 * flex) * smoothstep(1.35, 0.05, r) * clamp(0.35 + 0.65 * flex, 0.0, 1.0)
+    float wrinkle = stroke(distW, 0.010 + 0.005 * flex) * (1.0 - smoothstep(0.05, 1.35, r)) * clamp(0.35 + 0.65 * flex, 0.0, 1.0)
       * step(0.5, kk) * step(kk, 6.5) * step(0.04, v);
     cloth = mix(cloth, c2, 0.6 * wrinkle);
     float hem = 1.0 - smoothstep(0.0, 0.045, -dBorder);

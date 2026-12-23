@@ -26,8 +26,6 @@ function build(fx: Fx<Controls>): void {
   const finish = start + (calm ? 0.92 : pullTime);
   const light = fx.rand.range(2.02, 2.58);
   const base = radius * Math.sqrt(fx.intensity);
-  const lift = base * height;
-  const recess = lift * (2 - Math.sqrt(3));
   const size = (t: number) => base * step(t, 0, calm ? 0.25 : 0.16) * (1 - step(t, calm ? 1.31 : 1.47, 1.76));
   // Give the crown a little follow-through, then let the sides catch up.
   const pull = (t: number) => step(t, start, finish);
@@ -45,7 +43,7 @@ function build(fx: Fx<Controls>): void {
     return 1.16 * size(t) * (1 + (height - 1) * pull(t) + flex(t));
   };
   const profile = { taper: (u: number) => taper * step(duration * u, start + 0.04, finish + 0.06) };
-  const form = { dur: duration, size: [across, up] as const, facing: 'camera' as const, pos: [0, lift, -recess] as const };
+  const form = { dur: duration, size: [across, up] as const, facing: 'camera' as const, pos: [0, 0, 0] as const };
   const bodyFallback = {
     shape: eggStretch,
     spec: { ...form, name: 'body', color: 'primary' as const, color2: 'secondary' as const, color3: 'accent' as const, p: profile },
@@ -58,7 +56,7 @@ function build(fx: Fx<Controls>): void {
     fx.mesh({
       name: 'body', dur: duration,
       geometry: { kind: 'lathe', profile: latheProfile(1 + (height - 1) * s, taper * s, 1 - 0.1 * s), segments: 28 },
-      pos: [0, recess, lift],
+      pos: [0, 0, 0],
       size: (u) => {
         const t = u * duration;
         const p = pull(t);
@@ -92,7 +90,7 @@ export default defineEffect({
     zh: ['圆形拉伸成蛋形', '圆变鸡蛋', '圆球变成卵形', '弹性形变', '圆点竖向拉长'],
   },
   events: ['ui.select', 'ui.confirm'],
-  timing: 'once', duration, extent: 1.55, extentMax: 2.8, center: [0, 1.2],
+  timing: 'once', duration, extent: 1.55, extentMax: 2.8,
   kind: 'deform', objects: [], elemental: true,
   params: {
     radius: { default: 0.88, min: 0.55, max: 1.15, about: 'Radius of the initial circle in units.' },

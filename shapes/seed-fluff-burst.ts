@@ -12,9 +12,9 @@ export const seedFeather = defineShape({
   // vane: a soft leaf blade widening from just above the seed to its tip
   float ty = clamp((q.y + 0.15) / 0.99, 0.0, 1.0);
   float w = 0.52 * p_fan * pow(max(sin(3.14159265 * ty), 0.0), 0.58) * (1.0 - 0.24 * ty);
-  w += 0.028 * sin(q.y * 42.0 + 1.7) * smoothstep(0.08, 0.45, ty) * smoothstep(1.0, 0.84, ty);
+  w += 0.028 * sin(q.y * 42.0 + 1.7) * smoothstep(0.08, 0.45, ty) * (1.0 - smoothstep(0.84, 1.0, ty));
   // two splits cut the vane like a feather's parted barbs
-  float cut = smoothstep(0.06, 0.0, abs(q.y - 0.02)) + smoothstep(0.055, 0.0, abs(q.y - 0.34));
+  float cut = (1.0 - smoothstep(0.0, 0.06, abs(q.y - 0.02))) + (1.0 - smoothstep(0.0, 0.055, abs(q.y - 0.34)));
   w *= 1.0 - 0.5 * clamp(cut, 0.0, 1.0) * smoothstep(0.06, 0.2, abs(q.x));
   float vaneD = max(abs(q.x) - w, max(-0.15 - q.y, q.y - 0.84));
   float barb = 0.5 + 0.5 * sin(q.y * 34.0 - abs(q.x) * 24.0);
@@ -36,7 +36,7 @@ export const seedFeather = defineShape({
   col = mix(col, quillCol, quill);
   col = mix(col, seedCol, seed);
   float cover = max(max(vane, quill), seed);
-  float glowA = soft * 0.22 * halo(max(vaneD, 0.0), 0.1) * step(-0.2, q.y) * smoothstep(0.97, 0.9, abs(q.y));
+  float glowA = soft * 0.22 * halo(max(vaneD, 0.0), 0.1) * step(-0.2, q.y) * (1.0 - smoothstep(0.9, 0.97, abs(q.y)));
   cover = max(cover, glowA);
   return vec4(col, cover);
 }`,
@@ -65,7 +65,7 @@ export const fluffPuff = defineShape({
   float soft = smoothstep(0.2, 0.5, EDGE);
   float glowA = soft * 0.46 * halo(max(heartD, 0.0), 0.55);
   vec3 col = mix(c1, c0, smoothstep(0.1, len * 0.7, along));
-  col = mix(col, c2, smoothstep(0.26, 0.04, r));
+  col = mix(col, c2, (1.0 - smoothstep(0.04, 0.26, r)));
   float solid = max(ray, heart);
   col = mix(mix(c0, c2, 0.35), col, smoothstep(0.0, 0.08, solid));
   return vec4(col, max(solid, glowA));
@@ -109,7 +109,7 @@ export const cushionShape = defineShape({
   float soft = smoothstep(0.2, 0.5, EDGE);
   vec2 c = vec2(q.x / 0.9, (q.y + 0.42) / 0.64);
   float a = atan(c.y, c.x);
-  float lump = 1.0 + 0.06 * cos(a * 7.0 + SEED * 6.283) * smoothstep(1.0, 0.15, c.y);
+  float lump = 1.0 + 0.06 * cos(a * 7.0 + SEED * 6.283) * (1.0 - smoothstep(0.15, 1.0, c.y));
   float d = (length(c) - lump) * 0.58;
   d = max(d, -0.86 - q.y);
   vec3 bodyCol = mix(c1, c0, smoothstep(-0.55, 0.4, q.y));

@@ -176,8 +176,8 @@ export const lampPool = defineShape({
     return vec4(inked(paint, d), fill(d));
   }
   float a = pow(clamp(1.0 - r, 0.0, 1.0), 1.5) * (0.20 + 0.80 * p_power);
-  vec3 paint = mix(c2, c0, smoothstep(0.80, 0.30, r));
-  paint = mix(paint, c1, smoothstep(0.42, 0.05, r));
+  vec3 paint = mix(c2, c0, (1.0 - smoothstep(0.30, 0.80, r)));
+  paint = mix(paint, c1, (1.0 - smoothstep(0.05, 0.42, r)));
   return vec4(paint, a);
 }`,
 });
@@ -196,8 +196,8 @@ export const lampGlow = defineShape({
     return vec4(paint, fill(d));
   }
   float a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0) * (0.30 + 0.70 * p_power) * 0.92;
-  vec3 paint = mix(c2, c1, smoothstep(0.82, 0.36, r));
-  paint = mix(paint, c0, smoothstep(0.46, 0.05, r));
+  vec3 paint = mix(c2, c1, (1.0 - smoothstep(0.36, 0.82, r)));
+  paint = mix(paint, c0, (1.0 - smoothstep(0.05, 0.46, r)));
   return vec4(paint, a);
 }`,
 });

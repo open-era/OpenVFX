@@ -24,7 +24,7 @@ export const horizonVoid = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float d = uv.y - (p_apex - p_curve * x * x);
-  float side = smoothstep(1.0, 0.8, abs(x));
+  float side = (1.0 - smoothstep(0.8, 1.0, abs(x)));
   float t = clamp(-d / max(p_depth, 0.001), 0.0, 1.0);
   float sideF = side;
   vec3 col;
@@ -59,7 +59,7 @@ export const horizonRim = defineShape({
   float x = uv.x;
   float d = uv.y - (p_apex - p_curve * x * x);
   float heat = exp(-x * x * 1.6);
-  float side = smoothstep(1.0, 0.78, abs(x));
+  float side = (1.0 - smoothstep(0.78, 1.0, abs(x)));
   float rimW = p_rim * (0.55 + 0.9 * heat);
   float shimmer = 0.9 + 0.1 * cos(6.2831853 * (U + p_phase));
   vec3 hotEdge = mix(mix(c1, c0, 0.55), c2, clamp(p_shift * (0.35 + 0.65 * heat), 0.0, 1.0));
@@ -95,7 +95,7 @@ export const horizonAfterglow = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float d = uv.y - (p_apex - p_curve * x * x);
-  float side = smoothstep(1.0, 0.62, abs(x));
+  float side = (1.0 - smoothstep(0.62, 1.0, abs(x)));
   float wave = 0.018 * sin(x * 5.5 + 6.2831853 * (U + p_phase));
   float hd = d - wave;
   float h = max(p_height, 0.06);

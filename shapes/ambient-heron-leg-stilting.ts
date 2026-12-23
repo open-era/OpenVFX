@@ -68,9 +68,9 @@ vec4 shape(vec2 uv) {
   float d = min(limbD, jointD);
 
   // Brief click-of-light flash at each joint right as its segment locks straight, fading cleanly afterwards.
-  float click1 = exp(-pow((r1 - 0.94) / 0.16, 2.0));
-  float click2 = exp(-pow((r2 - 0.94) / 0.16, 2.0));
-  float click3 = exp(-pow((r3 - 0.94) / 0.16, 2.0));
+  float click1 = exp(-pow(abs((r1 - 0.94) / 0.16), 2.0));
+  float click2 = exp(-pow(abs((r2 - 0.94) / 0.16), 2.0));
+  float click3 = exp(-pow(abs((r3 - 0.94) / 0.16), 2.0));
   float jFlash = max(click1 * exp(-pow(max(dj1, 0.0) / 0.13, 2.0)),
                  max(click2 * exp(-pow(max(dj2, 0.0) / 0.14, 2.0)),
                      click3 * exp(-pow(max(dj3, 0.0) / 0.15, 2.0))));
@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
 
   float body = fillw(d, 0.085);
   vec3 limbCol = mix(c1 * 0.72, c0, 0.44 + 0.48 * (1.0 - reedBar * 0.52));
-  vec3 col = mix(limbCol, c2, clamp(smoothstep(0.035, -0.018, jointD) * 0.78 + smoothstep(0.03, -0.015, dHip) * 0.65, 0.0, 1.0));
+  vec3 col = mix(limbCol, c2, clamp((1.0 - smoothstep(-0.018, 0.035, jointD)) * 0.78 + (1.0 - smoothstep(-0.015, 0.03, dHip)) * 0.65, 0.0, 1.0));
   col = mix(col, c2, clamp(jFlash * 0.95, 0.0, 1.0));
   float clickHalo = EDGE * 0.85 * jFlash;
   float rimGlow = EDGE * 0.22 * halo(max(d, 0.0), 0.08);

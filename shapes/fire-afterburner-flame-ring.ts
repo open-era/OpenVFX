@@ -33,7 +33,7 @@ export const jetNozzle = defineShape({
   float heatLip = smoothstep(0.52, 1.0, t) * clamp(p_heat, 0.0, 1.5);
   vec3 metal = mix(c0, c1, smoothstep(0.32, 0.88, shade) * 0.62 + heatLip * 0.48);
   float inMouth = fillw(dMouth, 0.35);
-  float throatCore = smoothstep(0.24, 0.0, length((q - vec2(0.56, 0.0)) / vec2(0.65, 1.4)));
+  float throatCore = (1.0 - smoothstep(0.0, 0.24, length((q - vec2(0.56, 0.0)) / vec2(0.65, 1.4))));
   vec3 mouthCol = mix(c2, c1, throatCore * 0.55);
   vec3 col = mix(metal, mouthCol, inMouth);
 

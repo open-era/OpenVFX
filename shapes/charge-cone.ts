@@ -94,7 +94,7 @@ vec4 shape(vec2 uv) {
 
   // Soft-theme outer shock halo plus subtle compressed-air wake fill inside the cone cradle.
   float haloA = (1.0 - isSolid) * EDGE * 0.65 * halo(max(dMain, 0.0), 0.14) * (0.86 + 0.24 * beat) * guard * wallOn;
-  float innerAir = (1.0 - isSolid) * EDGE * 0.24 * smoothstep(0.08, -0.18, dOut) * (1.0 - smoothstep(0.05, 0.85, back)) * (1.0 - smoothstep(0.65, 1.02, ay)) * guard * wallOn;
+  float innerAir = (1.0 - isSolid) * EDGE * 0.24 * (1.0 - smoothstep(-0.18, 0.08, dOut)) * (1.0 - smoothstep(0.05, 0.85, back)) * (1.0 - smoothstep(0.65, 1.02, ay)) * guard * wallOn;
   vec3 haloCol = mix(c0, c1, 0.35 * (1.0 - back));
   vec4 col = vec4(haloCol, clamp(max(haloA, innerAir), 0.0, 1.0));
 
@@ -116,7 +116,7 @@ vec4 shape(vec2 uv) {
 
   // Main prow body: deep c2 inner wake -> vibrant c0 compressed air -> blazing c1 leading shock edge.
   float bodyFill = fill(dMain) * wallOn;
-  float rimSoft = smoothstep(0.38, 0.02, across) * (0.76 + 0.24 * (1.0 - back)) * (0.88 + 0.18 * beat);
+  float rimSoft = (1.0 - smoothstep(0.02, 0.38, across)) * (0.76 + 0.24 * (1.0 - back)) * (0.88 + 0.18 * beat);
   float rimSolid = step(across, 0.28 + 0.09 * (1.0 - back) + 0.04 * beat) * step(back, 0.88);
   float rimMix = mix(rimSoft, rimSolid, isSolid);
 

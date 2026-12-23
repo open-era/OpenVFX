@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { ASCENT_FLOOR_LIFT, ASCENT_MASONRY_DEPTH, ascentMasonry, ascentSky, ascentStone, ascentWalker } from '../../shapes/stone-step-ascent.ts';
+import { ASCENT_MASONRY_DEPTH, ascentMasonry, ascentSky, ascentStone, ascentWalker } from '../../shapes/stone-step-ascent.ts';
 
 function climb(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { count, rise, depth, wear, height, scarf, sun, steps } = fx.p as Record<'count' | 'rise' | 'depth' | 'wear' | 'height' | 'scarf' | 'sun' | 'steps', number>;
@@ -13,26 +13,25 @@ function climb(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   // own depths and the low sun stays behind the block. In flat hosts a solid's cutout is squashed by cos 30 and
   // shifted in `away` to line up with the drawn slabs, so the 2D picture keeps its exact place and size.
   const plan = ascentMasonry(rise, depth, wear);
-  const lift = ASCENT_FLOOR_LIFT;
-  const away = 2 * ((1 - Math.sqrt(0.75)) * lift + size * plan.shift);
+  const away = 2 * size * plan.shift;
   const front = (u: number) => (ASCENT_MASONRY_DEPTH / 2) * span(u);
   const face = (u: number) => front(u) - away;
   const phase = fx.rand.range(0, 1);
   fx.shape(ascentSky, {
     name: 'sun', dur, size: span, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    pos: u => [0, lift, -(front(u) + away + 0.4)],
+    pos: u => [0, 0, -(front(u) + away + 0.4)],
     p: { radius: sun, drift: u => phase * 6.28 + u * (calm ? 0.2 : 2.5) },
   });
   fx.mesh({
     name: 'masonry', size: span,
     geometry: { kind: 'extrude', outline: plan.outline, depth: ASCENT_MASONRY_DEPTH },
-    pos: [0, away, lift], color: 'primary', color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.12,
+    pos: [0, away, 0], color: 'primary', color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.12,
     alpha: keys([0, 0], [0.088, 0], [0.104, 1], [0.836, 1], [0.851, 0], [1, 0]),
     fallback: 'none',
   });
   fx.shape(ascentStone, {
     name: 'steps', dur, size: span, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-    pos: u => [0, lift, face(u) + 0.01], facing: [0, 0, 1],
+    pos: u => [0, 0, face(u) + 0.01], facing: [0, 0, 1],
     p: { rise, depth, wear },
   });
   const distance = calm ? 0.8 : steps;
@@ -44,7 +43,7 @@ function climb(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     fx.shape(ascentWalker, {
       name: 'climbers', dur, size: span, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       // Upright cards fixed in the scene, spread across the width of the flight in front of its face.
-      pos: u => [0, lift, face(u) + 0.02 + (0.5 - lane) * 0.16], facing: [0, 0, 1],
+      pos: u => [0, 0, face(u) + 0.02 + (0.5 - lane) * 0.16], facing: [0, 0, 1],
       p: {
         rise, height: stature, lean: tilt, scarf: scarf * (1 - 0.19 * lane),
         stride: u => start + distance * u,
@@ -69,7 +68,6 @@ export default defineEffect({
   timing: 'once',
   duration: 3.6,
   extent: 3,
-  center: [0, ASCENT_FLOOR_LIFT],
   kind: 'figure',
   objects: ['masonry', 'steps', 'climbers'],
   params: {

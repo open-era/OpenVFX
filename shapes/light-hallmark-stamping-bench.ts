@@ -153,11 +153,11 @@ vec4 shape(vec2 uv) {
   float side = clamp((p_lampX - cx) / max(p_beamW * 0.75, 0.1), -1.0, 1.0);
 
   // Steel metallic facet shading across the shank and chamfered collar.
-  float bevelRidge = exp(-pow((px - side * 0.34) * 2.0, 2.0));
+  float bevelRidge = exp(-pow(abs((px - side * 0.34) * 2.0), 2.0));
   float facet = clamp(0.45 + 0.48 * bevelRidge + 0.30 * lit, 0.0, 1.15);
   vec3 steel = mix(c0 * 0.54, c0 * 1.08, clamp(facet, 0.0, 1.0));
   // Collar glint band where shank meets stamp head.
-  float collarBand = exp(-pow((ly + 0.08) * 14.0, 2.0));
+  float collarBand = exp(-pow(abs((ly + 0.08) * 14.0), 2.0));
   steel = mix(steel, mix(c1, c2, litCore * 0.65), collarBand * (0.38 + 0.55 * lit));
 
   // Generous stamp die face at the punch tip (ly in [0.02, 0.90]) with darker recessed field for crisp letter contrast.
@@ -180,7 +180,7 @@ vec4 shape(vec2 uv) {
   float letFill = fillw(dLetUv, 0.055) * inFace;
 
   // Specular glint bar sweeping across the raised letter face as the lamp passes.
-  float sheen = exp(-pow((lp.x - side * 1.1) * 1.8, 2.0)) * lit;
+  float sheen = exp(-pow(abs((lp.x - side * 1.1) * 1.8), 2.0)) * lit;
   vec3 letterCol = mix(c1 * 1.05, c2, clamp(0.22 + 0.78 * litCore + 0.52 * sheen, 0.0, 1.0));
 
   col = mix(col, c0 * 0.18, letShadow * 0.70 * (1.0 - letFill));
@@ -247,7 +247,7 @@ vec4 shape(vec2 uv) {
   float dBulb = length(vec2(across / max(0.11 * st, 0.01), (along - 0.015) / max(0.05 * st, 0.01))) - 1.0;
 
   // Safe border guard so soft glow never touches the quad edge.
-  float edgeGuard = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
 
   if (EDGE <= 0.2) {
     // Flat / pixel themes: crisp cel-shaded light beam + solid lamp shade that collapses cleanly to zero.
@@ -273,7 +273,7 @@ vec4 shape(vec2 uv) {
   sideMask = pow(sideMask, 1.45);
   float rays = 0.86 + 0.14 * sin((across / max(coneHalf, 0.05)) * 7.5 + p_swing * 3.0 + PLAY * 6.28);
   float beamA = topMask * botMask * sideMask * rays * 0.54 * st;
-  float coreShaft = topMask * botMask * exp(-pow(across / max(coneHalf * 0.42, 0.02), 2.0)) * 0.34 * st;
+  float coreShaft = topMask * botMask * exp(-pow(abs(across / max(coneHalf * 0.42, 0.02)), 2.0)) * 0.34 * st;
 
   float shade = fillw(dShade, 0.16);
   float cord = fillw(dCord, 0.16);

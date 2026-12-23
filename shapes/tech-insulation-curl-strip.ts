@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
   // Cylindrical shading across the glossy PVC jacket (c0 primary with c1 underside shadow and bright upper specular).
   float jNormY = clamp(q.y / max(jR, 1e-3), -1.0, 1.0);
   float jGloss = mix(
-    exp(-pow((jNormY - 0.42) * 3.0, 2.0)),
+    exp(-pow(abs((jNormY - 0.42) * 3.0), 2.0)),
     step(0.26, jNormY) * step(jNormY, 0.66),
     S
   );
@@ -80,7 +80,7 @@ vec4 shape(vec2 uv) {
   float cNormY = clamp(q.y / max(cR, 1e-3), -1.0, 1.0);
   float strand = 0.5 + 0.5 * sin(q.x * 14.0 + q.y * 20.0);
   float strandShade = mix(0.72 + 0.28 * strand, 0.78 + 0.22 * step(0.45, strand), S);
-  float sheenBand = exp(-pow((q.x - p_sheenX) * 1.8, 2.0));
+  float sheenBand = exp(-pow(abs((q.x - p_sheenX) * 1.8), 2.0));
   vec3 coreCol = mix(c1 * 0.70, c2 * strandShade, smoothstep(-0.9, 0.25, cNormY));
   coreCol = mix(coreCol, c2 * 1.32 + c0 * 0.26, clamp(sheenBand * 0.68 + (1.0 - abs(cNormY - 0.35)) * 0.25, 0.0, 1.0));
 

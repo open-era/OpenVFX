@@ -10,14 +10,13 @@ function build(fx: Fx<Controls>) {
   const close = { size: keys([0, 1], [0.27, 1], [0.58, 0.36], [0.78, 0]) };
   const clear = { size: keys([0, 1], [0.27, 0]) };
   const casing = { span: width, hose, filter };
-  const height = size * 0.865;
   // The casing shrinks around its centre on release, including the spacing between faces.
   let spacing = size;
   fx.sim({ name: 'motor', init: () => ({}), step() {},
     draw(_state, _pen, _t, io) { spacing = size * (io.stopped ? close.size(io.sinceStop / 0.65) : 1); },
   });
-  const face = (z: number) => ({ facing: 'upright', pos: () => [0, height, spacing * z] as const } as const);
-  const solid = { size, close, pos: [0, 0, height], fallback: 'none', emissive: 0.08, rim: 0.24 } as const;
+  const face = (z: number) => ({ facing: 'upright', pos: () => [0, 0, spacing * z] as const } as const);
+  const solid = { size, close, pos: [0, 0, 0], fallback: 'none', emissive: 0.08, rim: 0.24 } as const;
   const depth = width * 1.18;
   // Each section has its own rounded shoulders; the printed details sit on the front face.
   const caseSection = (w: number, low: number, high: number, corner: number) => ({
@@ -83,7 +82,7 @@ function build(fx: Fx<Controls>) {
           const z = Math.cos(a);
           const lean = size * 0.031 * Math.sin(TAU * (h + phase)) * Math.sin(h * Math.PI);
           p.x += r * Math.sin(a) + lean;
-          p.y += height + size * (0.94 * h - 0.5);
+          p.y += size * (0.94 * h - 0.5);
           // Only the spherical launch has depth; keep the disc projection on its canvas.
           if (p.z !== 0) p.z += 0.76 * r * z;
           p.size *= (0.7 + 0.6 * p.r[3]) * Math.min(1, 14 * h, 18 * (1 - h));
@@ -109,13 +108,13 @@ function build(fx: Fx<Controls>) {
 
 export default defineEffect({
   id: 'wind.vacuum-bin-cyclone', category: 'wind', title: 'Vacuum cleaner dust cyclone',
-  use: 'Place at the wheels of a running bagless vacuum cleaner to show dust spiralling inside its clear bin.',
+  use: 'Place at the centre of a running bagless vacuum cleaner to show dust spiralling inside its clear bin.',
   find: {
     en: ['dust vortex inside vacuum cleaner', 'vacuum cleaner dust cyclone', 'lint spinning in a dust cup', 'bagless vacuum canister', 'cyclonic dust separator'],
     zh: ['吸尘器内的灰尘旋涡', '吸尘器集尘杯', '尘盒里的旋风', '旋风除尘器'],
   },
   events: ['absorb', 'ambient.dust'], kind: 'vortex', objects: ['hose', 'chamber', 'glass', 'motor'],
-  timing: 'sustained', duration: 4, release: 0.65, center: [0, 1.903], extent: 2.2, elemental: true,
+  timing: 'sustained', duration: 4, release: 0.65, extent: 2.2, elemental: true,
   params: {
     width: { default: 0.437, min: 0.32, max: 0.478, about: 'Half-width of the collector and the cyclone it holds.' },
     hose: { default: 0.062, min: 0.042, max: 0.09, about: 'Bore of the corrugated intake and wand.' },

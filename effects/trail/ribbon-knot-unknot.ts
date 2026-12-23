@@ -91,11 +91,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Shuttle travels cleanly between left and right selvedge edges
   const spanX = W * 0.41;
   const weaveUvY = -0.04;
-  // Solid meshes make the effect stand on the floor: the whole loom layout is lifted by baseY above the origin.
-  // The woven silk panel spans floor to top of frame so it fills the solid frame in 3D; the frame is KL tall there.
-  const baseY = 0.798 * loomHH;
-  const panelH = baseY / 0.65;
-  const weaveY = baseY + weaveUvY * panelH;
+  // The woven silk panel fills the KL-tall solid frame in 3D, centred on the play point.
+  const panelH = (0.798 / 0.65) * loomHH;
+  const weaveY = weaveUvY * panelH;
   const zAmp = 0.13 * (H / 1.65);
 
   const shut = closeLoom(flat);
@@ -119,23 +117,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 1. LOOM: upright woven warp & weft panel wrapped by a solid carved wooden frame
   // ====================================================================
   fx.shape(gossamerLoom, {
-    name: 'loomFrame', loop: false, dur: OPEN, pos: [0, baseY], facing: 'upright',
+    name: 'loomFrame', loop: false, dur: OPEN, pos: [0, 0], facing: 'upright',
     size: [(u) => loomHW * introGrow(u), (u) => panelH * introGrow(u)],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.28,
     alpha: introA,
     p: { halfW: 0.82, halfH: 0.8, threads, passes: 1, clothGlow: clothGlow * 0.7, weaveY: weaveUvY },
   });
   fx.shape(gossamerLoom, {
-    name: 'loomFrame', at: OPEN, pos: [0, baseY], facing: 'upright',
+    name: 'loomFrame', at: OPEN, pos: [0, 0], facing: 'upright',
     size: [loomHW, panelH],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.28,
     p: { halfW: 0.82, halfH: 0.8, threads, passes, clothGlow, weaveY: weaveUvY },
     close: { size: shut },
   });
   // Solid carved wooden frame around the panel: two rolled roller beams, two side stiles and the heddle rod.
-  // Part offsets live in the outlines so the intro scales the whole frame about the loom centre; the mesh
-  // stands at height KL * baseY so the flat 2D projection (30-degree look-down) lands on the same layout.
-  const framePos: Vec3 = [0, 0, KL * baseY];
+  // Part offsets live in the outlines so the intro scales the whole frame about the loom centre.
+  const framePos: Vec3 = [0, 0, 0];
   const beamY = KL * 0.72 * loomHH;
   const stileX = 0.765 * loomHW;
   const heddleY = KL * 0.60 * loomHH;
@@ -412,7 +409,6 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  center: [0, 0.85],
   extent: 1.9,
   // At loomWidth 3.2, loomHeight 2.4, bandWidth 1.9, loom frame + shuttle + rising motes stay inside 3.2.
   extentMax: 3.2,

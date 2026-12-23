@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
   // Travelling bright specular highlight sweep along the lever + bail when locked.
   float sheenX = mix(-0.22, 1.02, clamp(p_sheen, 0.0, 1.0));
   float sheenDist = abs((lp.x - lp.y * 0.45) - sheenX);
-  float sheenBand = smoothstep(0.16, 0.02, sheenDist) * step(0.02, p_sheen) * step(p_sheen, 0.98);
+  float sheenBand = (1.0 - smoothstep(0.02, 0.16, sheenDist)) * step(0.02, p_sheen) * step(p_sheen, 0.98);
   float sheenMask = max(fLever, fBail) * sheenBand;
 
   // Frost rime glinting along the cold shell top seam before impact shakes it loose.
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
   shellCol = mix(shellCol, mix(c2, c0, 0.35), fFrost * 0.65);
 
   vec3 rackCol = mix(c2 * 0.85, c2 * 1.12, smoothstep(-0.04, 0.06, sp.y));
-  rackCol = mix(rackCol, c2 * 1.25, p_locked * 0.35 * smoothstep(0.45, 0.1, abs(sp.x - 0.42)));
+  rackCol = mix(rackCol, c2 * 1.25, p_locked * 0.35 * (1.0 - smoothstep(0.1, 0.45, abs(sp.x - 0.42))));
 
   vec3 leverCol = mix(c0 * 0.88, c0 * 1.14, smoothstep(-0.02, 0.16, lp.y));
   leverCol = mix(leverCol, mix(c1, c0 * 0.65, 0.4), fGroove * 0.65);
@@ -147,7 +147,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, mix(c2, c0, 0.2) * 1.28, sheenMask * 0.88);
   col = inked(col, dAll / sc);
 
-  float edgeGuard = smoothstep(0.96, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowA = soft * EDGE * 0.42 * p_shrink * edgeGuard * halo(max(dAll / sc, 0.0), 0.09);
   vec3 outCol = mix(mix(c0, c2, 0.5), col, a);
   return vec4(outCol, max(a, glowA));
@@ -204,7 +204,7 @@ export const buckleSnapGlint = defineShape({
   float dEcho = abs(r - echoRad) - max(echoW, 0.001);
   float fEcho = mix(fillw(dEcho / sc, 0.1), step(dEcho, 0.0), hard) * step(0.08, p_ring) * step(0.12, t) * (1.0 - smoothstep(0.58, 0.9, t));
 
-  float edgeGuard = smoothstep(0.96, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeGuard = (1.0 - smoothstep(0.74, 0.96, max(abs(uv.x), abs(uv.y))));
   float glowFade = 1.0 - smoothstep(0.48, 0.86, t);
   float glowA = soft * EDGE * 0.52 * p_shrink * edgeGuard * glowFade * halo(max(min(dStar, dRing) / sc, 0.0), 0.16);
 

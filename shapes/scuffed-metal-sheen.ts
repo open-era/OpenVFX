@@ -162,7 +162,7 @@ export const bottleFlask = defineShape({
   float shade = clamp(0.50 - 0.52 * xr + 0.18 * smoothstep(0.25, 1.0, t), 0.0, 1.0);
   vec3 col = mix(c0 * 0.32, c0 * 0.76, shade);
   // soft vertical highlight down the body
-  float strip = smoothstep(0.055, 0.015, abs(xr + 0.46)) * smoothstep(0.08, 0.24, t) * (1.0 - smoothstep(0.44, 0.58, t));
+  float strip = (1.0 - smoothstep(0.015, 0.055, abs(xr + 0.46))) * smoothstep(0.08, 0.24, t) * (1.0 - smoothstep(0.44, 0.58, t));
   col = mix(col, c1, 0.58 * strip);
   col = mix(col, c1, 0.32 * smoothstep(0.62, 0.9, t));
   // seam band around the shoulder base

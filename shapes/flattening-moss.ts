@@ -17,7 +17,7 @@ export const mossCarpet = defineShape({
   float h = hash21(mod(gi, 64.0) + 3.0);
   vec2 off = (vec2(fract(h * 13.7), fract(h * 7.3)) - 0.5) * 0.38;
   float rad = 0.25 + 0.16 * h;
-  return smoothstep(0.10, -0.14, length(gf - off) - rad);
+  return (1.0 - smoothstep(-0.14, 0.10, length(gf - off) - rad));
 }
 
 float mossHeight(vec2 p, float t, float flatK) {

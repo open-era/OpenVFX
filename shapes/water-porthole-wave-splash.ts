@@ -19,7 +19,7 @@ export const glassRefract = defineShape({
   vec2 q = (uv - ANCHOR) * vec2(ASPECT, 1.0) / max(UNIT, 0.00001);
   float r = length(q) / max(p_radius, 0.1);
   if (r >= 1.0) return vec2(0.0);
-  float paneMask = smoothstep(1.0, 0.8, r);
+  float paneMask = (1.0 - smoothstep(0.8, 1.0, r));
 
   // Sliding wave sheet band and organic vertical drainage rivulet ripples inside the glass.
   float yRel = q.y / max(p_radius, 0.1) - p_slide;

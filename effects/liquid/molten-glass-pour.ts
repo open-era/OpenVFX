@@ -41,6 +41,11 @@ export default defineEffect({
       colors: ['#a8afda', '#463d71', '#f9ebff'], speed: 1.2,
       params: { strands: 2, width: 0.26, radius: 0.18, length: 2.3, count: 11, shine: 1.3 },
     },
+    coffeePour: {
+      about: 'A dark coffee ribbon breaks into warm amber drops with a golden crema sheen.',
+      colors: ['#4b2410', '#170802', '#c48a4c', '#ffe6bc'], speed: 0.88,
+      params: { count: 8, width: 0.4, radius: 0.24, bend: 1.34, flecks: 9, shine: 0.9 },
+    },
   },
   build(fx) {
     const { count, strands, width, radius, bend, length, fall, shine, flecks } = fx.p as Record<

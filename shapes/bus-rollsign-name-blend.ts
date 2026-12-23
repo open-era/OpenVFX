@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2 * 0.95, fillw(dRule, 0.18) * 0.55 * clamp(p_seam, 0.0, 1.0));
   // Soft diagonal sheen band across the glass.
   float sheenPos = abs(q.x * 0.6 + q.y * 0.35 + 0.42);
-  col = mix(col, c2 * 1.08, smoothstep(0.22, 0.0, sheenPos) * 0.10);
+  col = mix(col, c2 * 1.08, (1.0 - smoothstep(0.0, 0.22, sheenPos)) * 0.10);
   return vec4(col, body);
 }`,
 });

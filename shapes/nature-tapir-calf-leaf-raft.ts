@@ -36,10 +36,10 @@ export const pondWater = defineShape({
   float edgeR = 0.948 + wob;
   float d = r - edgeR;
   // Deep water, a little deeper at the far rim.
-  vec3 col = mix(c0 * 0.78, c0, smoothstep(0.88, 0.25, r));
+  vec3 col = mix(c0 * 0.78, c0, (1.0 - smoothstep(0.25, 0.88, r)));
   // Broken bands of reflected sky sliding across the surface.
   float bw = sin(q.y * 7.5 + 0.7 * sin(q.x * 3.6 + U * 6.2832 + ph) + ph * 1.3);
-  float bands = smoothstep(0.42, 0.96, bw) * (1.0 - smoothstep(0.35, 0.9, abs(q.x))) * smoothstep(0.86, 0.45, r);
+  float bands = smoothstep(0.42, 0.96, bw) * (1.0 - smoothstep(0.35, 0.9, abs(q.x))) * (1.0 - smoothstep(0.45, 0.86, r));
   // Ripple rings rolling out from the raft.
   float rp = r * 11.0 - U * 12.566 + 0.55 * sin(ang * 3.0 + ph) - ph * 0.9;
   float rings = smoothstep(0.80, 0.98, sin(rp)) * smoothstep(0.18, 0.34, r) * (1.0 - smoothstep(0.86, 0.94, r));
@@ -47,7 +47,7 @@ export const pondWater = defineShape({
   col = mix(col, c1, clamp(0.62 * bands + 0.60 * rings, 0.0, 1.0));
   // Small bright glints on the wavelets.
   float gl = smoothstep(0.90, 0.995, sin(q.x * 16.0 + U * 12.566 + ph * 2.0) * sin(q.y * 12.0 - U * 6.2832 + 1.7 + ph));
-  gl *= smoothstep(0.90, 0.52, r) * smoothstep(0.10, 0.30, r);
+  gl *= (1.0 - smoothstep(0.52, 0.90, r)) * smoothstep(0.10, 0.30, r);
   col = mix(col, c2, 0.85 * gl);
   // Lighter lip along the shore.
   col = mix(col, c1, 0.85 * stroke(r - edgeR, 0.045));
@@ -72,9 +72,9 @@ vec4 shape(vec2 uv) {
   d = max(d, -cut * p_notch);
   // Blade colour: lighter along the upper half, shaded toward the rim and the underside.
   float rimShade = smoothstep(-0.34, -0.02, d);
-  float under = smoothstep(0.06, -0.52, q.y);
+  float under = (1.0 - smoothstep(-0.52, 0.06, q.y));
   vec3 col = mix(c0, c1, 0.10 + 0.62 * rimShade + 0.30 * under);
-  float sheen = smoothstep(0.10, 0.34, q.y - 0.30 * q.x) * smoothstep(0.62, 0.18, q.y - 0.30 * q.x);
+  float sheen = smoothstep(0.10, 0.34, q.y - 0.30 * q.x) * (1.0 - smoothstep(0.18, 0.62, q.y - 0.30 * q.x));
   col = mix(col, c0, 0.26 * sheen);
   // Midrib and four mirrored side veins, never thinner than one art pixel.
   float yl = abs(q.y);

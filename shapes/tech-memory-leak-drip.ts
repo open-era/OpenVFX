@@ -35,9 +35,9 @@ export const leakCistern = defineShape({
 
   vec2 p = uv / max(op, 0.05);
   // Broad riveted industrial cylindrical tank with bolted top, mid & bottom flange bands.
-  float bandFlare = 0.055 * exp(-pow((p.y - 0.70) * 11.0, 2.0))
-                  + 0.055 * exp(-pow((p.y + 0.66) * 11.0, 2.0))
-                  + 0.035 * exp(-pow((p.y - 0.04) * 13.0, 2.0));
+  float bandFlare = 0.055 * exp(-pow(abs((p.y - 0.70) * 11.0), 2.0))
+                  + 0.055 * exp(-pow(abs((p.y + 0.66) * 11.0), 2.0))
+                  + 0.035 * exp(-pow(abs((p.y - 0.04) * 13.0), 2.0));
   vec2 b = vec2(0.66 + bandFlare, 0.74);
   vec2 q = abs(p) - b;
   float dBody = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - 0.10;
@@ -53,7 +53,7 @@ export const leakCistern = defineShape({
   float gAmt = clamp(p_glow, 0.3, 1.9);
 
   // Cylindrical highlight & bolted collar bands in c0 (secondary) and c1 (accent).
-  float cylSpec = exp(-pow((p.x + 0.28) * 3.8, 2.0));
+  float cylSpec = exp(-pow(abs((p.x + 0.28) * 3.8), 2.0));
   float rimLight = smoothstep(0.48, 0.74, abs(p.x));
   float collarA = 1.0 - smoothstep(0.05, 0.095, abs(p.y - 0.70));
   float collarB = 1.0 - smoothstep(0.05, 0.095, abs(p.y + 0.66));

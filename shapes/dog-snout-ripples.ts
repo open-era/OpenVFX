@@ -16,7 +16,7 @@ export const pondWater = defineShape({
   vec2 q = vec2(max(uv.y - top, bot - uv.y), abs(x) - 0.95);
   float d = length(max(q + 0.14, vec2(0.0))) - 0.14;
   float depth = clamp((top - uv.y) / max(top - bot, 0.001), 0.0, 1.0);
-  vec3 col = mix(c0, c1, smoothstep(0.42, 0.06, depth));
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(0.06, 0.42, depth)));
   // a bright lip along the wavy far edge of the water
   float lip = fillw(abs(uv.y - (top - 0.055 - 0.025 * sin(2.2 * x + p_phase))) - 0.022, 0.07);
   col = mix(col, c2, lip * 0.55 * p_shine * (1.0 - smoothstep(0.6, 0.95, abs(x))));
@@ -93,7 +93,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1, fillw(innerEar, 0.14) * 0.8);
   // wet nose pad
   float pad = fillw(dNose, 0.2);
-  vec3 noseCol = mix(c1, mix(c1, INK, 0.5), smoothstep(0.15, 0.06, p.y) * 0.7);
+  vec3 noseCol = mix(c1, mix(c1, INK, 0.5), (1.0 - smoothstep(0.06, 0.15, p.y)) * 0.7);
   col = mix(col, noseCol, pad);
   float nostril = ell(p, vec2(-0.085, 0.095), vec2(0.05, 0.034));
   col = mix(col, INK, fillw(nostril, 0.12) * 0.82 * pad);

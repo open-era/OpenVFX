@@ -85,8 +85,8 @@ export const tractorCone = defineShape({
   float endTy = reach + footDip / span;
   float vMask = smoothstep(-0.015, max(topFade, 0.006), ty) * smoothstep(endTy + 0.015, endTy - max(botFade, 0.006), ty);
 
-  float body = smoothstep(1.06, 0.80, nx) * vMask;
-  float wallGlow = exp(-pow((nx - 0.90) / 0.18, 2.0)) * vMask;
+  float body = (1.0 - smoothstep(0.80, 1.06, nx)) * vMask;
+  float wallGlow = exp(-pow(abs((nx - 0.90) / 0.18), 2.0)) * vMask;
   float axisGlow = exp(-pow(nx / 0.32, 2.0)) * (1.0 - 0.45 * ct) * vMask;
   float rayBand = (0.5 + 0.5 * cos(nx * 12.56637)) * clamp(p_rays, 0.0, 1.4) * body;
   float outerHalo = EDGE * 0.38 * halo(max(dCone, 0.0), 0.15) * vMask;
@@ -148,7 +148,7 @@ export const tractorRings = defineShape({
   float curTy = clamp((p_topY - uv.y) / span, 0.0, 1.0);
   float curHw = max(mix(p_topW, p_botW, curTy) * pinch, 0.01);
   // Keep soft ring halos contained inside the cone silhouette and well clear of the quad border.
-  float inCone = smoothstep(1.10, 0.96, abs(uv.x) / curHw);
+  float inCone = (1.0 - smoothstep(0.96, 1.10, abs(uv.x) / curHw));
   float edgeSafe = (1.0 - smoothstep(0.86, 0.97, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.97, abs(uv.y)));
 
   for (int i = 0; i < 8; i++) {
@@ -170,7 +170,7 @@ export const tractorRings = defineShape({
     float grad = length(qe * invR);
     float dEll = (el - 1.0) * max(el, 0.001) / max(grad, 1e-4);
 
-    float front = smoothstep(0.015, -0.015, q.y);
+    float front = (1.0 - smoothstep(-0.015, 0.015, q.y));
     float rw = p_thick * env * mix(0.75, 1.0, ty) * mix(0.55, 1.0, pinch);
 
     float rA = 0.0;

@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
     float t = clamp(qy / w, -1.0, 1.0);
     float depthN = clamp(-hC / max(p_depth * press, 0.001), 0.0, 1.0);
     col = mix(col, c1 * 0.55, 0.30 * depthN);
-    float line = smoothstep(0.22, 0.0, abs(t)) * fold;
+    float line = (1.0 - smoothstep(0.0, 0.22, abs(t))) * fold;
     col = mix(col, c1 * 0.42, 0.56 * line * press);
   } else {
     float u = clamp(sd / lw, 0.0, 1.0);

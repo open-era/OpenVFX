@@ -74,6 +74,18 @@ export default defineEffect({
       params: { reach: 0.9, foot: 0.34, softness: 0.075, sweep: 3, depth: 0.12, rim: 0.09, count: 16 },
       speed: 0.8,
     },
+    litHours: {
+      about: 'A dark stone dial whose hour marks glow like lit lamps while the long shadow creeps around them.',
+      parts: {
+        plate: { colors: { primary: '#2a2238', secondary: '#17121f', accent: '#4a3c66' } },
+        hours: { colors: { secondary: '#ffcf5c', accent: '#ffe9b0', core: '#fffdf0' }, glow: 1.5 },
+        shadow: { colors: { dark: '#050408', secondary: '#0d0a14' } },
+        fin: { colors: { accent: '#ffd166', secondary: '#c9791e', core: '#fff3c4' } },
+      },
+      params: { depth: 0.2, rim: 0.15, count: 12, sweep: 2.8, reach: 0.86 },
+      speed: 0.9,
+      glow: 1.35,
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

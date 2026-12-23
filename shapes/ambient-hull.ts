@@ -21,7 +21,7 @@ export const hull = defineShape({
   if (p_grain > 0.5) {
     float line = abs(fract(uv.y * p_grain * 0.5 + 0.08 * sin(uv.x * 3.0 + p_grain) + 0.5) - 0.5);
     col = mix(c0, c2, (1.0 - smoothstep(0.05, 0.14, line)) * 0.7);
-    col = mix(col, c1, p_lit * smoothstep(0.35, 0.0, -d) * step(0.0, uv.y));
+    col = mix(col, c1, p_lit * (1.0 - smoothstep(0.0, 0.35, -d)) * step(0.0, uv.y));
   }
   return vec4(inked(col, d), fill(d));
 }`,

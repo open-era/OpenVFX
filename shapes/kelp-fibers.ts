@@ -189,7 +189,7 @@ export const holdfastCrown = defineShape({
   float edge = 0.58 + 0.07 * cos(a * lobes + p_phase) + 0.05 * sin(a * (lobes * 1.5 + 1.0) - p_phase * 0.7);
   float d = r - edge;
   float knot = r - 0.15 * (1.0 + 0.16 * sin(a * 3.0 + p_phase));
-  vec3 paint = mix(c0, c1, 0.55 * smoothstep(0.68, 0.16, r));
+  vec3 paint = mix(c0, c1, 0.55 * (1.0 - smoothstep(0.16, 0.68, r)));
   paint = mix(paint, c2, 0.55 * fillw(knot, 0.4));
   return vec4(inked(paint, d), fillw(d, 0.75));
 }`,

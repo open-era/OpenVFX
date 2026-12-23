@@ -39,7 +39,7 @@ vec4 shape(vec2 uv) {
   vec2 p = rot2(p_tilt) * uv;
   float d = lemonBox(p, SHEET, 0.05);
   // Browning grows from the rim inward as the paper heats; the warm blush glows under the lamp.
-  float rim = smoothstep(0.45, 0.0, -d) * h * p_scorch;
+  float rim = (1.0 - smoothstep(0.0, 0.45, -d)) * h * p_scorch;
   float blush = (1.0 - lemonLamp(uv, vec2(p_lx, p_ly))) * h * p_warm;
   if (p_bands > 0.5) {
     rim = floor(rim * p_bands + 0.5) / p_bands;

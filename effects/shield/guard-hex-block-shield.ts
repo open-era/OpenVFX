@@ -31,14 +31,6 @@ const SPARK_STRETCH: Partial<Record<MarkShape, number>> = {
   petal: 0.5,
 };
 
-// The block lands at chest height H above the floor: a grounded 3D play, with the hex barrier and crossed
-// forearm bars standing upright in space above the contact point.
-const H = 1.85;
-// 2D hosts draw solids elevated 30 degrees, so fallback shapes sit at cos(30 deg) of the solid's height.
-const ELEV = Math.sqrt(0.75);
-// Framing centre: between the elevated solids (0.866 H) and the 1:1 spatial streams (H).
-const CENTER_Y = 1.72;
-
 function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
   const { flareSize, sparkCount, hexCells, crossAngle, rimHold, deflectReach, chipCount, sparkSpeed } = fx.p;
   const soft = fx.look.edge > 0.2;
@@ -69,7 +61,6 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
       name: 'hexLattice',
       at: 0,
       dur: hexDur,
-      pos: [0, ELEV * H] as [number, number],
       size: hexQuad,
       rot: guardTilt + latticeSpin,
       color: 'primary' as const,
@@ -91,7 +82,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0,
     dur: hexDur,
     geometry: hexLatticeSolid(hexCells),
-    pos: [0, 0, H],
+    pos: [0, 0, 0],
     size: hexSize,
     tilt: hexTilt,
     color: 'primary',
@@ -109,7 +100,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
       at: 0,
       dur: hexDur,
       geometry: hexRimBarSolid(k),
-      pos: [0, 0, H],
+      pos: [0, 0, 0],
       size: hexSize,
       tilt: hexTilt,
       color: 'accent',
@@ -138,7 +129,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
       at: 0,
       dur: crossDur,
       geometry: guardBraceSolid(),
-      pos: [0, side * 0.085, H],
+      pos: [0, side * 0.085, 0],
       size: crossSize,
       tilt: side * crossAngle - guardTilt,
       color: 'secondary',
@@ -154,7 +145,6 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
               name: 'guardCross',
               at: 0,
               dur: crossDur,
-              pos: [0, ELEV * H],
               size: crossQuad,
               rot: guardTilt,
               color: 'secondary',
@@ -178,7 +168,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0,
     dur: flareDur,
     geometry: contactStarSolid(),
-    pos: [0, 0, H],
+    pos: [0, 0, 0],
     size: (u: number) => flareSize * 0.95 * k * starOpen(u),
     tilt: -starTilt,
     color: 'secondary',
@@ -193,7 +183,6 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
         name: 'impactFlare',
         at: 0,
         dur: flareDur,
-        pos: [0, ELEV * H],
         size: flareSize * 0.95 * k,
         rot: starTilt,
         color: 'secondary',
@@ -235,7 +224,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
         const ly = (0.38 * s - 0.44 * s * s) * reach * (reduced ? 0.45 : 1) + 0.08 * (1 - s);
         const lz = side * (0.30 * s * sweep) + 0.12 * s;
         const [rx, ry] = rotG(lx, ly);
-        return [rx, H + ry, lz];
+        return [rx, ry, lz];
       },
     });
   }
@@ -251,7 +240,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0.01,
     emit: 0.035,
     life: [0.18, 0.36],
-    from: { shape: 'ring', at: [0, H], r: flareSize * 0.28 },
+    from: { shape: 'ring', r: flareSize * 0.28 },
     depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
     dir: Math.PI * 0.5 + guardTilt,
     spread: Math.PI * 1.45,
@@ -277,7 +266,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0.02,
     emit: 0.045,
     life: [0.2, 0.38],
-    from: { shape: 'ring', at: [0, H], r: flareSize * 0.68 },
+    from: { shape: 'ring', r: flareSize * 0.68 },
     depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * (0.25 + 0.75 * p.u),
     spread: 1.8,
     speed: [1.5 * (reduced ? 0.5 : 1), 3.8 * (reduced ? 0.5 : 1)],
@@ -298,7 +287,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     name: 'light',
     at: 0,
     dur: 0.32,
-    pos: [0, H],
+    pos: [0, 0],
     color: 'primary',
     intensity: (u) => fall(0.12)(u) * (0.9 + 0.4 * (flareSize / 1.15)),
     radius: flareSize * 2.4,
@@ -330,7 +319,6 @@ export default defineEffect({
   duration: 0.62,
   extent: 2.05,
   extentMax: 3.6,
-  center: [0, CENTER_Y],
   elemental: true,
   source: 'guard-hex-block-shield/crossed-forearm-lattice-flare',
   params: {

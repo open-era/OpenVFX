@@ -121,8 +121,8 @@ export const mirageSheet = defineShape({
   float bodyA = fill(dNorm);
 
   // Inside the pool: a flat, still sheet of glassy sky reflection (no interior ripples!).
-  float coreBand = exp(-pow((yNorm - 0.18) * 2.3, 2.0)) * smoothstep(1.0, 0.15, abs(q.x));
-  float horizonGlare = smoothstep(0.30, 0.94, yNorm) * smoothstep(0.96, 0.12, abs(q.x));
+  float coreBand = exp(-pow(abs((yNorm - 0.18) * 2.3), 2.0)) * (1.0 - smoothstep(0.15, 1.0, abs(q.x)));
+  float horizonGlare = smoothstep(0.30, 0.94, yNorm) * (1.0 - smoothstep(0.12, 0.96, abs(q.x)));
   float sheenAmt = clamp(p_sheen, 0.0, 2.2);
 
   // Shimmering shoreline & outer refraction rim where the false water meets the hot tarmac.

@@ -25,7 +25,7 @@ function ladder(calm: boolean) {
     const bars = Array.from({ length: n }, (_, i) => {
       const t = i / (n - 1);
       const x = (t - 0.5) * offset * k;
-      const y = (i + 0.5) * pitch;
+      const y = (i - (n - 1) / 2) * pitch;
       const at = travel * t;
       // Even the slowest climb gets a beat at full height before the foot closes.
       const dur = 1.66 - at - (1 - t) * Math.min(travel * 0.8, 0.19);
@@ -87,7 +87,6 @@ export default defineEffect({
   events: ['pickup.key'],
   timing: 'once',
   duration: 1.8,
-  center: [0, 1.6],
   extent: 1.85,
   extentMax: 2.55,
   kind: 'sweep',

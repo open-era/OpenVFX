@@ -17,7 +17,7 @@ export const lampPillar = defineShape({
   vec3 body = mix(c0, c1, side * side * 0.85);
   float groove = clamp(fillw(abs(y - 0.66) - 0.026, 0.06) + fillw(abs(y + 0.68) - 0.026, 0.06), 0.0, 1.0);
   body = mix(body, c1, groove * 0.8);
-  float shine = fillw(abs(x - 0.24) - 0.045, 0.1) * smoothstep(0.80, 0.55, y) * smoothstep(-0.74, -0.56, y);
+  float shine = fillw(abs(x - 0.24) - 0.045, 0.1) * (1.0 - smoothstep(0.55, 0.80, y)) * smoothstep(-0.74, -0.56, y);
   body = mix(body, c2, shine * (0.35 + 0.65 * clamp(p_lit, 0.0, 1.0)));
   return vec4(inked(body, d), fillw(d, 0.24));
 }`,

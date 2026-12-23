@@ -228,7 +228,7 @@ vec4 shape(vec2 uv) {
   }
   pulse = clamp(pulse, 0.0, 1.0);
   float puddle = 1.0 - smoothstep(0.20, 0.86, r);
-  vec3 baseC = mix(c1, c0, smoothstep(0.86, 0.12, r));
+  vec3 baseC = mix(c1, c0, (1.0 - smoothstep(0.12, 0.86, r)));
   float baseA;
   vec4 acc;
   if (EDGE <= 0.2) {

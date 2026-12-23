@@ -17,7 +17,7 @@ export const sandbar = defineShape({
   float ry = 0.88 + 0.03 * sin(uv.x * 2.3 + p_facet * 1.7);
   vec2 c = vec2((uv.x - 0.08 * uv.y) / rx, (uv.y + 0.02) / ry);
   float r = length(c);
-  float spit = exp(-pow((uv.x + 0.42) / 0.26, 2.0) - pow((uv.y + 0.22) / 0.34, 2.0));
+  float spit = exp(-pow(abs((uv.x + 0.42) / 0.26), 2.0) - pow(abs((uv.y + 0.22) / 0.34), 2.0));
   vec2 world = uv * SIZE;
   vec2 cells = world / p_grain + vec2(floor(PLAY * 17.0), p_facet);
   float grit = hash21(floor(cells));
@@ -25,8 +25,8 @@ export const sandbar = defineShape({
 
   // Lit north face, crest ridge and a wet foot along the south waterline.
   float north = smoothstep(-0.85, 0.72, uv.y + 0.15 * uv.x);
-  float wet = smoothstep(-0.16, -0.88, uv.y) * p_wet;
-  float ridge = exp(-pow((uv.y - 0.50 - 0.08 * cos(uv.x * 2.4 + p_facet)) / 0.22, 2.0));
+  float wet = (1.0 - smoothstep(-0.88, -0.16, uv.y)) * p_wet;
+  float ridge = exp(-pow(abs((uv.y - 0.50 - 0.08 * cos(uv.x * 2.4 + p_facet)) / 0.22), 2.0));
   // Slip terraces wrap the foot, broken under the crest.
   float bands = sin((r * 6.2 + 0.35 * sin(uv.x * 3.2 + p_facet)) * 3.4 + p_facet);
   float terrace = smoothstep(0.30, 0.92, bands) * (0.32 + 0.68 * (1.0 - ridge)) * (1.0 - 0.45 * wet) * p_strata;
@@ -34,7 +34,7 @@ export const sandbar = defineShape({
   vec3 sand = mix(c0, c1, shade);
   sand = mix(sand, c0, 0.5 * ridge);
   // Waterline lap: a crisp wet rim c2 where the river meets the foot.
-  sand = mix(sand, c2, 0.42 * smoothstep(-0.70, -0.88, uv.y));
+  sand = mix(sand, c2, 0.42 * (1.0 - smoothstep(-0.88, -0.70, uv.y)));
   // Coarse grains scattered over the body, a few of them glinting in c2.
   vec2 seed = fract(cells) - vec2(0.30 + 0.40 * grit, 0.5);
   float speck = (1.0 - smoothstep(0.10, 0.30, length(seed))) * smoothstep(0.55, 0.90, abs(grit - 0.5) * 2.0);

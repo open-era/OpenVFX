@@ -111,7 +111,7 @@ vec4 shape(vec2 uv) {
   float depth = clamp(1.0 - ny / max(surf, 0.06), 0.0, 1.0);
   float cur = 0.5 + 0.5 * sin(8.0 * nx + 6.5 * ny - T * 2.3 + sh + 2.0 * sin(3.0 * ny + T * 1.4 + sh));
   float band = smoothstep(0.64, 0.95, cur);
-  float below = smoothstep(0.16, 0.0, surf - ny);
+  float below = (1.0 - smoothstep(0.0, 0.16, surf - ny));
 
   vec3 col = mix(c0, c1, smoothstep(0.0, 1.0, depth * 0.9 + 0.08));
   col = mix(col, mix(c0, c2, 0.55), band * (0.24 + 0.26 * S));

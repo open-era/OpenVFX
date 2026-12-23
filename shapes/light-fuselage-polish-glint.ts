@@ -54,9 +54,9 @@ vec4 shape(vec2 uv) {
   float rivets = fillw(min(dRivTop, dRivBot), 0.045) * inRivX;
 
   // Three horizontal buffed sheen tracks that light up sequentially as each cloth pass glides over them.
-  float b1 = smoothstep(0.15, 0.0, abs(p.y - 0.17)) * clamp(p_pass1, 0.0, 1.0);
-  float b2 = smoothstep(0.15, 0.0, abs(p.y - 0.00)) * clamp(p_pass2, 0.0, 1.0);
-  float b3 = smoothstep(0.15, 0.0, abs(p.y + 0.17)) * clamp(p_pass3, 0.0, 1.0);
+  float b1 = (1.0 - smoothstep(0.0, 0.15, abs(p.y - 0.17))) * clamp(p_pass1, 0.0, 1.0);
+  float b2 = (1.0 - smoothstep(0.0, 0.15, abs(p.y - 0.00))) * clamp(p_pass2, 0.0, 1.0);
+  float b3 = (1.0 - smoothstep(0.0, 0.15, abs(p.y + 0.17))) * clamp(p_pass3, 0.0, 1.0);
   float buffGlow = clamp((b1 + b2 + b3) * clamp(p_sheen * 0.85, 0.35, 1.35), 0.0, 1.0);
 
   // Colour composition: rich secondary lower barrel -> primary aluminium body -> accent buffed tracks, bevel & rivets.

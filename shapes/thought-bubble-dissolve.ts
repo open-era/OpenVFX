@@ -18,7 +18,7 @@ export const thoughtCloud = defineShape({
   float d = r - edge;
   vec2 v = q / p_radius;
   // Paper-bright crown, deeper underside, and a soft inner shade around the lower rim.
-  vec3 body = mix(c0, c1, smoothstep(0.3, -0.95, v.y));
+  vec3 body = mix(c0, c1, (1.0 - smoothstep(-0.95, 0.3, v.y)));
   body = mix(body, c1, 0.5 * fillw(max(d + 0.18, 0.0), 0.22));
   // Two glossy highlights at the upper left.
   float hl = length((v - vec2(-0.3, 0.34)) * vec2(0.56, 1.0)) - 0.25;

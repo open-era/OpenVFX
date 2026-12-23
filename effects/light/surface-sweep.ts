@@ -98,6 +98,17 @@ export default defineEffect({
       params: { radius: 3.2, height: 0.42, tilt: 0.02, bow: 0.06, softness: 0.38, depth: 0.62 },
       speed: 0.8, glow: 1.1, intensity: 1.05,
     },
+    goalpostSun: {
+      about: 'Warm golden sunlight glides slowly down tall narrow weathered wooden goalposts.',
+      colors: ['#ffc65c', '#5a3216', '#ffe08a', '#fff7e0'],
+      params: { radius: 3.6, height: 0.42, tilt: 0.04, bow: 0.02, softness: 0.16, depth: 0.58 },
+      parts: {
+        shade: { rotation: -Math.PI / 2, stretch: [1, 0.62] },
+        boundary: { rotation: -Math.PI / 2, stretch: [1, 0.62] },
+        rim: { rotation: -Math.PI / 2, stretch: [1, 0.62] },
+      },
+      speed: 0.72, glow: 1.15, intensity: 1.05,
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

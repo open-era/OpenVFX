@@ -45,7 +45,7 @@ export const footboardTread = defineShape({
   // Light bevel catch along the inner edge of the frame.
   col = mix(col, mix(c0, c2, 0.45), stroke((d + p_depth * 0.06) / su, 0.018) * 0.55);
   // Raised grip studs across the middle of the tread.
-  float band = smoothstep(0.30, 0.40, front) * smoothstep(0.93, 0.82, front);
+  float band = smoothstep(0.30, 0.40, front) * (1.0 - smoothstep(0.82, 0.93, front));
   float sn = max(floor(p_cells * 0.5), 4.0);
   float pitch = 2.0 * p_span * 0.86 / sn;
   float cx = (fract(ly.x / pitch + 0.5) - 0.5) * pitch;
@@ -104,7 +104,7 @@ export const footboardTrim = defineShape({
   float gap = 1.0 - smoothstep(0.03, 0.085, min(cf, 1.0 - cf));
   // Hot head travelling just behind the ignition front, even once the whole bar is lit.
   float behind = clamp((f - s) / 0.24, 0.0, 1.0);
-  float head = behind * behind * smoothstep(1.0, 0.86, f);
+  float head = behind * behind * (1.0 - smoothstep(0.86, 1.0, f));
   vec3 col = mix(c0, c1, 0.2 + 0.66 * head);
   float core = fillw((abs(ly) - p_trim * 0.36) / SIZE.y, 0.03);
   col = mix(col, c1, core * 0.6);

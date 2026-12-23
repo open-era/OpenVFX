@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   float weight = 0.3 + 0.7 * (1.0 - clamp(gapEdge / (delta * 1.15), 0.0, 1.0));
   float xMask = 1.0 - smoothstep(aw - 0.03, aw + 0.03, abs(q.x));
   float bars = max(top, bot) * xMask * weight;
-  float rail = smoothstep(0.17, 0.06, abs(abs(q.x) - (aw + 0.17)));
+  float rail = (1.0 - smoothstep(0.06, 0.17, abs(abs(q.x) - (aw + 0.17))));
   float railBand = filmBand(q.y, p_jump, p_prev, 0.15) * rail * 0.7;
   float cov = clamp(max(max(bars, railBand), ghost * 0.85), 0.0, 1.0) * strength;
   vec3 dye = mix(c1, c0, clamp(0.35 + 0.5 * bars + 0.4 * railBand, 0.0, 1.0));

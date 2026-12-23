@@ -36,7 +36,7 @@ export const tabiaTower = defineShape({
   // The sun: lit above the front, in shade below it, with a soft edge.
   float s = uv.y - p_tilt * uv.x;
   float lit = smoothstep(p_front - 0.06, p_front + 0.06, s);
-  float edge = exp(-pow((s - p_front) / 0.07, 2.0)) * step(-1.2, p_front) * step(p_front, 1.45);
+  float edge = exp(-pow(abs((s - p_front) / 0.07), 2.0)) * step(-1.2, p_front) * step(p_front, 1.45);
   // Raking light: the relief shows most close to the edge of the sun and softens in full light.
   float rake = mix(0.6, 1.0, exp(-max(s - p_front, 0.0) * 1.6));
 

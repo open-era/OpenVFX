@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   float dTarget = abs(length(uv - bobPt) - 0.16) - max(0.04, PIXEL * 1.0);
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.96, 0.78, max(ap.x, ap.y));
+  float quadMask = (1.0 - smoothstep(0.78, 0.96, max(ap.x, ap.y)));
 
   float padA = fillw(dPad, 0.24);
   float ringA = fillw(dRing, 0.22);
@@ -115,7 +115,7 @@ vec4 shape(vec2 uv) {
   }
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
 
   // Cylindrical sidewall shading + crisp vertical-chevron tread grooves along outer tread faces
   float xNorm = clamp(bestLocal.x / max(w, 0.05), -1.0, 1.0);
@@ -135,7 +135,7 @@ vec4 shape(vec2 uv) {
   // Colouring: c0 (secondary) matte rubber cylinder, c1 (accent) sidewall compound band & tread chevrons, c2 (primary) overhead rim light
   vec3 rubber = c0 * (cylShade * (0.86 + 0.18 * treadRidge) * (1.0 - 0.32 * seamShadow));
   // Crisp sidewall compound band along outer tread flanks
-  float sideStripe = smoothstep(0.24, 0.05, abs(yNorm)) * smoothstep(0.28, 0.78, abs(xNorm));
+  float sideStripe = (1.0 - smoothstep(0.05, 0.24, abs(yNorm))) * smoothstep(0.28, 0.78, abs(xNorm));
   vec3 col = mix(rubber, c1, clamp(sideStripe * 0.85 + treadRidge * 0.25, 0.0, 1.0));
   // Overhead bay lamp highlights the upper shoulder of every tyre, brightest around the top rim lip
   float topLight = smoothstep(0.25, 0.94, yNorm) * (0.45 + 0.45 * isTop);
@@ -203,7 +203,7 @@ vec4 shape(vec2 uv) {
   float dGauge = sdSegP(uv, vec2(xBase, -0.72), vec2(xLine, -0.72), max(0.024, PIXEL * 0.9)) + (1.0 - step(0.82, dr)) * 2.0;
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float strA = fillw(dString, 0.16);
   float bobA = fillw(dBob, 0.18);
@@ -253,7 +253,7 @@ vec4 shape(vec2 uv) {
   float dCone = max(max(abs(uv.x) - coneHalfW, uv.y - 0.45), -0.68 - uv.y);
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float hoodA = fillw(dHood, 0.2);
   float bulbA = fillw(dBulb, 0.18);

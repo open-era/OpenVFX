@@ -123,6 +123,17 @@ export default defineEffect({
       params: { count: 7, height: 4, spread: 1.85, width: 0.17, sway: 0.34, radius: 0.17, shine: 4, linger: 0.04, reflection: 0 },
       parts: { dew: { off: true }, grass: { brightness: 1.05, saturation: 1.1 }, glints: { brightness: 1.3, saturation: 0.8 } },
     },
+    skyReflection: {
+      about: 'Round dew beads hold an upside-down blue sky, with a thread of green meadow along their top and white light flashing at their rim.',
+      colors: { primary: '#58b83d', secondary: '#1d5b30', accent: '#2b86e8', core: '#ffffff' },
+      glow: 1.1,
+      params: { count: 5, height: 2.6, spread: 1.5, width: 0.28, radius: 0.25, sway: 0.11, shine: 3.2, linger: 0.16, reflection: 0 },
+      parts: {
+        grass: { colors: { primary: '#58b83d', good: '#58b83d', secondary: '#1d5b30', accent: '#9edb5e' } },
+        dew: { colors: { primary: '#1f7ae0', accent: '#93db5c', core: '#ffffff' } },
+        glints: { colors: { accent: '#74c6ff', core: '#ffffff' }, brightness: 1.1 },
+      },
+    },
   },
   build: fx => meadow(fx, false),
   reduced: fx => meadow(fx, true),

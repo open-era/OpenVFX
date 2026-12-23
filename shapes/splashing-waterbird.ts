@@ -34,8 +34,8 @@ vec4 shape(vec2 uv) {
   d = min(d, segDist(p, vec2(0.64, 0.43), vec2(0.90, 0.375), 0.068, 0.034));
   vec3 col = mix(c1, c0, smoothstep(-0.24, 0.16, p.y));
   col = mix(col, c0, smoothstep(0.34, 0.72, p.x) * smoothstep(0.18, 0.46, p.y) * 0.55);
-  col = mix(col, c1, smoothstep(-0.12, -0.32, p.y) * 0.40);
-  col = mix(col, c2, smoothstep(0.44, 0.24, p.x) * 0.14);
+  col = mix(col, c1, (1.0 - smoothstep(-0.32, -0.12, p.y)) * 0.40);
+  col = mix(col, c2, (1.0 - smoothstep(0.24, 0.44, p.x)) * 0.14);
   float bill = segDist(p, vec2(0.64, 0.43), vec2(0.90, 0.375), 0.068, 0.034);
   col = mix(col, c2, 0.92 * (1.0 - smoothstep(-0.02, 0.02, bill)));
   float eye = length(p - vec2(0.612, 0.488)) - 0.034;

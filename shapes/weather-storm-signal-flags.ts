@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
 
   // Travelling tension pulse along the halyard cord.
   float pulsePos = mix(-0.45, 0.68, fract(U * 2.2));
-  float cordPulse = exp(-pow((p.y - pulsePos) * 6.0, 2.0)) * clamp(p_tug * p_snapGlow, 0.0, 1.5);
+  float cordPulse = exp(-pow(abs((p.y - pulsePos) * 6.0), 2.0)) * clamp(p_tug * p_snapGlow, 0.0, 1.5);
 
   vec3 plinthCol = inked(mix(c1, c0, 0.38), dPlinth);
   vec3 woodCol = inked(mix(c1, c0, 0.24 + 0.28 * smoothstep(-0.08, 0.06, p.x - mx)), dWood);
@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
     float wMask = step(dFlag, 0.04) * on;
     float fWave = 0.5 + 0.5 * cos(flyT * 7.2 - U * 16.0 + fi * 1.4 - h * 8.0);
     foldShade = max(foldShade, fWave * flyT * wMask);
-    float crease = exp(-pow((flyT - (0.35 + 0.45 * sn)) * 6.5, 2.0)) * sn * wMask;
+    float crease = exp(-pow(abs((flyT - (0.35 + 0.45 * sn)) * 6.5), 2.0)) * sn * wMask;
     snapCrease = max(snapCrease, crease);
 
     dAll = min(dAll, mix(10.0, dFlag, on));

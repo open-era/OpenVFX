@@ -43,7 +43,7 @@ export const staticRim = defineShape({
   float core = fillw((ad - hw * 0.46) * K, 0.10) * on;
 
   // Fade outer glow cleanly to zero well inside the quad border.
-  float border = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * p_glow * 0.56 * halo(max(dLine * K, 0.0), p_halo * K) * border * on;
   float innerA = EDGE * p_glow * 0.10 * smoothstep(-p_rx * 0.45, 0.0, d) * (1.0 - smoothstep(0.0, hw * 1.5, d)) * border * on;
 
@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   vec2 p = uv * vec2(p_hw, p_hh);
   float K = 1.0 / max(p_hh, 0.01);
   float unitPx = PIXEL * p_hh;
-  float border = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
   float slots = max(floor(p_slots + 0.5), 1.0);
 
   float body = 0.0;
@@ -211,7 +211,7 @@ vec4 shape(vec2 uv) {
   vec2 p = uv * vec2(p_hw, p_hh);
   float K = 1.0 / max(p_hh, 0.01);
   float unitPx = PIXEL * p_hh;
-  float border = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y))));
 
   vec2 A = vec2(p_ax, p_ay);
   vec2 B = vec2(p_bx, p_by);

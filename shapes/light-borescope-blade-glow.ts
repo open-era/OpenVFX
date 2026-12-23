@@ -192,7 +192,7 @@ vec4 shape(vec2 uv) {
 
   // Soft themes: silky radial borescope spotlight pool with soft-knee roll-off and tinted outer rim.
   float spot = pow(clamp(1.0 - rn, 0.0, 1.0), 1.9);
-  float outerRim = exp(-pow((rn - 0.68) / 0.22, 2.0)) * 0.55 * clamp(p_rimTint, 0.3, 1.8);
+  float outerRim = exp(-pow(abs((rn - 0.68) / 0.22), 2.0)) * 0.55 * clamp(p_rimTint, 0.3, 1.8);
   float hotCore = exp(-pow(rn / 0.26, 2.0)) * 0.85;
   float rawSoft = (spot * 0.72 + outerRim + hotCore) * quadFade;
   float softA = (rawSoft / (1.0 + rawSoft * 0.82)) * step(0.002, p_width);

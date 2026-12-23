@@ -22,7 +22,7 @@ vec4 shape(vec2 uv) {
 
   // Radial displacement wave: bows wood grain and plank lines outward right at the passing shockwave front (p_waveR).
   float wr = clamp(p_waveR, 0.0, 1.25);
-  float waveBand = exp(-pow((r - wr) / 0.15, 2.0));
+  float waveBand = exp(-pow(abs((r - wr) / 0.15), 2.0));
   float waveDecay = 1.0 - smoothstep(0.68, 1.15, wr);
   float dispAmp = 0.135 * clamp(p_bend, 0.2, 2.0) * waveBand * waveDecay * smoothstep(0.02, 0.14, r);
   vec2 dir = r > 1e-4 ? (uv / r) : vec2(0.0);

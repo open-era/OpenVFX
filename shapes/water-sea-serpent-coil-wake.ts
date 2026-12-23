@@ -35,7 +35,7 @@ export const serpentHump = defineShape({
   float nSpines = max(3.0, floor(p_spines + 0.5));
   float spPhase = ang * nSpines - p_roll * 6.2831853;
   float finWave = 0.5 + 0.5 * cos(spPhase - 0.55 * sin(spPhase));
-  float spineH = pow(finWave, 1.9) * 0.115 * smoothstep(0.12, 0.44, rise) * smoothstep(1.36, 0.52, abs(ang));
+  float spineH = pow(finWave, 1.9) * 0.115 * smoothstep(0.12, 0.44, rise) * (1.0 - smoothstep(0.52, 1.36, abs(ang)));
 
   float outerR = R + hw + spineH;
   // Undercut opens cleanly at peak breach and seals solidly as the ridge emerges and submerges.
@@ -64,13 +64,13 @@ export const serpentHump = defineShape({
   float scaleRib = 0.5 + 0.5 * sin(spPhase + 0.7);
   float dorsalMask = smoothstep(0.64, 0.94, tShade);
   float shedStreak = smoothstep(0.42, 0.86, 0.5 + 0.5 * sin(uv.x * 16.0 + uv.y * 6.0 - p_roll * 5.2)) * p_shed;
-  float collar = smoothstep(0.15, 0.0, uv.y - waterY);
+  float collar = (1.0 - smoothstep(0.0, 0.15, uv.y - waterY));
 
   vec3 col = mix(c0, c1, smoothstep(0.30, 0.66, tShade + 0.14 * scaleRib));
   col = mix(col, c2, clamp(0.72 * dorsalMask * (0.4 + 0.6 * finWave) + 0.46 * shedStreak * smoothstep(0.15, 0.82, tShade) + 0.76 * collar, 0.0, 1.0));
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   float mistHalo = soft * 0.28 * halo(max(d, 0.0), 0.09) * step(waterY - 0.06, uv.y) * edgeFade;
   float a = max(body * edgeFade, mistHalo);
 
@@ -112,7 +112,7 @@ export const serpentWake = defineShape({
   col = mix(col, c2, clamp(crest * 0.85 + smoothstep(0.8, 0.98, qr) * 0.38 * p_churn, 0.0, 1.0));
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   float softFoam = soft * 0.38 * halo(max(d, 0.0), 0.13) * edgeFade;
   float a = max(body * edgeFade, softFoam);
 

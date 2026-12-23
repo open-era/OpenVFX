@@ -83,12 +83,12 @@ vec4 shape(vec2 uv) {
   float dSeam = ironBox(uv, vec2(hw * 0.12, hh * 0.9), hw * 0.04);
   float seamY = mix(-hh * 0.82, hh * 0.82, clamp(p_climb, 0.0, 1.0));
   float belowClimb = smoothstep(seamY + hh * 0.14, seamY - hh * 0.1, uv.y);
-  float climbHead = exp(-pow((uv.y - seamY) / max(hh * 0.16, 0.045), 2.0));
+  float climbHead = exp(-pow(abs((uv.y - seamY) / max(hh * 0.16, 0.045)), 2.0));
   float seamGlow = clamp(p_heat, 0.0, 1.35) * (0.24 * belowClimb + 0.88 * climbHead);
 
   // Metallic cylindrical bevel shading across X.
   float xNorm = clamp(uv.x / max(hw, 0.05), -1.0, 1.0);
-  float metalLit = 0.52 + 0.48 * smoothstep(0.9, -0.55, xNorm);
+  float metalLit = 0.52 + 0.48 * (1.0 - smoothstep(-0.55, 0.9, xNorm));
 
   if (flatMode > 0.5) {
     float frameMask = fill(dFrame);

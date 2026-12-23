@@ -189,7 +189,7 @@ export const campLampHalo = defineShape({
   float downY = clamp(-q.y / 0.86, 0.0, 1.0);
   float coneHalfW = mix(0.14, 0.46 + 0.10 * fl, downY);
   float dCone = max(abs(q.x) - coneHalfW, max(q.y - 0.02, -0.82 - q.y));
-  float coneFade = smoothstep(0.0, 0.14, -q.y) * smoothstep(0.84, 0.10, -q.y);
+  float coneFade = smoothstep(0.0, 0.14, -q.y) * (1.0 - smoothstep(0.10, 0.84, -q.y));
   float aCone = fillw(dCone, 0.34) * coneFade * (0.40 + 0.20 * br) * p_glow * softMix;
 
   float aFlame = fillw(dFlame, 0.18);

@@ -69,6 +69,12 @@ export default defineEffect({
       params: { petals: 18, petalWidth: 0.5, petalLength: 1.3, heart: 0.5, stitches: 12, radius: 1.65, unfold: 1.5, twirl: 1.1, rimGlow: 1.0, dust: 18 },
       parts: { threads: { size: 1.07 } },
     },
+    silk: {
+      about: 'Lustrous silk threads trace out a fine floral motif: bright cyan stitching and beads draw slender emerald petals slowly from a small pearl heart.',
+      colors: ['#10c9a8', '#0f4c6e', '#7df9ff', '#fff7dc'],
+      params: { petals: 14, petalWidth: 0.52, petalLength: 1.3, heart: 0.62, stitches: 10, radius: 1.38, unfold: 1.5, twirl: 1.0, rimGlow: 1.1, dust: 16 },
+      parts: { threads: { size: 1.16 }, stitch: { size: 1.12 } },
+    },
   },
   build(fx) {
     const { petals, unfold, radius, rimGlow, twirl, stitches, heart, petalLength, petalWidth, dust } = fx.p as Record<'petals' | 'unfold' | 'radius' | 'rimGlow' | 'twirl' | 'stitches' | 'heart' | 'petalLength' | 'petalWidth' | 'dust', number>;

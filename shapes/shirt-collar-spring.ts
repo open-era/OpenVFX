@@ -46,7 +46,7 @@ vec4 shape(vec2 uv) {
     return vec4(inked(cloth, 2.0 * d), fillw(d, 0.2));
   }
   if (p_panel < 1.5) {
-    float arch = q.y + 0.10 * pow(q.x / neck, 2.0);
+    float arch = q.y + 0.10 * pow(abs(q.x / neck), 2.0);
     float band = max(abs(arch - 0.49) - 0.105, q.x - neck - 0.015);
     vec3 lining = mix(c0, c1, smoothstep(0.40, 0.59, arch));
     lining = mix(lining, c2, stroke(arch - 0.553, 0.018));

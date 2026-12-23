@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   vec3 clear = mix(c0, vec3(1.0), 0.82);
   vec3 dyed = mix(clear, c0, clamp(p_tint, 0.0, 1.0));
   // The dye deepens toward c2 at the glass and low in the flask, and keeps doing so after the swirl has calmed.
-  float deep = smoothstep(0.1, 0.8, rr) * 0.8 + smoothstep(-0.1, -0.85, uv.y) * 0.6;
+  float deep = smoothstep(0.1, 0.8, rr) * 0.8 + (1.0 - smoothstep(-0.85, -0.1, uv.y)) * 0.6;
   dyed = mix(dyed, mix(clear, c2, clamp(p_tint + 0.45, 0.0, 1.0)), clamp(deep, 0.0, 0.95));
   dyed = mix(dyed, c2, crest * 0.85 * p_tint);
   dyed *= 1.0 + (n - 0.5) * 0.22 * p_calm * dye;

@@ -114,6 +114,12 @@ export default defineEffect({
       params: { drift: 0, strands: 7, width: 0.15, curl: 0.09, spread: 0.72, travel: 1.36, flakes: 48, kick: 0.2 },
       parts: { fence: { off: true }, spray: { off: true }, flurries: { off: true } },
     },
+    saltWhip: {
+      about: 'Free ropes of pale salt grains whip and kick up in fast, tight gusts without a fence or spray.',
+      colors: ['#f2efe6', '#a9a294', '#ddd6c4', '#ffffff'],
+      params: { drift: 0, strands: 8, width: 0.115, curl: 0.4, spread: 0.66, travel: 1.36, flakes: 38, kick: 0.85 },
+      parts: { fence: { off: true }, spray: { off: true } },
+    },
   },
   build(fx) { gust(fx, false); },
   reduced(fx) { gust(fx, true); },

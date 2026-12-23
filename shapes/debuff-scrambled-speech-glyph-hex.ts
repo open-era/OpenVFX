@@ -104,7 +104,7 @@ vec4 shape(vec2 uv) {
   float dGloss = length((sp - vec2(-0.22, 0.30)) * vec2(1.4, 2.2)) - 0.12;
   float glossMask = fillw(dGloss, 0.22) * bubMask;
 
-  vec3 col = mix(c0, c1, 0.18 * smoothstep(0.3, -0.45, sp.y));
+  vec3 col = mix(c0, c1, 0.18 * (1.0 - smoothstep(-0.45, 0.3, sp.y)));
   col = mix(col, c1, plaqueMask * 0.78);
   col = mix(col, c2, glyphMask * 0.94);
   col = mix(col, mix(c0, c2, 0.35), glossMask * 0.55);

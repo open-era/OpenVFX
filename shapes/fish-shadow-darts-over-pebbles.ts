@@ -63,9 +63,9 @@ vec4 shape(vec2 uv) {
   float fine = 1.0 - smoothstep(0.015, 0.14, abs(f1 - 1.22));
   web = clamp(web + 0.5 * fine, 0.0, 1.0) * p_caustics;
   if (PIXEL > 0.0) web = smoothstep(0.22, 0.68, web);
-  float reach = smoothstep(1.04, 0.4, length(q));
+  float reach = (1.0 - smoothstep(0.4, 1.04, length(q)));
   col = mix(col, mix(c2, c0, 0.18), clamp(web * reach * (0.42 + 0.58 * body), 0.0, 1.0) * 0.7);
-  col *= 0.82 + 0.18 * smoothstep(1.0, 0.45, length(q));
+  col *= 0.82 + 0.18 * (1.0 - smoothstep(0.45, 1.0, length(q)));
   return vec4(inked(col, min(bed * 2.6, d * 2.4)), cover);
 }`,
 });
@@ -113,7 +113,7 @@ vec4 shape(vec2 uv) {
   float cover = fillw(d, 0.24);
   float pen = halo(max(d, 0.0), max(p_softness, 0.01));
   float alpha = mix(cover, pen * 0.92, 0.55 * EDGE);
-  float core = smoothstep(0.02, -0.14, d);
+  float core = (1.0 - smoothstep(-0.14, 0.02, d));
   vec3 tone = mix(c1, c0, 0.26 + 0.22 * core);
   tone = mix(tone, c2, 0.18 + 0.20 * (1.0 - core));
   tone *= max(p_shade, 0.01);

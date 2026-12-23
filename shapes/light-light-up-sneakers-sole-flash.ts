@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float treadPos = clamp((p.x + 0.82) / 1.64, 0.0, 1.0);
   float chevron = 0.5 + 0.5 * sin((p.x + abs(p.y) * 0.45) * 22.0);
   float treadGrooves = smoothstep(0.38, 0.82, chevron) * step(-0.18, p.x);
-  float cascadeWave = exp(-pow((treadPos - p_cascade) / 0.36, 2.0));
+  float cascadeWave = exp(-pow(abs((treadPos - p_cascade) / 0.36), 2.0));
 
   // Translucent heel LED chamber glowing brightly at (-0.44, 0).
   float heelDist = length(p - vec2(-0.44, 0.0));

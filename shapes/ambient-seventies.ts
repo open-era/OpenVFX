@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, knotCol, kShow);
   col = mix(col, c2, kReach * has * smoothstep(0.78, 0.95, kr) * (1.0 - smoothstep(0.95, 1.1, kr)) * 0.5 * p_grain);
   // Seams between the boards, deeper once varnished.
-  float edgeSeam = smoothstep(0.03, 0.0, min(lx, 1.0 - lx) * bw * 0.5 * S.x);
+  float edgeSeam = (1.0 - smoothstep(0.0, 0.03, min(lx, 1.0 - lx) * bw * 0.5 * S.x));
   col = mix(col, c1 * 0.8, edgeSeam * mix(0.35, 0.7, g));
   return vec4(inked(col, d), fillw(d, 0.05));
 }`,

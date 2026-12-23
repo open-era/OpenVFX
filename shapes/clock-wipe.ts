@@ -34,7 +34,7 @@ vec4 clockSector(vec2 q, float startRad, float dirSign, float blades, float swee
 }
 
 float clockCoverAlpha(vec4 sec, float sweep, float phase, float softAmt, float px) {
-  float moveMask = smoothstep(0.0, 0.05, sweep) * smoothstep(1.0, 0.95, sweep);
+  float moveMask = smoothstep(0.0, 0.05, sweep) * (1.0 - smoothstep(0.95, 1.0, sweep));
   float dEdge = min(sec.y, sec.z);
   float d = (sec.w > 0.5 ? -1.0 : 1.0) * dEdge;
   float cov = fillw(d, max(0.014, 0.14 * softAmt * moveMask));
@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float dirSign = p_dir < 0.0 ? -1.0 : 1.0;
   vec4 sec = clockSector(q, p_start, dirSign, p_blades, p_sweep, p_phase);
   float cov = clockCoverAlpha(sec, p_sweep, p_phase, p_soft, p_px);
-  float moveMask = smoothstep(0.0, 0.05, p_sweep) * smoothstep(1.0, 0.95, p_sweep);
+  float moveMask = smoothstep(0.0, 0.05, p_sweep) * (1.0 - smoothstep(0.95, 1.0, p_sweep));
   float cel = max(step(0.5, p_px), 1.0 - smoothstep(0.1, 0.4, EDGE));
   float wakeSpan = max(p_wake, 0.01);
   float behind = p_phase < 0.5
@@ -102,7 +102,7 @@ export const clockHand = defineShape({
   params: { sweep: 0, phase: 0, start: 0, dir: 1, blades: 1, width: 0.022, units: 4.32, hi: 0, px: 0 },
   glsl: `${SECTOR}
 vec4 shape(vec2 uv) {
-  float vis = smoothstep(0.0, 0.018, p_sweep) * smoothstep(1.0, 0.982, p_sweep);
+  float vis = smoothstep(0.0, 0.018, p_sweep) * (1.0 - smoothstep(0.982, 1.0, p_sweep));
   if (vis <= 0.001) return vec4(c0, 0.0);
   vec2 q = (uv - ANCHOR) * vec2(ASPECT, 1.0);
   float len = length(q);
@@ -171,7 +171,7 @@ vec4 shape(vec2 uv) {
   float softA = max(fillw(dDial, 0.035), EDGE * 0.35 * halo(max(dDial, 0.0), 0.028));
   float hardA = mix(fillw(dDial, 0.026), step(dDial, 0.0), hard);
   float alpha = mix(softA * 0.9, hardA, cel) * cov;
-  float moveMask = smoothstep(0.0, 0.04, p_sweep) * smoothstep(1.0, 0.96, p_sweep);
+  float moveMask = smoothstep(0.0, 0.04, p_sweep) * (1.0 - smoothstep(0.96, 1.0, p_sweep));
   float wakeSpan = max(p_wake, 0.01);
   float behind = p_phase < 0.5
     ? clamp((p_sweep - sec.x) / wakeSpan, 0.0, 1.0)

@@ -108,9 +108,8 @@ function dial(fx: Builder, calm: boolean) {
   const base = { dur: 2, size, close };
   const solids = knobSolids(teeth, bevel);
   const lift = R * (0.185 + 0.37 * bevel);
-  const centreY = R;
   const spin = -pointer;
-  const baseMesh = { size: R, pos: [0, 0, R] as [number, number, number], dur: 2, close, tilt: spin };
+  const baseMesh = { size: R, pos: [0, 0, 0] as [number, number, number], dur: 2, close, tilt: spin };
   fx.mesh({
     ...baseMesh, name: 'knob', geometry: solids.skirt,
     color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.25, emissive: 0.02,
@@ -141,12 +140,12 @@ function dial(fx: Builder, calm: boolean) {
   });
   fx.shape(knobSweep, {
     ...base, name: 'reflection', color: 'primary', color2: 'accent', color3: 'core', glow: 0.34,
-    pos: [0, centreY, lift], facing: [0, 0, 1],
+    pos: [0, 0, lift], facing: [0, 0, 1],
     p: { angle, span, radius: orbit, width: bevel * 0.52 },
   });
   fx.shape(knobSpark, {
     ...base, name: 'glint', color: 'primary', color2: 'core', color3: fx.recoloured('glint') ? 'primary' : 'light', glow: 0.48,
-    pos: [0, centreY, lift + 0.012 * R], facing: [0, 0, 1],
+    pos: [0, 0, lift + 0.012 * R], facing: [0, 0, 1],
     p: {
       angle, radius: orbit, haze: fx.look.solid > 0 ? 0 : 0.62,
       reach: u => glint * (calm ? 0.66 + 0.08 * Math.cos(2 * Math.PI * u)
@@ -167,7 +166,7 @@ export default defineEffect({
   },
   events: ['ui.ready'],
   timing: 'loop', duration: 2, release: 0.4, attack: 0,
-  center: [0, 1], extent: 1.35, extentMax: 2.35,
+  extent: 1.35, extentMax: 2.35,
   kind: 'sweep', objects: ['knob'],
   params: {
     radius: { default: 1, min: 0.68, max: 1.32, about: 'Radius of the knurled outside edge in game units.' },

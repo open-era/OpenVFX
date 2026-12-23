@@ -133,6 +133,18 @@ export default defineEffect({
       },
       params: { height: 0.95, shade: 1.25, drift: 1.05, grains: 72, grainSize: 0.048, length: 1.1, curl: 1.5 },
     },
+    frostRime: {
+      about: 'Windswept frost builds thick white rime along each ridge crest while pale icy plumes stream across the slopes.',
+      colors: { primary: '#cfeaff', secondary: '#5f8fb8', accent: '#f0fbff', core: '#ffffff' },
+      parts: {
+        shadows: { colors: '#7ca8cd', size: 1.05, opacity: 0.65 },
+        slopes: { colors: { primary: '#d8efff', secondary: '#7fa9cd' }, size: 1.55 },
+        crests: { colors: { core: '#ffffff', accent: '#e3f4ff' }, size: 2.05 },
+        streamers: { colors: { primary: '#eaf7ff', accent: '#ffffff' }, size: 1.65 },
+        sand: { colors: { core: '#ffffff', accent: '#d6eeff', primary: '#b6d8f2' }, size: 1.45, density: 0.9 },
+      },
+      params: { height: 1.08, shade: 0.86, drift: 0.95, grains: 38, grainSize: 0.052, length: 1.3, curl: 1.3 },
+    },
   },
   build(fx) { dunes(fx, false); },
   reduced(fx) { dunes(fx, true); },

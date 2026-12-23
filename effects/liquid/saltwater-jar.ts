@@ -2,15 +2,14 @@ import { defineEffect, fade, keys } from '../../core/index.ts';
 import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { airborneHoop, brineFill, jarGlass, jarLights, jarShine, jarTrim, shallowPool } from '../../shapes/saltwater-jar.ts';
 
-// 3D-first: the jar and its brine are turned solids (lathe) standing in space, with the painted jar faces as
-// upright cards on their fronts. The play is lifted by FLOOR so the pool rests on the floor at the effect origin;
-// `center` cancels that lift in the 2D projection. Flat 2D hosts draw ground solids from 30 degrees above
-// (heights foreshortened by FLAT_H, depth read half), so the solid profiles and Z_SLIP line each solid's flat
-// cutout up behind its painted face, where the opaque cards hide it in 2D.
-const FLOOR = 0.92;
+// 3D-first: the jar and its brine are turned solids (lathe) centred on the original play point (no y lift),
+// with the painted jar faces as upright cards on their fronts. Flat 2D hosts draw ground solids from 30 degrees
+// above (heights foreshortened by FLAT_H, depth read half), so Z_SLIP lines the solid's flat cutout up behind
+// its painted face, and Z_SHIFT keeps the painted faces, pool, rings and sparkles at the same relative depth in 3D.
 const FLAT_H = Math.sqrt(0.75);
 const Z_SLIP = 2 * (1 - FLAT_H);
-const CARD_Z = 0;
+const Z_SHIFT = Z_SLIP * 0.92;
+const CARD_Z = Z_SHIFT;
 
 // The jar's solid body is a turned glass vessel in the card's uv units: radius from the centre line, height up
 // from the jar's foot. Its radii stay inside the painted jar outline in the flat 2D projection, and its low alpha
@@ -48,7 +47,7 @@ function paint(fx: Fx<P>, calm: boolean): void {
   const poolHalfH = 0.42 * poolSpread * size;
   const poolSize: readonly [number, number] = [poolHalfW, poolHalfH];
   fx.shape(shallowPool, {
-    name: 'pool', pos: [0, FLOOR - 0.92 * size, 0], facing: 'floor', size: poolSize, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'pool', pos: [0, -0.92 * size, Z_SHIFT], facing: 'floor', size: poolSize, color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0.3, close, p: { phase, wave: 1, seed, edge: 0.84 },
   });
 
@@ -57,8 +56,8 @@ function paint(fx: Fx<P>, calm: boolean): void {
   const jarHalfW = 0.78 * jarWidth * size;
   const jarHalfH = 0.86 * jarHeight * size;
   const jarPos: readonly [number, number] = [0, -0.82 * size + 0.86 * jarHalfH];
-  const cardPos: Vec3 = [0, FLOOR + jarPos[1], CARD_Z];
-  const jarBase = FLOOR - 0.82 * size;
+  const cardPos: Vec3 = [0, jarPos[1], CARD_Z];
+  const jarBase = -0.82 * size;
   fx.mesh({
     name: 'jar', geometry: { kind: 'lathe', profile: scaled(JAR_PROFILE, jarHalfW, jarHalfH), segments: 20 }, size: 1,
     pos: [0, Z_SLIP * jarBase, jarBase], variation: 0,
@@ -107,12 +106,12 @@ function paint(fx: Fx<P>, calm: boolean): void {
     const ringPhase = phase + i * 1.9;
     const ringSeed = (seed + i * 0.173) % 1;
     const hover = 0.26 + 0.14 * (n > 1 ? i / (n - 1) : 0.5);
-    const ringZ = (i - (n - 1) / 2) * 0.2 * size;
+    const ringZ = Z_SHIFT + (i - (n - 1) / 2) * 0.2 * size;
     fx.shape(airborneHoop, {
       name: 'rings', at, dur: duration, loop: true, close,
       pos: calm
-        ? (u): Vec3 => [0, FLOOR + yStart + lift * (hover + 0.05 * Math.sin(u * 2 * Math.PI + i * 1.3)), ringZ]
-        : (u): Vec3 => [0, FLOOR + yStart + lift * rise(u), ringZ],
+        ? (u): Vec3 => [0, yStart + lift * (hover + 0.05 * Math.sin(u * 2 * Math.PI + i * 1.3)), ringZ]
+        : (u): Vec3 => [0, yStart + lift * rise(u), ringZ],
       size: calm ? ringQuad : (u) => ringQuad * hoopSize(u),
       alpha: calm ? 1 : hoopAlpha,
       color: i % 2 === 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'core', glow: 0.6,
@@ -125,12 +124,12 @@ function paint(fx: Fx<P>, calm: boolean): void {
   // Tiny salt glints lifting off the shallow pool on their own buoyancy.
   fx.sprites({
     name: 'sparkles', sprite: 'mote', rate: (calm ? 4 : 8.5) * fx.intensity, life: [0.5, 1.0],
-    from: { shape: 'box', w: 2.7 * poolSpread * size, h: 0.04, at: [0, FLOOR - 0.74 * size] },
+    from: { shape: 'box', w: 2.7 * poolSpread * size, h: 0.04, at: [0, -0.74 * size] },
     dir: Math.PI / 2, spread: 0.65, speed: [0.05 * size, 0.2 * size],
     gravity: -0.62 * size * (calm ? 0.4 : 1), drag: 0.4,
     size: [0.055 * size, 0.095 * size], sizeOver: keys([0, 0.55], [0.35, 1], [1, 0.45]),
     alphaOver: fade(0.15, 0.45), color: ['primary', 'accent', 'core'], glow: 0.8,
-    depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * p.u * poolSpread * size,
+    depthOffset: (p) => Z_SHIFT + (p.r[3] - 0.5) * 1.4 * p.u * poolSpread * size,
     close: closeSpark,
   });
   if (n > 0) addHoop(n - 1);
@@ -151,7 +150,6 @@ export default defineEffect<P>({
   timing: 'loop',
   duration: 3,
   release: 0.5,
-  center: [0, FLOOR],
   extent: 1.75,
   extentMax: 3.1,
   kind: 'rings',

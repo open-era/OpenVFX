@@ -9,7 +9,7 @@ export const earPool = defineShape({
   params: { power: 2.15, phase: 0, surge: 0.7, forks: 5, spacing: 0.42, seed: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
-  float edge = smoothstep(1.0, 0.72, r);
+  float edge = (1.0 - smoothstep(0.72, 1.0, r));
   if (edge <= 0.001) return vec4(0.0);
   float x = clamp(1.0 - r, 0.0, 1.0);
   float pool = pow(x, p_power);

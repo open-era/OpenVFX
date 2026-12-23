@@ -114,15 +114,15 @@ export const roadCrossing = defineShape({
   float mott = vnoise(vec2(uv.x * 8.0, uv.y * 5.0)) * 0.55 + vnoise(vec2(uv.x * 21.0, uv.y * 13.0)) * 0.25;
   vec3 col = mix(c0, c1, 0.18 * p_wear * mott);
   // Worn wheel tracks either side of the centre line.
-  float tr = smoothstep(0.14, 0.05, abs(abs(uv.y) - 0.42));
+  float tr = (1.0 - smoothstep(0.05, 0.14, abs(abs(uv.y) - 0.42)));
   col = mix(col, c1, 0.28 * tr * (0.55 + 0.45 * p_wear));
   // Gravel shoulder along both verges.
   float sh = smoothstep(edgeY - 0.09, edgeY - 0.06, abs(uv.y));
   col = mix(col, c1, 0.92 * sh);
   // Dashed centre line and solid edge lines, worn a little.
   float dash = step(fract(uv.x * 4.0 + 0.07), 0.6);
-  float line = smoothstep(0.075, 0.052, abs(uv.y)) * dash;
-  float edgeLine = smoothstep(0.045, 0.028, abs(abs(uv.y) - 0.8));
+  float line = (1.0 - smoothstep(0.052, 0.075, abs(uv.y))) * dash;
+  float edgeLine = (1.0 - smoothstep(0.028, 0.045, abs(abs(uv.y) - 0.8)));
   float lw = 0.7 + 0.3 * smoothstep(0.25, 0.75, vnoise(vec2(uv.x * 15.0, 2.3)));
   col = mix(col, c2, clamp(max(line, edgeLine) * lw, 0.0, 1.0));
   return vec4(col, cov);

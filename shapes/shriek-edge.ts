@@ -91,7 +91,7 @@ vec4 shape(vec2 uv) {
     float t = clamp(-d / reach, 0.0, 1.0);
     vec3 col = mix(c0, c1, smoothstep(0.10, 0.58, t));
     col = mix(col, c2, smoothstep(0.42, 0.86, t));
-    col = mix(col, c0, smoothstep(0.12, 0.03, t) * 0.8);
+    col = mix(col, c0, (1.0 - smoothstep(0.03, 0.12, t)) * 0.8);
     float a = max(fillw(d, 0.24), EDGE * 0.38 * halo(max(d, 0.0), 0.08 + 0.12 * amp));
     return vec4(inked(col, d * 2.2), a);
   }

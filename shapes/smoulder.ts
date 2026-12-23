@@ -74,7 +74,7 @@ CoalSample sampleBed(vec2 uv) {
   // Warmer toward the centre of the pit, cooler charred ash along the jagged outer edge.
   float radial = 1.0 - smoothstep(0.14 * p_radius, 0.96 * p_radius, r + edgeNoise * 0.45);
   o.warmMask = radial;
-  o.crev = smoothstep(0.28, 0.02, d2 - d1);
+  o.crev = (1.0 - smoothstep(0.02, 0.28, d2 - d1));
   o.chunkD = d1;
   o.coalH = clamp(breathMix * (0.25 + 0.95 * radial) * p_heat, 0.0, 1.45);
   o.glowH = clamp(o.coalH * (0.52 + 0.68 * o.crev), 0.0, 1.45);

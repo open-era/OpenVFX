@@ -3,8 +3,6 @@ import type { Vec2, Vec3 } from '../../core/index.ts';
 import { motelBulbs, motelCase, motelTube } from '../../shapes/motel-blackout.ts';
 
 const duration = 3.2;
-const LIFT = 1.35;
-const AWAY = (2 - Math.sqrt(3)) * LIFT;
 type Param = 'size' | 'pitch' | 'tubeRadius' | 'interval' | 'decay' | 'bulbs' | 'corner' | 'trim' | 'spill';
 
 function roundedBoxOutline(hw: number, hh: number, cr: number, steps = 4): readonly Vec2[] {
@@ -72,7 +70,6 @@ export default defineEffect({
   events: ['level.start', 'checkpoint'],
   timing: 'once',
   duration,
-  center: [0, LIFT],
   extent: 2.95,
   extentMax: 4.25,
   params: {
@@ -111,7 +108,6 @@ export default defineEffect({
     const close = (u: number) => fadeOnly ? 1 : fade(u);
     const caseAlpha = fadeOnly ? fade : 1;
     const dim = (n: number) => (u: number) => n * size * close(u);
-    const planeZ = -AWAY;
     // Chunky beveled enamel lightbox cabinet behind the painted face; gl2 keeps it strictly inside motelCase.
     const cabinet = {
       kind: 'extrude' as const,
@@ -120,13 +116,13 @@ export default defineEffect({
       outline: roundedBoxOutline(span * 0.96, 0.9, corner * 0.92),
     };
     fx.mesh({
-      name: 'casework', geometry: cabinet, pos: [0, AWAY, LIFT], size: (u: number) => size * close(u),
+      name: 'casework', geometry: cabinet, pos: [0, 0, 0], size: (u: number) => size * close(u),
       variation: 0, rot: 0, color: 'secondary', color2: 'secondary', color3: 'accent',
       emissive: 0, rim: 0.24, alpha: caseAlpha,
       fallback: { shape: motelCase, spec: { size: [dim(span + 0.1), dim(1.1)], color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, alpha: caseAlpha, p: { span, corner, trim } } },
     });
     fx.shape(motelCase, {
-      name: 'casework', pos: (u: number): Vec3 => [0, LIFT, planeZ + 0.185 * size * close(u)], facing: 'upright',
+      name: 'casework', pos: (u: number): Vec3 => [0, 0, 0.185 * size * close(u)], facing: 'upright',
       size: [dim(span + 0.1), dim(1.1)], color: 'secondary', color2: 'accent', color3: 'primary',
       glow: 0, alpha: caseAlpha, p: { span, corner, trim },
     });
@@ -148,7 +144,7 @@ export default defineEffect({
           path: (s, u) => {
             const sc = size * close(u);
             const [lx, ly] = strokePoint(stroke, s);
-            return [(x + lx) * sc, LIFT + ly * sc, planeZ + 0.232 * sc];
+            return [(x + lx) * sc, ly * sc, 0.232 * sc];
           },
           width: u => 2 * (radius + 0.04) * size * close(u),
           taper: () => 1,
@@ -160,7 +156,7 @@ export default defineEffect({
       const x = (i - 2) * pitch;
       const posAt = (front: number) => (u: number): Vec3 => {
         const s = size * close(u);
-        return [x * s, LIFT, planeZ + front * s];
+        return [x * s, 0, front * s];
       };
       const cut = cuts[i]!;
       const strength = strengths[i]!;

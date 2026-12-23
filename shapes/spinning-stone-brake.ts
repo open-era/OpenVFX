@@ -25,7 +25,7 @@ export const stoneWheel = defineShape({
   float contrast = 0.3 + 0.7 * p_facet;
   stone *= mix(1.0, alt > 0.5 ? 0.66 : 1.07, contrast);
   float arc = min(f, 1.0 - f) * (6.2831853 / 7.0) * r;
-  float grv = fillw(arc - 0.03, 0.14) * smoothstep(0.26, 0.34, r) * smoothstep(0.97, 0.89, r);
+  float grv = fillw(arc - 0.03, 0.14) * smoothstep(0.26, 0.34, r) * (1.0 - smoothstep(0.89, 0.97, r));
   stone = mix(stone, c0 * 0.28, grv * 0.82);
   // Carved concentric rings.
   stone = mix(stone, c0 * 0.35, fillw(abs(r - 0.66) - 0.022, 0.1) * 0.7);

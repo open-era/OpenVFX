@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes get an airy matte snowfield that frames the footprints; flat themes stay crisp solid snow.
-  float softFeather = smoothstep(0.02, -0.22, d);
+  float softFeather = (1.0 - smoothstep(-0.22, 0.02, d));
   float a = bodyA * mix(pow(L, 0.75) * (0.24 + 0.34 * softFeather), 1.0, S);
   return vec4(col, clamp(a, 0.0, 1.0));
 }`,
@@ -147,7 +147,7 @@ vec4 shape(vec2 uv) {
 
   // Deep depressed footprint cavity: rich c0 (secondary) interior darkened for cast shadow depth inside snow
   // so every footprint reads with unmistakable bold contrast against the brighter snowbed in toon, pixel, and neon.
-  float innerDepth = smoothstep(-0.01, -0.18, dPrint);
+  float innerDepth = (1.0 - smoothstep(-0.18, -0.01, dPrint));
   float bevelRim = smoothstep(-0.12, -0.01, dPrint) * (1.0 - smoothstep(-0.01, 0.02, dPrint));
   vec3 deepBase = c0 * mix(0.74, 0.56, S * (0.45 + 0.55 * innerDepth));
   vec3 cavityCol = mix(deepBase, c1, clamp(0.14 + 0.34 * frozen * (0.45 + 0.55 * nFacet) + 0.36 * bevelRim, 0.0, 0.78));

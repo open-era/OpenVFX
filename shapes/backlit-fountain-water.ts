@@ -170,7 +170,7 @@ export const fountainWaterVeil = defineShape({
   vec2 poolP = (q - vec2(0.0, -0.365)) / vec2(0.78, 0.095);
   float dPool = (length(poolP) - 1.0) * 0.12;
   float rippleRing = 0.5 + 0.5 * sin(length(poolP * vec2(1.0, 1.6)) * 14.0 - flow * 2.0);
-  float centerRefl = exp(-pow(q.x * 2.4, 2.0)) * (0.68 + 0.32 * sin(q.y * 32.0 - flow * 2.0));
+  float centerRefl = exp(-pow(abs(q.x * 2.4), 2.0)) * (0.68 + 0.32 * sin(q.y * 32.0 - flow * 2.0));
 
   // 3. Glowing backlit water meniscus along the top edge of the upper bowl (y = 0.245).
   vec2 brimP = (q - vec2(0.0, 0.245)) / vec2(0.45, 0.052);

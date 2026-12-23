@@ -15,9 +15,9 @@ function smooth01(a: number, b: number, x: number): number {
 function tumblerProfile(side: (y: number) => number): P2[] {
   const heel = side(-0.74);
   return [
-    [0, 0.02], [0.90 * heel, 0.02], [heel, 0.10], [side(-0.62), 0.24],
-    [side(-0.2), 0.66], [side(0.25), 1.11], [side(0.62), 1.48],
-    [side(0.78), 1.63], [0.86 * side(0.78), 1.69], [0, 1.69],
+    [0, 0.02 - MID], [0.90 * heel, 0.02 - MID], [heel, 0.10 - MID], [side(-0.62), 0.24 - MID],
+    [side(-0.2), 0.66 - MID], [side(0.25), 1.11 - MID], [side(0.62), 1.48 - MID],
+    [side(0.78), 1.63 - MID], [0.86 * side(0.78), 1.69 - MID], [0, 1.69 - MID],
   ];
 }
 
@@ -33,10 +33,12 @@ function sphereProfile(radius: number, centre: number): P2[] {
 
 /** One stacked slice of the drink: a short tapered solid between local heights h0 and h1. */
 function drinkSlice(inner: (y: number) => number, h0: number, h1: number, foot: number): P2[] {
-  const r0 = inner(h0 - MID) * foot;
-  const r1 = inner(h1 - MID);
+  const y0 = h0 - MID;
+  const y1 = h1 - MID;
+  const r0 = inner(y0) * foot;
+  const r1 = inner(y1);
   const eps = 0.012;
-  return [[0, h0], [r0, h0], [r0, h0 + eps], [r1, h1 - eps], [r1, h1], [0, h1]];
+  return [[0, y0], [r0, y0], [r0, y0 + eps], [r1, y1 - eps], [r1, y1], [0, y1]];
 }
 
 export default defineEffect({
@@ -48,7 +50,7 @@ export default defineEffect({
     zh: ['玻璃杯水位下降', '气泡上升', '汽水排空', '水珠沿杯壁滑落'],
   },
   events: ['water.splash'], elemental: true, kind: 'bubbles', objects: ['glass'],
-  timing: 'once', duration: 3.2, extent: 2.1, extentMax: 2.6, center: [0, 1.8],
+  timing: 'once', duration: 3.2, extent: 2.1, extentMax: 2.6,
   params: {
     size: { default: 2.1, min: 1.45, max: 2.6, about: 'Half size of the glass and its contents.' },
     breadth: { default: 0.56, min: 0.41, max: 0.74, about: 'Half width of the mouth relative to the glass height.' },
@@ -120,11 +122,11 @@ export default defineEffect({
     // Flat themes (toon, pixel) have no see-through paint: solids there are drawn opaque instead of ghosting.
     const flat = fx.look.solid > 0;
 
-    // ---- the vessel: a turned glass standing on the floor, translucent so the drink shows through it
+    // ---- the vessel: a turned glass centred on the play origin, translucent so the drink shows through it
     fx.mesh({
       ...base, name: 'glass',
       geometry: bowl
-        ? { kind: 'lathe', profile: sphereProfile(0.90, 0.90), segments: 16 }
+        ? { kind: 'lathe', profile: sphereProfile(0.90, 0.90 - MID), segments: 16 }
         : { kind: 'lathe', profile: tumblerProfile(sideAt), segments: 16 },
       size: frame, color: 'primary', color2: 'secondary', color3: 'core',
       alpha: flat ? 1 : 0.3, rim: 0.85, emissive: 0.34, fallback: 'none',
@@ -134,7 +136,7 @@ export default defineEffect({
     if (bowl) {
       fx.mesh({
         ...base, name: 'liquid',
-        geometry: { kind: 'lathe', profile: sphereProfile(0.84, 0.88), segments: 16 },
+        geometry: { kind: 'lathe', profile: sphereProfile(0.84, 0.88 - MID), segments: 16 },
         size: frame, color: 'primary', color2: 'accent', color3: 'secondary',
         alpha: flat ? 1 : 0.4, rim: 0.5, emissive: 0.42, fallback: 'none',
       });
@@ -159,7 +161,7 @@ export default defineEffect({
         0.94 * sideAt(Math.min(0.78, Math.max(-0.74, surface(u) - MID))) * frame(u);
       fx.shape(disc, {
         ...base, name: 'liquid', facing: 'floor',
-        pos: (u: number): Vec3 => [0, surface(u) * frame(u), 0],
+        pos: (u: number): Vec3 => [0, (surface(u) - MID) * frame(u), 0],
         size: [surfR, (u: number) => 0.55 * surfR(u)],
         color: 'accent', color2: 'primary', color3: 'core',
         alpha: 0.85, glow: 0.55, p: { radius: 0.72, hole: -0.1, bloom: 0.12 },
@@ -173,7 +175,7 @@ export default defineEffect({
       ...base, name: 'bubbles', sprite: 'ring',
       count: Math.round(Math.min(52, columns * 6) * fx.intensity * (calm ? 0.55 : 1)),
       emit: drainTime * fx.duration * 0.35,
-      from: { shape: 'box', w: 1.15 * Rmid, h: 0, at: [0, 0.16 * scale] },
+      from: { shape: 'box', w: 1.15 * Rmid, h: 0, at: [0, (0.16 - MID) * scale] },
       dir: Math.PI / 2, spread: 0.15,
       speed: [0.66 * climb * scale, 1.24 * climb * scale],
       gravity: -0.9, drag: 1.4,
@@ -202,7 +204,7 @@ export default defineEffect({
             const h = 1.68 - 1.54 * slip;
             const body = 0.84 * 0.84 - (h - 0.88) * (h - 0.88);
             const r = Math.sqrt(Math.max(0.002, body)) + 0.045 + 0.025 * Math.sin(4 * th + time(u) * 5 + i * 2.1 + seed * 6.28);
-            return [r * Math.cos(th) * frame(u), h * frame(u), r * Math.sin(th) * frame(u)];
+            return [r * Math.cos(th) * frame(u), (h - MID) * frame(u), r * Math.sin(th) * frame(u)];
           },
           color: i === 0
             ? ['accent', 'primary', 'secondary']
@@ -218,7 +220,7 @@ export default defineEffect({
         color: ['secondary', 'primary', 'core', 'primary', 'secondary'],
         path: (s: number, u: number): Vec3 => {
           const th = s * TAU;
-          return [lipR * Math.cos(th) * frame(u), 1.65 * frame(u), lipR * Math.sin(th) * frame(u)];
+          return [lipR * Math.cos(th) * frame(u), (1.65 - MID) * frame(u), lipR * Math.sin(th) * frame(u)];
         },
       });
       fx.ribbon({
@@ -234,7 +236,7 @@ export default defineEffect({
           const wave = rippleAmp * (Math.sin(6.5 * x + 18 * t + TAU * seed) + 0.45 * Math.sin(13 * x - 29 * t));
           const hh = h + wave + 0.04 * Math.cos(th) * Math.cos(th);
           const r = 0.9 * sideAt(hh - MID);
-          return [r * Math.cos(th) * frame(u), hh * frame(u), r * Math.sin(th) * frame(u)];
+          return [r * Math.cos(th) * frame(u), (hh - MID) * frame(u), r * Math.sin(th) * frame(u)];
         },
       });
       const start = fx.duration * 0.085;
@@ -242,7 +244,7 @@ export default defineEffect({
         name: 'film', sprite: 'streak', at: start, dur: fx.duration - start,
         count: Math.round(columns * 2.2 * fx.intensity * (calm ? 0.5 : 1)),
         emit: fx.duration * 0.3,
-        from: { shape: 'box', w: 1.65 * b * scale * 0.72, h: 0, at: [0, 1.44 * scale] },
+        from: { shape: 'box', w: 1.65 * b * scale * 0.72, h: 0, at: [0, (1.44 - MID) * scale] },
         dir: -Math.PI / 2, spread: 0.12,
         speed: [0.04 * scale, 0.16 * scale],
         gravity: 1.9, drag: 1.6,
@@ -254,7 +256,7 @@ export default defineEffect({
         color: ['core', 'accent', 'accent'],
         glow: 0.6,
         depthOffset: (p) => {
-          const yuv = Math.min(0.78, Math.max(-0.74, p.y / scale - MID));
+          const yuv = Math.min(0.78, Math.max(-0.74, p.y / scale));
           const rr = 0.93 * sideAt(yuv) * scale;
           const side = p.r[3] < 0.32 ? -1 : 1;
           return side * Math.sqrt(Math.max(0, rr * rr - p.x * p.x));

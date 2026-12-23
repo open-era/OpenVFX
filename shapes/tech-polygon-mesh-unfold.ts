@@ -18,7 +18,7 @@ export const unfoldWorkGrid = defineShape({
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   // Clean hollow chamfered blueprint frame inside [-0.78, 0.78] (never a heavy solid slab blocking the cuboid!).
@@ -106,7 +106,7 @@ vec4 shape(vec2 uv) {
   float op = clamp(p_open, 0.0, 1.0);
   if (op <= 0.02) return vec4(0.0);
 
-  float edgeM = smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+  float edgeM = (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
   float flatMode = step(EDGE, 0.2);
 
   float fold = clamp(p_fold, 0.0, 1.0);
@@ -271,7 +271,7 @@ vec4 shape(vec2 uv) {
   float flatLit = mix(ndl, 0.35 + 0.65 * step(0.46, ndl), flatMode);
 
   float diagDist = abs(bestL.x - bestL.y) * 0.7071;
-  float diagLine = smoothstep(0.016, 0.004, diagDist) * step(abs(bestL.x), halfP * 0.86) * step(abs(bestL.y), halfP * 0.86);
+  float diagLine = (1.0 - smoothstep(0.004, 0.016, diagDist)) * step(abs(bestL.x), halfP * 0.86) * step(abs(bestL.y), halfP * 0.86);
   float rimWire = smoothstep(edgeBand, 0.002, abs(useD));
 
   // Glass-tinted panel face shading: sunlit faces show bright c0, angled/lower faces show rich c1, seams gleam c2!

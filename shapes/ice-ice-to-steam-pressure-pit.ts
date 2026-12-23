@@ -45,7 +45,7 @@ export const rimeShelfPit = defineShape({
   float crackAng = (crackIdx + 0.5) / nCracks;
   // Distance from sweeping thermal warming wave (periodic in [0, 1))
   float waveDist = min(abs(crackAng - p_phase), 1.0 - abs(crackAng - p_phase));
-  float warmPulse = exp(-pow(waveDist / 0.22, 2.0));
+  float warmPulse = exp(-pow(abs(waveDist / 0.22), 2.0));
 
   // Slight natural zigzag wobble along each radial crack — crisp & unmistakable across all themes
   float zig = 0.042 * sin(r * 22.0 + crackIdx * 2.1);
@@ -58,7 +58,7 @@ export const rimeShelfPit = defineShape({
   float boilWave = sin(r * 18.0 - p_phase * 6.2831853 * 2.0);
   float coreBoil = smoothstep(basinR, 0.08, r) * (0.45 + 0.55 * (0.5 + 0.5 * boilWave)) * clamp(p_pressure * 0.65, 0.25, 1.0);
   // Crisp frost glint lip right along the inner rim edge overlooking the dark water
-  float lipGlint = exp(-pow((r - basinR - 0.04) / 0.065, 2.0)) * (0.55 + 0.45 * sin(ang * 4.0 - p_phase * 6.2831853)) * p_glint;
+  float lipGlint = exp(-pow(abs((r - basinR - 0.04) / 0.065), 2.0)) * (0.55 + 0.45 * sin(ang * 4.0 - p_phase * 6.2831853)) * p_glint;
 
   float vis = step(0.10, p_scale);
   float cOuter = fillw(dOuter, max(0.06 * s, 0.03)) * vis;
@@ -110,7 +110,7 @@ export const steamPlumeVent = defineShape({
   // Vertical coordinate h in [0, 1] from pit vent bottom (-0.70) to billow top (+0.68)
   float h = clamp((q.y + 0.70) / 1.38, 0.0, 1.0);
   // Organic tapering steam column that narrows cleanly to a rounded cloud tip well before q.y = +0.68 (zero flat clip!)
-  float topCap = smoothstep(0.96, 0.56, h);
+  float topCap = (1.0 - smoothstep(0.56, 0.96, h));
   float baseW = (0.20 + 0.11 * clamp(p_pressure, 0.3, 1.6)) * (0.68 + 0.82 * pow(h, 0.72)) * topCap;
   float sway = 0.08 * sin(h * 6.2831853 - p_phase * 6.2831853) * smoothstep(0.0, 0.3, h);
 
@@ -126,12 +126,12 @@ export const steamPlumeVent = defineShape({
   float vis = step(0.10, p_scale);
   float cPlume = fillw(dPlume, max(0.07 * s, 0.03)) * vis;
   // Inner pressurized thermal core column tapering smoothly into the rising steam plume (zero flat top cut!)
-  float coreFade = smoothstep(0.32, -0.42, q.y) * smoothstep(-0.72, -0.58, q.y);
+  float coreFade = (1.0 - smoothstep(-0.42, 0.32, q.y)) * smoothstep(-0.72, -0.58, q.y);
   float dCore = (abs(q.x - sway * 0.5) - halfW * 0.44 * coreFade) * s;
   float cCore = fillw(dCore, max(0.06 * s, 0.025)) * vis * cPlume * coreFade;
 
   // Soft themes fade smoothly toward top; flat themes keep crisp cel steam silhouettes
-  float topFade = mix(smoothstep(1.0, 0.18, h) * smoothstep(0.0, 0.14, h), 1.0, flatMode);
+  float topFade = mix((1.0 - smoothstep(0.18, 1.0, h)) * smoothstep(0.0, 0.14, h), 1.0, flatMode);
   float billowShade = 0.5 + 0.5 * sin(q.y * 13.090 - p_phase * 6.2831853 * 2.0 + q.x * 4.5);
 
   float softHalo = (1.0 - flatMode) * EDGE * (0.28 + 0.22 * p_pressure) * vis

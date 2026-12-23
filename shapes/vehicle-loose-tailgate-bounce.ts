@@ -162,7 +162,7 @@ vec4 shape(vec2 uv) {
 
   // Ribbed panel: primary face, secondary inner cheek and horizontal seams.
   float dPanel = sdRoundBox(g - vec2(0.0, len * 0.5), vec2(0.075, len * 0.5), 0.032);
-  vec3 body = mix(c0, c2, 0.45 * smoothstep(0.0, -0.075, g.x));
+  vec3 body = mix(c0, c2, 0.45 * (1.0 - smoothstep(-0.075, 0.0, g.x)));
   float seams = max(2.0, floor(len / 0.26 + 0.5));
   float sy = g.y / max(len, 1e-4) * seams;
   float seamD = abs(fract(sy + 0.5) - 0.5) * (len / seams);

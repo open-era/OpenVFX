@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   float sheen = mix(0.62, 1.0, p_polish);
   vec3 steel = c0 * sheen;
   // The cutting edge is a dull band along the bottom; polish brings it up towards the rest of the blade.
-  float edgeBand = smoothstep(-0.04, -0.085, P.y);
+  float edgeBand = (1.0 - smoothstep(-0.085, -0.04, P.y));
   steel = mix(steel, steel * mix(0.5, 0.9, p_polish), edgeBand);
   float groove = stroke((P.y - 0.03) / p_q, lw * 1.2) * step(guardX() + 0.12, P.x) * step(P.x, tipX() - 0.5);
   steel = mix(steel, steel * 0.7, groove);
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float band = (P.x - sx) * cos(p_angle) + P.y * sin(p_angle);
   float k = 1.0 - smoothstep(0.35 * p_stripe, p_stripe, abs(band));
   // The edge takes the light most: a dull edge brightens in the stripe, the flat of the blade only a little.
-  float edgeBand = smoothstep(-0.03, -0.09, P.y);
+  float edgeBand = (1.0 - smoothstep(-0.09, -0.03, P.y));
   float strength = mix(0.55, 1.0, p_polish) * mix(0.45, 1.0, edgeBand);
   float cover = k * strength * inside;
   // Flat themes have no see-through paint: a stripe is solid where it is strong enough and absent elsewhere.
@@ -129,8 +129,8 @@ vec4 shape(vec2 uv) {
   vec2 np = vec2(nickX(), -HALF + 0.5 * p_nick * 0.1);
   float near = 1.0 - smoothstep(0.0, 1.6 * p_stripe, abs(sx - np.x));
   vec2 d = abs(P - np);
-  float arm = max(smoothstep(0.42, 0.0, d.x) * smoothstep(0.045, 0.0, d.y), smoothstep(0.42, 0.0, d.y) * smoothstep(0.045, 0.0, d.x));
-  float core = smoothstep(0.13, 0.0, length(P - np));
+  float arm = max((1.0 - smoothstep(0.0, 0.42, d.x)) * (1.0 - smoothstep(0.0, 0.045, d.y)), (1.0 - smoothstep(0.0, 0.42, d.y)) * (1.0 - smoothstep(0.0, 0.045, d.x)));
+  float core = (1.0 - smoothstep(0.0, 0.13, length(P - np)));
   float star = clamp(max(arm, core), 0.0, 1.0) * near * step(0.02, p_nick);
   float starA = fillw(0.3 - star, 0.06);
   starA = mix(star, starA, step(0.5, 1.0 - EDGE * 1.1));

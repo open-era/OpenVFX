@@ -84,7 +84,7 @@ vec4 shape(vec2 uv) {
   float sheenAmt = clamp(p_sheen, 0.0, 1.6);
   // Crisp highlight along the upper handle edge and curved lower bowl belly.
   float hSpec = smoothstep(handleR * 0.85, 0.0, abs(segDist(p, hA + vec2(0.0, handleR * 0.35), hB + vec2(0.0, handleR * 0.32))));
-  float bSpec = smoothstep(0.34, 0.0, abs(length(bn - vec2(-0.14, -0.34)) - 0.34)) * step(0.0, -bp.y);
+  float bSpec = (1.0 - smoothstep(0.0, 0.34, abs(length(bn - vec2(-0.14, -0.34)) - 0.34))) * step(0.0, -bp.y);
   spoonCol = mix(spoonCol, c2, clamp(max(hSpec * 0.62, bSpec * 0.72) * sheenAmt, 0.0, 0.90));
 
   // Churning boiling water inside the spoon: main body c1 with frothy hot highlight c2 at crest.
@@ -164,13 +164,13 @@ export const boilSplashCrown = defineShape({
   float bCellX = fract((xNorm * 2.4 + 2.5) + 0.12 * sin(ph * 0.5));
   float bCellY = fract(yFrac * 2.6 - ph * 0.06);
   float bDist = length(vec2(bCellX - 0.5, bCellY - 0.5));
-  float bubbleRing = smoothstep(0.30, 0.16, bDist) * smoothstep(0.08, 0.18, bDist) * smoothstep(0.10, 0.35, yFrac);
+  float bubbleRing = (1.0 - smoothstep(0.16, 0.30, bDist)) * smoothstep(0.08, 0.18, bDist) * smoothstep(0.10, 0.35, yFrac);
 
   float bodyA = fill(d) * live;
 
   // Rich three-role liquid shading: deeper c2 at the lower core, bright c0 across the sheet, hot frothy c1 at the crest & bubbles.
   vec3 col = mix(c2, c0, smoothstep(0.0, 0.58, yFrac));
-  float crestFroth = smoothstep(0.20, 0.0, abs(dTop)) + smoothstep(0.55, 0.95, yFrac) * 0.45;
+  float crestFroth = (1.0 - smoothstep(0.0, 0.20, abs(dTop))) + smoothstep(0.55, 0.95, yFrac) * 0.45;
   col = mix(col, c1, clamp(crestFroth * 0.65 + bubbleRing * 0.72, 0.0, 0.95));
 
   vec3 rgb = inked(col, d);

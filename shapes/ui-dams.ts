@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
   float topY = YB + p_foam * 0.34 * sqrt(dens) + slosh;
   float d = max(uv.y - topY, YB - uv.y);
   float t = vnoise(vec2(uv.x * 16.0, uv.y * 12.0) + vec2(T * 0.5, -T * 1.5 * p_flow));
-  float hollow = smoothstep(0.45, 0.28, t) * (1.0 - smoothstep(YB, topY, uv.y) * 0.5);
+  float hollow = (1.0 - smoothstep(0.28, 0.45, t)) * (1.0 - smoothstep(YB, topY, uv.y) * 0.5);
   float spot = smoothstep(0.72, 0.85, t);
   hollow = mix(hollow, step(0.5, hollow), cel());
   spot = mix(spot, step(0.5, spot), cel());

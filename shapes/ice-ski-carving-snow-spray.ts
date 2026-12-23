@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
 
   // Colour zones: shaded snow underside (c1), snow fan face (c0), sunlit top lip & spray ribs (c2)
   float crestBand = smoothstep(0.48, 0.94, hNorm) * dome;
-  float troughBand = smoothstep(0.42, 0.04, hNorm);
+  float troughBand = (1.0 - smoothstep(0.04, 0.42, hNorm));
   float glintStreak = smoothstep(0.52, 0.92, plumeWave) * smoothstep(0.16, 0.88, hNorm);
 
   if (p_flat > 0.5) {

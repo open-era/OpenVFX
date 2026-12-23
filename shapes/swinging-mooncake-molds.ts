@@ -38,7 +38,7 @@ export const mooncakeWall = defineShape({
   col = mix(col, c2, 0.34 * beam * p_plaster);
   col *= grain;
   // A faint plaster joint line low on the wall and a cool shaded base.
-  col *= 1.0 - 0.10 * smoothstep(0.012, 0.0, abs(uv.y + 0.55)) * p_tilt;
+  col *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.012, abs(uv.y + 0.55))) * p_tilt;
   return vec4(inked(col, d), fill(d));
 }`,
 });
@@ -93,7 +93,7 @@ export const mooncakeRack = defineShape({
   float g = 0.5 + 0.5 * sin(wx * 5.0 + wy * 2.0 + n * 6.0);
   vec3 wood = mix(c1, c0, clamp(0.45 + 0.45 * (wy - 1.0) * 0.4 + 0.25 * (-wx) * 0.4, 0.0, 1.0));
   wood *= 0.86 + 0.10 * g * p_grain + 0.08 * (1.0 - p_grain);
-  float topEdge = smoothstep(0.05, 0.0, abs(wy - 2.18)) + smoothstep(0.035, 0.0, abs(wx)) * 0.0;
+  float topEdge = (1.0 - smoothstep(0.0, 0.05, abs(wy - 2.18))) + (1.0 - smoothstep(0.0, 0.035, abs(wx))) * 0.0;
   wood = mix(wood, c2, 0.22 * topEdge);
   vec3 peg = mix(c1, c2, 0.65);
   vec3 col = mix(wood, peg, fillw(dPegs / 1.10, 0.12));
@@ -133,9 +133,9 @@ vec4 shape(vec2 uv) {
   vec3 deep = (c0 * 0.15 + c1 * 0.05) * dark;
   vec3 col = mix(body, deep, grooves * 0.9);
   vec3 rim = (c0 * 0.54 + c1 * 0.18 + c2 * 0.08) * dark;
-  col = mix(col, rim, 0.30 * smoothstep(0.075, 0.0, edgeR - r));
+  col = mix(col, rim, 0.30 * (1.0 - smoothstep(0.0, 0.075, edgeR - r)));
   // Cord shadow a touch softer than the disc.
-  col = mix(col, mix(rim, body, 0.5), 0.28 * (1.0 - smoothstep(0.0, -0.03, dd)));
+  col = mix(col, mix(rim, body, 0.5), 0.28 * (1.0 - (1.0 - smoothstep(-0.03, 0.0, dd))));
   float pen = EDGE * p_soft * (0.34 + 0.36 * p_soft) * halo(max(d, 0.0), 0.026 + 0.052 * p_soft);
   return vec4(col, max(cov, pen));
 }`,

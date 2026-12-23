@@ -107,7 +107,7 @@ vec4 shape(vec2 uv) {
   rgb = mix(rgb, c2, max(footBand, footLip) * 0.48 * (1.0 - fruitCov));
 
   float cov = fillw(dAll, 0.55);
-  float edgeFade = smoothstep(0.98, 0.84, abs(uv.x)) * smoothstep(0.98, 0.84, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.84, 0.98, abs(uv.y)));
   float glowA = EDGE * 0.28 * p_bloom * halo(max(dAll, 0.0), 0.14) * edgeFade;
   float a = max(cov, glowA);
   vec3 outRgb = mix(c2, inked(rgb, dAll), smoothstep(0.0, 0.35, cov));
@@ -169,7 +169,7 @@ export const tazzaRimBand = defineShape({
   float dStar = min(dH, dV);
   float starCov = fillw(dStar, 0.32);
 
-  float edgeFade = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.76, abs(uv.y));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.98, abs(uv.y)));
   float softGlow = EDGE * 0.62 * p_bloom * max(along * halo(max(dBand, 0.0), 0.16), halo(max(dStar, 0.0), 0.22)) * edgeFade;
 
   // Colour along the crawling band: hot c0 crest -> vivid c2 shimmer -> warm c1 trailing glow.
@@ -214,7 +214,7 @@ export const tazzaSunbeam = defineShape({
   float wSub = wMain * 0.45;
 
   // Soft vertical and quad-border falloff so beam ends feather naturally and never clip on quad edges.
-  float endFade = smoothstep(0.96, 0.34, abs(uv.y)) * smoothstep(0.96, 0.50, abs(uv.x));
+  float endFade = (1.0 - smoothstep(0.34, 0.96, abs(uv.y))) * (1.0 - smoothstep(0.50, 0.96, abs(uv.x)));
   float softCov = (1.0 - smoothstep(-wMain * 0.15, wMain * 0.90, abs(p.x))) * 0.56;
   float subCov = (1.0 - smoothstep(-wSub * 0.15, wSub * 0.95, abs(p.x - wMain * 1.55))) * 0.34;
   float softA = clamp(softCov + subCov, 0.0, 1.0) * endFade * p_bloom;

@@ -17,13 +17,13 @@ export const membraneRoll = defineShape({
   float cyl = sqrt(max(0.0, 1.0 - nx * nx * 0.84));
   // Crisp scrolling wrap lines across the turning cylinder.
   float bandPhase = fract(nx * 1.6 - p_spin + PLAY * 0.5);
-  float seam = smoothstep(0.11, 0.0, abs(bandPhase - 0.5)) * 0.52;
-  float hi = smoothstep(0.42, 0.0, abs(nx + 0.28)) * p_sheen;
+  float seam = (1.0 - smoothstep(0.0, 0.11, abs(bandPhase - 0.5))) * 0.52;
+  float hi = (1.0 - smoothstep(0.0, 0.42, abs(nx + 0.28))) * p_sheen;
   float endCap = smoothstep(hy - 0.14, hy - 0.03, abs(uv.y));
   vec3 base = mix(c1, c0, 0.12 + 0.82 * smoothstep(-0.25, 0.65, -nx) * cyl);
   base = mix(base, c1, clamp(seam * 1.15 + endCap * 0.75, 0.0, 1.0));
   vec3 col = mix(base, c2, hi * 0.72 * (1.0 - endCap * 0.7));
-  float edgeMask = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
   float a = on * edgeMask * max(fill(d), EDGE * 0.32 * halo(max(d, 0.0), 0.1));
   return vec4(inked(col, d), a);
 }`,
@@ -52,25 +52,25 @@ export const albedoSheet = defineShape({
 
   // Welded membrane border hem and architectural panel seam lines.
   float hem = smoothstep(-0.17, -0.045, d);
-  float ribY = smoothstep(0.055, 0.012, abs(abs(p.y) - hy * 0.46));
-  float ribX = smoothstep(0.065, 0.014, abs(fract(localX * 3.0) - 0.5) * (x1 - x0));
+  float ribY = (1.0 - smoothstep(0.012, 0.055, abs(abs(p.y) - hy * 0.46)));
+  float ribX = (1.0 - smoothstep(0.014, 0.065, abs(fract(localX * 3.0) - 0.5) * (x1 - x0)));
   float seams = max(hem * 0.92, max(ribY * 0.65, ribX * 0.5));
 
   // Subtle architectural shade gradient across the membrane width + drag ripple shading troughs.
-  float shadeY = smoothstep(0.35, -0.95, p.y / max(hy, 0.05)) * 0.45;
+  float shadeY = (1.0 - smoothstep(-0.95, 0.35, p.y / max(hy, 0.05))) * 0.45;
   float crease = (0.5 + 0.5 * sin(localX * 18.0 - p_unroll * 15.0 + PLAY * 6.2831853)) * p_ripple;
 
   // Bright leading-edge curl bar pulled across the roof gravel.
-  float lead = smoothstep(0.11, 0.0, abs(uv.x - x1)) * (1.0 - p_snap * 0.4);
+  float lead = (1.0 - smoothstep(0.0, 0.11, abs(uv.x - x1))) * (1.0 - p_snap * 0.4);
 
   // Diagonal reflective albedo sheen gliding across the flattened sheet.
   float diag = (uv.x - x0) / span + uv.y * 0.32;
-  float sheenBand = smoothstep(0.26, 0.0, abs(diag - p_sweep)) * (0.45 + 0.55 * p_snap);
+  float sheenBand = (1.0 - smoothstep(0.0, 0.26, abs(diag - p_sweep))) * (0.45 + 0.55 * p_snap);
 
   vec3 surface = mix(c0, c1, clamp(seams * 0.85 + shadeY + crease * 0.38, 0.0, 1.0));
   vec3 col = mix(surface, c2, clamp(lead * 0.78 + sheenBand * 0.88 + p_snap * hem * 0.58, 0.0, 1.0));
 
-  float edgeMask = smoothstep(0.98, 0.88, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.88, 0.98, max(abs(uv.x), abs(uv.y))));
   float a = on * edgeMask * max(fill(d), EDGE * (0.28 + 0.32 * p_snap) * halo(max(d, 0.0), 0.1));
   return vec4(inked(col, d), a);
 }`,
@@ -93,7 +93,7 @@ export const albedoGlare = defineShape({
   float dLead = max(abs(slant - p_width * 0.88) - p_width * 0.14, abs(q.y - 0.05) - p_height * 0.36);
   float d = min(dMain, min(dTrail, dLead));
   float vFade = smoothstep(p_height * 0.54, p_height * 0.18, abs(q.y));
-  float edgeMask = smoothstep(0.96, 0.8, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.8, 0.96, max(abs(uv.x), abs(uv.y))));
   float body = fill(d) * vFade;
   float glowA = EDGE * 0.58 * halo(max(d, 0.0), 0.14) * edgeMask;
   float a = on * edgeMask * max(body, glowA) * clamp(p_intensity, 0.0, 1.0);

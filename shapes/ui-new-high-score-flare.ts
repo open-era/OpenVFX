@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
   // resting glyphs sit in a clean c1/c0 plain tone; leading edge flashes c2, peak glows hot c2/c0, wake cools c0 -> c1.
   vec3 plain = mix(c1, c0, 0.34);
   float lead = smoothstep(-0.35, 0.65, rel) * wave;
-  float wake = smoothstep(0.35, -0.65, rel) * wave;
+  float wake = (1.0 - smoothstep(-0.65, 0.35, rel)) * wave;
   vec3 bandCol = mix(c0, c2, clamp(0.54 + 0.46 * lead - 0.34 * wake, 0.0, 1.0));
   float grad = 0.5 + 0.5 * sin((uv.x - bandX) * (2.6 / max(p_span, 0.3)) * 3.14159265);
   bandCol = mix(bandCol, mix(c1, c2, grad), 0.30 * wave);

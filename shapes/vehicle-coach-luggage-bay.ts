@@ -63,7 +63,7 @@ export const bayLightWedge = defineShape({
   col = mix(col, c2, clamp(edgeRim * 0.9, 0.0, 1.0));
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.82, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.82, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float bodyA = fillw(dWedge, 0.16);
   float softA = bodyA * (0.28 + 0.68 * falloff) * (1.0 - cl);
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
   float dSill = sdRoundRect(uv - vec2(-0.64, 0.0), vec2(0.06 * op, 0.44 * op), 0.022);
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.96, 0.78, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.78, 0.96, max(abs(uv.x), abs(uv.y))));
 
   float shadA = fillw(dShadow, 0.22);
   float poolA = fillw(dPool, 0.22) * step(0.05, lift);
@@ -222,7 +222,7 @@ vec4 shape(vec2 uv) {
   float dHinge = length(uv - hinge) - 0.065 * op;
 
   float softMode = smoothstep(0.1, 0.3, EDGE);
-  float quadMask = smoothstep(0.97, 0.8, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.8, 0.97, max(abs(uv.x), abs(uv.y))));
 
   float frameA = fillw(dFrame, 0.22);
   float lampA = fillw(dLamp, 0.2);

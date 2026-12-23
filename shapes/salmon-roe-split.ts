@@ -71,8 +71,8 @@ export const roeWet = defineShape({
   wet = mix(wet, c2, 0.38 * smoothstep(0.66, 0.96, r));
   wet = mix(wet, c2, 0.72 * stroke(edge, 0.09));
   // Sheen streaks across the film.
-  float sheen = fillw(abs(p.y + 0.16 * sin(p.x * 4.2 + 1.1) - 0.16) - 0.05, 0.12) * smoothstep(0.82, 0.24, r) * p_sheen;
-  float thin = fillw(abs(p.y + 0.14 * sin(p.x * 3.4 - 0.6) + 0.34) - 0.028, 0.12) * smoothstep(0.78, 0.3, r) * p_sheen;
+  float sheen = fillw(abs(p.y + 0.16 * sin(p.x * 4.2 + 1.1) - 0.16) - 0.05, 0.12) * (1.0 - smoothstep(0.24, 0.82, r)) * p_sheen;
+  float thin = fillw(abs(p.y + 0.14 * sin(p.x * 3.4 - 0.6) + 0.34) - 0.028, 0.12) * (1.0 - smoothstep(0.3, 0.78, r)) * p_sheen;
   sheen = max(sheen, thin * 0.8);
   // Glossy beads of spilled juice resting in the pool.
   float bead = fillw(length(p - vec2(-0.36, 0.22)) - 0.085, 0.1);

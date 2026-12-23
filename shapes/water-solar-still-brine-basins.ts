@@ -158,7 +158,7 @@ export const slopedGlassCover = defineShape({
 
   // Sweeping midday solar glare band sliding along the sloped glass pane seamlessly over U.
   float glarePos = mix(-halfL * 1.15, halfL * 1.15, fract(U * cyc));
-  float glareBand = exp(-pow((s - glarePos + t * 0.55) / 0.17, 2.0));
+  float glareBand = exp(-pow(abs((s - glarePos + t * 0.55) / 0.17), 2.0));
   float glareEnv = sin(fract(U * cyc) * 3.14159265);
   float glare = glareBand * (0.35 + 0.65 * glareEnv);
 

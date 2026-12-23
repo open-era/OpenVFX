@@ -78,11 +78,11 @@ export const boulder = defineShape({
   vec3 body = mix(c1, c0, lit);
 
   // Inner crown facet ridge and bold jagged mineral veins in c2 (accent).
-  float ridgeEdge = smoothstep(0.09, 0.0, abs(dRock - dSecond)) * smoothstep(-0.32, -0.04, dRock);
+  float ridgeEdge = (1.0 - smoothstep(0.0, 0.09, abs(dRock - dSecond))) * smoothstep(-0.32, -0.04, dRock);
   float v1 = abs(vnoise(q * 3.8 + s0 * 29.0) - 0.5);
   float v2 = abs(vnoise(rot2(1.25) * q * 4.6 + s0 * 41.0) - 0.5);
   float seamD = min(v1, v2) - 0.055;
-  float seam = fillw(seamD, 0.28) * smoothstep(0.0, -0.04, d) * p_cracks;
+  float seam = fillw(seamD, 0.28) * (1.0 - smoothstep(-0.04, 0.0, d)) * p_cracks;
   float rimCatch = smoothstep(-0.22, -0.02, d) * smoothstep(0.05, 0.65, topLight) * p_cracks;
   vec3 col = mix(body, c2, clamp(seam * 0.88 + rimCatch * 0.6 + ridgeEdge * 0.45 * p_cracks, 0.0, 1.0));
 

@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
   float eyeCov = fillw(eyeD, 0.10) * (1.0 - smoothstep(0.16, 0.20, p_unravel));
   if (eyeCov > cov) {
     cov = eyeCov;
-    col = mix(c2, c1, 0.45 * smoothstep(0.004, -0.020, eyeD));
+    col = mix(c2, c1, 0.45 * (1.0 - smoothstep(-0.020, 0.004, eyeD)));
   }
   float a = max(cov, haloA * (1.0 - cov));
   vec3 rgb = a > 1e-5 ? mix(haloCol, col, clamp(cov / a, 0.0, 1.0)) : col;

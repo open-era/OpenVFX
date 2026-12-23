@@ -87,18 +87,18 @@ vec4 shape(vec2 uv) {
   // Diagonal Carrara marble veins across the stone that gently soften as p_thaw warms the shoulder.
   float n = fbm(uv * 3.6 + vec2(p_phase * 5.3, p_phase * 2.9));
   float veinWave = abs(sin((uv.x * 5.6 + uv.y * 4.2 + n * 2.5) * 3.14159));
-  float veinLine = smoothstep(0.16, 0.02, veinWave) * clamp(p_veins, 0.15, 1.8) * (1.0 - 0.48 * clamp(p_thaw, 0.0, 1.0));
+  float veinLine = (1.0 - smoothstep(0.02, 0.16, veinWave)) * clamp(p_veins, 0.15, 1.8) * (1.0 - 0.48 * clamp(p_thaw, 0.0, 1.0));
 
   // Carved collarbone & classical toga drapery sash across the left chest for sculptural depth.
   float dCollar = marbleSegSd(uv, vec2(-0.20, -0.10), vec2(0.16, -0.09));
-  float collarCrease = smoothstep(0.035, 0.006, dCollar) * fill(dBust);
+  float collarCrease = (1.0 - smoothstep(0.006, 0.035, dCollar)) * fill(dBust);
   float dDrape = marbleSegSd(uv, vec2(-0.42, -0.16), vec2(-0.04, -0.36));
-  float drapeFold = smoothstep(0.045, 0.008, dDrape) * fill(dBust);
+  float drapeFold = (1.0 - smoothstep(0.008, 0.045, dDrape)) * fill(dBust);
 
   // Studio directional lighting from upper-right across the exposed right shoulder and face.
   float lightDot = clamp(0.45 + 0.62 * (uv.x + 0.08) + 0.42 * uv.y, 0.0, 1.0);
   // Warm thawing blush awakening along the rasped right shoulder arch & catching the workbench ledge.
-  float shoulderZone = smoothstep(0.36, 0.04, length((uv - vec2(0.16, -0.11)) * vec2(0.9, 1.25)));
+  float shoulderZone = (1.0 - smoothstep(0.04, 0.36, length((uv - vec2(0.16, -0.11)) * vec2(0.9, 1.25))));
   float warmBlush = shoulderZone * clamp(p_thaw, 0.0, 1.0) * clamp(0.42 + 0.45 * p_lamp, 0.25, 1.25);
   float isBench = fillw(dBench, 0.05);
   float isPlinth = fillw(min(dPlinth, dSocle), 0.05);
@@ -156,11 +156,11 @@ vec4 shape(vec2 uv) {
 
   // Soft volumetric diagonal studio lamp shaft slanting smoothly from upper-right onto the right shoulder & workbench.
   float beamCoord = (uv.x * 0.72 - uv.y * 0.69) - 0.16;
-  float beamWide = smoothstep(0.34, 0.06, abs(beamCoord));
-  float beamRay1 = smoothstep(0.10, 0.015, abs(beamCoord - 0.08));
-  float beamRay2 = smoothstep(0.08, 0.012, abs(beamCoord + 0.09));
+  float beamWide = (1.0 - smoothstep(0.06, 0.34, abs(beamCoord)));
+  float beamRay1 = (1.0 - smoothstep(0.015, 0.10, abs(beamCoord - 0.08)));
+  float beamRay2 = (1.0 - smoothstep(0.012, 0.08, abs(beamCoord + 0.09)));
   // Smooth radial taper at upper-right so the lamp shaft never hits the quad border harshly.
-  float beamEnd = smoothstep(0.98, 0.42, length(uv - vec2(0.14, -0.02)));
+  float beamEnd = (1.0 - smoothstep(0.42, 0.98, length(uv - vec2(0.14, -0.02))));
   float beamSpan = smoothstep(-0.66, 0.48, uv.y) * smoothstep(-0.14, 0.34, uv.x) * beamEnd;
   float beamSoft = (beamWide * 0.55 + (beamRay1 + beamRay2) * 0.45) * beamSpan;
   float beamA = beamSoft * clamp(0.20 + 0.24 * p_lamp, 0.1, 0.54) * edgeFade;
@@ -173,13 +173,13 @@ vec4 shape(vec2 uv) {
 
   float dRibbon1 = abs((vp.y - wave) - 0.07 * (vp.x * vp.x)) - (0.085 + 0.048 * dens);
   float span1 = smoothstep(0.42 + 0.07 * dens, 0.08, abs(vp.x));
-  float sheet1 = smoothstep(0.12, -0.04, dRibbon1 + (wisps - 0.5) * 0.16) * span1;
+  float sheet1 = (1.0 - smoothstep(-0.04, 0.12, dRibbon1 + (wisps - 0.5) * 0.16)) * span1;
 
   vec2 vp2 = vp - vec2(0.07, -0.12);
   float wave2 = cos(vp2.x * 5.6 + p_phase * 3.1) * 0.042;
   float dRibbon2 = abs((vp2.y - wave2)) - (0.058 + 0.032 * dens);
   float span2 = smoothstep(0.35 + 0.06 * dens, 0.07, abs(vp2.x));
-  float sheet2 = smoothstep(0.10, -0.03, dRibbon2 + (wisps - 0.5) * 0.14) * span2;
+  float sheet2 = (1.0 - smoothstep(-0.03, 0.10, dRibbon2 + (wisps - 0.5) * 0.14)) * span2;
 
   float veilMask = clamp(sheet1 + sheet2 * 0.78, 0.0, 1.0);
   float veilA = veilMask * clamp(0.42 + 0.34 * dens, 0.22, 0.88) * edgeFade;

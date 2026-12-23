@@ -293,6 +293,13 @@ export default defineEffect({
       params: { wingSpan: 1.4, sweepDistance: 2.4, sweepSpeed: 0.9, edgeSoftness: 0.75, shadeDepth: 1.45, feathers: 6, dust: 5 },
       parts: { sunFlare: { off: true }, gustWave: { off: true } },
     },
+    owlLanding: {
+      about: 'A landing owl at dusk: a slow, low tawny wing shadow drifts over a compact patch of ground with soft dusk edges, a gentle downdraft and only a few drifting feathers.',
+      colors: ['#f2d3a0', '#35271e', '#b07a48'],
+      speed: 0.78,
+      params: { wingSpan: 1.5, sweepDistance: 0.8, sweepSpeed: 0.55, edgeSoftness: 0.8, shadeDepth: 1.7, flareWidth: 0.5, feathers: 5, dust: 4 },
+      parts: { sunFlare: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

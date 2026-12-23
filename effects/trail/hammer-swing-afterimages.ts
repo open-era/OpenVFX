@@ -112,8 +112,6 @@ export default defineEffect({
     const progress = (t: number) => calm ? 1 : ease.smooth(unit(t / swing));
     // Swing forward in depth from back behind the shoulder (-z) into the impact plane (z = 0) matching the 3D hammer mesh.
     const depthZ = (s: number) => (s - 1) * 0.68 * k;
-    // Lift pivot slightly above the lit floor so the full downward strike clears y = 0 in 3D.
-    const yLift = 0.45 * k;
     // Expose the impressions at equal angles, inverting the smooth acceleration of the swing.
     const exposure = (s: number) => 0.5 - Math.sin(Math.asin(1 - 2 * s) / 3);
     const fade = (u: number) => ease.smooth(unit((dur - u * dur) / (dur - swing)));
@@ -125,7 +123,7 @@ export default defineEffect({
           const start = calm ? 0.18 : progress(t - 0.56 * linger);
           const p = start + (progress(t) - start) * s;
           const [px, py] = polar(turn(p), lane * k * reach);
-          return [px, py + yLift, depthZ(p)];
+          return [px, py, depthZ(p)];
         },
         width: u => k * wake * (lane > 1 ? 1 : 0.48) * ease.smooth(unit(u * 7))
           * ease.smooth(unit((swing + 0.08 - u * dur) / (0.5 * linger))),
@@ -142,7 +140,7 @@ export default defineEffect({
       fx.shape(swingHammer, { name: 'echoes', at, dur: life, rot, facing: 'upright',
         pos: u => {
           const [px, py] = polar(rot, grip * size(u));
-          return [px, py + yLift, z];
+          return [px, py, z];
         },
         size: [size, u => size(u) * 0.394],
         color: i < count / 2 ? 'secondary' : 'primary', color2: 'secondary', color3: 'accent',
@@ -154,7 +152,7 @@ export default defineEffect({
     const angle = (u: number) => turn(progress(u * dur));
     fx.mesh({
       name: 'hammer', dur,
-      pos: [0, 0, yLift],
+      pos: [0, 0, 0],
       geometry: buildHammerHandle(shaft),
       size,
       tilt: u => -angle(u),
@@ -165,10 +163,7 @@ export default defineEffect({
       fallback: {
         shape: swingHammer,
         spec: { name: 'hammer', dur, rot: angle,
-          pos: u => {
-            const [px, py] = polar(angle(u), grip * size(u));
-            return [px, py + yLift];
-          },
+          pos: u => polar(angle(u), grip * size(u)),
           size: [size, u => size(u) * 0.394],
           color: 'primary', color2: 'secondary', color3: 'accent', p: { head, shaft, sheen: 1 },
           alpha: flat ? 1 : u => fade(u) ** 1.4, glow: 0.16,
@@ -177,7 +172,7 @@ export default defineEffect({
     });
     fx.mesh({
       name: 'hammer', dur,
-      pos: [0, 0, yLift],
+      pos: [0, 0, 0],
       geometry: buildHammerHead(head),
       size,
       tilt: u => -angle(u),

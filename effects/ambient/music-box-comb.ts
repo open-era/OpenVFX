@@ -2,9 +2,6 @@ import { defineEffect, keys } from '../../core/index.ts';
 import type { Fx, RngLike, Vec2 } from '../../core/index.ts';
 import { combTeeth, tipGlints, toothFlash } from '../../shapes/ambient-music-box-comb.ts';
 
-// Match the 30-degree virtual camera elevation used for fx.mesh silhouettes in flat 2D hosts.
-const TAN15 = 0.2679491924311227;
-
 type Param = 'teeth' | 'span' | 'height' | 'slender' | 'tune' | 'notes' | 'uneven' | 'flash' | 'glow' | 'glint';
 
 /** The phrase lasts this long: a short lead-in, the uneven notes, then the comb closes away. */
@@ -90,11 +87,9 @@ function make(fx: Fx<Param>): void {
   const glint = fx.p.glint;
 
   const totalH = BASE_H + height;
-  const stand = totalH / 2;
   const baseTop = -totalH / 2 + BASE_H;
   const cw = (2 * span) / teeth;
   const tw = (span / teeth) * slender;
-  const zMid = -stand * TAN15;
   const flat = fx.look.solid > 0;
   const combEnv = keys([0, 0], [0.06, 1], [0.91, 1], [0.985, 0], [1, 0]);
   const combAlpha = flat ? 1 : combEnv;
@@ -117,7 +112,7 @@ function make(fx: Fx<Param>): void {
   fx.mesh({
     name: 'comb',
     geometry: { kind: 'extrude', outline: combHalfOutline(0, mid, teeth, span, height, slender, tune, phase), depth: 0.16, bevel: teethBevel },
-    pos: [0, stand * TAN15, stand],
+    pos: [0, 0, 0],
     size: combSize,
     alpha: combAlpha,
     color: 'primary',
@@ -128,7 +123,7 @@ function make(fx: Fx<Param>): void {
     fallback: {
       shape: combTeeth,
       spec: {
-        pos: [0, stand],
+        pos: [0, 0],
         size: [span / MARGIN, (totalH / 2) / MARGIN],
         color: 'primary',
         color2: 'secondary',
@@ -142,7 +137,7 @@ function make(fx: Fx<Param>): void {
   fx.mesh({
     name: 'comb',
     geometry: { kind: 'extrude', outline: combHalfOutline(mid, teeth, teeth, span, height, slender, tune, phase), depth: 0.16, bevel: teethBevel },
-    pos: [0, stand * TAN15, stand],
+    pos: [0, 0, 0],
     size: combSize,
     alpha: combAlpha,
     color: 'accent',
@@ -155,7 +150,7 @@ function make(fx: Fx<Param>): void {
   fx.mesh({
     name: 'comb',
     geometry: { kind: 'extrude', outline: baseOutline, depth: 0.5, bevel: Math.min(0.025, BASE_H * 0.14) },
-    pos: [0, stand * TAN15, stand],
+    pos: [0, 0, 0],
     size: combSize,
     alpha: combAlpha,
     color: 'secondary',
@@ -181,7 +176,7 @@ function make(fx: Fx<Param>): void {
       at,
       dur: flash,
       loop: false,
-      pos: [tooth.x, stand + baseTop + tooth.len / 2, zMid],
+      pos: [tooth.x, baseTop + tooth.len / 2, 0],
       facing: 'upright',
       size: [hwq, hhq],
       color: 'core',
@@ -204,7 +199,7 @@ function make(fx: Fx<Param>): void {
   const gy = totalH / 2 + 0.04 + 0.39 * glint;
   fx.shape(tipGlints, {
     name: 'glints',
-    pos: [0, stand, zMid],
+    pos: [0, 0, 0],
     facing: 'upright',
     size: [gx, gy],
     color: 'core',
@@ -235,7 +230,6 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.05,
-  center: [0, 0.63],
   extentMax: 2.95,
   kind: 'lamprow',
   objects: ['comb'],

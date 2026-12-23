@@ -34,6 +34,9 @@ export default defineEffect({
       colors: ['#81b9d6', '#304160', '#beefff', '#f4ffff'] },
     lacquer: { about: 'A short, dark lacquer dribble catches a narrow red reflection.', params: { count: 3, reach: 0.64, width: 1.26, bend: 0.034, gloss: 0.36 },
       colors: ['#a23d49', '#311631', '#ff8260', '#ffe3bb'] },
+    oilStream: { about: 'A broad continuous stream of amber oil flows to the wrist with bright travelling highlights.',
+      params: { radius: 2.85, count: 6, width: 1.34, reach: 1.2, spread: 0.78, flow: 1.6, gloss: 1, bend: 0.03 },
+      parts: { arm: { off: true }, rivulets: { colors: ['#b86a16', '#2a1406', '#fff3b8'] }, sheen: { colors: ['#a35c12', '#f2b23c', '#fff8d0'] } } },
   },
   build(fx) {
     const { radius, count, width, reach, spread, flow, gloss, bend } = fx.p as Record<

@@ -52,7 +52,7 @@ export const relicRays = defineShape({
   float softAng = pow(clamp(1.0 - softNormA, 0.0, 1.0), 1.45);
   float softRad = pow(clamp(1.0 - t, 0.0, 1.0), 1.25) * smoothstep(0.0, 0.12, r) * (1.0 - smoothstep(0.84, 1.0, r));
   float softA = clamp(softAng * softRad * (0.92 + 0.25 * p_pulse), 0.0, 1.0);
-  float softHub = smoothstep(0.42, 0.04, t) * (0.45 + 0.55 * softAng);
+  float softHub = (1.0 - smoothstep(0.04, 0.42, t)) * (0.45 + 0.55 * softAng);
   vec3 softCol = mix(rayBase, c1, clamp(softHub * 0.68 + p_pulse * 0.22, 0.0, 0.82));
 
   // Flat themes: crisp straight-sided sunburst wedges tapering cleanly from the disc hub to razor points (no knee/bulge).

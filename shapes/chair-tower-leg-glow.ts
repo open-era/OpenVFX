@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float yTop = 0.8660254 * (H + backH) + 0.5 * (pX * abs(sn) + pY * c) + baseY;
   float yBot = baseY - 0.16;
   float bandY = mix(yTop + 0.12, yBot - 0.18, clamp(p_sheen, 0.0, 1.0));
-  float band = exp(-pow((yd - bandY) / 0.34, 2.0)) * lit;
+  float band = exp(-pow(abs((yd - bandY) / 0.34), 2.0)) * lit;
 
   vec3 pm = vec3(0.0);
   float a = 0.0;

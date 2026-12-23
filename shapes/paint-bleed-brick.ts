@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float cov = fillw(sd + en * 0.10 * p_edgeNoise, 0.28);
   float edgeD; float bh; float faceTone;
   vec3 col = brickLook(q, c0, c1, edgeD, bh, faceTone);
-  col *= 1.0 - 0.26 * smoothstep(0.055, 0.0, abs(sd + 0.025));
+  col *= 1.0 - 0.26 * (1.0 - smoothstep(0.0, 0.055, abs(sd + 0.025)));
   float dis = fbm(q * 4.2 + vec2(PLAY * 11.0, PLAY * 5.0));
   float keep = fillw(er * 1.18 - dis, 0.22);
   return vec4(col, cov * keep);
@@ -195,12 +195,12 @@ export const paintDollop = defineShape({
   vec3 col = mix(c0, c1, 0.18 + 0.55 * edge);
   col += c0 * (0.22 * (1.0 - edge));
   vec2 hq = (q - vec2(-0.24, 0.22) * R) / R;
-  float spec = smoothstep(0.46, 0.10, length(hq * vec2(0.85, 1.5)));
+  float spec = (1.0 - smoothstep(0.10, 0.46, length(hq * vec2(0.85, 1.5))));
   vec2 hq2 = (q - vec2(0.30, -0.26) * R) / R;
-  float gleam = smoothstep(0.26, 0.06, length(hq2 * vec2(1.3, 0.7)));
+  float gleam = (1.0 - smoothstep(0.06, 0.26, length(hq2 * vec2(1.3, 0.7))));
   float sheen = (spec * 0.9 + gleam * 0.35) * clamp(p_gloss, 0.0, 1.0);
   col = mix(col, c2, clamp(sheen, 0.0, 0.92));
-  float ring = smoothstep(0.86, 0.98, rr / R) * smoothstep(1.02, 0.94, rr / R);
+  float ring = smoothstep(0.86, 0.98, rr / R) * (1.0 - smoothstep(0.94, 1.02, rr / R));
   col = mix(col, c2, ring * p_flare * 0.55 * clamp(p_gloss, 0.0, 1.0));
   col = clamp(col, 0.0, 1.0);
   float dis = fbm(q * 4.2 + vec2(PLAY * 11.0, PLAY * 5.0));

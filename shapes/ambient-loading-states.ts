@@ -23,7 +23,7 @@ export const kettleLid = defineShape({
   vec2 q = uv / R;
   // Face: lighter toward the upper left, shaded toward the rim.
   vec3 col = mix(c0, c2, smoothstep(0.3, 1.0, k) * 0.85);
-  col = mix(col, c1, 0.18 * smoothstep(0.9, 0.0, length(q - vec2(-0.3, 0.35))));
+  col = mix(col, c1, 0.18 * (1.0 - smoothstep(0.0, 0.9, length(q - vec2(-0.3, 0.35)))));
   // A groove and a gleaming rim band.
   col = mix(col, c2, stroke(len - 0.72 * R, 0.014 * R) * 0.9);
   col = mix(col, c2, stroke(len - 0.45 * R, 0.01 * R) * 0.6);

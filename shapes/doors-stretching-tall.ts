@@ -253,7 +253,7 @@ vec4 shape(vec2 uv) {
       * smoothstep(0.0, 0.12 * top + 0.02, wy) * (1.0 - smoothstep(top * 0.7, top, wy));
     float innerCov = inSoft * (1.0 - S) * shimmer2 * 0.75;
     // Star flare at the crown when the stretch locks tall.
-    float fl = exp(-pow((tau - 0.66) / 0.18, 2.0)) * (0.35 + 0.65 * smoothstep(0.0, 0.4, tau)) * gate;
+    float fl = exp(-pow(abs((tau - 0.66) / 0.18), 2.0)) * (0.35 + 0.65 * smoothstep(0.0, 0.4, tau)) * gate;
     float sr = 0.55 * hw + 0.08 * gate;
     vec2 q = vec2(dx, dy) / max(sr, 1e-3);
     float ax = abs(q.x), ay = abs(q.y);

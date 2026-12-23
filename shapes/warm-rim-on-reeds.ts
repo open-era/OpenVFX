@@ -86,9 +86,9 @@ vec4 shape(vec2 uv) {
     float across = smoothstep(-0.6, 1.0, q.x / max(p_w, 0.01));
     // Cool sky bounce on the shaded side, warm backlit body toward the sun.
     vec3 shade = mix(c0, c1, 0.04 + 0.16 * warm + 0.08 * across);
-    float cool = smoothstep(0.45, -0.15, lit);
+    float cool = (1.0 - smoothstep(-0.15, 0.45, lit));
     shade = mix(shade, c2, 0.68 * cool * (0.5 + 0.5 * (1.0 - across)));
-    float inPlume = smoothstep(0.015, -0.015, dPl);
+    float inPlume = (1.0 - smoothstep(-0.015, 0.015, dPl));
     float plumeLit = smoothstep(-0.25, 1.0, litPl + 0.22 * sin(q.y * 26.0 + PLAY * 17.0));
     vec3 plumeCol = mix(c1, c0, 0.35 + 0.5 * plumeLit);
     vec3 col = mix(shade, plumeCol, inPlume * 0.9);

@@ -99,6 +99,13 @@ export default defineEffect({
       params: { swell: 0.38, waves: 8, depth: 0.84, band: 0.3, crossing: 0.6 },
       parts: { sun: { opacity: 0.32 }, reflections: { opacity: 0.52 } },
     },
+    silverTide: {
+      about: 'Calm shallow water turns silver as a slow, narrow glimmer path dims away.',
+      colors: ['#c0c0c0', '#5d6b74', '#e9f0f2', '#ffffff'], speed: 0.62,
+      brightness: 0.82, glow: 0.5,
+      params: { swell: 0.22, waves: 6, depth: 0.74, band: 0.24, crossing: 0.52 },
+      parts: { sun: { off: true }, reflections: { opacity: 0.55 }, sea: { brightness: 1.08 } },
+    },
   },
   build: fx => seascape(fx, false),
   reduced: fx => seascape(fx, true),

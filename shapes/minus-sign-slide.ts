@@ -17,7 +17,7 @@ export const minusBar = defineShape({
   float rim = smoothstep(-0.42, -0.06, d);
   face = mix(face, c2, rim * p_bevel);
   // Gloss streak along the upper third, fading toward the rounded ends.
-  float gloss = fillw(abs(v - 0.42) - 0.09, 0.16) * smoothstep(0.94, 0.55, abs(uv.x));
+  float gloss = fillw(abs(v - 0.42) - 0.09, 0.16) * (1.0 - smoothstep(0.55, 0.94, abs(uv.x)));
   face = mix(face, mix(c2, c0, 0.45), gloss * p_gloss);
   return vec4(inked(face, d), fill(d));
 }`,
@@ -40,7 +40,7 @@ export const minusPlate = defineShape({
   float rim = smoothstep(-0.16, -0.05, d);
   face = mix(face, c2, rim * 0.85);
   // A soft gloss band across the upper face.
-  float gloss = fillw(abs(uv.y - 0.50) - 0.14, 0.26) * smoothstep(0.98, 0.55, abs(uv.x));
+  float gloss = fillw(abs(uv.y - 0.50) - 0.14, 0.26) * (1.0 - smoothstep(0.55, 0.98, abs(uv.x)));
   face = mix(face, c2, gloss * p_gloss * 0.5);
   return vec4(inked(face, d), fill(d));
 }`,

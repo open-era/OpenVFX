@@ -33,7 +33,7 @@ export const studTrack = defineShape({
   float ty = uv.y - bendY;
   // Frost gradually refills the scratch behind the wheel at p_refill rate.
   float refillFade = clamp(1.0 - pow(back, 1.0 / max(p_refill, 0.3)), 0.0, 1.0);
-  float revealMask = smoothstep(maxBack + 0.05, maxBack - 0.05, back) * smoothstep(0.9, 0.82, uv.x);
+  float revealMask = smoothstep(maxBack + 0.05, maxBack - 0.05, back) * (1.0 - smoothstep(0.82, 0.9, uv.x));
   float env = refillFade * revealMask;
   if (env <= 0.005) return vec4(c0, 0.0);
 
@@ -70,7 +70,7 @@ export const studTrack = defineShape({
       float haloA = isSoft * 0.36 * halo(max(dy, 0.0), lineW * 2.4 + 0.03) * inDash;
       float covHere = max(sCov, haloA);
       // Fresh bright frost-bite tips right behind the rear tyre contact (back < 0.28).
-      float hot = sCov * smoothstep(0.32, 0.0, back);
+      float hot = sCov * (1.0 - smoothstep(0.0, 0.32, back));
       // Alternate subtle secondary/primary tint across outer vs inner stud rows for crisp readability.
       float shade = abs(rowNorm) * 0.45;
 
@@ -118,8 +118,8 @@ export const biteFlash = defineShape({
   float a = mix(flatA, softA, isSoft) * quadFade;
   if (a <= 0.001) return vec4(c0, 0.0);
 
-  float coreMask = smoothstep(0.48, 0.0, r);
-  vec3 col = mix(c2, c0, smoothstep(0.88, 0.25, r));
+  float coreMask = (1.0 - smoothstep(0.0, 0.48, r));
+  vec3 col = mix(c2, c0, (1.0 - smoothstep(0.25, 0.88, r)));
   col = mix(col, c1, clamp(coreMask * 0.88, 0.0, 0.95));
   return vec4(col, a);
 }`,

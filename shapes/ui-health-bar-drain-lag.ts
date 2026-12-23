@@ -66,7 +66,7 @@ export const sextantGauge = defineShape({
   // 1) Live health fill: 0 .. fillLvl (c0)
   // 2) Lagging ghost drain sliver: fillLvl .. ghostLvl (c2)
   // 3) Empty recessed rail with vernier ticks: ghostLvl .. 1 (c1)
-  float inside = smoothstep(0.012, -0.012, dInner);
+  float inside = (1.0 - smoothstep(-0.012, 0.012, dInner));
   float liveMask = (1.0 - smoothstep(fillLvl - 0.008, fillLvl + 0.008, xSlant)) * inside;
   float ghostMask = smoothstep(fillLvl - 0.006, fillLvl + 0.006, xSlant)
                   * (1.0 - smoothstep(ghostLvl - 0.008, ghostLvl + 0.008, xSlant))
@@ -75,14 +75,14 @@ export const sextantGauge = defineShape({
   // Graduated brass sextant vernier ticks etched along the top and bottom of the gauge.
   float tickCount = max(2.0, floor(p_ticks + 0.5));
   float tickCell = fract(xNorm * tickCount);
-  float tickLine = smoothstep(0.11, 0.03, abs(tickCell - 0.5)) * smoothstep(0.18, 0.44, abs(yRel));
+  float tickLine = (1.0 - smoothstep(0.03, 0.11, abs(tickCell - 0.5))) * smoothstep(0.18, 0.44, abs(yRel));
 
   // Crisp bright hairline notches along the fill separation and trailing sextant edge.
-  float fillEdge = smoothstep(0.018, 0.0, abs(xSlant - fillLvl)) * inside;
-  float ghostEdge = smoothstep(0.022, 0.0, abs(xSlant - ghostLvl)) * step(0.012, ghostSpan) * inside;
+  float fillEdge = (1.0 - smoothstep(0.0, 0.018, abs(xSlant - fillLvl))) * inside;
+  float ghostEdge = (1.0 - smoothstep(0.0, 0.022, abs(xSlant - ghostLvl))) * step(0.012, ghostSpan) * inside;
 
   // Vertical metallic sheen band across the gauge face.
-  float sheen = smoothstep(0.55, -0.15, yRel) * 0.22;
+  float sheen = (1.0 - smoothstep(-0.15, 0.55, yRel)) * 0.22;
 
   vec3 frameCol = mix(c1, c0, 0.34 + 0.28 * tickLine);
   vec3 trackCol = c1 * (0.62 + 0.36 * tickLine);

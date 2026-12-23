@@ -74,6 +74,8 @@ export default defineEffect({
   id: 'ambient.manga',
   title: 'Halftone dusk',
   category: 'ambient',
+  kind: 'sky',
+  objects: ['sky'],
   use: 'A manga-style sunset over a sky panel: a sky of fine ink dots, denser toward the horizon, goes solid dark as the sun sinks. Place it over the sky or backdrop of a scene as night falls, then it clears away.',
   find: {
     en: ['halftone dusk', 'screentone sky', 'manga sunset', 'dot sky', 'comic dusk', 'ink dots', 'night falls', 'halftone gradient'],

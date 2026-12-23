@@ -89,9 +89,9 @@ export const podWheel = defineShape({
         // Curved studio reflection band lower on the glossy skin.
         float bandY = hv * 0.70 + 0.34 - 0.15 * uu * uu;
         float bd = (vv - bandY) / (0.10 + 0.05 * p_gloss);
-        col = mix(col, c2, exp(-bd * bd) * smoothstep(0.86, 0.12, abs(uu + 0.04)) * (0.16 + 0.34 * p_sheen) * p_gloss);
+        col = mix(col, c2, exp(-bd * bd) * (1.0 - smoothstep(0.12, 0.86, abs(uu + 0.04))) * (0.16 + 0.34 * p_sheen) * p_gloss);
         // Calyx cap at the stem end and the little stem nub.
-        float cap = smoothstep(-0.62, -0.74, uu + 0.10 * abs(vv));
+        float cap = (1.0 - smoothstep(-0.74, -0.62, uu + 0.10 * abs(vv)));
         col = mix(col, mix(c1 * 0.55, c1 * 0.95, smoothstep(-0.88, -0.64, uu)), cap * 0.9);
         float stem = step(dStem, dBody);
         col = mix(col, mix(c1 * 0.60, c1 * 0.86, smoothstep(-0.4, 0.6, vv / 0.085)), stem);
@@ -228,8 +228,8 @@ export const podCasts = defineShape({
       float soft = max(fwidth(r) * 0.75 + 0.0005, EDGE * 0.12);
       float cov = PIXEL > 0.0 ? step(d, 0.0) : 1.0 - smoothstep(-2.0 * soft, 0.0, d);
       if (cov > 0.002) {
-        float inside = smoothstep(1.18, 0.22, r);
-        float nearS = smoothstep(1.0, -0.9, u);
+        float inside = (1.0 - smoothstep(0.22, 1.18, r));
+        float nearS = (1.0 - smoothstep(-0.9, 1.0, u));
         float shade = clamp(mix(0.35, 1.0, nearS * 0.62 + inside * 0.45) * 0.935, 0.0, 1.0);
         if (cov > bestA) {
           bestA = cov;
@@ -289,7 +289,7 @@ export const podGlints = defineShape({
       float cov = fillw(d, 0.55);
       cov = max(cov, EDGE * 0.5 * halo(max(rr - 0.14, 0.0), 0.55));
       if (cov > 0.002 && cov > bestA) {
-        float core = smoothstep(0.52, 0.03, rr);
+        float core = (1.0 - smoothstep(0.03, 0.52, rr));
         bestA = cov;
         best = vec4(mix(c1, c0, core), cov);
       }
@@ -309,13 +309,13 @@ export const podPool = defineShape({
   float d = r - 0.88;
   if (p_flat > 0.5) {
     float r2 = r / 0.66;
-    float inside = smoothstep(0.92, 0.12, r2);
+    float inside = (1.0 - smoothstep(0.12, 0.92, r2));
     vec3 col = mix(c1 * 0.50, c0 * 0.68, inside);
     return vec4(col, fillw((r2 - 0.86) * 0.66, 0.9));
   }
   float x = clamp(1.0 - r / 0.88, 0.0, 1.0);
   vec3 col = mix(c1, c0, x * x * 0.85 + 0.15);
-  float ring = exp(-pow((r - 0.50) / 0.16, 2.0));
+  float ring = exp(-pow(abs((r - 0.50) / 0.16), 2.0));
   col = mix(col, c2, ring * 0.30);
   float a = pow(x, p_power) * p_strength * fillw(d, 0.9);
   return vec4(col, a);

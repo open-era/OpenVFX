@@ -23,7 +23,7 @@ export const clayWireFloor = defineShape({
   float pen = soft * halo(max(rim, 0.0), 0.30);
   // Contact shade: the clay's own shade, dark and mottled by its grain and a pressed fingerprint whorl.
   float mott = clamp(0.46 + 0.44 * (ridges - 0.5) + 0.34 * p_grain * (tooth - 0.5), 0.0, 1.0);
-  float whorl = sin(length(q - vec2(0.28, 0.2)) * 31.0 + 3.0 * ridges) * smoothstep(0.72, 0.24, length(q - vec2(0.28, 0.2)));
+  float whorl = sin(length(q - vec2(0.28, 0.2)) * 31.0 + 3.0 * ridges) * (1.0 - smoothstep(0.24, 0.72, length(q - vec2(0.28, 0.2))));
   mott = clamp(mott + 0.16 * p_grain * whorl, 0.0, 1.0);
   vec3 shade = mix(c0, c1, 0.34) * (0.30 + 0.30 * mott);
   // A faint lighter rim where the clay edge catches the room light.

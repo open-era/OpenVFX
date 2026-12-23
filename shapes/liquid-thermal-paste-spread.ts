@@ -85,7 +85,7 @@ export const syringeNozzle = defineShape({
   }
 
   // Cylindrical specular highlight running along the left side of the tapered plastic tip.
-  float cylLight = exp(-pow((uv.x + halfW * 0.35) / max(halfW * 0.46, 0.02), 2.0));
+  float cylLight = exp(-pow(abs((uv.x + halfW * 0.35) / max(halfW * 0.46, 0.02)), 2.0));
   vec3 barrelCol = mix(c1, c0, 0.42 + 0.58 * cylLight);
   float collarPick = step(dCollar, dTube);
   vec3 tipCol = mix(barrelCol, c2, 0.65 * collarPick + 0.32 * cylLight * (1.0 - collarPick));
@@ -138,7 +138,7 @@ export const pasteBead = defineShape({
   // Curved crescent specular highlight hugging the upper-left shoulder of the rounded bead.
   float hiAng = atan(domePos.y, domePos.x);
   float arcDiff = abs(atan(sin(hiAng - 2.35), cos(hiAng - 2.35)));
-  float arcMask = smoothstep(1.05, 0.25, arcDiff);
+  float arcMask = (1.0 - smoothstep(0.25, 1.05, arcDiff));
   float ringDist = abs(rNorm - mix(0.56, 0.64, p_flatness));
   float bandW = mix(0.14, 0.24, p_flatness);
   float specSoft = exp(-ringDist * ringDist / max(0.006, bandW * bandW)) * arcMask * p_sheen * mix(1.0, 0.48, p_flatness);

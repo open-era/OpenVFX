@@ -114,8 +114,6 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
 
   const endTime = DURATION * END_SHARE;
   const scale = wheelSize * (0.88 + 0.12 * k);
-  // Grounded mesh effects originate on the floor; lift the wheel so the slick tread rests on y = 0.
-  const liftY = 0.81 * scale;
   const frontZ = TYRE_FRONT_Z * scale;
   const startAngle = 0.45 + fx.rand.range(-0.18, 0.18);
   const totalSpin = calm ? 0.35 : spinSpeed * TAU;
@@ -133,7 +131,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   fx.mesh({
     name: 'wheel',
     geometry: TYRE_SOLID,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     dur: endTime,
     size: (u) => scale * wheelShrink(u),
     color: 'secondary',
@@ -146,7 +144,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   });
   fx.shape(tyreWheel, {
     name: 'wheel',
-    pos: [0, liftY, frontZ + 0.012],
+    pos: [0, 0, frontZ + 0.012],
     facing: 'upright',
     dur: endTime,
     size: scale,
@@ -169,7 +167,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   const sweepEndU = Math.max(0.32, Math.min(0.62, 0.68 / Math.sqrt(Math.max(0.6, spinSpeed))));
   fx.shape(tyreCompoundRing, {
     name: 'stripe',
-    pos: [0, liftY, frontZ + 0.026],
+    pos: [0, 0, frontZ + 0.026],
     facing: 'upright',
     at: 0.04,
     dur: endTime - 0.04,
@@ -209,7 +207,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
         const spinA = offset + (calm ? 0 : totalSpin * 0.55 * ease.outCubic(u)) + lerp(-0.88, 0.88, s);
         const r = scale * 0.94;
         const z = zSign * frontZ * 0.8 * Math.sin(s * Math.PI) + zSign * frontZ * 0.25 * (s - 0.5);
-        return [Math.cos(spinA) * r, liftY + Math.sin(spinA) * r, z];
+        return [Math.cos(spinA) * r, Math.sin(spinA) * r, z];
       },
       head: calm ? 0.85 : ramp(0.15, 1, ease.outCubic),
       tail: calm ? 0.15 : keys([0, 0], [0.42, 0], [0.9, 1]),
@@ -226,7 +224,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   if (fx.p.droplets >= 1) {
     const contactR = scale * ringRadius;
     const brushX = Math.cos(startAngle) * contactR;
-    const brushY = liftY + Math.sin(startAngle) * contactR;
+    const brushY = Math.sin(startAngle) * contactR;
     const tangentDir = startAngle + Math.PI * 0.5;
     fx.sprites({
       name: 'droplets',
@@ -261,7 +259,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.glints * n,
       emit: 0.24,
       life: [0.18, 0.34],
-      from: { shape: 'ring', r: scale * ringRadius, at: [0, liftY] },
+      from: { shape: 'ring', r: scale * ringRadius },
       depthOffset: (p) => frontZ + 0.05 + p.r[3] * 0.14 * scale,
       spread: 6.28,
       speed: [0.25 * k, 0.8 * k],
@@ -278,7 +276,6 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   // 6. Pit-stand overhead work lamp highlighting the glossy compound stripe.
   fx.light({
     name: 'light',
-    pos: [0, liftY],
     dur: endTime - 0.04,
     color: 'primary',
     intensity: keys([0, 0.6 * k], [sweepEndU, 1.8 * k], [closeU, 1.2 * k], [1, 0]),
@@ -305,7 +302,6 @@ export default defineEffect({
   events: ['ui.ready', 'ui.confirm', 'dash'],
   timing: 'once',
   duration: DURATION,
-  center: [0, 1.25],
   extent: 2.1,
   extentMax: 3.1,
   elemental: true,

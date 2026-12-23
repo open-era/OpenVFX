@@ -44,8 +44,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 
   const xPanel0 = -trackHalfW + panelWidth * 0.5 + 0.1;
   const xPanel1 = xPanel0 + slideSpan;
-  const railY = trackQuadH * 0.085;
-  const centerY = trackHalfH + railY;
+  const railY = -trackHalfH;
 
   // Heavy inertial acceleration curve: starts with a low rumble and gathers speed cleanly along the track.
   const uMove0 = clamp01(tStart / endAt);
@@ -70,7 +69,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   fx.shape(hangarSunriseSlot, {
     name: 'sunriseWedge',
     facing: 'upright',
-    pos: (u) => [0, centerY, -trackDepth * 0.52 * frameScale(u)],
+    pos: (u) => [0, 0, -trackDepth * 0.52 * frameScale(u)],
     at: 0,
     dur: endAt,
     size: [(u) => trackQuadW * frameScale(u), (u) => trackQuadH * frameScale(u)],
@@ -90,7 +89,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'sunriseWedge',
     at: tStart,
     dur: Math.max(0.35, endAt - tStart),
-    pos: [-trackHalfW * 0.45, centerY + 0.05],
+    pos: [-trackHalfW * 0.45, 0.05],
     color: 'accent',
     intensity: keys([0, 0], [0.35, 1.0 * fx.intensity * (0.65 + 0.35 * dawnGlow)], [0.78, 0.65 * fx.intensity], [1, 0]),
     radius: trackHalfW * 1.45,
@@ -105,13 +104,13 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   ];
   const trackFace = {
     name: 'trackRail', dur: endAt,
-    pos: (u: number) => [0, centerY, trackDepth * 0.51 * frameScale(u)] as const,
+    pos: (u: number) => [0, 0, trackDepth * 0.51 * frameScale(u)] as const,
     size: [(u: number) => trackQuadW * frameScale(u), (u: number) => trackQuadH * frameScale(u)] as const,
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: { hx: trackHxUv, hy: trackHyUv, sheenX: (u: number) => panelCenterX(u) / trackQuadW },
   } as const;
   fx.mesh({
-    name: 'trackRail', dur: endAt, pos: [0, 0, centerY], size: frameScale, alpha: frameAlpha,
+    name: 'trackRail', dur: endAt, pos: [0, 0, 0], size: frameScale, alpha: frameAlpha,
     geometry: { kind: 'extrude', outline: railOutline, depth: trackDepth, bevel: 0.012 },
     color: 'secondary', color2: 'primary', color3: 'accent',
     fallback: { shape: hangarTrackRail, spec: { ...trackFace, alpha: (u) => frameAlpha(u) * 0.25, glow: 0 } },
@@ -159,7 +158,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   const leafX = (u: number): number => panelCenterX(u) * frameScale(u);
   const doorFace = {
     name: 'doorPanel', dur: endAt,
-    pos: (u: number) => [leafX(u), centerY, leafDepth * 0.52 * frameScale(u)] as const,
+    pos: (u: number) => [leafX(u), 0, leafDepth * 0.52 * frameScale(u)] as const,
     size: [(u: number) => panelQuadW * frameScale(u), (u: number) => panelQuadH * frameScale(u)] as const,
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: {
@@ -170,7 +169,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     },
   } as const;
   fx.mesh({
-    name: 'doorPanel', dur: endAt, pos: [0, 0, centerY], size: frameScale, alpha: frameAlpha, radius: leafX, variation: 0,
+    name: 'doorPanel', dur: endAt, pos: [0, 0, 0], size: frameScale, alpha: frameAlpha, radius: leafX, variation: 0,
     geometry: {
       kind: 'extrude', depth: leafDepth, bevel: 0.026,
       outline: [[-halfLeaf, sill], [halfLeaf, sill], [halfLeaf, lintel], [-halfLeaf, lintel]],
@@ -305,7 +304,6 @@ export default defineEffect({
   events: ['level.start', 'chest.open', 'ui.confirm'],
   timing: 'once',
   duration: 1.75,
-  center: [0, 0.95],
   extent: 2.25,
   extentMax: 3.35,
   elemental: true,

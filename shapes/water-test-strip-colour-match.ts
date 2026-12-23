@@ -122,7 +122,7 @@ export const reagentStrip = defineShape({
 
   // Confirmation sheen sweeping vertically up the reacted strip.
   float ny = q.y / max(hy, 0.05);
-  float sheen = smoothstep(0.38, 0.0, abs(ny - p_gleam)) * p_react;
+  float sheen = (1.0 - smoothstep(0.0, 0.38, abs(ny - p_gleam))) * p_react;
 
   // Pale paper starts in c2/c0; dipped half picks up a faint settled reagent wash while pads bloom vividly into c1 (accent).
   vec3 paperCol = mix(c2, c0, 0.18 + wetZone * 0.14);

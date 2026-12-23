@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   vec3 paint = mix(c0 * 0.34, c0 * 0.88, 0.2 + 0.8 * shade);
   paint = mix(paint, c1, 0.08 + 0.22 * shade * p_heat);
   paint = mix(paint, mix(c0 * 0.28, c2 * 0.62, 0.55), recess * 0.84);
-  float seam = max(smoothstep(0.012, 0.0, abs(uv.x)), smoothstep(0.011, 0.0, abs(q.y - (h - 0.08))));
+  float seam = max((1.0 - smoothstep(0.0, 0.012, abs(uv.x))), (1.0 - smoothstep(0.0, 0.011, abs(q.y - (h - 0.08)))));
   paint = mix(paint, c0 * 0.16, seam * 0.72);
   paint = mix(paint, c1, stroke(d, 0.008) * (0.3 + 0.45 * p_heat));
   return vec4(paint, inside * mask);

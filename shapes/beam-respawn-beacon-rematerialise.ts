@@ -85,7 +85,7 @@ export const beaconColumn = defineShape({
   // Subtle tuning-fork profile: sturdy base flare, slender waist, gentle flare toward the forked crown, soft taper at cap.
   float baseFlare = 0.22 * exp(-sc * 6.5);
   float topTaper = 1.0 - smoothstep(0.84, 1.0, sc);
-  float crownFlare = 0.14 * exp(-pow((sc - 0.80) / 0.14, 2.0));
+  float crownFlare = 0.14 * exp(-pow(abs((sc - 0.80) / 0.14), 2.0));
   float hum = 1.0 + 0.04 * p_vibe * smoothstep(0.35, 0.7, th) * sin(sc * 16.0 - p_shimmer * 12.0 + PLAY * 6.2831853) * sin(sc * 3.14159265);
   float halfW = 0.56 * th * (0.64 + baseFlare + crownFlare) * (0.25 + 0.75 * topTaper) * hum;
   if (hard > 0.5 && halfW < PIXEL * 0.72) return vec4(c0, 0.0);

@@ -25,7 +25,7 @@ export const snowLaneTrack: ShapeDef = {
       if (op <= 0.005) return vec4(0.0);
 
       vec2 q = uv / max(op, 0.08);
-      float quadMask = smoothstep(0.96, 0.80, abs(uv.x)) * smoothstep(0.96, 0.80, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.80, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.96, abs(uv.y)));
 
       float un = clamp(p_unspool, 0.0, 1.0);
       float sn = clamp(p_snap, 0.0, 1.0);
@@ -107,7 +107,7 @@ export const brassStanchion: ShapeDef = {
 
       // Anchor scale cleanly around bottom pedestal
       vec2 q = (uv - vec2(0.0, -0.60)) / max(op, 0.08) + vec2(0.0, -0.60);
-      float quadMask = smoothstep(0.96, 0.82, abs(uv.x)) * smoothstep(0.96, 0.82, abs(uv.y));
+      float quadMask = (1.0 - smoothstep(0.82, 0.96, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.96, abs(uv.y)));
 
       float side = p_hookSide >= 0.0 ? 1.0 : -1.0;
       float gl = clamp(p_gleam, 0.0, 1.5);
@@ -136,7 +136,7 @@ export const brassStanchion: ShapeDef = {
       float bodyD = min(min(baseD, shaftD), min(collarsD, min(finialD, hookRing)));
 
       // Vertical metallic highlight strip along left-centre of post & finial
-      float specShaft = exp(-pow((q.x + 0.036) * 14.0, 2.0)) * step(-0.58, q.y) * step(q.y, 0.72);
+      float specShaft = exp(-pow(abs((q.x + 0.036) * 14.0), 2.0)) * step(-0.58, q.y) * step(q.y, 0.72);
       float specFinial = exp(-length(q - vec2(-0.055, 0.64)) * 12.0);
       float hookFlash = halo(length(q - hookCenter), 0.30) * gl;
 

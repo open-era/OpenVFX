@@ -31,7 +31,7 @@ export const roofPanel = defineShape({
   paint *= 1.0 - 0.42 * max(joint, lip);
   float cap = smoothstep(0.72, 0.82, lx);
   paint = mix(paint, mix(c2, c1, 0.15), cap * 0.92);
-  float eave = smoothstep(-0.76, -0.88, q.y);
+  float eave = (1.0 - smoothstep(-0.88, -0.76, q.y));
   paint = mix(paint, c1 * 0.72, eave * 0.8);
   float trim = smoothstep(0.84, 0.90, q.y) * (1.0 - smoothstep(0.96, 1.0, q.y));
   paint = mix(paint, c2, trim * 0.75);
@@ -103,7 +103,7 @@ export const starfield = defineShape({
 vec4 shape(vec2 uv) {
   vec2 q = uv;
   float rr = length(q * vec2(0.9, 1.0));
-  vec3 sky = mix(c0 * 0.34, c0 * 0.72, smoothstep(1.15, 0.0, rr));
+  vec3 sky = mix(c0 * 0.34, c0 * 0.72, (1.0 - smoothstep(0.0, 1.15, rr)));
   vec2 bq = rot2(p_tilt) * q;
   float sway = 0.11 * sin(bq.x * 2.3 + 0.7 + PLAY * 6.0) + 0.05 * sin(bq.x * 5.2 - 1.1);
   float bd = abs(bq.y - sway);

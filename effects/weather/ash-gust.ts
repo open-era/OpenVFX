@@ -220,6 +220,21 @@ export default defineEffect({
         cinders: { sprite: 'square', colors: ['#fff3da', '#e0b98e', '#d97852', '#ffffff'], size: 0.9, glow: 0.1 },
       },
     },
+    ashSheets: {
+      about: 'A dry gust peels wide grey sheets of ash off the ground and lifts them into the air.',
+      colors: ['#9d9e9b', '#4f5152', '#d4d5d2', '#f4f4f2'],
+      speed: 0.84, glow: 0, gravity: 0.42,
+      params: { reach: 1.78, curl: 0.84, lift: 5.1, ash: 1.08, thickness: 1.18, tumble: 0.58 },
+      parts: {
+        items: { off: true },
+        soot: { colors: ['#55575a', '#7b7d7f', '#9a9c9d'], opacity: 0.82 },
+        gust: { colors: ['#e4e6e5', '#aeb3b4', '#f4f6f5', '#ffffff'], opacity: 0.78, size: 1.05 },
+        cinders: {
+          sprite: 'square', size: 3.3, stretch: [1.55, 0.74], glow: 0.02,
+          colors: ['#bdbdba', '#747577', '#e2e2df', '#f8f8f6'],
+        },
+      },
+    },
   },
   build(fx) { gust(fx, false); },
   reduced(fx) { gust(fx, true); },

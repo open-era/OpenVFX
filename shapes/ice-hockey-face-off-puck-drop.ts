@@ -51,9 +51,9 @@ vec4 shape(vec2 uv) {
   // Dynamic puck drop shadow right over the centre dot (theme-tinted darkened c0)
   float shadRad = mix(0.24, 0.155, clamp(p_shadow, 0.0, 1.0)) * shrink;
   float dShadow = length(vec2(uv.x, uv.y * 1.15)) - shadRad;
-  float shadowMask = smoothstep(0.06, -0.02, dShadow) * clamp(p_shadow, 0.0, 1.0) * 0.44;
+  float shadowMask = (1.0 - smoothstep(-0.02, 0.06, dShadow)) * clamp(p_shadow, 0.0, 1.0) * 0.44;
 
-  float edgeMask = smoothstep(0.99, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme rendering
   float softOuter = smoothstep(0.03 + px, -0.008, dOuter);
@@ -138,22 +138,22 @@ vec4 shape(vec2 uv) {
   float sideFace = step(0.0, dTop) * step(dBody, 0.015);
 
   // Recessed inner chamfer ring & sweeping catchlight on the top face
-  float bevelRing = smoothstep(0.09, 0.02, abs(eTop - 0.80)) * step(dTop, 0.01);
+  float bevelRing = (1.0 - smoothstep(0.02, 0.09, abs(eTop - 0.80))) * step(dTop, 0.01);
   float angle = atan(p.y - yTop, p.x);
-  float specArc = pow(max(0.0, cos(angle - 1.15 - p_spin * 6.28318)), 3.5) * smoothstep(0.95, 0.52, eTop) * smoothstep(0.16, 0.52, eTop);
-  float rimSheen = smoothstep(0.055, 0.0, abs(dTop)) * (0.50 + 0.50 * clamp(p_sheen, 0.0, 1.0));
-  float centerMedallion = smoothstep(0.38, 0.24, eTop);
+  float specArc = pow(max(0.0, cos(angle - 1.15 - p_spin * 6.28318)), 3.5) * (1.0 - smoothstep(0.52, 0.95, eTop)) * smoothstep(0.16, 0.52, eTop);
+  float rimSheen = (1.0 - smoothstep(0.0, 0.055, abs(dTop))) * (0.50 + 0.50 * clamp(p_sheen, 0.0, 1.0));
+  float centerMedallion = (1.0 - smoothstep(0.24, 0.38, eTop));
 
   // Base puck paint: c0 top face, c2 ribbed sidewall, c1 glossy bevel/catchlight
   vec3 topCol = mix(c0, mix(c0, c1, 0.36), centerMedallion * 0.40);
   topCol = mix(topCol, c1, clamp(bevelRing * 0.58 + specArc * (0.58 + 0.42 * p_sheen) + rimSheen * 0.68, 0.0, 1.0));
   vec3 sideCol = c2 * ribShade;
-  sideCol = mix(sideCol, c1, smoothstep(0.045, 0.0, abs(p.y - yBot)) * 0.32);
+  sideCol = mix(sideCol, c1, (1.0 - smoothstep(0.0, 0.045, abs(p.y - yBot))) * 0.32);
 
   vec3 baseCol = mix(topCol, sideCol, sideFace);
 
   // Soft theme: smooth body + subtle icy rim halo
-  float edgeMask = smoothstep(0.99, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.99, max(abs(uv.x), abs(uv.y))));
   float bodySoft = smoothstep(0.02 + px, -0.012, dBody);
   float rimHalo = exp(-max(dBody, 0.0) * 11.0) * (0.35 + 0.35 * p_sheen) * smoothstep(0.05, 0.3, sc);
   vec3 softCol = mix(mix(c0, c1, 0.45), baseCol, bodySoft);
@@ -202,10 +202,10 @@ export const rinkLampCone = defineShape({
   float dCuffRing = abs(gLen - gRad) - max(cuffThick, 0.0005);
   float dCuff = max(dCuffRing, -gUv.x + 0.045);
 
-  float edgeMask = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Soft-theme volumetric arena lamp shaft + subtle cold-air draft bands
-  float vFade = smoothstep(-0.88, -0.45, uv.y) * smoothstep(0.92, 0.54, uv.y);
+  float vFade = smoothstep(-0.88, -0.45, uv.y) * (1.0 - smoothstep(0.54, 0.92, uv.y));
   float hSoft = smoothstep(halfW + 0.14, halfW * 0.22, abs(uv.x));
   float coreSoft = smoothstep(coreW + 0.08, 0.0, abs(uv.x)) * (0.42 + 0.58 * foc);
   float draftWave = 0.85 + 0.15 * sin(uv.y * 15.0 + foc * 8.0);

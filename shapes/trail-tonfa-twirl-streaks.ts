@@ -54,7 +54,7 @@ export const tonfaCrescentBand = defineShape({
 
   // Layered streak grooves inside the band evoke repeated passes stacking in the same spot.
   float groove = 0.5 + 0.5 * cos((r - p_radius) * 42.0 - behind * 2.0);
-  float coreLine = exp(-pow((r - p_radius) / max(baseW * (0.24 + 0.14 * p_core), 0.015), 2.0));
+  float coreLine = exp(-pow(abs((r - p_radius) / max(baseW * (0.24 + 0.14 * p_core), 0.015)), 2.0));
 
   // Smooth Euclidean leading tip glow right at the spinning baton end (angle-free, zero seam).
   float dTip = length(q - vec2(p_radius, 0.0));

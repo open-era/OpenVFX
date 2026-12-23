@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float sd = boxSd(q / grow, hs, 0.115) * grow;
   float tile = fillw(sd * pitch, det);
   float r = length(q);
-  float hot = smoothstep(0.48, 0.05, r);
+  float hot = (1.0 - smoothstep(0.05, 0.48, r));
   float breathe = 0.92 + 0.08 * sin(T * 5.5 + cell.x * 1.7 + cell.y * 2.3);
   vec3 body = mix(c0, c1, 0.08 + 0.30 * hot * breathe + 0.24 * flash);
   float rim = stroke((sd + 0.0975) * pitch, 0.0375 * pitch);
@@ -146,9 +146,9 @@ vec4 shape(vec2 uv) {
   if (soft < 0.5) bandCol = mix(c0, c1, step(abs(dy), 0.14));
 
   // Side streaks poking out from the ridge.
-  float rayA = exp(-pow((dy - 0.05) / 0.13, 2.0));
-  float rayB = exp(-pow((dy + 0.46) / 0.19, 2.0));
-  float rayC = exp(-pow((dy - 0.38) / 0.17, 2.0));
+  float rayA = exp(-pow(abs((dy - 0.05) / 0.13), 2.0));
+  float rayB = exp(-pow(abs((dy + 0.46) / 0.19), 2.0));
+  float rayC = exp(-pow(abs((dy - 0.38) / 0.17), 2.0));
   float rayX = soft > 0.5 ? 1.0 - smoothstep(xw * 0.60, xw + 0.46, offX) : 1.0 - step(xw + 0.34, offX);
   float rays = 0.0;
   if (soft > 0.5) {

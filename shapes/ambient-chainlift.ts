@@ -70,7 +70,7 @@ ${FRAME}${TICK}
   // Only on the incline; the chain ends at its ends.
   d = max(d, max(0.0 - al, al - p_len)) ;
   float pulse = fract(U) * p_len;
-  float flash = p_lit * exp(-pow((al - pulse) / (p_len * 0.09), 2.0));
+  float flash = p_lit * exp(-pow(abs((al - pulse) / (p_len * 0.09)), 2.0));
   vec3 col = mix(mod(cell, 2.0) < 0.5 ? c0 : c2, c1, flash);
   return vec4(inked(col, d * max(1.0, 0.14 / p_linkh)), fillw(d, p_linkh) * step(0.001, p_grow));
 }`,

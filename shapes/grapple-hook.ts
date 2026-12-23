@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
   float glintFill = gs > 0.02 ? fillw(dGlint, 0.22) : 0.0;
 
   // Generous outer fade inside the quad border so glow never clips on a straight edge.
-  float quadMask = smoothstep(0.94, 0.72, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.72, 0.94, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * p_bloom * max(0.52 * halo(max(dBody, 0.0), 0.14), 0.65 * gs * halo(max(dGlint, 0.0), 0.12));
 
   // Colour: c0 (accent) on the barbs, c2 (primary) along the shaft, c1 (core) at the hot tip and star glint.

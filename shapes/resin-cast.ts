@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
     air = max(air, visible*stroke(length(l)-r,0.017));
     shine = max(shine,visible*fillw(length(l-beam*r*0.53)-r*0.48,0.04));
   }
-  float glint = stroke(front+p_bevel*0.94,0.024)*pow(incidence,24.0);
+  float glint = stroke(front+p_bevel*0.94,0.024)*pow(abs(incidence),24.0);
   float band = dot(face,vec2(0.87,-0.49)) - 0.4*beam.x;
   float window = (stroke(band,0.076)+stroke(band-0.078,0.017))*smoothstep(-0.12,0.26,face.y+0.12)*fillw(front+0.09,0.14);
   return vec4(mix(c0,c1,air*(1.0-shine)),max(max(shine,air*0.82),max(glint,window*0.74)));

@@ -58,7 +58,7 @@ export const voidRim = defineShape({
   float body = fillw(dLine, 0.12) * on;
   float core = fillw(dr - hw * (0.36 + 0.32 * clamp(p_hot, 0.0, 1.0)), 0.09) * on;
 
-  float border = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * p_glow * 0.82 * halo(max(dLine, 0.0), p_halo) * border * on;
 
   float b = max(body, 1e-4);

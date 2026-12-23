@@ -95,8 +95,8 @@ vec4 shape(vec2 uv) {
   // Bellows fold ribs + apron-light sheen + lock confirmation sweep down the floor lamps.
   float rib = 0.5 + 0.5 * cos((uv.x - noseX) * 70.0);
   float gAmt = clamp(p_glow, 0.25, 2.2);
-  float lockSweep = exp(-pow((along - lockAmt * 1.15) * 4.0, 2.0)) * smoothstep(0.0, 0.15, lockAmt);
-  float railSheen = exp(-pow((along - ext * 0.85) * 3.8, 2.0)) * (1.0 - lockAmt * 0.5);
+  float lockSweep = exp(-pow(abs((along - lockAmt * 1.15) * 4.0), 2.0)) * smoothstep(0.0, 0.15, lockAmt);
+  float railSheen = exp(-pow(abs((along - ext * 0.85) * 3.8), 2.0)) * (1.0 - lockAmt * 0.5);
 
   // Colouring: c0 metallic corridor hull, c1 rotunda/collars/bellows/bogie, c2 guidance lamps & lock sweep.
   float hullShade = 0.84 + 0.24 * clamp((uv.y + 0.25) / 0.55, 0.0, 1.0);

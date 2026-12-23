@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
 
   float glowA = EDGE > 0.2 ? EDGE * 0.22 * halo(max(dCard, 0.0), 0.09) : 0.0;
   float a = max(inside, glowA) * (1.0 - holeCut);
-  float guard = smoothstep(1.0, 0.94, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.94, 1.0, max(abs(uv.x), abs(uv.y))));
   return vec4(inked(col, dCard), a * guard);
 }`,
 });
@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
 
   float a = max(bodyCov, haloA) * inCard;
   vec3 col = mix(haloCol, bodyCol, clamp(bodyCov / max(bodyCov + haloA, 1e-4), 0.0, 1.0));
-  float guard = smoothstep(1.0, 0.95, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.95, 1.0, max(abs(uv.x), abs(uv.y))));
   return vec4(col, a * guard);
 }`,
 });
@@ -154,9 +154,9 @@ export const chartPaperTrace = defineShape({
   glsl: `${BOX_SDF}
 float chartPulseWave(float xn, float beats, float amp) {
   float ph = fract(xn * beats);
-  float spike = exp(-pow((ph - 0.16) / 0.032, 2.0));
+  float spike = exp(-pow(abs((ph - 0.16) / 0.032), 2.0));
   float ring = exp(-max(ph - 0.16, 0.0) * 7.0) * step(0.16, ph) * 0.34;
-  float dip = -0.24 * exp(-pow((ph - 0.25) / 0.045, 2.0));
+  float dip = -0.24 * exp(-pow(abs((ph - 0.25) / 0.045), 2.0));
   float base = 0.05 * sin(6.2831853 * ph * 4.0);
   return (spike + ring + dip + base) * amp * 0.56;
 }
@@ -190,7 +190,7 @@ vec4 shape(vec2 uv) {
 
   float sweep = fract(clamp(p_sweepPos, 0.0, 0.9999));
   float age = fract(sweep - xn);
-  float fresh = smoothstep(0.92, 0.04, age) * step(age, 0.96);
+  float fresh = (1.0 - smoothstep(0.04, 0.92, age)) * step(age, 0.96);
   float hot = exp(-pow(age / 0.075, 2.0)) * step(age, 0.96);
 
   float tw = clamp(p_traceW, 0.3, 2.2);
@@ -222,7 +222,7 @@ vec4 shape(vec2 uv) {
   float aArm = max(armCov, armGlow);
   float a = max(aLine, aArm);
   vec3 col = mix(armCol, lineCol, clamp(aLine, 0.0, 1.0));
-  float guard = smoothstep(1.0, 0.95, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.95, 1.0, max(abs(uv.x), abs(uv.y))));
   return vec4(col, a * guard);
 }`,
 });
@@ -260,7 +260,7 @@ export const chartPaperHead = defineShape({
     glowA = EDGE * 0.55 * halo(max(r - 0.46, 0.0), 0.85);
   }
   float a = max(cov, glowA);
-  float guard = smoothstep(1.0, 0.92, max(abs(uv.x), abs(uv.y)));
+  float guard = (1.0 - smoothstep(0.92, 1.0, max(abs(uv.x), abs(uv.y))));
   return vec4(mix(c1, col, clamp(cov, 0.0, 1.0)), a * guard);
 }`,
 });

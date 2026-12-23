@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
 
   // Outer soft gaze halo and horizontal piercing lance flare, cleanly contained inside the quad
   float eyeFill = fill(dEye);
-  float quadMask = smoothstep(0.96, 0.72, max(abs(uv.x), abs(uv.y)));
+  float quadMask = (1.0 - smoothstep(0.72, 0.96, max(abs(uv.x), abs(uv.y))));
   float haloA = EDGE * 0.58 * halo(max(dEye, 0.0), 0.18) * quadMask;
   float lance = exp(-abs(uv.y) * (10.5 / max(p_open, 0.25))) * exp(-abs(uv.x) * 2.6) * p_flare * quadMask;
   float flareA = EDGE * 0.78 * lance;

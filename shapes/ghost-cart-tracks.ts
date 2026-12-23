@@ -36,7 +36,7 @@ vec4 shape(vec2 uv) {
     float mark = smoothstep(0.66, 0.9, lug);
     vec3 col = mix(c1, c0, 0.14 + 0.18 * (1.0 - v * v) + 0.1 * (grit - 0.5));
     col = mix(col, c2, 0.36 * smoothstep(0.5, 0.92, abs(v)) * (0.45 + 0.55 * breathe));
-    col = mix(col, c2, 0.28 * exp(-pow(v / 0.2, 2.0)) * (0.45 + 0.55 * breathe));
+    col = mix(col, c2, 0.28 * exp(-pow(abs(v / 0.2), 2.0)) * (0.45 + 0.55 * breathe));
     col = mix(col, c1 * 0.7, 0.42 * mark * (0.4 + 0.6 * (1.0 - abs(v))));
     col *= 0.84 + 0.16 * breathe;
     float glowR = p_width * (0.9 + 1.4 * p_halo);

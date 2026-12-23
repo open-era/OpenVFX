@@ -44,7 +44,7 @@ export const sunlitShell = defineShape({
   float hinge = 1.0 - smoothstep(0.10, 0.36, r);
   col = mix(col, c1, hinge * 0.82);
   // Sheen band sliding across the fan over the loop.
-  float sw = exp(-pow((q - p_sheen) / 0.32, 2.0));
+  float sw = exp(-pow(abs((q - p_sheen) / 0.32), 2.0));
   col = mix(col, c2, sw * 0.46 * smoothstep(0.32, 0.96, r));
 
   if (EDGE < 0.2) {

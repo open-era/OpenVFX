@@ -132,7 +132,7 @@ vec4 shape(vec2 uv) {
   // Soft expanding luminous wave band inside the halo, synchronized with the pulse rate.
   float wPhase = fract(U * pulses);
   float waveR = mix(0.22, 0.88, wPhase);
-  float waveBand = exp(-pow((r - waveR) / 0.14, 2.0)) * sin(3.14159265 * wPhase);
+  float waveBand = exp(-pow(abs((r - waveR) / 0.14), 2.0)) * sin(3.14159265 * wPhase);
 
   float edgeFade = 1.0 - smoothstep(0.84, 1.0, len);
   float softA = clamp((softOuter * (0.52 + 0.24 * breath) + waveBand * 0.30) * edgeFade, 0.0, 1.0);

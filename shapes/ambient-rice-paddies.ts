@@ -85,7 +85,7 @@ vec4 shape(vec2 uv) {
   vec4 r = terrRow(uv);
   vec3 w = terrWater(uv, r);
   vec3 col = mix(c0, c2, p_depth * 0.85 * w.y * w.y);
-  col = mix(col, c1, p_warm * 0.8 * pow(1.0 - w.y, 2.0));
+  col = mix(col, c1, p_warm * 0.8 * pow(abs(1.0 - w.y), 2.0));
   return vec4(inked(col, w.x), fillw(w.x, terrStripScale() * 0.85) * step(0.04, w.z));
 }`,
 });

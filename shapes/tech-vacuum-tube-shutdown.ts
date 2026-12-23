@@ -61,7 +61,7 @@ export const valveHeater = defineShape({
   params: { heat: 1, turns: 5, phase: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float a = uv.y * p_turns * 3.14159 + p_phase;
-  float coil = abs(uv.x - 0.5*sin(a)) / sqrt(1.0 + pow(abs(cos(a))*p_turns*0.77, 2.0));
+  float coil = abs(uv.x - 0.5*sin(a)) / sqrt(1.0 + pow(abs(abs(cos(a))*p_turns*0.77), 2.0));
   float end = (abs(uv.y) - (0.25 + 0.49*p_heat))*1.9;
   float d = max(max(coil, end), abs(uv.x) - 0.51);
   float w = (0.09 + 0.115*p_heat) * smoothstep(0.0, 0.24, p_heat);

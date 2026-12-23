@@ -112,7 +112,7 @@ vec4 shape(vec2 uv) {
   // Vertical harmonic chord waves shimmering inside the open passage
   float chordWave = 0.5 + 0.5 * sin(uv.y * 16.0 - p_phase * 6.2831853 * 2.0);
   float centerBeam = exp(-pow(abs(uv.x) / max(halfW * 0.48, 0.05), 2.0)) * slotMask;
-  float edgeGlow = exp(-pow(abs(dSlot) / mix(0.09 * sg, 0.04, cel), 2.0));
+  float edgeGlow = exp(-pow(abs(abs(dSlot) / mix(0.09 * sg, 0.04, cel)), 2.0));
   float softHalo = mix(halo(max(dSlot, 0.0), 0.18 * sg) * 0.55, 0.0, cel);
 
   float quadGuard = (1.0 - smoothstep(0.76, 0.85, abs(uv.x))) * (1.0 - smoothstep(0.76, 0.85, abs(uv.y)));

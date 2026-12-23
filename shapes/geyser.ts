@@ -23,7 +23,7 @@ export const geyserDome = defineShape({
   float dFloor = base - uv.y;
   float d = max(dEll, dFloor);
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.8, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.8, 0.98, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * 0.45 * halo(max(d, 0.0), 0.16) * edgeFade;
   float a = max(body, glowA);
 
@@ -87,7 +87,7 @@ export const geyserColumn = defineShape({
   }
 
   float body = fill(d);
-  float edgeFade = smoothstep(0.98, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.82, 0.98, max(abs(uv.x), abs(uv.y))));
   float glowA = EDGE * 0.48 * halo(max(d, 0.0), 0.15) * edgeFade;
   float a = max(body, glowA);
 

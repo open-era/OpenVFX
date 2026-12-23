@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
 
   // 2. Top & bottom horizontal guide rail sheen stripes in c1/c0, brightened where the slit sweep passes.
   float sweepX = mix(-0.62, 0.62, clamp(p_sweep, 0.0, 1.0));
-  float railGlint = exp(-pow((uv.x - sweepX) / (0.20 + 0.14 * SH), 2.0));
+  float railGlint = exp(-pow(abs((uv.x - sweepX) / (0.20 + 0.14 * SH)), 2.0));
   float railY = outerB.y - barW * 0.5;
   float dRail = max(abs(abs(uv.y) - railY) - max(barW * 0.36, 0.9 * PIXEL), abs(uv.x) - (outerB.x - 0.04));
   float railA = max(fillw(dRail, 0.09), (1.0 - S) * EDGE * 0.72 * halo(max(dRail, 0.0), 0.065) * edgeFade);

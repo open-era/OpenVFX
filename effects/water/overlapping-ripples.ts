@@ -77,6 +77,12 @@ export default defineEffect({
       parts: { echoes: { off: true } },
       params: { radius: 1.24, spacing: 0.48, depth: 1, width: 0.068, stagger: 0.05, travel: 1.35, film: 0.95, flecks: 6, echo: 0.18 },
     },
+    mossDrizzle: {
+      about: 'Fine rapid green raindrops light up small glowing rings across a bed of moss.',
+      speed: 1.38, glow: 1.45,
+      colors: ['#9dff6b', '#1f6b32', '#e2ffb0', '#fffbe0'],
+      params: { radius: 1.42, spacing: 0.42, depth: 0.55, width: 0.062, stagger: 0.12, travel: 2, film: 0.22, flecks: 11, echo: 0.15 },
+    },
   },
   build(fx) { ripples(fx, false); },
   reduced(fx) { ripples(fx, true); },

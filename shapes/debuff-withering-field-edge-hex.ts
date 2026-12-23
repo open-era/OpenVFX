@@ -44,7 +44,7 @@ export const wheatRow = defineShape({
 
       // Stepwise stalk-by-stalk browning front creeping inward from both outer edges.
       float wither = smoothstep(edgeDist - bandW * 0.52, edgeDist + bandW * 0.62, front);
-      float hexRim = exp(-pow((front - edgeDist) / max(bandW * 0.44, 0.045), 2.0)) * smoothstep(0.02, 0.12, front);
+      float hexRim = exp(-pow(abs((front - edgeDist) / max(bandW * 0.44, 0.045)), 2.0)) * smoothstep(0.02, 0.12, front);
 
       // Gentle breeze sway before blight; heavy graceful bow outward & downward once withered.
       float sway = sin(U * 5.0 + fi * 1.3 + PLAY * 6.283) * 0.028 * (1.0 - wither * 0.7);
@@ -152,7 +152,7 @@ export const furrowBed = defineShape({
   float bandW = clamp(0.14 * p_edgeW, 0.06, 0.34);
 
   float parched = smoothstep(edgeDist - bandW * 0.4, edgeDist + bandW * 0.5, front);
-  float hexLine = exp(-pow((front - edgeDist) / max(bandW * 0.36, 0.04), 2.0)) * smoothstep(0.02, 0.12, front);
+  float hexLine = exp(-pow(abs((front - edgeDist) / max(bandW * 0.36, 0.04)), 2.0)) * smoothstep(0.02, 0.12, front);
 
   // Curved plough furrow ridges running across the headland mound + parched drought cracks.
   float furrows = 0.5 + 0.5 * sin((uv.y - arch) * 26.0 + sin(uv.x * 6.0) * 0.4);

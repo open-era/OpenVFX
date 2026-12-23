@@ -54,8 +54,8 @@ vec4 shape(vec2 uv) {
 
   float xn = ax / max(halfW, 0.08);
   float bow = p_rise - 0.075 * xn * xn;
-  float crestBand = exp(-pow((h - bow) / 0.085, 2.0)) * p_crest
-    * smoothstep(1.05, 0.2, xn)
+  float crestBand = exp(-pow(abs((h - bow) / 0.085), 2.0)) * p_crest
+    * (1.0 - smoothstep(0.2, 1.05, xn))
     * smoothstep(0.02, 0.1, p_rise)
     * (1.0 - smoothstep(0.78, 0.99, p_rise));
 

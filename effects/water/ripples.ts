@@ -259,6 +259,12 @@ export default defineEffect({
       params: { area: 0, rate: 1, ringSize: 1.35, ringLife: 0.9, thickness: 1.45, echoes: 0, highlight: 1.5, glints: 0 },
       parts: { glints: { off: true } },
     },
+    syncedTanks: {
+      about: 'Crisp concentric ripple pulses start from the centre of every tank at the same steady rhythm.',
+      colors: ['#4fd6e8', '#1a6a9c', '#eefcff'],
+      params: { area: 0, rate: 3, ringSize: 1.2, ringLife: 1.4, thickness: 1.2, echoes: 1.3, highlight: 1.5, glints: 0 },
+      parts: { glints: { off: true } },
+    },
   },
   source: 'rain/concentric-under-rain',
   build(fx) {

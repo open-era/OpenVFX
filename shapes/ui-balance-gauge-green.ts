@@ -159,7 +159,7 @@ export const balanceGaugeFill = defineShape({
   float unbalA = fillw(dUnbal, 0.14);
 
   // Crisp luminous sweep front riding the expanding green wave edge.
-  float frontBand = exp(-pow((abs(uv.x) - waveX) / max(bw * 0.11, 0.03), 2.0)) * sin(lockK * 3.14159265);
+  float frontBand = exp(-pow(abs((abs(uv.x) - waveX) / max(bw * 0.11, 0.03)), 2.0)) * sin(lockK * 3.14159265);
   // Subtle LED bar-segment grooves and top glossy highlight strip.
   float segWave = 0.5 + 0.5 * cos(uv.x / max(bw * 0.075, 0.02) * 3.14159265);
   float sheen = smoothstep(0.05, 0.72, uv.y / max(bh, 0.01)) * (1.0 - smoothstep(0.72, 0.98, uv.y / max(bh, 0.01)));

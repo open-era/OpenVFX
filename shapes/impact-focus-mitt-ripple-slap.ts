@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   vec2 dirRad = rFace > 1e-4 ? (cLocal / rFace) : vec2(0.0, 0.0);
   float slopeCrater = -2.0 * (rFace / (craterR * craterR)) * inCrater * dimp * 0.58;
   // Subtle outward foam-rebound flex wave rippling across the leather face after impact.
-  float wBand = exp(-pow((length(padP) - p_waveR) / max(0.09, 1.8 * px), 2.0)) * clamp(p_waveAmp, 0.0, 1.0);
+  float wBand = exp(-pow(abs((length(padP) - p_waveR) / max(0.09, 1.8 * px)), 2.0)) * clamp(p_waveAmp, 0.0, 1.0);
   float slopeWave = -sin((length(padP) - p_waveR) * 28.0) * wBand * 0.25;
 
   // Compute pseudo-3D leather surface normal for rich, unmistakable concave dimple shading!

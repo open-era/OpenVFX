@@ -36,11 +36,11 @@ export const chiliSlice = defineShape({
     float ds = length(q * vec2(1.0, 1.5)) - 0.066 * (0.78 + 0.44 * h1);
     seedEdge = min(seedEdge, ds);
   }
-  float seedOn = smoothstep(0.02, -0.02, rad - rInner) * clamp(p_seeds, 0.0, 1.0);
+  float seedOn = (1.0 - smoothstep(-0.02, 0.02, rad - rInner)) * clamp(p_seeds, 0.0, 1.0);
   vec3 col = flesh;
   col = mix(col, c0, smoothstep(rInner + 0.06, rInner, rad) * 0.32);
   col = mix(col, membrane, innerMask);
-  col *= 1.0 - 0.32 * smoothstep(0.08, 0.02, seedEdge) * seedOn;
+  col *= 1.0 - 0.32 * (1.0 - smoothstep(0.02, 0.08, seedEdge)) * seedOn;
   float seedFill = fillw(seedEdge, 0.1) * seedOn;
   col = mix(col, mix(c2, c1, 0.16), seedFill);
   // Glossy rim around the cut edge, catching a bright streak at the sheen angle.

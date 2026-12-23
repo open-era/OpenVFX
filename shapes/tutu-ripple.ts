@@ -99,7 +99,7 @@ export const tutu = defineShape({
     vec3 trim = mix(c0,c2,0.5+0.48*cos(flute-0.9));
     return vec4(mix(trim,c1,0.4*smoothstep(0.0,0.011,below)), fillw(d,0.07));
   }
-  float band = max(abs(x)-p_waist, abs(y-0.014+0.022*pow(min(1.0,abs(x)/p_waist),2.0))-0.049);
+  float band = max(abs(x)-p_waist, abs(y-0.014+0.022*pow(abs(min(1.0,abs(x)/p_waist)),2.0))-0.049);
   vec3 satin = mix(c0,c1,0.52+0.4*sin(9.0*x+t)*p_drift);
   vec2 bow = vec2(x + 0.58*p_waist, y - 0.015);
   float wing = length(vec2((abs(bow.x)-0.066)*0.84, bow.y+0.24*abs(bow.x))) - 0.052;

@@ -108,6 +108,13 @@ export default defineEffect({
       params: { plates: 1, radius: 2.25, depth: 0.95, roughness: 0.42, gloss: 1.18, dryTime: 0.78, beads: 9, beadSize: 0.072 },
       colors: ['#5c6b7a', '#1b2129', '#cfdcea', '#f5f9ff'],
     },
+    glossyLineMatte: {
+      about: 'A narrow stroke of wet varnish loses its glossy sheen along its length and settles to a flat matte line where it was laid.',
+      stretch: [1.2, 0.32], speed: 0.85,
+      params: { depth: 0.46, roughness: 0.42, gloss: 1.02, dryTime: 0.8, beads: 3, beadSize: 0.044 },
+      parts: { beads: { off: true } },
+      colors: ['#e8c98e', '#877250', '#fff4d4', '#ffffff'],
+    },
   },
   build(fx) { paint(fx, false); },
   reduced(fx) { paint(fx, true); },

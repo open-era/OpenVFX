@@ -106,7 +106,7 @@ export const foamMound = defineShape({
   col = mix(col, c1, rims * 0.45);
   col = mix(col, c1, hi * 0.62);
   // Deeper band along the base.
-  float base = smoothstep(-0.12, -0.55, uv.y);
+  float base = (1.0 - smoothstep(-0.55, -0.12, uv.y));
   col = mix(col, c2, base * 0.72);
 
   vec3 rgb = inked(col, d);

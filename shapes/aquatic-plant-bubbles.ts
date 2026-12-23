@@ -79,7 +79,7 @@ export const oxygenPearl = defineShape({
   float bodyA = fill(d);
   float softA = bodyA * mix(0.45, 0.96, max(rim, spec));
   float a = mix(softA, bodyA, flatMode);
-  float edgeGuard = smoothstep(0.96, 0.74, r);
+  float edgeGuard = (1.0 - smoothstep(0.74, 0.96, r));
   a = max(a, EDGE * 0.35 * halo(max(d, 0.0), 0.16) * edgeGuard);
   return vec4(inked(col, d), a);
 }`,

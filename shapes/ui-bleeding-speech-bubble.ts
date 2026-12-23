@@ -146,7 +146,7 @@ vec4 shape(vec2 uv) {
   vec2 q = uv - bodyPos;
   float hw = 0.60, hh = 0.42;
   vec2 nq = q / vec2(hw, hh);
-  float shade = smoothstep(0.22, -0.78, nq.y - 0.16 * nq.x * nq.x);
+  float shade = (1.0 - smoothstep(-0.78, 0.22, nq.y - 0.16 * nq.x * nq.x));
   vec2 gq = (q - vec2(-hw * 0.36, hh * 0.46)) * rot2(-0.36);
   float dGloss = length(vec2(gq.x / max(hw * 0.26, 0.02), gq.y / max(hh * 0.11, 0.02))) - 1.0;
   float glossCov = fillw(dGloss * 0.16, 0.22) * p_gloss;
@@ -200,7 +200,7 @@ vec4 shape(vec2 uv) {
   float n3 = vnoise(dir * 9.1 + vec2(p_phase * 21.1, 7.7));
   float rag = clamp(0.5 * n1 + 0.34 * n2 + 0.16 * n3, 0.0, 1.0);
   float fingers = pow(rag, 1.55);
-  float bottomBias = smoothstep(0.25, -0.80, q.y / hh);
+  float bottomBias = (1.0 - smoothstep(-0.80, 0.25, q.y / hh));
   float outer = p_bleed * (0.20 + 0.95 * fingers * p_rough + 0.38 * bottomBias);
   float inner = max(p_inner, 0.004);
   float dBand = abs(d - 0.5 * (outer - inner)) - 0.5 * (outer + inner);
@@ -245,7 +245,7 @@ vec4 shape(vec2 uv) {
   float fresh = smoothstep(0.0, max(outer * 0.82, 0.05), d);
   paint = mix(paint, c2, fresh * 0.82);
   float sheen = smoothstep(0.30, 0.82, (-q.x * 0.5 + q.y * 0.85) / hh)
-    * exp(-pow((d + inner * 0.45) / max(inner * 0.36, 0.02), 2.0));
+    * exp(-pow(abs((d + inner * 0.45) / max(inner * 0.36, 0.02)), 2.0));
   paint = mix(paint, c2, clamp(sheen * 0.55, 0.0, 1.0));
 
   // Hanging drips read as a deep body with a brighter leading bead.
@@ -318,8 +318,8 @@ vec4 shape(vec2 uv) {
   if (cov < 0.002) return vec4(0.0);
 
   // Fresh accent body inside, primary meniscus at the rim, deeper shade toward the far side.
-  vec3 col = mix(c0, c2, smoothstep(-0.01, -0.32, dPool));
-  col = mix(col, c1, smoothstep(0.15, -0.75, uv.y) * 0.5);
+  vec3 col = mix(c0, c2, (1.0 - smoothstep(-0.32, -0.01, dPool)));
+  col = mix(col, c1, (1.0 - smoothstep(-0.75, 0.15, uv.y)) * 0.5);
   vec2 gq = (uv - vec2(-0.22, 0.16)) * rot2(-0.3);
   float sheen = fillw(length(vec2(gq.x / 0.26, gq.y / 0.09)) - 1.0, 0.3) * p_gloss;
   float sheen2 = fillw(length(vec2((uv.x - 0.18) / 0.10, (uv.y - 0.06) / 0.045)) - 1.0, 0.3) * p_gloss;

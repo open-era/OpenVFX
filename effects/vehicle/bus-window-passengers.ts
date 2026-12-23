@@ -5,11 +5,7 @@ import { coachWindows } from '../../shapes/bus-window-passengers.ts';
 // scene, and behind it a lofted rounded body gives the coach real thickness, a crowned roof and a rounded end
 // face; the cabin, riders and glass glare sit at small depths behind/proud of the exterior so the layers read
 // at different distances. The 2D view is the front projection of the same design: the solid's flat silhouette is
-// inset inside the painted hull so it stays hidden in 2D, and the whole row is raised to the host's floor anchor
-// with a matching centre so the sheet keeps its exact framing.
-
-/** Height in effect units that stands the row above the host's floor anchor. */
-const LIFT = 1.6;
+// inset inside the painted hull so it stays hidden in 2D, and the whole row stays centred on its play origin.
 
 /** Painted hull read from the coach shape: half extents and corner radii in shape units. */
 const HULL_W = 0.88036;
@@ -22,7 +18,7 @@ const CORNER_H = 0.17283;
  * rectangle inset by a margin, lofted from the panel plane back with a slight crown and taper; all faces are
  * wound outward.
  */
-function busBody(W: number, H: number, bays: number, lift: number) {
+function busBody(W: number, H: number, bays: number) {
   const A = W * HULL_W;
   const B = H * HULL_H;
   const rx = CORNER_W * W / bays;
@@ -30,10 +26,7 @@ function busBody(W: number, H: number, bays: number, lift: number) {
   const m = 0.1;
   const ha0 = A - m;
   const r1 = Math.max(0.015, rx - m), r2 = Math.max(0.015, ry - m);
-  // A flat 2D host draws a solid's silhouette squashed to cos(30 degrees) about the effect origin, so the body's
-  // bottom is lifted enough that its 2D projection stays inside the painted hull at every parameter value.
-  const bot = Math.max(lift - B + m, (lift - B + 0.095) / Math.sqrt(0.75), 0.02);
-  const ht0 = B - m, hb0 = Math.max(0.05, lift - bot);
+  const ht0 = B - m, hb0 = B - m;
   const depth = 0.36 * W;
   const k = 5;
   const section = (wx: number, wt: number, wb: number): [number, number][] => {
@@ -92,7 +85,6 @@ export default defineEffect({
   events: ['objective'],
   timing: 'loop', duration: 4, release: 0.45,
   extent: 3.6, extentMax: 4.6,
-  center: [0, LIFT],
   kind: 'lamprow', objects: ['bodywork'],
   params: {
     span: { default: 3.6, min: 2.6, max: 4.6, about: 'Half length of the row of windows in world units.' },
@@ -129,17 +121,17 @@ export default defineEffect({
     };
     // Solid bus body behind the painted side panel; its flat silhouette sits inside the painted hull.
     fx.mesh({
-      name: 'bodywork', dur: fx.duration, size: 1, pos: [0, 0, LIFT],
+      name: 'bodywork', dur: fx.duration, size: 1, pos: [0, 0, 0],
       close: { size: (u: number) => Math.max(0, 1 - 2.7 * u) ** 2 },
       color: 'secondary', color2: 'accent', color3: 'primary', variation: 0, rim: 0.42, emissive: 0.1,
-      geometry: busBody(radius, halfH, bays, LIFT), fallback: 'none',
+      geometry: busBody(radius, halfH, bays), fallback: 'none',
     });
 
-    fx.shape(coachWindows, { ...frame, name: 'bodywork', facing: 'upright', pos: [0, LIFT, 0], color: 'secondary', color2: 'accent', color3: 'primary', p: { ...p, layer: 0 } });
-    fx.shape(coachWindows, { ...frame, name: 'cabin', facing: 'upright', pos: [0, LIFT, -0.03], color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 1 } });
-    fx.shape(coachWindows, { ...frame, name: 'passengers', facing: 'upright', pos: [0, LIFT, -0.015], color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(coachWindows, { ...frame, name: 'bodywork', facing: 'upright', pos: [0, 0, 0], color: 'secondary', color2: 'accent', color3: 'primary', p: { ...p, layer: 0 } });
+    fx.shape(coachWindows, { ...frame, name: 'cabin', facing: 'upright', pos: [0, 0, -0.03], color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 1 } });
+    fx.shape(coachWindows, { ...frame, name: 'passengers', facing: 'upright', pos: [0, 0, -0.015], color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...p, layer: 2, tone: fx.recoloured('passengers', true) ? 0.8 : 0.09 } });
-    fx.shape(coachWindows, { ...frame, name: 'reflections', facing: 'upright', pos: [0, LIFT, 0.02], color: 'core', color2: 'primary', color3: 'accent', glow: 0.08, p: { ...p, layer: 3 } });
+    fx.shape(coachWindows, { ...frame, name: 'reflections', facing: 'upright', pos: [0, 0, 0.02], color: 'core', color2: 'primary', color3: 'accent', glow: 0.08, p: { ...p, layer: 3 } });
     fx.sound('sweep', { volume: 0.12, pitch: 0.68 });
   },
 });

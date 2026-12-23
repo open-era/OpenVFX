@@ -88,7 +88,7 @@ export const spiderTracks = defineShape({
   float sunDot = 2.4 * dot(bestRel, sun);
   // A pit's inner wall on the far side from the sun catches the light; its floor stays in shadow.
   float wall = clamp(0.5 - sunDot, 0.0, 1.0);
-  float depth = smoothstep(0.01, -0.075, bestD);
+  float depth = (1.0 - smoothstep(-0.075, 0.01, bestD));
   vec3 groove = mix(c1, c0, 0.15 + 0.75 * wall * (1.0 - 0.6 * depth));
   // The pushed-up lip is bright on the sun side and shaded on the far side.
   float rim = clamp(0.5 + sunDot, 0.0, 1.0);

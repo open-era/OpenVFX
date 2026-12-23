@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
   float t = clamp(uv.y / max(rad, 0.01) * 0.5 + 0.5, 0.0, 1.0);
   vec3 col = mix(c1, c0, smoothstep(0.1, 0.95, t));
   // The bounce of light along the lower lip, as a band just inside the edge.
-  float lip = smoothstep(-0.4, -0.06, d) * smoothstep(0.35, -0.35, uv.y / max(rad, 0.01));
+  float lip = smoothstep(-0.4, -0.06, d) * (1.0 - smoothstep(-0.35, 0.35, uv.y / max(rad, 0.01)));
   float band = EDGE < 0.2 ? step(0.45, lip) * step(0.3, p_bounce + 0.2) : lip * p_bounce;
   col = mix(col, c2, clamp(band, 0.0, 1.0));
   if (EDGE < 0.2) col = t > 0.62 ? c0 : c1;

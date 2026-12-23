@@ -59,8 +59,8 @@ export const rimeCrustPlate = defineShape({
   // Crisp internal crystal facets & glowing crystalline rim bevel
   float facetId = floor((ang + 3.14159265) / sec);
   float facetTone = 0.25 + 0.75 * fract(sin(facetId * 12.9898 + p_phase * 31.7) * 43758.5453);
-  float bevel = exp(-pow(abs(dPlate) / mix(0.06, 0.028, cel), 2.0));
-  float innerHex = exp(-pow(abs(r - spineR * 0.52) / mix(0.036, 0.016, cel), 2.0));
+  float bevel = exp(-pow(abs(abs(dPlate) / mix(0.06, 0.028, cel)), 2.0));
+  float innerHex = exp(-pow(abs(abs(r - spineR * 0.52) / mix(0.036, 0.016, cel)), 2.0));
   float shine = clamp((bevel * 0.85 + innerHex * 0.55) * clamp(p_glint, 0.3, 2.0), 0.0, 1.0);
 
   // Soft themes: rich frosted crystal sheet; flat themes: 100% solid cel-faceted star crust

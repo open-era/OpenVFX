@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   float stripeMask = fillw(dStripe, 0.24) * bodyMask;
 
   // Leading upper slipstream edge rim along helmet & back
-  float rim = exp(-pow(abs(dBody) / mix(0.062, 0.036, cel), 2.0)) * step(-0.10, q.y);
+  float rim = exp(-pow(abs(abs(dBody) / mix(0.062, 0.036, cel)), 2.0)) * step(-0.10, q.y);
   float softHalo = mix(halo(max(dBody, 0.0), 0.20) * 0.48, 0.0, cel);
 
   float a = clamp(max(max(bodyMask * mix(0.84, 1.0, cel), bowLine * 0.96), max(visorMask, softHalo)), 0.0, 1.0);

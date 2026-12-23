@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
 
   // Specular curved optical lens crescent on the upper-left of the capsule.
   vec2 specUv = domeUv - vec2(-0.28, 0.28);
-  float specArc = smoothstep(0.34, 0.08, length(specUv)) * smoothstep(0.32, 0.65, rDome) * (0.58 + 0.42 * bloomAmt);
+  float specArc = (1.0 - smoothstep(0.08, 0.34, length(specUv))) * smoothstep(0.32, 0.65, rDome) * (0.58 + 0.42 * bloomAmt);
   if (flatMode > 0.5) specArc = step(0.36, specArc);
 
   // Composite capsule colour from c2 (frame/mesh), c1 (energized dome), c0 (hot lens core + specular).
@@ -80,7 +80,7 @@ vec4 shape(vec2 uv) {
   domeCol = mix(domeCol, c0, clamp(specArc * 0.88, 0.0, 1.0));
 
   // Neck collar uses c2 with a subtle c1 rim highlight.
-  float neckLight = smoothstep(0.22, -0.05, nUv.x) * 0.45;
+  float neckLight = (1.0 - smoothstep(-0.05, 0.22, nUv.x)) * 0.45;
   vec3 neckCol = mix(c2, c1, neckLight);
   vec3 bodyCol = mix(domeCol, neckCol, neckMask * (1.0 - inDome * 0.7));
 

@@ -107,6 +107,11 @@ export default defineEffect({
       colors: ['#d5e8dc', '#183a2b', '#9fe3bd'],
       params: { count: 1, height: .4, width: .19, swing: .33, length: 1.46, softness: .012, mist: 0 },
     },
+    gate: {
+      about: 'A row of iron gate bars casts long crisp shadows that stretch across pale snow.',
+      colors: ['#e2eef7', '#1d3049', '#f4fbff'],
+      params: { posts: 1, count: 4, height: .6, width: .19, swing: .3, length: 1.48, softness: .009, mist: 0 },
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

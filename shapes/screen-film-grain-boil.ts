@@ -51,7 +51,7 @@ export const halidePlate = defineShape({
   // Diagonal exposure sweep coordinate matching the ribbon path: runs bottom-left (-1.28) to top-right (+1.28).
   float diag = uv.x * 0.72 + uv.y * 0.56;
   float behind = smoothstep(p_sweep + p_sweepW * 0.45, p_sweep - p_sweepW * 0.35, diag);
-  float beam = exp(-pow((diag - p_sweep) / max(p_sweepW * 0.55, 0.06), 2.0) * 2.2);
+  float beam = exp(-pow(abs((diag - p_sweep) / max(p_sweepW * 0.55, 0.06)), 2.0) * 2.2);
 
   // Soft outer enlarger light glow on soft themes only, peaking along the diagonal sweep front.
   float outerFade = (1.0 - smoothstep(0.9, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.88, 1.0, abs(uv.y)));
@@ -81,9 +81,9 @@ export const halidePlate = defineShape({
 
   // Bold cinema film-gate sprocket perforations along the top and bottom margins.
   float sprockCell = fract((uv.x + 1.0) * 4.5);
-  float sprock = smoothstep(0.26, 0.18, abs(sprockCell - 0.5)) * smoothstep(halfH * 0.8, halfH * 0.88, abs(uv.y));
+  float sprock = (1.0 - smoothstep(0.18, 0.26, abs(sprockCell - 0.5))) * smoothstep(halfH * 0.8, halfH * 0.88, abs(uv.y));
 
-  float inside = smoothstep(0.012, -0.012, dInner);
+  float inside = (1.0 - smoothstep(-0.012, 0.012, dInner));
 
   // High-contrast emulsion palette:
   // - Unexposed: crisp pale c0 grains over a deeper c0 bed with subtle c1 facet sparkles

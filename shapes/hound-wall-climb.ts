@@ -29,7 +29,7 @@ export const lanternWall = defineShape({
       float ledge = min(abs(wallY - 0.040) - 0.034, abs(wallY - 0.118) - 0.010);
       float d = max(min(joint, ledge), pool + 0.03);
       vec3 tint = mix(c2, c0, smoothstep(0.0, 0.6, light)) * 0.50;
-      tint = mix(tint, c1 * 0.72, smoothstep(0.12, 0.02, wallY));
+      tint = mix(tint, c1 * 0.72, (1.0 - smoothstep(0.02, 0.12, wallY)));
       return vec4(tint, fillw(d, 0.06) * (EDGE < 0.2 ? 1.0 : 0.74 * smoothstep(0.0, 0.24, -pool)));
     }
     vec3 col = mix(c2, c1, smoothstep(0.56, 0.70, light));

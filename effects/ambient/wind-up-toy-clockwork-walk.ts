@@ -17,8 +17,6 @@ type Params =
   | 'pawlSnap';
 
 const DURATION = 1.6;
-// Half-height of tinplateMainspring shell is 0.58 * bodyQuad; default bodyQuad = 1.2 * 1.38 = 1.656.
-const BASE_HUB = 0.58 * 1.2 * 1.38;
 
 /** Rounded-rectangle outline in [right, up] matching tinplateMainspring's shell silhouette. */
 function roundedBoxOutline(hw: number, hh: number, r: number): [number, number][] {
@@ -119,10 +117,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const own = (part: string): boolean => fx.recoloured(part, true);
   const hot = (part: string): Role => (own(part) ? 'primary' : 'core');
 
-  // Anchor coordinates: riveted tinplate drum left-of-center standing on z = 0, bold brass winding key sliding into its right wall.
+  // Anchor coordinates: riveted tinplate drum left-of-center, bold brass winding key sliding into its right wall.
   const bodyQuad = bodyR * 1.38 * k;
   const drumX = -0.36 * bodyR * k;
-  const drumY = 0.58 * bodyQuad;
+  const drumY = 0;
   const boxDepth = 0.34;
   const boxMidAway = boxDepth * 0.5 * bodyQuad;
   // Compact coaxial ratchet wheel leaves the full coiled mainspring clearly visible around it.
@@ -356,7 +354,6 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.15,
-  center: [0, BASE_HUB],
   kind: 'orbit',
   objects: ['body', 'ratchet', 'key'],
   extentMax: 3.3,

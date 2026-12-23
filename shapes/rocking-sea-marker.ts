@@ -36,18 +36,18 @@ vec4 shape(vec2 uv) {
   float hullA = fillw(hullD, 0.7);
   float side = clamp(b.x / max(hw, 0.01), -1.0, 1.0);
   // Two-tone striped float: the upper hull in c0 and the lower half in c1.
-  float split = smoothstep(0.24, 0.22, b.y);
+  float split = (1.0 - smoothstep(0.22, 0.24, b.y));
   vec3 hullCol = mix(c0, c1, split);
   float lit = clamp(0.72 - 0.34 * side + 0.2 * clamp((b.y + 0.22) / 0.68, 0.0, 1.0), 0.0, 1.0);
   hullCol = clamp(hullCol * (0.72 + 0.42 * lit), 0.0, 1.0);
-  float shine = exp(-110.0 * pow(b.x + 0.40, 2.0)) * smoothstep(-0.05, 0.14, b.y);
+  float shine = exp(-110.0 * pow(abs(b.x + 0.40), 2.0)) * smoothstep(-0.05, 0.14, b.y);
   hullCol = mix(hullCol, c2, 0.38 * shine);
   // White band across the float.
   float bandD = max(ax - hw, max(b.y - 0.37, 0.25 - b.y));
   vec3 bandCol = mix(c2, c1, 0.20 * smoothstep(0.1, 0.9, side));
   hullCol = mix(hullCol, bandCol, fillw(bandD, 0.35));
   // Wet lower edge.
-  float wet = smoothstep(-0.02, -0.22, b.y);
+  float wet = (1.0 - smoothstep(-0.22, -0.02, b.y));
   hullCol = mix(hullCol, c1 * 0.62, 0.55 * wet);
   hullCol = inked(hullCol, hullD);
 
@@ -72,13 +72,13 @@ vec4 shape(vec2 uv) {
   rungD = min(rungD, max(abs(b.y - 1.20) - 0.020, ax - markerLegX(1.20)));
   float trussD = min(legD, min(braceD, rungD));
   float trussA = fillw(trussD, 0.07);
-  float left = smoothstep(0.16, -0.16, b.x);
+  float left = (1.0 - smoothstep(-0.16, 0.16, b.x));
   vec3 trussCol = mix(c1, c0, 0.36 + 0.64 * left);
 
   // Top platform.
   float platD = max(ax - 0.18, max(b.y - 1.63, 1.50 - b.y));
   float platA = fillw(platD, 0.2);
-  vec3 platCol = mix(c1, c0, smoothstep(1.63, 1.50, b.y));
+  vec3 platCol = mix(c1, c0, (1.0 - smoothstep(1.50, 1.63, b.y)));
 
   // Diamond topmark.
   float diaD = (abs(b.x) / 0.20 + abs(b.y - 1.83) / 0.23 - 1.0) * 0.14;
@@ -138,8 +138,8 @@ export const markerBell = defineShape({
   float side = clamp(bx / max(bw, 0.04), -1.0, 1.0);
   float lit = 0.55 - 0.46 * side + 0.25 * (1.0 - t);
   vec3 bellCol = mix(c1, c0, clamp(lit, 0.0, 1.0));
-  float gleam = exp(-90.0 * pow(bx + 0.36 * bw, 2.0));
-  float shine = 0.34 * gleam + 0.5 * p_glint * exp(-18.0 * pow(bx + 0.18 * bw, 2.0));
+  float gleam = exp(-90.0 * pow(abs(bx + 0.36 * bw), 2.0));
+  float shine = 0.34 * gleam + 0.5 * p_glint * exp(-18.0 * pow(abs(bx + 0.18 * bw), 2.0));
   bellCol = mix(bellCol, c2, clamp(shine, 0.0, 0.9));
   bellCol = inked(bellCol, bodyD);
 

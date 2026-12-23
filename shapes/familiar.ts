@@ -43,7 +43,7 @@ export const familiarOrb = defineShape({
   float glint = fillw(dGlint, 0.32) * body;
 
   // Lower crescent shade in c2 keeps depth and readability on light backgrounds.
-  float shade = smoothstep(0.18, -0.82, p.y / max(R, 0.01)) * 0.54;
+  float shade = (1.0 - smoothstep(-0.82, 0.18, p.y / max(R, 0.01))) * 0.54;
   vec3 fillRgb = mix(c0, c2, shade);
   fillRgb = mix(fillRgb, c1, clamp(coreMask * (0.72 + 0.24 * b) + glint * 0.92, 0.0, 1.0));
 

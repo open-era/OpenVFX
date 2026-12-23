@@ -47,7 +47,7 @@ vec4 shape(vec2 uv) {
   float dPlate = (length(bq) - 1.0) * 0.28;
   float plateA = fill(dPlate);
   vec2 wq = (uv - vec2(0.0, -0.30)) / vec2(0.58, 0.16);
-  float well = smoothstep(1.0, 0.3, length(wq));
+  float well = (1.0 - smoothstep(0.3, 1.0, length(wq)));
   vec3 plateC = mix(c2, mix(c0, c1, 0.38), well * (0.35 + 0.45 * ht));
   col = glueOverB(vec4(inked(plateC, dPlate), plateA), col);
 
@@ -177,11 +177,11 @@ vec4 shape(vec2 uv) {
   // Crisp thermal wavefront crest climbing up the water jacket.
   float dFront = abs(yn - front);
   float crestW = max(0.036, 1.5 * px);
-  float crest = (1.0 - smoothstep(0.0, crestW, dFront)) * step(0.15, ht) * smoothstep(0.95, 0.7, cyl);
+  float crest = (1.0 - smoothstep(0.0, crestW, dFront)) * step(0.15, ht) * (1.0 - smoothstep(0.7, 0.95, cyl));
   wallC = mix(wallC, c1, crest * (0.52 + 0.25 * S));
 
   // Soft-theme outer rim contour so the silhouette stays crisp over light backgrounds too.
-  float edgeRim = (1.0 - S) * smoothstep(-0.12, -0.01, dBody) * smoothstep(0.02, -0.02, dBody);
+  float edgeRim = (1.0 - S) * smoothstep(-0.12, -0.01, dBody) * (1.0 - smoothstep(-0.02, 0.02, dBody));
   wallC = mix(wallC, c0, edgeRim * 0.45);
 
   // Specular metallic glint pill on the left belly.
@@ -276,7 +276,7 @@ vec4 shape(vec2 uv) {
   vec3 honeyTone = mix(c0, c2, 0.2 + 0.62 * (1.0 - pr * 0.5));
   vec3 glueC = mix(strawTone, honeyTone, amb);
   glueC = mix(glueC, mix(c0, c1, 0.66 - 0.32 * amb), clamp(rippleAmt + 0.24 * smoothstep(0.62, 1.0, pr), 0.0, 1.0));
-  float flatRing = step(0.60, ripple) * smoothstep(0.92, 0.22, pr);
+  float flatRing = step(0.60, ripple) * (1.0 - smoothstep(0.22, 0.92, pr));
   glueC = mix(glueC, mix(glueC, mix(c0, c1, 0.75 - 0.36 * amb), flatRing * 0.48), S);
 
   // Glossy curved liquid meniscus crescent along upper-left of the glue pool.

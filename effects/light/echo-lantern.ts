@@ -44,10 +44,6 @@ function listen(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const turn = sweep * side * fx.rand.range(0.86, 1.04) * (calm ? 0.3 : 1);
     const length = reach * k;
     const body = housing * k;
-    // Lift the lantern and its sweeps above the floor grid; align the 30°-down flat mesh silhouette with height.
-    const height = 1.65;
-    const back = height * (2 - Math.sqrt(3));
-    const midZ = -back;
     const depthSpan = 0.85 * k * side * (calm ? 0.45 : 1);
     const shutter = (u: number) => smooth((0.96 - u) / 0.075);
     const open = (u: number) => smooth(u / 0.085) * smooth((0.96 - u) / 0.16);
@@ -55,7 +51,7 @@ function listen(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const aimZ = (u: number) => depthSpan * (smooth((u - 0.025) / lag) - 2 * smooth((u - 0.46) / lag));
     const catchLight = (u: number) => Math.exp(-75 * (u - lag - 0.025) ** 2) + Math.exp(-75 * (u - lag - 0.46) ** 2);
     const project = (a: number, x: number, y: number, z: number): Vec3 =>
-      [Math.cos(a) * x - Math.sin(a) * y, height + Math.sin(a) * x + Math.cos(a) * y, midZ + z];
+      [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y, z];
     const focus = (u: number) => smooth((u - 0.03) / lag) * smooth((0.91 - u) / 0.15);
 
     // Split the cone into a coloured penumbra, a bright shaft and two edge rays fanning across 3D depth.
@@ -110,24 +106,24 @@ function listen(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     // Bent 3D bail, glass chamber, turned lathe hood and stepped foot of the hand lantern.
     const lamp = (u: number) => body * open(u);
     fx.mesh({
-      name: 'lantern', pos: [0, back, height], geometry: LANTERN_FOOT, size: lamp, variation: 0,
+      name: 'lantern', pos: [0, 0, 0], geometry: LANTERN_FOOT, size: lamp, variation: 0,
       color: 'secondary', color2: 'accent', color3: 'secondary', rim: 0.48, emissive: soft ? 0.16 : 0.04, fallback: 'none',
     });
     fx.mesh({
-      name: 'lantern', pos: [0, back, height], geometry: LANTERN_HOOD, size: lamp, variation: 0,
+      name: 'lantern', pos: [0, 0, 0], geometry: LANTERN_HOOD, size: lamp, variation: 0,
       color: 'secondary', color2: 'accent', color3: 'secondary', rim: 0.48, emissive: soft ? 0.16 : 0.04, fallback: 'none',
     });
     fx.ribbon({ name: 'lantern', segments: 22, head: shutter, tail: 0,
-      path: (s, u): Vec3 => [lamp(u) * 0.255 * Math.cos(Math.PI * s), height + lamp(u) * (0.46 + 0.36 * Math.sin(Math.PI * s)), midZ + lamp(u) * 0.1 * Math.sin(Math.PI * s)],
+      path: (s, u): Vec3 => [lamp(u) * 0.255 * Math.cos(Math.PI * s), lamp(u) * (0.46 + 0.36 * Math.sin(Math.PI * s)), lamp(u) * 0.1 * Math.sin(Math.PI * s)],
       width: u => 0.075 * lamp(u), color: ['secondary', 'accent', 'secondary'] });
     fx.ribbon({ name: 'lantern', segments: 14, head: shutter, tail: 0,
-      path: (s, u): Vec3 => [0, height + (s - 0.5) * 0.64 * lamp(u), midZ], width: u => 0.62 * lamp(u),
+      path: (s, u): Vec3 => [0, (s - 0.5) * 0.64 * lamp(u), 0], width: u => 0.62 * lamp(u),
       taper: s => 0.76 + 0.24 * Math.sin(Math.PI * s), color: 'secondary' });
     fx.ribbon({ name: 'wick', segments: 14, head: shutter, tail: 0,
-      path: (s, u): Vec3 => [0, height + (s - 0.5) * 0.6 * lamp(u), midZ + lamp(u) * 0.06], width: u => 0.45 * lamp(u),
+      path: (s, u): Vec3 => [0, (s - 0.5) * 0.6 * lamp(u), lamp(u) * 0.06], width: u => 0.45 * lamp(u),
       taper: s => 0.74 + 0.26 * Math.sin(Math.PI * s), color: ['accent', 'core', 'primary'], glow: 0.41 });
     fx.ribbon({ name: 'wick', segments: 10, head: shutter, tail: 0,
-      path: (s, u): Vec3 => [lamp(u) * 0.07 * s * Math.sin(aim(u)), height + lamp(u) * (s - 0.55) * 0.5, midZ + lamp(u) * 0.1 + lamp(u) * 0.04 * s],
+      path: (s, u): Vec3 => [lamp(u) * 0.07 * s * Math.sin(aim(u)), lamp(u) * (s - 0.55) * 0.5, lamp(u) * 0.1 + lamp(u) * 0.04 * s],
       width: u => lamp(u) * (0.15 + 0.09 * catchLight(u)), taper: s => 4 * s * (1 - s) ** 2 + 0.15,
       color: ['primary', 'core'], glow: 0.72 });
   };
@@ -143,7 +139,7 @@ export default defineEffect({
     zh: ['提灯光束追踪声音', '循声探照灯', '守卫听见脚步', '灯光转向声源', '回声提灯'],
   },
   events: ['hit.light'], timing: 'once', duration: 2.2,
-  center: [1.35, 1.65], extent: 2.16, extentMax: 3.34,
+  center: [1.35, 0], extent: 2.16, extentMax: 3.34,
   kind: 'sweep', objects: ['lantern'], elemental: true,
   params: {
     reach: { default: 3.15, min: 2.4, max: 4.1, about: 'Distance from the lantern to the far end of the beam.' },

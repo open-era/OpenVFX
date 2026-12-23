@@ -122,10 +122,10 @@ vec4 shape(vec2 uv) {
   float dAll = min(min(dBody, dBeak), min(dWing, dLegs));
 
   // ---- Shading strictly from c0 (primary), c1 (secondary), c2 (accent)
-  float chestBlend = smoothstep(0.02, 0.36, bp.x) * smoothstep(0.18, -0.18, bp.y);
+  float chestBlend = smoothstep(0.02, 0.36, bp.x) * (1.0 - smoothstep(-0.18, 0.18, bp.y));
   vec3 col = mix(c0, mix(c0, c2, 0.55), chestBlend);
 
-  float tailMask = fillw(dTail, 0.28) * smoothstep(-0.22, -0.45, bp.x);
+  float tailMask = fillw(dTail, 0.28) * (1.0 - smoothstep(-0.45, -0.22, bp.x));
   col = mix(col, c1, tailMask);
 
   float wingMask = fillw(dWing, 0.26);
@@ -204,7 +204,7 @@ vec4 shape(vec2 uv) {
   float grooveMask = fillw(dGrooves, 0.22);
 
   // Shade the kicked sand mound with primary->accent toward the piled rear lip, grooves in secondary
-  float rimGrad = smoothstep(0.15, -0.75, p.x);
+  float rimGrad = (1.0 - smoothstep(-0.75, 0.15, p.x));
   vec3 col = mix(c1, c2, rimGrad * 0.65);
   col = mix(col, c0, grooveMask * 0.92);
 

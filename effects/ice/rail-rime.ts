@@ -16,7 +16,6 @@ export default defineEffect({
   duration: 2.4,
   extent: 1.6,
   extentMax: 2.12,
-  center: [0, 1.014],
   kind: 'creep',
   objects: ['timber'],
   params: {

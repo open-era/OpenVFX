@@ -206,7 +206,7 @@ vec4 shape(vec2 uv) {
 
   // Diagonal specular glint sweep across the crystal facets during the hold phase.
   float sweepPos = p_glint * 2.4 - 1.2;
-  float sheenRaw = exp(-pow((dot(uv, vec2(0.7071, 0.7071)) - sweepPos) * 5.4, 2.0)) * step(0.001, p_glint) * step(p_glint, 0.999);
+  float sheenRaw = exp(-pow(abs((dot(uv, vec2(0.7071, 0.7071)) - sweepPos) * 5.4), 2.0)) * step(0.001, p_glint) * step(p_glint, 0.999);
   float sheen = mix(step(0.40, sheenRaw), sheenRaw, EDGE);
 
   // High-contrast crystal facets: shaded facet c2 (secondary), lit facet c0 (primary), ridge/glint/crack c1 (core).

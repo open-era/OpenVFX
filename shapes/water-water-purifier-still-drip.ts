@@ -60,8 +60,8 @@ vec4 shape(vec2 uv) {
   float dAll = min(dMetal, dBricks);
 
   // Surface detail on the drum: two horizontal rolling ribs + hammered dent shading field.
-  float rib1 = exp(-pow((uv.y + 0.18 + cylBow * 0.35) / 0.045, 2.0));
-  float rib2 = exp(-pow((uv.y - 0.17 + cylBow * 0.35) / 0.045, 2.0));
+  float rib1 = exp(-pow(abs((uv.y + 0.18 + cylBow * 0.35) / 0.045), 2.0));
+  float rib2 = exp(-pow(abs((uv.y - 0.17 + cylBow * 0.35) / 0.045), 2.0));
   float ribs = clamp(rib1 + rib2, 0.0, 1.0);
   float dentField = vnoise(vec2(uv.x * 5.4 + p_seed * 11.3, uv.y * 6.0 - p_seed * 4.7));
   float dentRidge = smoothstep(0.4, 0.78, dentField) * dentAmt * 0.72;

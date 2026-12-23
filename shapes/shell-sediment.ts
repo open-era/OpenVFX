@@ -29,13 +29,13 @@ export const ribbedShell = defineShape({
   float rings = 0.5 + 0.5 * sin(r * 22.0 + p_seed * 3.0 + ph * 2.0);
   vec3 col = mix(c1, c0, 0.42 + 0.50 * crest);
   col = mix(col, c1, 0.10 * rings);
-  col = mix(col, INK, 0.28 * smoothstep(0.60, 0.0, lit));
+  col = mix(col, INK, 0.28 * (1.0 - smoothstep(0.0, 0.60, lit)));
   float crestLine = smoothstep(0.55, 0.95, crest) * smoothstep(0.08, 0.85, r);
-  float rimLine = smoothstep(0.10, 0.0, -dRim) * smoothstep(-0.50, 0.10, crest);
+  float rimLine = (1.0 - smoothstep(0.0, 0.10, -dRim)) * smoothstep(-0.50, 0.10, crest);
   col = mix(col, c2, 0.30 * crestLine + 0.42 * rimLine);
   float speck = smoothstep(0.62, 0.92, vnoise(q * 17.0 + p_seed * 4.0));
   col = mix(col, c2, 0.13 * speck);
-  col = mix(col, c2, 0.35 * smoothstep(0.05, -0.06, boss));
+  col = mix(col, c2, 0.35 * (1.0 - smoothstep(-0.06, 0.05, boss)));
   body = max(body, max(abs(uv.x), abs(uv.y)) - 0.985);
   return vec4(inked(col, body), fill(body));
 }`,
@@ -73,7 +73,7 @@ export const ridgeSilt = defineShape({
   float dust = smoothstep(0.56 - 0.24 * s, 0.78 - 0.22 * s, n) * smoothstep(0.0, 0.30, s);
   // Piles gathered along the scalloped rim and around the hinge boss.
   float rimPile = smoothstep(-0.11, -0.01, dRim) * smoothstep(0.0, 0.45, s) * (0.55 + 0.45 * crest);
-  float bossPile = smoothstep(0.03, -0.08, boss) * smoothstep(0.0, 0.4, s);
+  float bossPile = (1.0 - smoothstep(-0.08, 0.03, boss)) * smoothstep(0.0, 0.4, s);
   float val = max(max(ridge, dust * 0.9), max(rimPile * 0.95, bossPile * 0.85)) * clamp(s * 1.5, 0.0, 1.0);
   float grit = vnoise(q * 27.0 + p_seed * 5.0);
   val -= (grit - 0.5) * 0.10 * smoothstep(0.0, 0.5, s);
@@ -81,7 +81,7 @@ export const ridgeSilt = defineShape({
   float sil = mix(fillw(body, 0.55), fill(body), p_flat);
   float cov = covIn * sil;
   float lit = clamp(0.5 - 0.5 * slope, 0.0, 1.0);
-  vec3 col = mix(c0, c2, 0.55 * smoothstep(0.55, 0.0, lit));
+  vec3 col = mix(c0, c2, 0.55 * (1.0 - smoothstep(0.0, 0.55, lit)));
   col = mix(col, c1, clamp(0.80 * smoothstep(0.38, 0.90, ridge) + 0.30 * dust, 0.0, 1.0));
   float shade = clamp(0.25 * (grit - 0.5) + 0.20 * (1.0 - crest), 0.0, 1.0);
   col = mix(col, c2, shade);

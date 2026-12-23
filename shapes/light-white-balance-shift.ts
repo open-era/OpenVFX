@@ -61,12 +61,12 @@ export const lampWashCone = defineShape({
   }
 
   // Soft themes: velvety volumetric tungsten cone with guaranteed zero quad-edge clipping.
-  float quadSafe = smoothstep(0.98, 0.66, abs(uv.x)) * smoothstep(0.98, 0.66, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.66, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.66, 0.98, abs(uv.y)));
   float feather = 0.14 + 0.1 * p_glow;
   float coneA = smoothstep(feather, -0.1, d);
   // Warm bulb bloom near the top softens when dimmed while the lower honey wash spreads richer & wider.
   float lampDist = length((uv - vec2(0.0, 0.42)) * vec2(1.0, 1.25));
-  float bulbBloom = exp(-pow(lampDist / (0.22 + 0.11 * p_glow), 2.0)) * (1.0 - 0.24 * min(dimPull, 1.6));
+  float bulbBloom = exp(-pow(abs(lampDist / (0.22 + 0.11 * p_glow)), 2.0)) * (1.0 - 0.24 * min(dimPull, 1.6));
   float lowerRich = smoothstep(0.12, 0.88, hT) * (0.65 + 0.35 * dimPull);
 
   float a = clamp((coneA * (0.46 + 0.22 * tempWave + 0.14 * rays * centerT) * (0.58 + 0.34 * p_gain) * (0.66 + 0.34 * lowerRich) + bulbBloom * 0.58) * quadSafe, 0.0, 0.94);
@@ -113,12 +113,12 @@ export const tableHearthPool = defineShape({
     return vec4(inked(col, d), outer);
   }
 
-  float quadSafe = smoothstep(0.98, 0.64, abs(uv.x)) * smoothstep(0.98, 0.64, abs(uv.y));
+  float quadSafe = (1.0 - smoothstep(0.64, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.64, 0.98, abs(uv.y)));
   float feather = 0.15 + 0.1 * p_glow;
   float poolA = smoothstep(feather, -0.14, d);
-  float inner = smoothstep(0.92, 0.16, r);
-  float plateGlint = exp(-pow((r - 0.44) / 0.14, 2.0)) * (0.62 + 0.38 * bands);
-  float wallSpill = exp(-pow((r - 0.82) / 0.16, 2.0)) * (0.45 + 0.55 * br * min(p_dim, 1.5));
+  float inner = (1.0 - smoothstep(0.16, 0.92, r));
+  float plateGlint = exp(-pow(abs((r - 0.44) / 0.14), 2.0)) * (0.62 + 0.38 * bands);
+  float wallSpill = exp(-pow(abs((r - 0.82) / 0.16), 2.0)) * (0.45 + 0.55 * br * min(p_dim, 1.5));
   float a = clamp((poolA * (0.56 + 0.24 * bands) * (0.56 + 0.34 * p_gain) + plateGlint * 0.36 + wallSpill * 0.28) * quadSafe, 0.0, 0.92);
   vec3 col = mix(c0, c1, clamp(inner * 0.85, 0.0, 1.0));
   col = mix(col, c2, clamp(plateGlint * 0.74 + (1.0 - r) * 0.25, 0.0, 1.0));

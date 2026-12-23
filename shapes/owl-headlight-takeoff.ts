@@ -200,8 +200,8 @@ export const headLamp = defineShape({
   float vbar = max(abs(q.x) - 0.045, abs(q.y) - 0.78 * p_flare) - 0.015;
   float spike = min(hbar, vbar);
   float core = r - 0.22;
-  vec3 col = mix(c1, c0, smoothstep(0.44, 0.20, r));
-  col = mix(col, c2, smoothstep(0.30, 0.05, r));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.20, 0.44, r)));
+  col = mix(col, c2, (1.0 - smoothstep(0.05, 0.30, r)));
   if (EDGE < 0.2) {
     float a = max(fillw(lens, 0.28), fillw(spike, 0.05));
     return vec4(inked(col, min(lens, spike) * 2.0), a);
@@ -237,7 +237,7 @@ export const headPool = defineShape({
   }
   float hot = max(fillw(pool, 0.25), fillw(lampPool, 0.16));
   float soft = fillw(spill, 0.5) * 0.16 + halo(max(pool, 0.0), 0.18) * 0.20;
-  float win = smoothstep(0.97, 0.86, max(abs(uv.x), abs(uv.y)));
+  float win = (1.0 - smoothstep(0.86, 0.97, max(abs(uv.x), abs(uv.y))));
   float a = clamp(soft + hot * 0.30, 0.0, 1.0) * win;
   vec3 rgb = mix(c1, c0, clamp(0.55 - pc.x * 0.45, 0.0, 1.0));
   rgb = mix(rgb, c2, clamp(fillw(lampPool, 0.16) * 0.55, 0.0, 1.0));

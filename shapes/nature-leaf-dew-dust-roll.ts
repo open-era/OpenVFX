@@ -35,7 +35,7 @@ vec4 shape(vec2 uv) {
   float vp = (lx - 0.36 * abs(qy)) * 5.0;
   float vein = pow(max(cos(vp * 6.2831853), 0.0), 18.0);
   vein *= smoothstep(0.04, 0.22, abs(qy)) * (1.0 - smoothstep(0.68, 0.94, abs(qy)));
-  vein *= smoothstep(0.98, 0.86, abs(lx));
+  vein *= (1.0 - smoothstep(0.86, 0.98, abs(lx)));
   float detail = clamp(rib + vein * 0.75 * p_vein, 0.0, 1.0);
   col = mix(col, c2, detail);
   return vec4(inked(col, d), fillw(d, 0.35));

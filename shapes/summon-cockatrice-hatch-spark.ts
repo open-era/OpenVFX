@@ -97,7 +97,7 @@ export const hatchEgg = defineShape({
 
   // Crisp edge rim separation so the egg silhouette always reads cleanly against the brooding bed in neon too.
   float rimSpec = smoothstep(0.68, 0.95, lenE) * smoothstep(-0.2, 0.75, e.y - e.x * 0.35);
-  float underBounce = smoothstep(0.15, -0.95, e.y) * clamp(0.2 + 0.22 * p_glow + 0.15 * p_breath, 0.0, 0.65);
+  float underBounce = (1.0 - smoothstep(-0.95, 0.15, e.y)) * clamp(0.2 + 0.22 * p_glow + 0.15 * p_breath, 0.0, 0.65);
   shell = mix(shell, c2, rimSpec * mix(0.28, 0.5, EDGE) + underBounce * 0.28);
 
   shell *= 1.0 - EDGE * (0.24 + 0.46 * smoothstep(0.76, 0.97, lenE));

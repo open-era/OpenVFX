@@ -42,7 +42,7 @@ vec4 shape(vec2 uv) {
   vec2 q = vec2((uv.x - nc.x) / ac, uv.y - nc.y);
   float rn = length(q) / R;
   float ang = atan(q.y, q.x);
-  vec3 face = mix(c1, c0, 0.28 + 0.72 * smoothstep(1.06, 0.08, rn));
+  vec3 face = mix(c1, c0, 0.28 + 0.72 * (1.0 - smoothstep(0.08, 1.06, rn)));
   float ringD = abs(rn - 0.67) - 0.055;
   float starD = rn - p_star * (0.56 + 0.44 * cos(5.0 * ang + 0.35));
   float dotD = rn - 0.105;

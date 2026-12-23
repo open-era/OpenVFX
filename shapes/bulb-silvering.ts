@@ -6,10 +6,9 @@ import { defineShape } from '../core/define.ts';
 
 export type ProfilePoint = readonly [number, number];
 
-/** Height the bulb's screw-base contact tip stands above the effect origin (effect units before size). */
-export const BULB_BASE = 0.874;
-/** Height the pane's lower edge stands above the effect origin (effect units before size). */
-export const PANE_LIFT = 0.80;
+/** Vertical offset of the bulb and pane (0: keep the play's original origin). */
+export const BULB_BASE = 0;
+export const PANE_LIFT = 0;
 
 /** Outer silhouette radius of the glass envelope at each height, bottom to top. */
 export const ENVELOPE_PROFILE: readonly ProfilePoint[] = [

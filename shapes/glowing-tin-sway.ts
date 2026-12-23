@@ -50,7 +50,7 @@ export const tinCan = defineShape({
   col = mix(col, c1, 0.6 * rib);
 
   // Rolling sheen across the curved metal.
-  float sheen = exp(-pow((uv.x - p_gleam * 0.62 + 0.14 * uv.y) / 0.105, 2.0));
+  float sheen = exp(-pow(abs((uv.x - p_gleam * 0.62 + 0.14 * uv.y) / 0.105), 2.0));
   col = mix(col, mix(c0, c2, 0.5), 0.5 * sheen);
 
   // Warm spill from the cutouts lights the metal around them.

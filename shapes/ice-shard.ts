@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
 
   float body = fillw(d, 0.42);
   // Soft frosty aura only in soft-edged themes, faded strictly to zero before the quad border.
-  float border = smoothstep(0.98, 0.74, max(abs(uv.x), abs(uv.y)));
+  float border = (1.0 - smoothstep(0.74, 0.98, max(abs(uv.x), abs(uv.y))));
   float aura = EDGE * p_bloom * border * 0.58 * halo(max(d, 0.0), 0.15);
   float a = max(body, aura);
 

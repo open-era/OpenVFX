@@ -42,8 +42,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.6,
-  // The wall stands on the floor at the effect's origin; rubble falls below its foot and the boards are hoisted above it.
-  center: [0, 1.15],
+  center: [0, -0.25],
   extentMax: 4.2,
   params: {
     boards: { default: 5, min: 3, max: 8, about: 'How many timber boards stand across the wall; fewer are wider. Rounded to a whole number.' },
@@ -87,8 +86,6 @@ export default defineEffect({
     const W = fx.p.span;
     const H = fx.p.height;
     const D = fx.duration;
-    // The wall's centre stands H above the floor at the effect's origin, so its foot sits on the ground.
-    const yc = H;
     // The quad is a little bigger than the wall (the shapes fill 0.94 of it), so the wall's edge keeps its ink outline.
     const size: [number, number] = [W / 0.94, H / 0.94];
     // The raking light enters from the left of the wall and leaves past the right.
@@ -127,7 +124,7 @@ export default defineEffect({
     // The solid concrete slab, whose thickness and beveled edge show from any angle; it dissolves as the wall goes.
     const slabOutline: Vec2[] = [[-W, -H], [W, -H], [W, H], [-W, H]];
     fx.mesh({
-      name: 'wall', size: 1, at: SLAB_AT, pos: [0, 0, yc], fallback: 'none',
+      name: 'wall', size: 1, at: SLAB_AT, pos: [0, 0, 0], fallback: 'none',
       geometry: { kind: 'extrude', outline: slabOutline, depth: WALL_T, bevel: 0.018 },
       color: 'secondary', color2: 'accent', color3: 'core', rim: 0.45, emissive: 0.08,
       erode: (u) => gone(slabTime(u) / D),
@@ -136,13 +133,13 @@ export default defineEffect({
     // The concrete face with everything pressed into it, fixed upright on the slab's front.
     fx.shape(formFace, {
       name: 'wall', size, color: 'secondary', color2: 'accent', color3: 'core', alpha, glow: 0,
-      pos: [0, yc, wallFront + 0.004], facing: 'upright',
+      pos: [0, 0, wallFront + 0.004], facing: 'upright',
       p: { ...wall, ...joints, depth: fx.p.depth, lines: fx.p.lines, knots, beam, shine: fx.p.shine },
     });
     // The cold joint where one pour met the next.
     fx.shape(pourSeam, {
       name: 'pourLine', size, color: 'core', color2: 'primary', color3: 'accent', alpha, glow: 0,
-      pos: [0, yc, wallFront + 0.008], facing: 'upright',
+      pos: [0, 0, wallFront + 0.008], facing: 'upright',
       p: { born, gone, y: seamY, depth: fx.p.depth, wob: 1 },
     });
 
@@ -159,14 +156,14 @@ export default defineEffect({
       const delay = (i / Math.max(1, boards - 1)) * 0.6 * stagger;
       const startT = stripTime(delay, D);
       const endT = stripTime(Math.min(1, delay + delayDen), D);
-      return { geometry, pos: [(xl + xr) / 2, -boardZ, yc + boardY], startT, dur: Math.max(0.12, endT - startT), yaw: (i % 2 === 0 ? 1 : -1) * 1.1 };
+      return { geometry, pos: [(xl + xr) / 2, -boardZ, boardY], startT, dur: Math.max(0.12, endT - startT), yaw: (i % 2 === 0 ? 1 : -1) * 1.1 };
     };
     const planks = Array.from({ length: boards }, (_, i) => boardPlank(i));
 
     // The timber boards' printed faces, over the planks, until each one is released.
     fx.shape(formBoards, {
       name: 'boards', size, color: 'primary', color2: 'accent', color3: 'core', alpha, glow: 0,
-      pos: [0, yc, cardZ], facing: 'upright',
+      pos: [0, 0, cardZ], facing: 'upright',
       p: { ...wall, ...joints, lines: fx.p.lines, knots, stagger, strip },
     });
 
@@ -188,28 +185,28 @@ export default defineEffect({
     const shrink = keys([0, 0.4], [0.12, 1], [0.7, 0.85], [1, 0]);
     fx.sprites({
       name: 'splinters', sprite: 'shard', count: amount * 0.7, at: t0, emit: t1 - t0, life: [0.35, 0.7],
-      from: { shape: 'box', w: 2 * W, h: 2 * H, at: [0, yc] }, dir: UP, spread: Math.PI * 1.4, speed: [0.3, 1.4], gravity: 5, drag: 0.4,
-      flight: { from3d: { shape: 'sphere', at: [0, yc + 0.05, wallFront + 0.12], r: 0.8 * Math.min(W, H) }, tilt: 0.12, dragZ: 0.9 },
+      from: { shape: 'box', w: 2 * W, h: 2 * H, at: [0, 0] }, dir: UP, spread: Math.PI * 1.4, speed: [0.3, 1.4], gravity: 5, drag: 0.4,
+      flight: { from3d: { shape: 'sphere', at: [0, 0.05, wallFront + 0.12], r: 0.8 * Math.min(W, H) }, tilt: 0.12, dragZ: 0.9 },
       depthOffset: (p) => (p.r[2] - 0.5) * 0.35 * p.u,
       size: [0.05, 0.1], aspect: [2, 4], sizeOver: shrink, alphaOver: fade(0.05, 0.3), rot: 'velocity', spin: [-6, 6], color: ['primary', 'secondary'],
     });
     fx.sprites({
       name: 'crumbs', sprite: 'mote', count: amount * 1.1, at: t0, emit: t1 - t0 + 0.2, life: [0.3, 0.6],
-      from: { shape: 'box', w: 2 * W, h: 1.4 * H, at: [0, yc] }, dir: UP, spread: Math.PI * 1.6, speed: [0.1, 0.7], gravity: 3.5, drag: 0.8,
-      flight: { from3d: { shape: 'sphere', at: [0, yc, wallFront + 0.1], r: 0.75 * Math.min(W, H) }, tilt: 0.1, dragZ: 0.8 },
+      from: { shape: 'box', w: 2 * W, h: 1.4 * H, at: [0, 0] }, dir: UP, spread: Math.PI * 1.6, speed: [0.1, 0.7], gravity: 3.5, drag: 0.8,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, wallFront + 0.1], r: 0.75 * Math.min(W, H) }, tilt: 0.1, dragZ: 0.8 },
       depthOffset: (p) => (p.r[2] - 0.5) * 0.3 * p.u,
       size: [0.03, 0.06], sizeOver: shrink, alphaOver: fade(0.05, 0.4), color: ['accent', 'secondary'],
     });
     fx.sprites({
       name: 'dust', sprite: 'puff', count: amount * 0.35, at: t0, emit: t1 - t0 + 0.3, life: [1, 1.6],
-      from: { shape: 'box', w: 2 * W, h: 0.25, at: [0, 0] }, dir: UP, spread: 1.2, speed: [0.2, 0.8], gravity: -0.25, drag: 1.2,
-      flight: { from3d: { shape: 'sphere', at: [0, 0.35, wallFront + 0.08], r: 0.45 * W }, tilt: 0.25, dragZ: 1.2 },
+      from: { shape: 'box', w: 2 * W, h: 0.25, at: [0, -H] }, dir: UP, spread: 1.2, speed: [0.2, 0.8], gravity: -0.25, drag: 1.2,
+      flight: { from3d: { shape: 'sphere', at: [0, -H + 0.35, wallFront + 0.08], r: 0.45 * W }, tilt: 0.25, dragZ: 1.2 },
       depthOffset: (p) => (p.r[2] - 0.5) * 0.3 * p.u,
       size: [0.1, 0.2], sizeOver: keys([0, 0.3], [0.3, 1], [0.7, 0.9], [1, 0]), alphaOver: fade(0.15, 0.6), color: ['secondary', 'primary'], glow: 0.2,
     });
 
     // The low sun that rakes the face.
-    fx.light({ name: 'light', at: BEAM_FROM * D, dur: (BEAM_TO - BEAM_FROM) * D, pos: [0, yc + 0.2], color: 'core', intensity: keys([0, 0], [0.25, 0.8], [0.75, 0.8], [1, 0]), radius: 2.5 * W });
+    fx.light({ name: 'light', at: BEAM_FROM * D, dur: (BEAM_TO - BEAM_FROM) * D, pos: [0, 0.2], color: 'core', intensity: keys([0, 0], [0.25, 0.8], [0.75, 0.8], [1, 0]), radius: 2.5 * W });
 
     fx.sound('heavy', { at: 0.05, volume: 0.45 });
     fx.sound('whoosh', { at: t0 + 0.05, volume: 0.5 });

@@ -32,7 +32,7 @@ export const dustBloom = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float soft = smoothstep(0.2, 0.45, EDGE);
   if (p_density <= 0.002) return vec4(c0, 0.0);
-  float bound = smoothstep(1.0, 0.84, max(abs(uv.x), abs(uv.y))) * smoothstep(1.0, 0.9, length(uv));
+  float bound = (1.0 - smoothstep(0.84, 1.0, max(abs(uv.x), abs(uv.y)))) * (1.0 - smoothstep(0.9, 1.0, length(uv)));
   if (bound <= 0.001) return vec4(c0, 0.0);
 
   vec2 suv = rot2(p_turn) * uv;
@@ -67,7 +67,7 @@ export const dustBloom = defineShape({
 
   // Coverage: solid organic silhouette in flat themes, feathered light in soft ones.
   float hardCov = fill(d);
-  float feather = smoothstep(0.22, -0.06, d);
+  float feather = (1.0 - smoothstep(-0.06, 0.22, d));
   float glowOut = halo(max(d, 0.0), 0.28) * 0.34;
   float cov = mix(hardCov, clamp(feather + glowOut, 0.0, 1.0), soft) * bound;
 

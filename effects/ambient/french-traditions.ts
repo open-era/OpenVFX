@@ -69,7 +69,6 @@ export default defineEffect({
     const { scores: count, bladeAngle, bloom, cutLength, loafSize: S, steam, rise, crumbs } = fx.p as Record<Param, number>;
     const n = fx.intensity;
     const W = HALF * S;
-    const base = 0.38 * W;
     const dur = fx.duration;
     const scores = Math.round(count);
     const geometry = { n: scores, ang: bladeAngle * RAD, len: cutLength, bloom };
@@ -107,24 +106,24 @@ export default defineEffect({
     const back = (profile.length - 1) * sides;
     for (let i = 1; i < sides - 1; i++) indices.push(0, i, i + 1, back, back + i + 1, back + i);
     fx.mesh({
-      name: 'loaf', geometry: { kind: 'custom', positions, normals, indices }, size: size[0], pos: [0, 0, base],
+      name: 'loaf', geometry: { kind: 'custom', positions, normals, indices }, size: size[0], pos: [0, 0, 0],
       color: 'primary', color2: 'secondary', color3: 'accent', fallback: 'none',
     });
     const face = (u: number): number => W * pop(u) * (thickness + 0.002);
     fx.shape(scoredLoaf, {
       name: 'loaf', size, color: 'primary', color2: 'accent', color3: 'secondary',
-      facing: 'upright', pos: u => [0, base, face(u)],
+      facing: 'upright', pos: u => [0, 0, face(u)],
       p: { ...geometry, t: cutTime, open: openAmount },
     });
     fx.shape(loafEars, {
       name: 'ears', size, color: 'gold', color2: 'core',
-      facing: 'upright', pos: u => [0, base, face(u) + W * pop(u) * (0.002 + 0.052 * bloom * openAmount(u))],
+      facing: 'upright', pos: u => [0, 0, face(u) + W * pop(u) * (0.002 + 0.052 * bloom * openAmount(u))],
       p: { ...geometry, t: cutTime, open: openAmount },
     });
     // The blade lives only while it draws.
     fx.shape(loafBlade, {
       name: 'blade', at: dur * CUT0, dur: dur * (CUT1 - CUT0), size: [W, 0.5 * W], color: 'core',
-      facing: 'upright', pos: [0, base, W * (thickness + 0.007)],
+      facing: 'upright', pos: [0, 0, W * (thickness + 0.007)],
       p: { ...geometry, t: (u) => u, open: 0 },
     });
 
@@ -134,7 +133,7 @@ export default defineEffect({
       fx.sprites({
         name: 'steam', sprite: 'puff', at: dur * (OPEN0 + 0.02), count: steam * n, emit: 0.6, life: [0.8, 1.1],
         depthOffset: p => W * (thickness + (p.r[3] - 0.5) * 0.56 * p.u),
-        from: { shape: 'line', from: [-0.55 * W, base + 0.2 * W], to: [0.55 * W, base + 0.3 * W] }, dir: Math.PI / 2, spread: 0.6,
+        from: { shape: 'line', from: [-0.55 * W, 0.2 * W], to: [0.55 * W, 0.3 * W] }, dir: Math.PI / 2, spread: 0.6,
         speed: [0.3 * rise, 0.7 * rise], drag: 0.5, gravity: -0.5 * rise, size: [0.15, 0.26],
         sizeOver: ramp(0.6, 1.5, ease.out), rot: [0, 6.28], wobble: { amp: 0.12, freq: 1.4 },
         color: ['core', 'core', 'secondary'], alpha: 0.6, alphaOver: bump(0.3), glow: 0.1,
@@ -145,7 +144,7 @@ export default defineEffect({
       fx.sprites({
         name: 'crumbs', sprite: 'mote', at: dur * (OPEN0 + 0.02), count: crumbs * n, emit: 0.35, life: [0.4, 0.7],
         depthOffset: p => W * (thickness + (p.r[3] - 0.24) * 0.61 * p.u),
-        from: { shape: 'line', from: [-0.5 * W, base + 0.15 * W], to: [0.5 * W, base + 0.25 * W] }, dir: Math.PI / 2, spread: 2.2,
+        from: { shape: 'line', from: [-0.5 * W, 0.15 * W], to: [0.5 * W, 0.25 * W] }, dir: Math.PI / 2, spread: 2.2,
         speed: [0.6, 1.8], drag: 1.2, gravity: 6, size: [0.05, 0.09], sizeOver: fade(0.1, 0.5),
         color: ['accent', 'accent', 'primary'], glow: 0.2,
       });

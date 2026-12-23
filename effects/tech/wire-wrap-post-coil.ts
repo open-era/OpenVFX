@@ -410,6 +410,23 @@ export default defineEffect({
         seatRing: { off: true },
       },
     },
+    seaweedSwirl: {
+      about: 'A thick green kelp frond swirls loosely upward around a weathered wooden piling, drifting to rest with no metal glint or sparks.',
+      colors: [
+        { at: 0, color: '#1f5a3d' },
+        { at: 0.42, color: '#3f7a38' },
+        { at: 0.72, color: '#7d9a36' },
+        { at: 1, color: '#c6d98c' },
+      ],
+      speed: 0.56,
+      glow: 0,
+      params: { turns: 6, wrapPitch: 0.21, wireTension: 0.3, postSize: 1.22, wireWidth: 0.19, glintSpeed: 0.6, glints: 0, flecks: 0 },
+      parts: {
+        coil: { size: 1.16 },
+        post: { colors: ['#6b5540', '#3a2e24', '#92785b', '#b8a184'] },
+        tool: { off: true }, seatRing: { off: true }, light: { off: true },
+      },
+    },
   },
   source: 'wire-wrap-post-coil/first-turn-round-square-post',
   build(fx) {

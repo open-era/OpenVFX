@@ -65,15 +65,15 @@ vec4 shape(vec2 uv) {
 
   float vPhase = (q.y - y0) * 3.1 - abs(q.x) * 2.6;
   float dVein = (abs(fract(vPhase + 0.18) - 0.5) / 3.1) - veinHalf * 0.78;
-  float inBlade = smoothstep(-0.015, -0.07, dBlade) * smoothstep(0.12, 0.2, t) * smoothstep(0.86, 0.76, t);
+  float inBlade = (1.0 - smoothstep(-0.07, -0.015, dBlade)) * smoothstep(0.12, 0.2, t) * (1.0 - smoothstep(0.76, 0.86, t));
   float veinMask = fillw(dVein, 0.075) * inBlade * 0.88;
 
   // Stem tinted strongly with c2/c1 so it pops clearly on dark and light backdrops.
-  float isStem = smoothstep(0.01, -0.01, dStem - dBlade);
+  float isStem = (1.0 - smoothstep(-0.01, 0.01, dStem - dBlade));
   vec3 col = mix(bladeCol, c2, clamp(max(midMask, veinMask) + isStem * 0.65, 0.0, 0.94));
 
   // Crisp highlight along the sunlit upper edge.
-  float tipRim = smoothstep(0.62, 0.94, t) * smoothstep(0.22, -0.18, q.x) * 0.25;
+  float tipRim = smoothstep(0.62, 0.94, t) * (1.0 - smoothstep(-0.18, 0.22, q.x)) * 0.25;
   col = mix(col, c2, tipRim);
 
   float body = fill(d);

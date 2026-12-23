@@ -150,8 +150,8 @@ vec4 shape(vec2 uv) {
 
   // Crisp curved vertical glass reflection streaks + shoulder dome glint + exhaust pip highlight.
   vec3 sheenCol = mix(c2, clamp(col * 1.55 + (c0 + c1) * 0.35, 0.0, 1.0), p_lightBg);
-  float leftStreak = exp(-pow((uv.x + 0.38) / 0.048, 2.0)) * smoothstep(-0.68, -0.48, uv.y) * (1.0 - smoothstep(0.14, 0.36, uv.y));
-  float rightStreak = exp(-pow((uv.x - 0.42) / 0.028, 2.0)) * smoothstep(-0.60, -0.40, uv.y) * (1.0 - smoothstep(0.08, 0.28, uv.y)) * 0.55;
+  float leftStreak = exp(-pow(abs((uv.x + 0.38) / 0.048), 2.0)) * smoothstep(-0.68, -0.48, uv.y) * (1.0 - smoothstep(0.14, 0.36, uv.y));
+  float rightStreak = exp(-pow(abs((uv.x - 0.42) / 0.028), 2.0)) * smoothstep(-0.60, -0.40, uv.y) * (1.0 - smoothstep(0.08, 0.28, uv.y)) * 0.55;
   float domeGlint = exp(-pow(length((uv - vec2(-0.24, 0.34)) * vec2(1.0, 1.3)) / 0.11, 2.0)) * 0.68;
   float tipGlint = exp(-pow(length(uv - vec2(-0.04, 0.74)) / 0.065, 2.0)) * 0.62;
   float sheenRaw = clamp((leftStreak + rightStreak + domeGlint + tipGlint) * clamp(p_sheen * 0.74, 0.2, 1.2), 0.0, 0.92);

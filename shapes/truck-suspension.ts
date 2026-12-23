@@ -85,7 +85,7 @@ export const truckWheel = defineShape({
   float tread = 0.5 + 0.5 * cos(turn * 14.0);
   rubber = mix(rubber, c1 * 0.13, fillw(treadBand, 0.07) * smoothstep(0.35, 0.75, tread));
   rubber = mix(rubber, c1 * 0.10, 0.7 * fillw(abs(r - 0.76) - 0.018, 0.04));
-  rubber *= 1.0 - 0.28 * p_bulge * smoothstep(-0.5, -0.88, uv.y);
+  rubber *= 1.0 - 0.28 * p_bulge * (1.0 - smoothstep(-0.88, -0.5, uv.y));
   // Metal rim with a dark well and five spokes.
   vec3 metal = mix(c2 * 0.66, c2, smoothstep(-0.6, 0.6, uv.y));
   vec3 col = mix(rubber, c1 * 0.32, fillw(r - 0.55, 0.12));

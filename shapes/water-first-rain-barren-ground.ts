@@ -17,7 +17,7 @@ export const rainDrop = defineShape({
   float rad = mix(r0, r1, pow(h, 0.85));
   float d = (length(vec2(q.x, q.y - (-0.22 + h * 0.64))) - rad) * min(sx, sy);
   float hi = fillw(length(q - vec2(-0.13 * p_radius, -0.19)) - p_radius * 0.16, 0.24) * p_sheen;
-  vec3 body = mix(c0, c2, smoothstep(0.08, -0.35, q.y) * 0.35);
+  vec3 body = mix(c0, c2, (1.0 - smoothstep(-0.35, 0.08, q.y)) * 0.35);
   vec3 col = mix(body, c1, hi * 0.92);
   float a = max(fill(d), EDGE * 0.42 * halo(max(d, 0.0), 0.14));
   return vec4(inked(col, d), a);
@@ -73,7 +73,7 @@ export const dustCrown = defineShape({
   float halfArc = max(0.3, p_spread);
   float aNorm = (ang - 1.5707963) / halfArc;
   float inFan = clamp(aNorm, -1.0, 1.0);
-  float edge = smoothstep(1.0, 0.18, abs(aNorm));
+  float edge = (1.0 - smoothstep(0.18, 1.0, abs(aNorm)));
   float p1 = PLAY * 6.2831853;
   float plumes = 0.55 * (0.5 + 0.5 * cos(inFan * 12.56637 + p1))
                + 0.45 * (0.5 + 0.5 * sin(inFan * 18.84955 - p1 * 1.7));

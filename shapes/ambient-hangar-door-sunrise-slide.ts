@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
 
   // Polished steel wheel groove running along the floor track, catching a glint near the rollers.
   float groove = stroke(q.y + hy - 0.03, PIXEL > 0.0 ? PIXEL * 0.48 : 0.024) * step(abs(q.x), hx * 0.96) * cov;
-  float sheen = smoothstep(0.55, 0.0, abs(q.x - p_sheenX * ASPECT)) * groove;
+  float sheen = (1.0 - smoothstep(0.0, 0.55, abs(q.x - p_sheenX * ASPECT))) * groove;
   float stopMask = fillw(dStop, 0.24);
   float rafterTrim = stroke(q.y - hy + 0.02, PIXEL > 0.0 ? PIXEL * 0.44 : 0.02) * step(abs(q.x), hx * 0.96) * cov;
 

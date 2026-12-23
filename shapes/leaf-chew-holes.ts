@@ -34,17 +34,17 @@ vec4 shape(vec2 uv) {
   float shade = clamp(0.34 + 0.20 * (1.0 - across) + 0.12 * (1.0 - a) + 0.16 * (blotch - 0.5), 0.0, 1.0);
   vec3 paint = mix(c1, c0, shade * (0.86 + 0.16 * grain));
   float arch = (q.y - p_base) - abs(xr) * 1.05;
-  float vein = smoothstep(0.10, 0.0, abs(fract(arch * 2.3 + 0.15) - 0.5));
+  float vein = (1.0 - smoothstep(0.0, 0.10, abs(fract(arch * 2.3 + 0.15) - 0.5)));
   vein *= smoothstep(0.035, 0.13, abs(xr)) * (1.0 - smoothstep(0.70, 0.94, across));
   paint = mix(paint, c2, 0.6 * vein);
-  float fine = smoothstep(0.085, 0.0, abs(fract(arch * 5.6 + 0.3) - 0.5));
+  float fine = (1.0 - smoothstep(0.0, 0.085, abs(fract(arch * 5.6 + 0.3) - 0.5)));
   fine *= smoothstep(0.04, 0.14, abs(xr)) * (1.0 - smoothstep(0.66, 0.92, across));
   paint = mix(paint, c2, 0.24 * fine);
   float rib = abs(xr) - (0.032 - 0.018 * a) * smoothstep(0.0, 0.07, a);
   paint = mix(paint, c2, 0.85 * fillw(rib / SIZE.x, 0.09));
   paint = mix(paint, c2, 0.4 * smoothstep(0.80, 1.0, across));
   float stemM = smoothstep(p_base + 0.06, p_base - 0.02, q.y);
-  vec3 stemPaint = mix(c1, c2, 0.32 + 0.36 * smoothstep(0.035, 0.0, abs(q.x)));
+  vec3 stemPaint = mix(c1, c2, 0.32 + 0.36 * (1.0 - smoothstep(0.0, 0.035, abs(q.x))));
   paint = mix(paint, stemPaint, stemM);
   return vec4(inked(paint, du), fillw(du, 0.62));
 }`,
@@ -139,9 +139,9 @@ export const grub = defineShape({
   float gloss = length((r - vec2(-0.10, 0.14)) * vec2(0.42, 1.6)) - 0.11;
   skin = mix(skin, c1, 0.5 * fillw(gloss, 0.25));
   vec3 headPaint = mix(c2, c0, 0.18 + 0.24 * lit);
-  vec3 paint = mix(skin, headPaint, smoothstep(0.015, -0.02, headD));
-  paint = mix(paint, mix(c2, c1, 0.25), smoothstep(0.02, -0.015, jaws));
-  float legM = smoothstep(0.01, -0.02, legs) * smoothstep(-0.255, -0.30, r.y);
+  vec3 paint = mix(skin, headPaint, (1.0 - smoothstep(-0.02, 0.015, headD)));
+  paint = mix(paint, mix(c2, c1, 0.25), (1.0 - smoothstep(-0.015, 0.02, jaws)));
+  float legM = (1.0 - smoothstep(-0.02, 0.01, legs)) * (1.0 - smoothstep(-0.30, -0.255, r.y));
   paint = mix(paint, mix(c2, c0, 0.25), 0.75 * legM);
   return vec4(inked(paint, d), fillw(d, 0.5));
 }`,

@@ -70,7 +70,7 @@ vec4 shape(vec2 uv) {
   // Inner carved relief face separated from the outer chiseled bevel frame on the front face.
   float bevelW = 0.08 * min(halfSize.x, halfSize.y);
   float dInner = dFront + bevelW;
-  float inFace = smoothstep(0.022, -0.022, dInner) * frontCov;
+  float inFace = (1.0 - smoothstep(-0.022, 0.022, dInner)) * frontCov;
   float onBevel = clamp(frontCov - inFace, 0.0, 1.0);
 
   // Raking studio light from upper-left across bevel facets and carved planes.

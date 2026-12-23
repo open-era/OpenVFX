@@ -20,9 +20,9 @@ vec4 shape(vec2 uv) {
   // Angled shaft of tall-window morning light sweeping left-to-right seamlessly over U in 0..1.
   float diag = uv.x * 0.72 + uv.y * 0.28;
   float wavePos = -1.15 + 2.30 * fract(U * sweep + p_phase);
-  float shaft1 = exp(-pow((diag - wavePos) / 0.34, 2.0));
-  float shaft2 = exp(-pow((diag - (wavePos - 2.30)) / 0.34, 2.0));
-  float shaft3 = exp(-pow((diag - (wavePos + 2.30)) / 0.34, 2.0));
+  float shaft1 = exp(-pow(abs((diag - wavePos) / 0.34), 2.0));
+  float shaft2 = exp(-pow(abs((diag - (wavePos - 2.30)) / 0.34), 2.0));
+  float shaft3 = exp(-pow(abs((diag - (wavePos + 2.30)) / 0.34), 2.0));
   float shaft = clamp(shaft1 + shaft2 + shaft3, 0.0, 1.0);
 
   // Deepen the wall backing (c0 * 0.44) so the gleaming brass bezels and bright glass dials pop with crisp contrast
@@ -136,7 +136,7 @@ vec4 shape(vec2 uv) {
   float ang = atan(dialP.y, dialP.x);
   float gleamAng = -0.85 + TURN * (U * sweep + colFrac * 0.35);
   float bezelSpec = pow(max(0.0, cos(ang - gleamAng)), 5.0) * gloss * (0.45 + 0.55 * dawnPhase);
-  float rimArc = exp(-pow((r - (R - bThick * 1.15)) / max(R * 0.13, 0.02), 2.0)) * clamp(0.48 + 0.52 * dawnLit, 0.0, 1.0);
+  float rimArc = exp(-pow(abs((r - (R - bThick * 1.15)) / max(R * 0.13, 0.02)), 2.0)) * clamp(0.48 + 0.52 * dawnLit, 0.0, 1.0);
 
   // Distinct time-zone hour & minute hands per clock face + crisp cardinal ticks + seamless 1-rev second hand.
   float tzSeed = hash21(vec2(idx + 7.0, floor(p_phase * 89.0)));

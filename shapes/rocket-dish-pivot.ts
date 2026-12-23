@@ -173,7 +173,7 @@ export const dishGlint = defineShape({
   float dCore = r - max(p_core, 0.08);
   float d = min(dStar, dCore);
   float a = max(fillw(d, 0.45), EDGE * 0.55 * halo(r, 0.78));
-  vec3 col = mix(c1, c0, smoothstep(0.62, 0.0, r));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.0, 0.62, r)));
   return vec4(inked(col, d * 2.0), a);
 }`,
 });

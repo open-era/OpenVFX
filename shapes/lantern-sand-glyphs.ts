@@ -26,14 +26,14 @@ export const sandGlyphBed = defineShape({
   float crest = smoothstep(0.05, 0.78, band) * clamp(p_ripples, 0.0, 1.2);
   vec3 col = mix(c0, c1, clamp(crest * 0.72 + grain * 0.16, 0.0, 1.0));
 
-  float wash = smoothstep(0.78, 0.05, length(uv * vec2(0.72, 1.05))) * clamp(p_wash, 0.0, 1.2);
+  float wash = (1.0 - smoothstep(0.05, 0.78, length(uv * vec2(0.72, 1.05)))) * clamp(p_wash, 0.0, 1.2);
   col = mix(col, c2, clamp(wash * 0.46, 0.0, 1.0));
 
   float rim = fillw(d + 0.085, 0.15) * (1.0 - fillw(d + 0.035, 0.15));
   col = mix(col, mix(c0, c2, 0.55), rim * 0.55);
 
   if (EDGE < 0.2) return vec4(inked(col, d), fill(d));
-  return vec4(col, smoothstep(0.05, -0.16, d));
+  return vec4(col, (1.0 - smoothstep(-0.16, 0.05, d)));
 }`,
 });
 

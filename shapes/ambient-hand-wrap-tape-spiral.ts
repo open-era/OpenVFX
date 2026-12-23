@@ -91,12 +91,12 @@ vec4 shape(vec2 uv) {
   float grainBand = smoothstep(0.35, 0.8, grain);
 
   // Warm overhead lamp pool illuminating the centre-top of the bench.
-  float pool = exp(-pow(uv.x / max(0.32 + 0.36 * p_lampSpread, 0.15), 2.0));
+  float pool = exp(-pow(abs(uv.x / max(0.32 + 0.36 * p_lampSpread, 0.15)), 2.0));
   float topEdge = smoothstep(-0.14 * sc, 0.24 * sc, uv.y);
 
   // Contact shadow resting directly beneath the cloth roll at x = p_shadowX.
   float dShadow = length(vec2((uv.x - p_shadowX * sc) * 1.15, (uv.y - 0.16 * sc) * 3.2)) - 0.24 * sc;
-  float shadowMask = (soft > 0.2 ? smoothstep(0.1, -0.08, dShadow) * 0.52 : fillw(dShadow, 0.22) * 0.42);
+  float shadowMask = (soft > 0.2 ? (1.0 - smoothstep(-0.08, 0.1, dShadow)) * 0.52 : fillw(dShadow, 0.22) * 0.42);
 
   // Timber plank body in c0 (secondary), warm lit wood in c1 (primary), crisp lit top bevel in c2 (accent).
   vec3 rgb = mix(c0 * 0.74, mix(c0, c1, 0.65), clamp(pool * (0.45 + 0.45 * topEdge), 0.0, 1.0));
@@ -150,7 +150,7 @@ export const dressingLampPool = defineShape({
     float coneFall = smoothstep(coneHalf * 1.18, coneHalf * 0.22, abs(uv.x)) * belowLamp;
     float beamA = coneFall * (0.28 + 0.24 * clamp(p_sheen, 0.0, 1.3)) * (1.0 - 0.35 * coneT);
     float bulbHalo = 0.58 * halo(max(dBulb, 0.0), 0.28 * sc);
-    float a = max(max(shadeCov, bulbCov), max(beamA, bulbHalo)) * smoothstep(0.98, 0.86, abs(uv.x)) * smoothstep(0.98, 0.86, abs(uv.y));
+    float a = max(max(shadeCov, bulbCov), max(beamA, bulbHalo)) * (1.0 - smoothstep(0.86, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.86, 0.98, abs(uv.y)));
     vec3 beamCol = mix(c1, c0, 0.58 + 0.32 * (1.0 - coneT));
     vec3 shadeCol = mix(c2, c1, smoothstep(-0.1, 0.12, lp.y) * 0.4 + 0.2);
     vec3 rgb = bulbCov > 0.01 ? c0 : (shadeCov > 0.01 ? shadeCol : beamCol);

@@ -165,7 +165,7 @@ vec4 shape(vec2 uv) {
   // diagonal glass sheen across the upper-left corner once the display settles into a steady glow.
   float ctr = 1.0 - clamp(length((su - 0.5) * vec2(1.4, 1.2)), 0.0, 1.0);
   float bright = clamp(p_glow, 0.25, 1.6);
-  float glassDiag = smoothstep(0.14, 0.0, abs((su.x * 0.65 - su.y) + 0.42)) * 0.24;
+  float glassDiag = (1.0 - smoothstep(0.0, 0.14, abs((su.x * 0.65 - su.y) + 0.42))) * 0.24;
   vec3 bgCol = mix(c0 * (0.72 + 0.22 * bright), c1, clamp(ctr * 0.35 + p_flash * 0.68 + glassDiag, 0.0, 0.94));
   vec3 col = mix(bgCol, c2 * 0.32, lcdInk * 0.88);
 

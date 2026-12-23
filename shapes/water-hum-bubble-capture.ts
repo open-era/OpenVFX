@@ -150,7 +150,7 @@ vec4 shape(vec2 uv) {
   // Subtle teardrop pull toward -x while still tethered to the reed eyelet, snapping round on pinch-off.
   float tetherK = clamp(p_tether, 0.0, 1.0);
   vec2 p = uv;
-  float leftPull = smoothstep(0.05, -0.55, p.x) * tetherK;
+  float leftPull = (1.0 - smoothstep(-0.55, 0.05, p.x)) * tetherK;
   p.y *= 1.0 + 0.52 * leftPull;
   p.x /= 1.0 + 0.25 * tetherK;
 

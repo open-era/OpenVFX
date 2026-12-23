@@ -210,7 +210,7 @@ vec4 shape(vec2 uv) {
   flapCol = mix(flapCol, c2, flapRim * (0.50 + 0.45 * catchLight));
 
   // Soft translucent pearly glow outside the lit leaf in soft themes only (kept well clear of quad border).
-  float edgeFade = smoothstep(0.98, 0.76, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y))));
   float flapHalo = (1.0 - S) * EDGE * 0.38 * p_sheen * (0.45 + 0.55 * catchLight) * halo(max(dFlap, 0.0), 0.10) * edgeFade;
   float flapAlpha = max(flapFill * mix(0.88, 1.0, S), flapHalo);
   vec3 flapRgb = flapFill > 0.02 ? inked(flapCol, dFlap) : c2;
@@ -255,7 +255,7 @@ vec4 shape(vec2 uv) {
   float hw = w * spread;
 
   // Longitudinal fade so no quad border ever clips.
-  float lenMask = smoothstep(-0.95, -0.38, q.y) * smoothstep(0.95, 0.30, q.y);
+  float lenMask = smoothstep(-0.95, -0.38, q.y) * (1.0 - smoothstep(0.30, 0.95, q.y));
 
   // Three window-pane shafts separated by soft mullion gaps.
   float rib1 = 1.0 - smoothstep(0.0, hw * 0.38, abs(q.x));

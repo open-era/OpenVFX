@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float dBoreRim = abs(dBore) - max(0.02, 0.75 * PIXEL);
 
   // Cylindrical metallic reflection sheen along upper barrel.
-  float sheen = smoothstep(-0.28, 0.2, uv.y) * smoothstep(0.32, 0.06, uv.y);
+  float sheen = smoothstep(-0.28, 0.2, uv.y) * (1.0 - smoothstep(0.06, 0.32, uv.y));
 
   float pipeFill = fill(dPipe);
   float tipFill = fillw(dTipBand, 0.08);
@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
   float halfH = (0.12 + 0.14 * sin(clamp(sx, 0.0, 1.0) * 3.14159265)) * pow(max(1.0 - clamp(sx, 0.0, 1.0), 0.0), 0.55) * clamp(wParam, 0.0, 2.0) * prop;
   float flatWidthOk = step(0.08, wParam) * step(0.75 * px, max(halfH, 0.001));
   halfH = max(halfH, 0.85 * PIXEL * S * flatWidthOk);
-  float inX = smoothstep(-0.04, 0.06, sx) * smoothstep(1.04, 0.9, sx);
+  float inX = smoothstep(-0.04, 0.06, sx) * (1.0 - smoothstep(0.9, 1.04, sx));
   float dFlame = (abs(wy) - halfH) * inX + (1.0 - inX) * 0.25;
 
   // Mach shock diamonds pulsing along the supersonic jet axis (3 bright diamond nodes).
@@ -160,7 +160,7 @@ vec4 shape(vec2 uv) {
   // Soft-theme luminous afterburner jet: accent backfire fringe + primary blue-white sheath + core Mach diamonds.
   float outerA = max(fillw(dFlame, 0.08), EDGE * 0.68 * halo(max(dFlame, 0.0), 0.09 * clamp(wParam, 0.0, 1.8) + 0.035)) * smoothstep(0.0, 0.15, wParam) * edgeFade;
   float innerCore = fillw(abs(wy) - halfH * 0.45, 0.08) * inX;
-  vec3 softRgb = mix(c2, c0, smoothstep(0.95, 0.2, sx) * 0.75 + 0.2);
+  vec3 softRgb = mix(c2, c0, (1.0 - smoothstep(0.2, 0.95, sx)) * 0.75 + 0.2);
   // Each later burst becomes slightly paler toward c1 while keeping vivid role presence.
   softRgb = mix(softRgb, c1, clamp(max(innerCore * 0.72, machA * 0.92) + (1.0 - heat) * 0.22, 0.0, 0.96));
 
@@ -217,7 +217,7 @@ vec4 shape(vec2 uv) {
   vec2 q = vec2((uv.x - cx) / max(rx, 1e-4), uv.y / max(ry, 1e-4));
   float dRing = abs(length(q) - 1.0) * min(rx, ry);
   float ringW = mix(0.036, 0.008, travel) * clamp(p_size, 0.4, 1.6);
-  float env = smoothstep(0.0, 0.12, local) * smoothstep(0.95, 0.25, local);
+  float env = smoothstep(0.0, 0.12, local) * (1.0 - smoothstep(0.25, 0.95, local));
 
   float softA = max(stroke(dRing, ringW), EDGE * 0.7 * halo(max(dRing, 0.0), ringW * 2.6 + 0.025)) * env * edgeFade;
   vec3 softRgb = mix(c2, c0, smoothstep(-0.04, 0.04, uv.x - cx));

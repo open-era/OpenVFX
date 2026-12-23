@@ -136,7 +136,7 @@ export const locatingPins = defineShape({
   // Vertical metallic specular rib along the shaft + travelling lamp sheen.
   float spine = 1.0 - smoothstep(0.0, rShaft * 0.85, abs(p.x + rShaft * 0.16));
   float glintY = mix(-0.18, p_height * 0.78, clamp(p_slide, 0.0, 1.0));
-  float sheenBand = exp(-pow((p.y - glintY) / 0.24, 2.0)) * clamp(p_glint, 0.0, 2.0);
+  float sheenBand = exp(-pow(abs((p.y - glintY) / 0.24), 2.0)) * clamp(p_glint, 0.0, 2.0);
   float collarMask = 1.0 - smoothstep(-0.02, 0.04, dCollar);
 
   vec3 col = mix(c0, c2, collarMask * 0.72);

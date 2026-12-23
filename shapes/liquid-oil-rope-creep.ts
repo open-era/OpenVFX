@@ -94,7 +94,7 @@ export const oilDrop = defineShape({
   body = mix(body, c1, 0.45 * smoothstep(0.25, 0.82, q.y));
   float hl1 = fillw(length(q - vec2(-0.20, -0.12)) - 0.13, 0.14);
   float hl2 = fillw(length(q - vec2(-0.03, -0.30)) - 0.055, 0.07);
-  float rim = stroke(abs(length(q - bulbC) - 0.43), 0.045) * smoothstep(0.1, -0.5, q.x) * smoothstep(0.1, -0.4, q.y);
+  float rim = stroke(abs(length(q - bulbC) - 0.43), 0.045) * (1.0 - smoothstep(-0.5, 0.1, q.x)) * (1.0 - smoothstep(-0.4, 0.1, q.y));
   body = mix(body, c2, clamp(p_gloss * (hl1 + hl2 + 0.55 * rim), 0.0, 1.0));
   return vec4(inked(body, d * 1.1), fillw(d, 0.34));
 }`,

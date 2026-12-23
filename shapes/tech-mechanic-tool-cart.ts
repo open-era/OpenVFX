@@ -61,7 +61,7 @@ vec4 shape(vec2 uv) {
   float treadSeg = 6.2831853 / 12.0;
   float tk = floor(ang / treadSeg + 0.5);
   float treadLocal = abs(ang - tk * treadSeg);
-  float treadGroove = smoothstep(0.08, 0.02, treadLocal) * step(0.47, r) * step(r, 0.57);
+  float treadGroove = (1.0 - smoothstep(0.02, 0.08, treadLocal)) * step(0.47, r) * step(r, 0.57);
 
   // Steel top mounting plate and angled swivel caster yoke arm descending to the central axle.
   float dPlate = sdRoundBox(p - vec2(-0.08, 0.64), vec2(0.46, 0.095), 0.03);
@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
   float solid = fillw(dAll, 0.28);
 
   // Rim glint sweeping along the upper-right rim arc when the brake locks the wheel.
-  float rimArc = exp(-pow(r - 0.39, 2.0) * 85.0) * smoothstep(-0.2, 0.65, wp.x * 0.7 + wp.y * 0.7);
+  float rimArc = exp(-pow(abs(r - 0.39), 2.0) * 85.0) * smoothstep(-0.2, 0.65, wp.x * 0.7 + wp.y * 0.7);
   float glintBoost = clamp(rimArc * p_glint, 0.0, 1.0);
 
   float edgeFade = 1.0 - smoothstep(0.88, 0.995, max(abs(uv.x), abs(uv.y)));

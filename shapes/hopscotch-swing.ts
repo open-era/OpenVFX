@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
   float a = clamp(max(cov, pen) * p_shade, 0.0, 1.0);
   float smudge = (1.0 - smoothstep(0.02, 0.11, foot)) * 0.32 * p_shade;
   if (smudge > a) { a = smudge; d = min(d, foot - 0.06); }
-  vec3 col = mix(c1, c0, smoothstep(-0.005, -0.09, d));
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(-0.09, -0.005, d)));
   return vec4(col, a);
 }`,
 });

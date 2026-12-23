@@ -77,7 +77,7 @@ export const pegPost = defineShape({
   wood = mix(wood, c2, pow(lit, 4.0) * 0.42);
   float band = stroke(p.y + 0.42, 0.045);
   wood = mix(wood, c2 * 0.75, band * 0.65);
-  float rim = smoothstep(0.0, -0.06, d + 0.02);
+  float rim = (1.0 - smoothstep(-0.06, 0.0, d + 0.02));
   wood = mix(wood, c2, rim * 0.28);
   return vec4(inked(wood, d), fill(d));
 }`,

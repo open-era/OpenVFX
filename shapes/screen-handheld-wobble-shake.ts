@@ -12,12 +12,13 @@ export const strideWarp = defineShape({
     shiftX: 0,
     shiftY: 0,
     tilt: 0,
+    pivotY: 0,
     strength: 1,
   },
   warp: true,
   glsl: `vec2 warp(vec2 uv) {
-  vec2 q = uv * vec2(ASPECT, 1.0);
-  // Subtle horizon rotation around screen centre plus lateral/vertical footfall shift.
+  vec2 q = (uv - vec2(0.0, p_pivotY)) * vec2(ASPECT, 1.0);
+  // Subtle horizon rotation around the jolt pivot plus lateral/vertical footfall shift.
   vec2 rotOff = vec2(-q.y, q.x) * p_tilt * 0.16;
   vec2 off = (vec2(p_shiftX, p_shiftY) * 0.04 + rotOff) * p_strength;
   // Taper cleanly near the far screen rim so sampling never pulls harsh streaks from the border.
@@ -61,7 +62,7 @@ export const parallaxEdge = defineShape({
   // Directional lean accent bar thickens along the side the walker's stride is leaning toward.
   float sideBias = clamp(uv.x * sign(p_lean + 1e-5) * abs(p_lean) * 1.45, 0.0, 1.0);
   float leanStart = min(1.0 - p_width * 0.72, 0.96);
-  float leanZone = smoothstep(leanStart, 1.0, abs(uv.x)) * (0.3 + 0.7 * sideBias) * smoothstep(0.92, 0.25, abs(uv.y)) * smoothstep(0.02, 0.08, p_width);
+  float leanZone = smoothstep(leanStart, 1.0, abs(uv.x)) * (0.3 + 0.7 * sideBias) * (1.0 - smoothstep(0.25, 0.92, abs(uv.y))) * smoothstep(0.02, 0.08, p_width);
   float leanCov = mix(leanZone * 0.65, step(0.32, leanZone) * outerStrip, isFlat);
 
   float cutoff = mix(step(0.01, p_width), step(0.065, p_width), isFlat);

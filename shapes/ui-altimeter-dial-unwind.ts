@@ -89,7 +89,7 @@ vec4 shape(vec2 uv) {
   // Subtle curved cabin glass reflection arc across the upper-left face.
   vec2 gq = rot2(0.55) * (uv - vec2(-0.18, 0.24));
   float dGlass = length(vec2(gq.x * 0.72, gq.y * 2.4)) - 0.34;
-  float glassMask = fillw(dGlass, 0.28) * smoothstep(0.02, -0.05, dInner);
+  float glassMask = fillw(dGlass, 0.28) * (1.0 - smoothstep(-0.05, 0.02, dInner));
   float glassAmp = clamp(p_glassGlint, 0.0, 1.0) * (soft > 0.2 ? 0.34 : 0.28);
   rgb = mix(rgb, c2, glassMask * glassAmp);
 

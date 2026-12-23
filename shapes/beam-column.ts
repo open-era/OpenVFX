@@ -111,7 +111,7 @@ export const beamRing = defineShape({
   float d = (r - p_radius) / max(metric, 1e-4);
 
   // Front half (uv.y < 0) is bolder and hotter than the back half so it wraps around the column.
-  float frontMix = smoothstep(0.3, -0.2, dir.y);
+  float frontMix = (1.0 - smoothstep(-0.2, 0.3, dir.y));
   float w = p_width * mix(1.0 - 0.22 * p_front, 1.0 + 0.18 * p_front, frontMix);
   float vis = smoothstep(0.0, 0.008, p_width);
 

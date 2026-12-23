@@ -15,7 +15,6 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration: 3.6,
-  center: [0, 1.7],
   extent: 2.15, extentMax: 2.75,
   kind: 'creep', objects: ['clay'],
   params: {
@@ -53,22 +52,23 @@ export default defineEffect({
     const clayPaint = fx.recoloured('clay', true);
     const clayColor = clayPaint ? 'primary' : fx.recoloured('clay') ? 'secondary' : 'gold';
     const clayColor2 = clayPaint || !fx.recoloured('clay') ? 'secondary' : 'primary';
-    // Extrude a solid running-bond adobe wall resting on the floor (z = 0) so oblique views show real masonry thickness.
+    // Extrude a solid running-bond adobe wall centred on the origin so oblique views show real masonry thickness.
     const rows = Math.round(courses);
     const wallH = 1.7 * height;
+    const halfH = wallH / 2;
     const rowH = wallH / rows;
     const hw = 0.855 * width;
     const step = 0.035 * width;
     const outline: Vec2[] = [];
     for (let i = 0; i < rows; i++) {
-      const y0 = i === 0 ? 0 : i * rowH + 0.1 * rowH;
-      const y1 = i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH;
+      const y0 = (i === 0 ? 0 : i * rowH + 0.1 * rowH) - halfH;
+      const y1 = (i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH) - halfH;
       const x = hw - (i % 2 === 0 ? 0 : step);
       outline.push([x, y0], [x, y1]);
     }
     for (let i = rows - 1; i >= 0; i--) {
-      const y0 = i === 0 ? 0 : i * rowH + 0.1 * rowH;
-      const y1 = i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH;
+      const y0 = (i === 0 ? 0 : i * rowH + 0.1 * rowH) - halfH;
+      const y1 = (i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH) - halfH;
       const x = -hw + (i % 2 === 0 ? step : 0);
       outline.push([x, y1], [x, y0]);
     }
@@ -85,7 +85,7 @@ export default defineEffect({
       color3: 'accent',
       fallback: 'none',
     });
-    const wallLayer = (zOff: number) => (u: number): Vec3 => [0, 0.85 * h(u), zOff * envelope(u)];
+    const wallLayer = (zOff: number) => (u: number): Vec3 => [0, 0, zOff * envelope(u)];
     fx.shape(clayWallMoss, {
       name: 'clay', facing: 'upright', pos: wallLayer(0.23), size: [w, h], glow: 0,
       color: clayColor, color2: clayColor2, color3: 'accent',

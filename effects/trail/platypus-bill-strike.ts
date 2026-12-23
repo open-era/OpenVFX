@@ -66,9 +66,6 @@ function build(fx: Fx) {
   const height = (t: number) => drift * (1 - progress(t));
   const half = length * k * 0.55;
   const wide = breadth * k * 0.58;
-  // The strike lands at the chest of the target: the whole play sits LIFT above the floor it is previewed on,
-  // and the declared centre moves with it so the flat 2D framing stays exactly where it was.
-  const lift = 1.35;
   // The bill's proportions in space: local outline up is its half-breadth relative to its half-length.
   const aspect = wide / half;
   // Solid bill: a thick paddle, 0.42 of its half-length through its depth, chamfered at the edge.
@@ -82,18 +79,15 @@ function build(fx: Fx) {
   const solidColor: Role = recoloured ? 'secondary' : onLight ? 'light' : 'ink';
   const solidColor2: Role = recoloured ? 'primary' : solidColor;
   const solidColor3: Role = recoloured ? 'accent' : solidColor;
-  // The whole assembly sits BEHIND the play plane by this much (the mesh's away, the ribbons' depth): it balances
-  // the flat 2D projection of a ground mesh (height foreshortened to cos 30 = 0.866, plus half its depth offset).
-  const back = 0.268 * lift;
   // The solid's vertical drift follows the painted face's smooth settle: offset + drag travel approximates
   // drift * (1 - smooth(age / snap)) within about a fifth of the drift over the bill's visible life.
   const driftDrag = 1.426 / snap;
   const driftP = 1.0312;
   const driftC = -1.075;
-  const solidHeight = lift + (drift * driftP) / 0.866;
+  const solidHeight = (drift * driftP) / 0.866;
   const solidRise = (drift * driftC * driftDrag) / 0.866;
-  // The painted face rides just in front of the solid's front face, which sits at -back + radius*depth/2.
-  const faceZ = (_u: number, radius: number) => -back + radius * (billDepth / 2) + 0.012;
+  // The painted face rides just in front of the solid's front face, which sits at radius*depth/2.
+  const faceZ = (_u: number, radius: number) => radius * (billDepth / 2) + 0.012;
 
   // The leading bill's own curves (no lag, full scale): shared by the solid and the leading painted face.
   const leadScale = (u: number) => weight(u * life);
@@ -108,7 +102,7 @@ function build(fx: Fx) {
     name: 'bill', dur: life, variation: 0,
     geometry: billGeo,
     // One-count mesh: rot 0 turns its radial travel onto +x, so the radius curve carries the strike's x motion.
-    pos: [0, back, solidHeight],
+    pos: [0, 0, solidHeight],
     radius: leadX, size: leadRadius,
     lift: solidRise, drag: driftDrag,
     color: solidColor, color2: solidColor2, color3: solidColor3,
@@ -127,8 +121,8 @@ function build(fx: Fx) {
           const t = life * u - span * (1 - s);
           return [
             tip(t) - half * (1.68 - 1.06 * s) * weight(life * u),
-            lift + height(t) + lane * (1 - 0.23 * s * s) * weight(life * u),
-            -back + side * (0.16 + 0.16 * j + 0.12 * s) * weight(life * u),
+            height(t) + lane * (1 - 0.23 * s * s) * weight(life * u),
+            side * (0.16 + 0.16 * j + 0.12 * s) * weight(life * u),
           ];
         },
         width: u => wide * (j ? 0.1 : 0.22) * weight(life * u) * (1 - u * u),
@@ -153,8 +147,8 @@ function build(fx: Fx) {
     fx.shape(platypusBill, {
       name: i ? 'echoes' : 'bill', dur: life,
       pos: i
-        ? (u: number) => [x(u), lift + y(u), -back - (0.16 + 0.26 * old)]
-        : (u: number) => [x(u), lift + y(u), faceZ(u, radius(u))],
+        ? (u: number) => [x(u), y(u), -(0.16 + 0.26 * old)]
+        : (u: number) => [x(u), y(u), faceZ(u, radius(u))],
       facing: 'upright',
       size: [radius, (u: number) => wide * scale(u) * (1 + squash(u))],
       color: i ? 'secondary' : 'primary', color2: i ? 'accent' : 'secondary', color3: 'accent',
@@ -171,7 +165,7 @@ function build(fx: Fx) {
       name: 'contact', at: snap, dur: 0.26, segments: 10,
       path: (s, u) => {
         const r = reachOut * (0.05 + 0.38 * ease.out(u) + 0.61 * s * ease.outCubic(unit(u * 1.6)));
-        return [Math.cos(angle) * r, lift + Math.sin(angle) * r, -back + i * 0.22 * r];
+        return [Math.cos(angle) * r, Math.sin(angle) * r, i * 0.22 * r];
       },
       width: u => 0.29 * reachOut * ease.out(unit(u * 7)) * (1 - u) ** 1.25,
       taper: s => Math.sin(Math.PI * s) ** 0.6,
@@ -190,7 +184,7 @@ export default defineEffect({
     zh: ['鸭嘴兽喙击动态模糊', '鸭嘴兽突击残影', '扁嘴前冲拖影'],
   },
   events: ['hit.light'], timing: 'once', duration: 0.49, elemental: true,
-  kind: 'echo', objects: ['bill'], center: [-1.14, 1.35], extent: 2.1, extentMax: 3.05,
+  kind: 'echo', objects: ['bill'], center: [-1.14, 0], extent: 2.1, extentMax: 3.05,
   params: {
     reach: { default: 1.55, min: 0.95, max: 2.05, about: 'Forward travel to contact in units.' },
     length: { default: 1.52, min: 1.1, max: 1.92, about: 'Length from the soft shield to the tip.' },

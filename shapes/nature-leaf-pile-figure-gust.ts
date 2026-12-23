@@ -86,7 +86,7 @@ vec4 shape(vec2 uv) {
   float bedA = fillw(dBed, 0.38);
   float bodyA = max(moundA, bedA);
 
-  float edgeMask = smoothstep(0.86, 0.62, max(abs(p.x), abs(p.y)));
+  float edgeMask = (1.0 - smoothstep(0.62, 0.86, max(abs(p.x), abs(p.y))));
   float glowA = EDGE * 0.38 * min(rimGain, 1.4) * halo(max(dMound, 0.0), 0.13) * edgeMask * (1.0 - cl);
   float a = max(bodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);
@@ -161,7 +161,7 @@ vec4 shape(vec2 uv) {
   float headA = fillw(dHead, 0.38);
   float bodyA = max(handleA, headA);
 
-  float edgeMask = smoothstep(0.86, 0.60, max(abs(p.x), abs(p.y)));
+  float edgeMask = (1.0 - smoothstep(0.60, 0.86, max(abs(p.x), abs(p.y))));
   float glowA = EDGE * 0.34 * halo(max(dAll, 0.0), 0.12) * edgeMask * (1.0 - cl);
   float a = max(bodyA, glowA);
   if (a < 0.002) return vec4(c0, 0.0);

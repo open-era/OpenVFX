@@ -195,7 +195,7 @@ vec4 shape(vec2 uv) {
   float legMask = fillw(min(dLegL, dLegR), max(0.16, px * 1.3));
 
   vec3 bodyCol = mix(c0, c1, 0.10 + 0.18 * smoothstep(-0.7, 0.7, uv.y));
-  vec3 drawCol = mix(c1, c0, 0.12 + 0.10 * smoothstep(0.5, -0.5, uv.y));
+  vec3 drawCol = mix(c1, c0, 0.12 + 0.10 * (1.0 - smoothstep(-0.5, 0.5, uv.y)));
   vec3 topCol = mix(c0, c1, 0.42);
 
   vec3 col = bodyCol;
@@ -243,7 +243,7 @@ vec4 shape(vec2 uv) {
   float capMask = fillw(dCap, max(0.14, px * 1.2));
   float bulbCore = fillw(dBulb, max(0.14, px * 1.2));
 
-  vec3 shadeCol = mix(c0, c2, 0.42 * smoothstep(0.52, 0.02, uv.y));
+  vec3 shadeCol = mix(c0, c2, 0.42 * (1.0 - smoothstep(0.02, 0.52, uv.y)));
   vec3 baseCol = mix(c1, c0, 0.18);
   vec3 col = baseCol;
   col = mix(col, mix(c1, c0, 0.22), stemMask);

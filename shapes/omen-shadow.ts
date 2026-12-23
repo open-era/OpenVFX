@@ -44,7 +44,7 @@ export const omenShadow = defineShape({
   // Subtle eerie inner eclipse contour catching c0 (primary) inside the waiting shadow.
   float innerRing = mix(
     step(abs(depth - 0.34), 0.09) * 0.44,
-    exp(-pow((depth - 0.34) * 7.5, 2.0)) * 0.48,
+    exp(-pow(abs((depth - 0.34) * 7.5), 2.0)) * 0.48,
     EDGE
   );
   vec3 col = mix(umbra, c0 * 0.82, innerRing);
@@ -57,7 +57,7 @@ export const omenShadow = defineShape({
   col = mix(col, c2, rimMask * mix(0.90, 0.96, EDGE));
 
   // Bright concentric ripple seam where the sinking stone enters the shadow surface.
-  float sinkCore = exp(-pow((length(q) - rad * (0.24 + 0.5 * p_sink)) * 12.0, 2.0)) * p_sink;
+  float sinkCore = exp(-pow(abs((length(q) - rad * (0.24 + 0.5 * p_sink)) * 12.0), 2.0)) * p_sink;
   col = mix(col, c2, clamp(sinkCore * 0.9, 0.0, 1.0));
 
   // Tight luminous outer omen halo on soft themes only, strictly tapered before the quad edge.

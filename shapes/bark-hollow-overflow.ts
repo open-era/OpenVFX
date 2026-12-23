@@ -84,9 +84,9 @@ export const barkHollow = defineShape({
   vec3 col = mix(barkTextured, mix(c1, c0, 0.18), clamp(cavRim * 0.90, 0.0, 1.0));
 
   // Damp mossy patches clinging to the rugged left bark ridge and the wet underside of the spill lip (c2 accent).
-  float mossPatch = smoothstep(-0.12, 0.40, uv.y) * smoothstep(0.30, -0.45, uv.x) * (1.0 - inHollow);
+  float mossPatch = smoothstep(-0.12, 0.40, uv.y) * (1.0 - smoothstep(-0.45, 0.30, uv.x)) * (1.0 - inHollow);
   float mossTex = smoothstep(0.34, 0.70, vnoise(uv * 5.8 + vec2(fract(PLAY * 5.3), 1.9)));
-  float wetLip = smoothstep(0.32, 0.04, length(uv - (lipPos + vec2(-0.04, -0.04)))) * (1.0 - inHollow * 0.45);
+  float wetLip = (1.0 - smoothstep(0.04, 0.32, length(uv - (lipPos + vec2(-0.04, -0.04))))) * (1.0 - inHollow * 0.45);
   col = mix(col, mix(c2, c1, 0.18), clamp(mossPatch * mossTex * 0.78 + wetLip * 0.65, 0.0, 1.0));
 
   // Deep shaded inner bark cavity wall behind the brimming pool.
@@ -147,7 +147,7 @@ export const hollowBrim = defineShape({
   float lipGlint = fillw(length((uv - (lipPos + vec2(-0.08, 0.05))) * vec2(1.0, 1.7)) - 0.12, 0.10);
 
   // Rich liquid shading: deeper near back wall, bright c0 pool, c2 ripple crests, c1 specular meniscus.
-  float depthShade = smoothstep(0.28, -0.14, uv.y);
+  float depthShade = (1.0 - smoothstep(-0.14, 0.28, uv.y));
   vec3 col = mix(c0 * 0.76, c0, depthShade);
   col = mix(col, c2, clamp(crest * 0.64 * (0.55 + 0.35 * waveStrength), 0.0, 0.88));
   col = mix(col, c1, clamp(max(specArc * 0.82, lipGlint * 0.92), 0.0, 1.0));

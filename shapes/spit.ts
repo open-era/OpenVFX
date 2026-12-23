@@ -24,7 +24,7 @@ export const spitGlob = defineShape({
   q.x /= max(p_stretch, 0.5);
   float ph = fract(p_phase * 7.13) * 6.2831853;
   // Mid-air jelly wobble: lateral wag along the tail and harmonic surface ripples.
-  float wag = p_wobble * 0.14 * sin(T * 22.0 - q.x * 4.5 + ph) * smoothstep(0.4, -0.8, q.x);
+  float wag = p_wobble * 0.14 * sin(T * 22.0 - q.x * 4.5 + ph) * (1.0 - smoothstep(-0.8, 0.4, q.x));
   q.y -= wag;
 
   // Taper slightly toward the tail (-x) while keeping the leading nose (+x) plump and bulbous.
@@ -44,8 +44,8 @@ export const spitGlob = defineShape({
   float shade = smoothstep(-0.35, 0.28, qp.y + 0.22 * qp.x);
   vec3 col = mix(c1 * 0.72, c0, shade);
   float specD = length((qp - vec2(0.13, 0.13)) * vec2(1.1, 1.7));
-  float spec = smoothstep(0.18, 0.045, specD);
-  col = mix(col, c2, 0.82 * spec + 0.22 * smoothstep(-0.06, -0.24, d));
+  float spec = (1.0 - smoothstep(0.045, 0.18, specD));
+  col = mix(col, c2, 0.82 * spec + 0.22 * (1.0 - smoothstep(-0.24, -0.06, d)));
   col = mix(col, c0, smoothstep(-0.01, 0.02, d));
   return vec4(inked(col, d * 1.8), alpha);
 }`,
@@ -83,7 +83,7 @@ export const spitSplat = defineShape({
   float lobe = smoothstep(0.04, 0.86, 1.0 - f);
   float finger = pow(lobe, 1.2) * jitter;
   float tipR = p_spread * (0.44 + 0.44 * jitter);
-  float tipBulb = 0.15 * exp(-pow((r - tipR) / 0.13, 2.0)) * lobe;
+  float tipBulb = 0.15 * exp(-pow(abs((r - tipR) / 0.13), 2.0)) * lobe;
   float edge = p_spread * (0.32 + 0.54 * finger) + tipBulb;
 
   // Break up from the centre outward into retreating droplets so flat themes vanish cleanly with no grey ghost.
@@ -154,11 +154,11 @@ export const spitPuddle = defineShape({
     float cyc = fract(T * (1.6 + 0.45 * hash21(vec2(fi, 3.1))) * max(p_fizz, 0.2) + fi * 0.19);
     float rad = (0.045 + 0.095 * cyc) * p_radius;
     float bd = abs(length(uv - bp) - rad);
-    float ringB = smoothstep(0.032, 0.008, bd) * sin(cyc * 3.14159265);
+    float ringB = (1.0 - smoothstep(0.008, 0.032, bd)) * sin(cyc * 3.14159265);
     float dotB = smoothstep(rad, rad * 0.2, length(uv - bp)) * (1.0 - cyc) * 0.65;
     fizzSpot = max(fizzSpot, max(ringB, dotB));
   }
-  col = mix(col, c2, clamp(fizzSpot * (1.0 - 0.7 * p_dry) * smoothstep(0.02, -0.04, d), 0.0, 1.0));
+  col = mix(col, c2, clamp(fizzSpot * (1.0 - 0.7 * p_dry) * (1.0 - smoothstep(-0.04, 0.02, d)), 0.0, 1.0));
   col = mix(col, c0, smoothstep(-0.01, 0.02, d));
   return vec4(inked(col, d * 1.65), alpha);
 }`,

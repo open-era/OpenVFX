@@ -41,8 +41,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const quadW = W * 1.18;
   const quadH = W * 0.88;
-  // Lift the block so its lower pin legs stand cleanly on the floor plane (y = 0) in 3D hosts.
-  const lift = 0.7 * quadH;
   const openScale = (u: number): number => 0.35 + 0.65 * ease.outBack(clamp01(u));
   const openAlpha = flat ? 1 : fade(0.2, 0);
   const shut = closeBlock(flat);
@@ -57,12 +55,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     [hx - ch, cy + hy], [-hx + ch, cy + hy], [-hx, cy + hy - ch], [-hx, cy - hy + ch],
   ];
   const housingBody = { kind: 'extrude', outline: housingOutline, depth: 0.22 * W, bevel: 0.022 * W } as const;
-  const meshPos = [0, 0, lift] as const;
-  const facePos = [0, lift, 0.115 * W] as const;
-  const rockerPos = [0, lift, 0.155 * W] as const;
-  const lampPos = [0, lift, 0.12 * W] as const;
-  const glintPos = [0, lift, 0.185 * W] as const;
-  const ringPos = [0, lift, 0.16 * W] as const;
+  const meshPos = [0, 0, 0] as const;
+  const facePos = [0, 0, 0.115 * W] as const;
+  const rockerPos = [0, 0, 0.155 * W] as const;
+  const lampPos = [0, 0, 0.12 * W] as const;
+  const glintPos = [0, 0, 0.185 * W] as const;
+  const ringPos = [0, 0, 0.16 * W] as const;
 
   // ---- 1. Moulded plastic DIP switch housing with bevelled rim, recessed slots, and metallic pin header legs.
   fx.mesh({
@@ -185,7 +183,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'lamps',
     at: OPEN,
-    pos: [0, lift + quadH * 0.4],
+    pos: [0, quadH * 0.4],
     color: 'accent',
     intensity: (u) => (0.55 + (calm ? 0 : 0.2 * Math.sin(u * Math.PI * 2))) * (0.5 + 0.5 * lampGlow) * k,
     radius: W * (2.2 + 0.6 * lampGlow),
@@ -248,7 +246,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: sparkRate * 0.6,
     life: [0.35, 1],
-    from: { shape: 'box', w: W * 1.5, h: W * 0.55, at: [0, lift - 0.1 * W] },
+    from: { shape: 'box', w: W * 1.5, h: W * 0.55, at: [0, -0.1 * W] },
     depthOffset: (p) => (p.r[3] - 0.5) * W * 0.45 + 0.14 * W,
     dir: Math.PI * 0.5,
     spread: 1.4,
@@ -270,7 +268,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: sparkRate * 0.4,
     life: [0.45, 1],
-    from: { shape: 'box', w: W * 1.6, h: W * 0.8, at: [0, lift + 0.1 * W] },
+    from: { shape: 'box', w: W * 1.6, h: W * 0.8, at: [0, 0.1 * W] },
     depthOffset: (p) => (p.r[3] - 0.5) * W * 0.75 + 0.08 * W,
     speed: [0.15 * W, 0.4 * W],
     gravity: 1.25,
@@ -292,7 +290,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: Math.round(sparksP * 0.65 * k),
     emit: 0.03,
     life: [0.16, 0.28],
-    from: { shape: 'box', w: W * 1.4, h: W * 0.4, at: [0, lift] },
+    from: { shape: 'box', w: W * 1.4, h: W * 0.4 },
     depthOffset: (p) => (p.r[3] - 0.5) * W * 0.5 + 0.14 * W,
     dir: Math.PI * 0.5,
     spread: 1.6,
@@ -337,7 +335,6 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.18,
   extent: 2.25,
-  center: [0, 0.95],
   // At blockWidth 2.3: housing quad reaches 2.3 * 1.18 = 2.71 and falling contact sparks reach ~3.1.
   extentMax: 3.4,
   elemental: true,

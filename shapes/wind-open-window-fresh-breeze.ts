@@ -115,8 +115,8 @@ export const linenPanel = defineShape({
   float sunGrad = clamp(0.28 + 0.56 * nx + 0.26 * bellyRound * (0.4 + 0.6 * breath) - 0.14 * (1.0 - v), 0.0, 1.0);
   float softFold = mix(0.80, 1.12, smoothstep(0.10, 0.90, pleat));
   float lightVal = clamp(sunGrad * softFold, 0.0, 1.0);
-  float hemRim = smoothstep(0.14, 0.0, abs(uv.y - yHem)) * (0.50 + 0.50 * breath);
-  float rightRim = smoothstep(0.16, 0.0, abs(uv.x - xRight)) * (0.35 + 0.65 * breath);
+  float hemRim = (1.0 - smoothstep(0.0, 0.14, abs(uv.y - yHem))) * (0.50 + 0.50 * breath);
+  float rightRim = (1.0 - smoothstep(0.0, 0.16, abs(uv.x - xRight))) * (0.35 + 0.65 * breath);
 
   // c2 (secondary) soft cool shadow near left jamb, c1 (primary) main pale linen, c0 (core) sunlit belly & hem.
   vec3 linenCol = mix(c2, c1, smoothstep(0.14, 0.54, lightVal));

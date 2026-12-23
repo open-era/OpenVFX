@@ -117,8 +117,8 @@ vec4 shape(vec2 uv) {
   float slope = p_bend * 4.0 * (1.0 - 2.0 * s) / (2.0 * A);
   float dC = (uv.y - yc) / sqrt(1.0 + slope * slope);
   // Brush pressure along the stroke: loaded bulb at the heel, full belly, thinning tail, wet bulge at the head.
-  float head = exp(-pow((s - p_draw) * 13.0, 2.0)) * (1.0 - smoothstep(0.94, 1.0, p_draw));
-  float heel = exp(-pow((s - 0.05) * 11.0, 2.0));
+  float head = exp(-pow(abs((s - p_draw) * 13.0), 2.0)) * (1.0 - smoothstep(0.94, 1.0, p_draw));
+  float heel = exp(-pow(abs((s - 0.05) * 11.0), 2.0));
   float prof = (0.24 + 0.76 * pow(max(0.0, 1.0 - s), 0.58)) * (0.52 + 0.48 * smoothstep(0.0, 0.08, s));
   float w = p_width * prof * (1.0 + 0.34 * head + 0.18 * heel);
   // Ragged, wobbling edge of a brush loaded with ink.

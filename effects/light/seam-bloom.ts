@@ -307,6 +307,16 @@ export default defineEffect({
         sparks: { size: 0.75 },
       },
     },
+    caveGlow: {
+      about: 'Soft pale light seeps slowly through one broad stone crevice without flashing seam lines, flares, sparks or rising mist.',
+      colors: ['#e2f1ff', '#c4dcec', '#fff4dc', '#ffffff'],
+      edge: 0.92,
+      intensity: 0.68,
+      glow: 0.7,
+      speed: 0.6,
+      params: { radius: 2.0, density: 1.1, thickness: 1.5, bloom: 1.8, speed: 0.55, nodes: 0, sparks: 0, petals: 0 },
+      parts: { seams: { off: true }, bloom: { speed: 1.15 } },
+    },
   },
   build(fx) {
     make(fx, false);

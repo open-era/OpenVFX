@@ -44,7 +44,7 @@ export const iceShelfSlab = defineShape({
     float fi = float(i);
     if (fi < count) {
       float t = fract((fi + 0.5) / count + U * drift + ph);
-      float env = smoothstep(0.0, 0.15, t) * smoothstep(1.0, 0.85, t);
+      float env = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.85, 1.0, t));
       float px = (t - 0.5) * 1.62;
       float dx = (uv.x - px) / (0.25 + 0.08 / count);
       float wake = clamp((uv.x - px) * driftBias * 4.0, -0.35, 0.35);
@@ -95,7 +95,7 @@ export const iceShelfSlab = defineShape({
 
   // Soft themes add an ambient subsurface glow halo under the warm shelf lip; flat themes stay strictly solid.
   float boxMask = 1.0 - smoothstep(0.84, 0.99, max(abs(uv.x), abs(uv.y)));
-  float underMask = smoothstep(0.22, -0.45, uv.y);
+  float underMask = (1.0 - smoothstep(-0.45, 0.22, uv.y));
   float glowA = (1.0 - S) * EDGE * 0.60 * halo(max(d, 0.0), 0.25) * underMask * boxMask * (0.38 + 0.62 * clamp(heat, 0.0, 1.0)) * breath * op;
 
   float cover = max(body, glowA);
@@ -161,7 +161,7 @@ export const heatPillars = defineShape({
     float fi = float(i);
     if (fi < count) {
       float t = fract((fi + 0.5) / count + U * drift + ph);
-      float env = smoothstep(0.0, 0.15, t) * smoothstep(1.0, 0.85, t);
+      float env = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.85, 1.0, t));
       float colVar = 0.88 + 0.20 * sin(fi * 2.7 + ph * 5.0);
       float nominalW = baseW * env * colVar;
       // Skip edge-wrapping pillars once they thin below minW so flat styles never draw a 1-pixel ink hair.

@@ -72,8 +72,8 @@ vec4 shape(vec2 uv) {
   col = mix(col, c1 * 0.85, clamp(inBevel * 0.70 + sideBand * 0.42, 0.0, 0.85));
 
   // Specular highlight along top rim chamfer and bottom lip of the digit window.
-  float topChamfer = exp(-pow((p.y - (outer.y - 0.055)) / 0.04, 2.0)) * step(abs(p.x), outer.x - 0.05);
-  float winLip = exp(-pow((p.y - (winCenter.y - winHalf.y - 0.022)) / 0.025, 2.0)) * step(abs(p.x - winCenter.x), winHalf.x);
+  float topChamfer = exp(-pow(abs((p.y - (outer.y - 0.055)) / 0.04), 2.0)) * step(abs(p.x), outer.x - 0.05);
+  float winLip = exp(-pow(abs((p.y - (winCenter.y - winHalf.y - 0.022)) / 0.025), 2.0)) * step(abs(p.x - winCenter.x), winHalf.x);
   col = mix(col, c2, clamp((topChamfer * 0.52 + winLip * 0.38) * (1.0 - flatMode * 0.35), 0.0, 0.75));
 
   // Calibrated vernier graduation ticks etched along the top bezel strip.
@@ -206,7 +206,7 @@ vec4 shape(vec2 uv) {
   float tStart = p_startU + colFromRight * p_delayU;
   float rawProg = clamp((U - tStart) / max(p_rollU, 0.04), 0.0, 1.0);
   float prog = isCarryingCol > 0.5 ? easeRoll(rawProg) : 0.0;
-  float activeGlow = isCarryingCol * exp(-pow((rawProg - 0.50) / 0.40, 2.0)) * step(0.001, rawProg);
+  float activeGlow = isCarryingCol * exp(-pow(abs((rawProg - 0.50) / 0.40), 2.0)) * step(0.001, rawProg);
 
   // Cylindrical drum shading: deeper recessed well on dark backdrop, brighter luminous drum on light backdrop so core numerals pop!
   float cylBase = sqrt(max(0.05, 1.0 - localY * localY * 0.78));
@@ -233,14 +233,14 @@ vec4 shape(vec2 uv) {
   float dIn = prog > 0.001 ? sdDigit7(pIn, nextDigit, th) : 10.0;
   float dNum = min(dOut, dIn);
 
-  float numMask = fillw(dNum, 0.15) * smoothstep(1.0, 0.76, abs(localY));
-  float numGlow = EDGE * 0.38 * (1.0 - 0.5 * p_lightBg) * halo(max(dNum, 0.0), 0.15) * smoothstep(1.0, 0.70, abs(localY));
+  float numMask = fillw(dNum, 0.15) * (1.0 - smoothstep(0.76, 1.0, abs(localY)));
+  float numGlow = EDGE * 0.38 * (1.0 - 0.5 * p_lightBg) * halo(max(dNum, 0.0), 0.15) * (1.0 - smoothstep(0.70, 1.0, abs(localY)));
 
   // Fine vernier sub-graduation marks along the right margin of the rightmost drum.
   float isRightmost = step(colFromRight, 0.25);
   float vY = (localY - prog * pitch) * 5.0;
   float dVern = max(abs(fract(vY + 0.5) - 0.5) * 0.2 - max(0.026 * p_ticks, 0.8 * px), abs(localX - 0.76) - 0.14);
-  float vernMask = isRightmost * fillw(dVern, 0.12) * smoothstep(1.0, 0.75, abs(localY));
+  float vernMask = isRightmost * fillw(dVern, 0.12) * (1.0 - smoothstep(0.75, 1.0, abs(localY)));
 
   vec3 numCol = mix(c1, mix(c1, c2, 0.22), activeGlow * (1.0 - p_lightBg));
   vec3 col = mix(drumCol, numCol, clamp(max(numMask, numGlow * 0.55), 0.0, 1.0));
@@ -393,7 +393,7 @@ vec4 shape(vec2 uv) {
   float waveEnv = sin(clamp(p_sweep, 0.0, 1.0) * 3.1415926);
   float dWave = abs(p.x - waveX) - (0.068 + 0.028 * min(p_strength, 1.8));
   float aWaveFlat = fillw(dWave, 0.14) * inTopTrack * step(0.12, waveEnv);
-  float aWaveSoft = exp(-pow((p.x - waveX) / 0.14, 2.0)) * waveEnv * max(onBezel, 0.22 * inCasing);
+  float aWaveSoft = exp(-pow(abs((p.x - waveX) / 0.14), 2.0)) * waveEnv * max(onBezel, 0.22 * inCasing);
   float aWave = mix(aWaveSoft, aWaveFlat, flatMode);
 
   // Diagonal lock-in brass polish gleam gliding cleanly across the metal bezel (never hiding the digits!).
@@ -402,7 +402,7 @@ vec4 shape(vec2 uv) {
   float gleamEnv = sin(clamp(p_gleam, 0.0, 1.0) * 3.1415926);
   float dGleam = abs(diag) - 0.055;
   float aGleamFlat = fillw(dGleam, 0.14) * onBezel * step(0.15, gleamEnv) * step(winCenter.y - winHalf.y * 0.1, p.y);
-  float aGleamSoft = exp(-pow(diag / 0.11, 2.0)) * gleamEnv * max(onBezel, 0.24 * inCasing);
+  float aGleamSoft = exp(-pow(abs(diag / 0.11), 2.0)) * gleamEnv * max(onBezel, 0.24 * inCasing);
   float aGleam = mix(aGleamSoft, aGleamFlat, flatMode);
 
   float cover = clamp(max(aWave * 0.85, aGleam * 0.95), 0.0, 1.0);

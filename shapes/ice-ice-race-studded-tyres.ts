@@ -48,7 +48,7 @@ vec4 shape(vec2 uv) {
   // Crisp metallic specular bar down the left flank and gleaming carbide pin tip.
   float dStreak = sdTaper(q, vec2(-0.12, 0.36), vec2(-0.04, -0.48), 0.045, 0.024);
   float streakA = fillw(dStreak / 1.36, 0.12);
-  float tipHot = smoothstep(-0.20, -0.58, q.y) * (0.48 + 0.52 * clamp(p_glint, 0.0, 1.0));
+  float tipHot = (1.0 - smoothstep(-0.58, -0.20, q.y)) * (0.48 + 0.52 * clamp(p_glint, 0.0, 1.0));
   col = mix(col, c2, clamp(max(streakA * 0.8, tipHot), 0.0, 1.0));
 
   float a = max(fill(dUv), EDGE * 0.34 * halo(max(dUv, 0.0), 0.10));
@@ -107,7 +107,7 @@ export const iceCrater = defineShape({
   // c0 deep bite pit -> c1 pale packed-snow crater rim -> c2 crisp luminous fracture lines.
   float onRim = smoothstep(-0.08, 0.14, dPit);
   vec3 col = mix(c0, c1, onRim);
-  col = mix(col, c2, clamp(max(crackA * 0.9, smoothstep(0.06, -0.02, abs(dRim)) * 0.55), 0.0, 1.0));
+  col = mix(col, c2, clamp(max(crackA * 0.9, (1.0 - smoothstep(-0.02, 0.06, abs(dRim))) * 0.55), 0.0, 1.0));
 
   float inkD = dAll * max(1.0, 0.13 / max(outerR / 1.36, 0.15));
   return vec4(inked(col, inkD), a);

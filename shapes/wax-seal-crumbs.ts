@@ -17,7 +17,7 @@ vec4 shape(vec2 uv) {
   float r = length(uv);
   float outer = 0.69 + 0.095 * sealLobe(ang, p_seed);
   // The lower rim is eaten upward where the crumbs break away.
-  float low = smoothstep(0.55, -0.95, uv.y);
+  float low = (1.0 - smoothstep(-0.95, 0.55, uv.y));
   float bite = p_wear * low * (0.36 + 0.10 * sin(5.0 * ang + 2.1 * p_seed) + 0.06 * sin(9.0 * ang - p_seed));
   float d = r - (outer - bite);
   float key = clamp(0.5 + 0.5 * (0.72 * uv.y - 0.46 * uv.x), 0.0, 1.0);
@@ -28,10 +28,10 @@ vec4 shape(vec2 uv) {
   // Raised rim band, lighter along the lit side with a shadowed inner edge.
   float rim = smoothstep(0.52, 0.60, r);
   col = mix(col, mix(c0, c1, 0.35 * (1.0 - key)), 0.42 * rim);
-  float innerEdge = smoothstep(0.018, 0.0, abs(r - 0.52) - 0.012);
+  float innerEdge = (1.0 - smoothstep(0.0, 0.018, abs(r - 0.52) - 0.012));
   col = mix(col, c1 * 0.6, 0.42 * innerEdge);
   // Recessed centre field.
-  float pond = smoothstep(0.50, 0.46, r);
+  float pond = (1.0 - smoothstep(0.46, 0.50, r));
   col = mix(col, c1, 0.46 * pond);
   // Shadow cast by the raised blossom mark (offset to the lower right).
   float shadow = fillw(length(uv - vec2(0.04, -0.05)) - petalAt(uv - vec2(0.04, -0.05), p_seed) - 0.02, 0.2);

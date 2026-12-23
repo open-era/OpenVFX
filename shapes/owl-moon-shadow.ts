@@ -103,23 +103,23 @@ vec4 shape(vec2 uv) {
 
   vec3 wood = mix(c1, c0, 0.24 + 0.30 * smoothstep(-0.6, 0.5, uv.x)) * 0.36;
   wood *= 0.78 + 0.42 * vnoise(vec2(uv.x * 4.0, uv.y * 20.0) + PLAY * 8.0);
-  float woodRim = smoothstep(-0.07, -0.01, dBranch) * smoothstep(0.5, -0.5, uv.x);
+  float woodRim = smoothstep(-0.07, -0.01, dBranch) * (1.0 - smoothstep(-0.5, 0.5, uv.x));
   wood = mix(wood, mix(c2, c1, 0.3), 0.70 * woodRim);
   vec3 rgb = wood;
   float mask = mBranch;
 
   float feather = vnoise(vec2(uv.x * 15.0 + uv.y * 5.0, uv.y * 7.0) + PLAY * 5.0);
-  float moonSide = clamp(smoothstep(0.30, -0.62, uv.x) * (0.42 + 0.58 * smoothstep(-0.6, 0.65, uv.y)), 0.0, 1.0);
+  float moonSide = clamp((1.0 - smoothstep(-0.62, 0.30, uv.x)) * (0.42 + 0.58 * smoothstep(-0.6, 0.65, uv.y)), 0.0, 1.0);
   vec3 body = mix(c1, c0, 0.26) * 0.40;
   body *= 0.82 + 0.34 * feather;
   float rim = smoothstep(-0.15, -0.018, dOwl) * (0.30 + 0.70 * moonSide);
   body = mix(body, mix(c2, c1, 0.16), 0.90 * rim);
   float fleck = smoothstep(0.58, 0.80, vnoise(vec2(uv.x * 13.0, uv.y * 6.5) + PLAY * 4.0));
-  body = mix(body, c2, 0.50 * fleck * (0.35 + 0.65 * moonSide) * smoothstep(0.10, -0.30, uv.y));
-  float brow = smoothstep(0.045, 0.0, abs(length((uv - vec2(0.0, 0.34)) * vec2(1.0, 1.12)) - 0.33)) * smoothstep(0.30, 0.42, uv.y);
+  body = mix(body, c2, 0.50 * fleck * (0.35 + 0.65 * moonSide) * (1.0 - smoothstep(-0.30, 0.10, uv.y)));
+  float brow = (1.0 - smoothstep(0.0, 0.045, abs(length((uv - vec2(0.0, 0.34)) * vec2(1.0, 1.12)) - 0.33))) * smoothstep(0.30, 0.42, uv.y);
   body = mix(body, mix(c2, c1, 0.35), 0.36 * brow * (0.35 + 0.65 * moonSide));
   float seam = abs(abs(uv.x) - (0.26 + 0.10 * (uv.y + 0.10))) - 0.022;
-  float seamM = smoothstep(0.03, 0.0, seam) * smoothstep(0.20, -0.30, uv.y) * step(uv.y, 0.14);
+  float seamM = (1.0 - smoothstep(0.0, 0.03, seam)) * (1.0 - smoothstep(-0.30, 0.20, uv.y)) * step(uv.y, 0.14);
   body = mix(body, mix(c1, c0, 0.4) * 0.28, 0.75 * seamM);
   // Eyes: pale discs with a dark slit pupil and a small glint.
   float de = min(length(uv - vec2(0.20, 0.34)), length(uv - vec2(-0.20, 0.34)));
@@ -153,7 +153,7 @@ export const nightMoon = defineShape({
   float ring = EDGE > 0.2 ? halo(max(r - 0.46, 0.0), p_halo) * 0.68 : 0.0;
   float maria = vnoise(uv * 3.2 + PLAY * 6.0);
   float mott = smoothstep(0.42, 0.68, maria);
-  vec3 face = mix(c1, c0, 0.55 + 0.35 * smoothstep(0.62, 0.05, r));
+  vec3 face = mix(c1, c0, 0.55 + 0.35 * (1.0 - smoothstep(0.05, 0.62, r)));
   face = mix(face, c2, clamp(0.10 + 0.55 * mott + 0.60 * smoothstep(0.28, 0.48, r), 0.0, 0.85));
   vec3 rgb = mix(c2, face, body);
   rgb = inked(rgb, d);

@@ -125,7 +125,7 @@ export default defineEffect({
     en: ['two insects trading light rings', 'firefly ring exchange', 'glow bugs passing halos', 'firefly courtship signals'],
     zh: ['两只萤火虫互传光环', '昆虫交换光圈', '萤火虫求偶信号'],
   },
-  events: ['ambient.fireflies'], elemental: true, kind: 'pathpulse', objects: ['fireflies'],
+  events: ['ambient.fireflies'], elemental: true, kind: 'rings', objects: ['fireflies'],
   timing: 'loop', duration: 2, release: 0.36, extent: 2.55, extentMax: 3.55,
   params: {
     spacing: { default: 1.54, min: 1.1, max: 2, about: 'Distance from the midpoint to each hovering firefly.' },
@@ -145,6 +145,9 @@ export default defineEffect({
       params: { spacing: 1.15, radius: 0.78, arch: 0.88, hover: 0.46, echoes: 1 }, speed: 0.72, colors: ['#ff709b', '#a64091', '#ffc953'] },
     rapidRelay: { about: 'A fast chain of small blue rings runs almost straight between distant fireflies.',
       params: { spacing: 1.95, radius: 0.47, arch: 0.1, echoes: 3, flight: 0.56 }, speed: 1.3, colors: ['#4de6ff', '#5765ce', '#70ffb9'] },
+    sharedHalo: { about: 'Two close fireflies hover inside one broad golden halo that pulses around them both.',
+      params: { spacing: 1.85, repel: 0.12, radius: 0.84, width: 0.24, hover: 0.46, flight: 0.84, echoes: 1, insectSize: 0.76 },
+      speed: 0.85, colors: ['#ffd166', '#ff6f91', '#74e0ff'] },
   },
   build, reduced: build,
 });

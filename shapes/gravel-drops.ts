@@ -53,9 +53,9 @@ vec4 shape(vec2 uv) {
   float grain = vnoise(uv * 27.0 + h * 17.0);
   float fleck = vnoise(uv * 61.0 - h * 9.0);
   vec3 stone = tone * (0.74 + 0.28 * lit + 0.08 * (grain - 0.5) + 0.05 * (fleck - 0.5));
-  float hi = smoothstep(0.30, 0.02, length(cn - vec2(-0.38, 0.42)));
+  float hi = (1.0 - smoothstep(0.02, 0.30, length(cn - vec2(-0.38, 0.42))));
   stone = mix(stone, mix(tone, c2, 0.45) * 1.20, 0.24 * hi * (0.35 + 0.65 * h));
-  float low = smoothstep(-0.25, -0.75, dot(cn, vec2(-0.55, 0.83)));
+  float low = (1.0 - smoothstep(-0.75, -0.25, dot(cn, vec2(-0.55, 0.83))));
   stone *= 1.0 - 0.18 * low;
   vec3 soil = gravelTone(fract(h * 5.3 + 0.17)) * 0.5;
   vec3 rgb = mix(soil, inked(stone, d * 4.0), fillw(d, 0.14));
@@ -118,9 +118,9 @@ vec4 shape(vec2 uv) {
   float grain = vnoise(uv * 27.0 + h * 17.0);
   vec3 water = mix(c2, c0, 0.35);
   vec3 stone = tone * (0.30 + 0.20 * lit + 0.06 * (grain - 0.5));
-  float low = smoothstep(-0.25, -0.75, dot(cn, vec2(-0.55, 0.83)));
+  float low = (1.0 - smoothstep(-0.75, -0.25, dot(cn, vec2(-0.55, 0.83))));
   stone *= 1.0 - 0.18 * low;
-  float shine = smoothstep(0.34, 0.03, length(cn - vec2(-0.34, 0.42)));
+  float shine = (1.0 - smoothstep(0.03, 0.34, length(cn - vec2(-0.34, 0.42))));
   float glossy = smoothstep(0.42, 0.78, hash21(vec2(h * 31.0, 2.3)));
   stone = mix(stone, mix(tone, water, 0.85) * 1.45, shine * glossy * 0.9);
   stone = mix(stone, c2 * (0.14 + 0.18 * lit), 0.12);

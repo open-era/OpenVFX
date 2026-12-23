@@ -58,7 +58,7 @@ vec4 shape(vec2 uv) {
   float t = T * p_motion;
   float xs = uv.x;
   float ys = uv.y;
-  float across = smoothstep(0.32, -0.95, uv.y);
+  float across = (1.0 - smoothstep(-0.95, 0.32, uv.y));
   float band = 0.5 + 0.5 * sin(3.1 * ys + 1.1 * sin(2.2 * xs + 0.6 * t) + 0.45 * t);
   float lane = 0.5 + 0.5 * sin(4.4 * xs - 1.7 * ys + 0.9 * sin(2.8 * ys + t));
   vec3 col = mix(c1, c0, 0.12 + 0.28 * across + 0.10 * band);
@@ -163,7 +163,7 @@ vec4 shape(vec2 uv) {
     }
   }
   vec2 sq = (P - cp) * vec2(1.0, 1.6);
-  float sp = fillw(length(sq) - (0.10 + 0.46 * p_time), 0.13) * smoothstep(0.34, 0.05, p_time) * smoothstep(0.0, 0.02, p_time);
+  float sp = fillw(length(sq) - (0.10 + 0.46 * p_time), 0.13) * (1.0 - smoothstep(0.05, 0.34, p_time)) * smoothstep(0.0, 0.02, p_time);
   cov = max(cov, sp);
   tone = max(tone, sp);
   vec3 col = mix(c0, c1, 0.28);

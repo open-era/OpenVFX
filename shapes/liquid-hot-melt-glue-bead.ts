@@ -58,10 +58,10 @@ vec4 shape(vec2 uv) {
 
   // Shading the glue stick: cloudy translucent rear -> clearer glowing molten front
   float yn = clamp(q.y / max(stickH, 0.01), -1.0, 1.0);
-  float spec = exp(-pow((yn - 0.38) * 2.5, 2.0));
+  float spec = exp(-pow(abs((yn - 0.38) * 2.5), 2.0));
   // Seamless advancing gear-grip notches along the sliding glue stick (wraps cleanly per integer p_feed)
   float notchPhase = fract((q.x + 0.9) * 3.0 - p_feed);
-  float notch = smoothstep(0.16, 0.0, abs(notchPhase - 0.5)) * smoothstep(0.16, -0.15, q.x);
+  float notch = (1.0 - smoothstep(0.0, 0.16, abs(notchPhase - 0.5))) * (1.0 - smoothstep(-0.15, 0.16, q.x));
 
   // Slow amber melt glow creeping back up the stick from the heated collar
   float meltFront = smoothstep(-0.62 + 0.16 * (1.0 - clamp(p_melt, 0.3, 1.8) * 0.5), 0.12, q.x);
@@ -74,7 +74,7 @@ vec4 shape(vec2 uv) {
 
   // Heated barrel collar & tapered nozzle: deep c2 body with bright pulsing thermal heater band
   float colY = clamp(q.y / 0.35, -1.0, 1.0);
-  float colSpec = exp(-pow((colY - 0.35) * 2.4, 2.0));
+  float colSpec = exp(-pow(abs((colY - 0.35) * 2.4), 2.0));
   float heaterBand = 1.0 - smoothstep(0.06, 0.19, abs(q.x - 0.24));
   float tipHeat = smoothstep(0.45, 0.76, q.x);
   float hotBand = clamp(max(heaterBand * (0.7 + 0.3 * p_pulse), tipHeat * 0.85) * clamp(p_melt, 0.35, 1.5), 0.0, 1.0);

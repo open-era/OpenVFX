@@ -169,7 +169,7 @@ vec4 shape(vec2 uv) {
     float used = step(float(k) + 0.5, float(count));
     float s = scanPass(float(k) * p_gap);
     // Ends of the pass: the ring swells in and shrinks away. Fully gone at both ends, so the wrap is not seen.
-    float env = smoothstep(0.0, 0.07, s) * smoothstep(1.0, 0.93, s);
+    float env = smoothstep(0.0, 0.07, s) * (1.0 - smoothstep(0.93, 1.0, s));
     used *= step(0.02, env);
     float cx = mix(-p_reach, p_reach, s);
     vec2 r = vec2(p_ew, p_eh) * sqrt(max(env, 0.02));

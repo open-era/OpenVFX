@@ -48,7 +48,7 @@ export const slateRoof = defineShape({
 
     vec3 board = mix(c1, c0, 0.20);
     board *= 0.82 + 0.24 * smoothstep(-0.37, -0.24, y);
-    board = mix(board, c2, 0.38 * smoothstep(-0.32, -0.365, y));
+    board = mix(board, c2, 0.38 * (1.0 - smoothstep(-0.365, -0.32, y)));
     vec3 colOut = mix(slate, board, step(y, -0.22));
 
     float bv = (0.92 - y) / 0.085;
@@ -109,7 +109,7 @@ export const roofSnow = defineShape({
     float k = clamp(g * 0.7 + sn * 0.45, 0.0, 1.0);
     vec3 col = mix(c2, c1, smoothstep(0.12, 0.42, k));
     col = mix(col, c0, smoothstep(0.46, 0.88, k));
-    col *= 1.0 - 0.20 * p_lump * smoothstep(0.05, 0.0, y - front);
+    col *= 1.0 - 0.20 * p_lump * (1.0 - smoothstep(0.0, 0.05, y - front));
     return vec4(inked(col, sd), fillw(sd, 0.35));
   }`,
 });

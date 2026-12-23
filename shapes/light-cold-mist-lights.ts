@@ -52,7 +52,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, mix(c0, c1, 0.84 + 0.16 * b), coreA);
 
   // Soft themes radiate a chilled misty halo fading cleanly to zero well before the quad border.
-  float edgeFade = smoothstep(0.96, 0.68, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.68, 0.96, max(abs(uv.x), abs(uv.y))));
   float haloA = (1.0 - S) * EDGE * (0.66 * b) * halo(max(dOuter, 0.0), 0.22) * edgeFade;
   float fillA = max(outerA, orbA);
   float a = max(fillA, haloA);
@@ -119,7 +119,7 @@ vec4 shape(vec2 uv) {
   // Soft themes: silky layered translucent chill mist with feathered edges that vanish cleanly inside the quad.
   float bodySoft = fillw(dAll, 0.58) * 0.44;
   float haze = EDGE * 0.42 * halo(max(dAll, 0.0), 0.26);
-  float edgeFade = smoothstep(0.98, 0.66, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.66, 0.98, max(abs(uv.x), abs(uv.y))));
   float a = max(bodySoft, haze) * edgeFade;
   return vec4(col, clamp(a, 0.0, 1.0));
 }`,

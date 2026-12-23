@@ -12,7 +12,7 @@ const float TT_SHOULDER = 0.62;
 const float TT_STEM = 1.3;
 float tt_r(float h) {
   float belly = 0.07 + 0.43 * pow(clamp(h / TT_SHOULDER, 0.0, 1.0), 0.78);
-  float cap = 0.5 * sqrt(max(0.0, 1.0 - pow((h - TT_SHOULDER) / 0.5, 2.0)));
+  float cap = 0.5 * sqrt(max(0.0, 1.0 - pow(abs((h - TT_SHOULDER) / 0.5), 2.0)));
   return h < TT_SHOULDER ? belly : max(cap, 0.085);
 }
 vec2 tt_axis(vec2 uv) {
@@ -44,7 +44,7 @@ vec4 shape(vec2 uv) {
   stripe = mix(stripe, 0.5, fast);
   vec3 col = mix(c0, c1, stripe);
   // The fast turn smears the paint into one pale belt round the belly.
-  float belt = exp(-pow((h - 0.36) / 0.16, 2.0));
+  float belt = exp(-pow(abs((h - 0.36) / 0.16), 2.0));
   col = mix(col, c2, clamp(fast * belt * 0.92 + fast * 0.12, 0.0, 1.0));
   // Round-bodied shading: smooth in soft styles, two flat steps in the flat ones.
   float shade = mix(0.82 + 0.18 * step(0.5, facing), 0.64 + 0.36 * facing, EDGE);
@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
   float a = clamp(q.x / max(r, 0.02), -1.0, 1.0);
   float facing = sqrt(1.0 - a * a);
   float lit = mix(step(0.78, facing) * step(0.0, -a + 0.35), pow(facing, 5.0) * (0.5 - 0.5 * a), EDGE);
-  float knobLit = smoothstep(0.1, 0.0, length(vec2(q.x + 0.045, h - (TT_STEM + 0.1)))) * step(dKnob, dBody);
+  float knobLit = (1.0 - smoothstep(0.0, 0.1, length(vec2(q.x + 0.045, h - (TT_STEM + 0.1))))) * step(dKnob, dBody);
   vec3 col = mix(c0, c1, clamp(lit * 0.55 * step(TT_SHOULDER, h) + knobLit * 0.7, 0.0, 1.0));
   float shade = mix(0.82 + 0.18 * step(0.5, facing), 0.7 + 0.3 * facing, EDGE);
   return vec4(inked(col * shade, d), fill(d));

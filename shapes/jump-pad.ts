@@ -157,8 +157,8 @@ export const jumpPadColumn = defineShape({
   flatCol = inked(flatCol, dBody * inkScale);
 
   // Soft colouring: c1 (secondary) outer sheath -> c0 (primary) luminous body -> c2 (core) hot centre & chevrons.
-  vec3 softCol = mix(c1, c0, smoothstep(1.15, 0.48, rx));
-  softCol = mix(softCol, c2, clamp(smoothstep(0.42, 0.06, rx) + chevBand * 0.35 * smoothstep(0.9, 0.2, rx), 0.0, 1.0));
+  vec3 softCol = mix(c1, c0, (1.0 - smoothstep(0.48, 1.15, rx)));
+  softCol = mix(softCol, c2, clamp((1.0 - smoothstep(0.06, 0.42, rx)) + chevBand * 0.35 * (1.0 - smoothstep(0.2, 0.9, rx)), 0.0, 1.0));
 
   vec3 outCol = mix(softCol, flatCol, clamp(bodySolid / max(cover, 1e-4), 0.0, 1.0));
   return vec4(outCol, cover);

@@ -114,7 +114,7 @@ vec4 shape(vec2 uv) {
     vec2 q = vec2((uv.x - pairX) * ar / max(poolRx * ar, 0.05), (abs(uv.y) - edgeY * 0.90) / max(poolRy, 0.035));
     float dist = length(q);
 
-    float surge = exp(-pow((p_progress - onAt - 0.05) / 0.08, 2.0));
+    float surge = exp(-pow(abs((p_progress - onAt - 0.05) / 0.08), 2.0));
     float softA = exp(-dist * dist * 2.1) * lit * borderSafe * clamp(0.54 + 0.34 * p_brightness + 0.35 * surge, 0.25, 1.0);
     float flatA = fill((dist - 0.72) * min(poolRx, poolRy)) * step(0.35, lit);
     float a = mix(softA, flatA, S);
@@ -175,7 +175,7 @@ vec4 shape(vec2 uv) {
 
     float onAt = ci / max(N - 1.0, 1.0);
     float lit = smoothstep(onAt - 0.025, onAt + 0.055, p_progress);
-    float surge = exp(-pow((p_progress - onAt - 0.04) / 0.065, 2.0)) * step(onAt - 0.02, p_progress);
+    float surge = exp(-pow(abs((p_progress - onAt - 0.04) / 0.065), 2.0)) * step(onAt - 0.02, p_progress);
 
     vec2 dVec = vec2((uv.x - pairX) * ar, abs(uv.y) - edgeY);
     float rLamp = length(dVec);

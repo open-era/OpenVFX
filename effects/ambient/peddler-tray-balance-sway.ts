@@ -214,6 +214,8 @@ export default defineEffect({
   id: 'ambient.peddler-tray-balance-sway',
   title: 'Peddler Tray Balance Sway',
   category: 'ambient',
+  kind: 'jolt',
+  objects: ['kerchiefRing', 'trayPlatter', 'clayCups'],
   source: 'peddler-tray-balance-sway/kerchief-ring-under-clay-cups',
   use: 'A folded cloth kerchief ring rests on a seller’s head beneath a level wooden tray of clay cups, absorbing rhythmic walking steps while pale flour dust settles around the hairline. Place above a character’s head and stop when set down.',
   find: {

@@ -109,8 +109,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shapeHeight = Math.min(0.76, (0.58 * chW + 0.14) / Math.max(gateHalfH / k, 0.2));
   const strokeW = Math.max(0.068 * Math.min(1.22, Math.sqrt(chunk)), pix ? 0.075 : 0);
   const seedShift = fx.rand.angle();
-  // Stand the cathode barrier bar cleanly on the ground plane (y = 0) because fx.mesh marks the play grounded.
-  const liftY = shapeHeight * 1.04 * gateHalfH + 0.04;
   const housingDepth = (0.38 + 0.06 * Math.min(1.6, seam)) * Math.max(0.65, Math.min(1.4, G)) * k;
   const halfDepth = housingDepth * 0.5;
   const solidGate = {
@@ -131,7 +129,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'gate',
     geometry: solidGate,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     loop: false,
     dur: OPEN,
     size: introOpen,
@@ -147,7 +145,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'gate',
     loop: false,
     dur: OPEN,
-    pos: [0, liftY, halfDepth + 0.018],
+    pos: [0, 0, halfDepth + 0.018],
     facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'primary',
@@ -163,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'gate',
       loop: false,
       dur: OPEN * 1.15,
-      pos: [0.06 * G * k, liftY],
+      pos: [0.06 * G * k, 0],
       size: [1.1 * G * k, (0.85 * chW + 0.35) * k],
       color: 'primary',
       color2: 'core',
@@ -177,7 +175,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.mesh({
     name: 'gate',
     geometry: solidGate,
-    pos: [0, 0, liftY],
+    pos: [0, 0, 0],
     at: OPEN,
     size: 1,
     color: 'secondary',
@@ -192,7 +190,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(diodeGateBody, {
     name: 'gate',
     at: OPEN,
-    pos: [0, liftY, halfDepth + 0.018],
+    pos: [0, 0, halfDepth + 0.018],
     facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'primary',
@@ -208,7 +206,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'gate',
       at: OPEN,
-      pos: [0.06 * G * k, liftY],
+      pos: [0.06 * G * k, 0],
       size: [1.15 * G * k, (0.85 * chW + 0.38) * k],
       color: 'secondary',
       color2: 'primary',
@@ -230,7 +228,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'chevrons',
     loop: false,
     dur: OPEN,
-    pos: [0, liftY, halfDepth + 0.042],
+    pos: [0, 0, halfDepth + 0.042],
     facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'accent',
@@ -243,7 +241,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(junctionPulse, {
     name: 'chevrons',
     at: OPEN,
-    pos: [0, liftY, halfDepth + 0.042],
+    pos: [0, 0, halfDepth + 0.042],
     facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'accent',
@@ -273,7 +271,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         // Arch swells cleanly across the PN junction and pinches into the cathode point at s = 1.
         const swell = Math.sin(s * Math.PI) * (1 - 0.35 * s);
         const ripple = calm ? 0 : Math.sin(s * Math.PI * 2 - u * Math.PI * 2 + seedShift) * 0.16;
-        const y = liftY + side * bridgeArch * (swell + ripple * swell);
+        const y = side * bridgeArch * (swell + ripple * swell);
         const z = side * bridgeDepth * Math.sin(s * Math.PI)
           + (calm ? 0 : Math.cos(s * Math.PI * 2 - u * Math.PI * 2 + seedShift) * 0.08 * side * k);
         return [x, y, z];
@@ -300,7 +298,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: density * n,
     life: [PERIOD / 4, PERIOD / 2],
-    from: { shape: 'box', w: 0.22 * G * k, h: 0.68 * chW * k, at: [-0.82 * G * k, liftY] },
+    from: { shape: 'box', w: 0.22 * G * k, h: 0.68 * chW * k, at: [-0.82 * G * k, 0] },
     dir: 0,
     spread: 0.12,
     speed: calm ? [eSpeed * 0.65, eSpeed * 0.9] : [eSpeed * 0.78, eSpeed * 1.15],
@@ -326,7 +324,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       rate: sparkRate * 0.75 * n,
       life: [PERIOD / 4, PERIOD / 2],
-      from: { shape: 'box', w: 0.18 * G * k, h: 0.92 * chW * k, at: [0.56 * G * k, liftY] },
+      from: { shape: 'box', w: 0.18 * G * k, h: 0.92 * chW * k, at: [0.56 * G * k, 0] },
       dir: 0,
       spread: 2.15,
       speed: calm ? [0.95 * k, 1.8 * k] : [1.6 * k, 3.2 * k],
@@ -350,7 +348,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(5, Math.round(sparkRate * 0.55 * n)),
       emit: 0.05,
       life: [0.16, 0.28],
-      from: { shape: 'box', w: 0.24 * G * k, h: 0.85 * chW * k, at: [0.54 * G * k, liftY] },
+      from: { shape: 'box', w: 0.24 * G * k, h: 0.85 * chW * k, at: [0.54 * G * k, 0] },
       dir: 0,
       spread: 2.4,
       speed: calm ? [1.4 * k, 2.5 * k] : [2.5 * k, 4.6 * k],
@@ -370,7 +368,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: OPEN,
-    pos: [0.08 * G * k, liftY],
+    pos: [0.08 * G * k, 0],
     color: 'primary',
     radius: (2.2 + 1.1 * G) * k,
     intensity: (u) => 0.75 + 0.25 * Math.min(1.5, seam) * Math.cos(u * Math.PI * 2 * cycles),
@@ -380,7 +378,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     loop: false,
     dur: OPEN * 1.2,
-    pos: [0.08 * G * k, liftY],
+    pos: [0.08 * G * k, 0],
     color: 'accent',
     radius: (2.2 + 1.1 * G) * k,
     intensity: keys([0, 0.2], [0.55, 1.2], [1, 0]),
@@ -417,7 +415,6 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  center: [0, 0.62],
   extent: 2.5,
   // At gateSize 2.1 + driftSpeed 1.8 + trailFade 1.8 the forward electron stream and cathode sparks stay inside 3.9 units.
   extentMax: 3.9,

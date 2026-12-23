@@ -17,7 +17,7 @@ export const starAniseSeeds = defineShape({
   float d = (e - 1.0) * 0.085;
   vec3 body = mix(c1, c0, smoothstep(0.05, 0.85, e));
   vec2 h = vec2((q.x - 0.59) / 0.065, (q.y - 0.028) / 0.034);
-  float gl = smoothstep(1.0, 0.0, length(h));
+  float gl = (1.0 - smoothstep(0.0, 1.0, length(h)));
   vec3 col = mix(body, c2, 0.85 * gl);
   return vec4(inked(col, d), fillw(d, 0.14));
 }`,

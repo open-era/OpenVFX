@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
 
   float grad = smoothstep(-cy, cy, p.y);
   vec3 face = c0 * mix(0.82, 0.54, soft) * mix(1.0, 0.88 + 0.20 * grad, soft);
-  float sw = exp(-pow((p.x * 0.85 + p.y * 0.55 - (p_phase - 0.5) * 0.95) / 0.32, 2.0));
+  float sw = exp(-pow(abs((p.x * 0.85 + p.y * 0.55 - (p_phase - 0.5) * 0.95) / 0.32), 2.0));
   face = mix(face, c2, clamp(p_gloss * sw * mix(0.10, 0.26, soft), 0.0, 0.55));
 
   float f = clamp(p_flap, 0.0, 1.0);
@@ -147,7 +147,7 @@ vec4 shape(vec2 uv) {
   vec2 inH = max(hp - vec2(0.105), vec2(0.05));
   float dIn = sdBox(p, vec2(0.0), inH, 0.10);
   body = mix(body, body * 0.42, fillw(dIn, 0.14));
-  float sw = exp(-pow((p.x * 0.22 + p.y * 0.9 - (p_phase - 0.5) * 1.2) / 0.9, 2.0));
+  float sw = exp(-pow(abs((p.x * 0.22 + p.y * 0.9 - (p_phase - 0.5) * 1.2) / 0.9), 2.0));
   body = mix(body, c2, clamp(p_gloss * sw * mix(0.10, 0.28, soft), 0.0, 0.55));
 
   vec2 rv = vec2(hp.x - 0.095, 0.0);

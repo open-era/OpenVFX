@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   vec3 bodyCol = mix(c1, c0, clamp(0.10 + 0.58 * wy + 0.20 * band + crest, 0.0, 1.0));
   bodyCol = mix(bodyCol, c2, band * 0.28);
   bodyCol *= bright;
-  float filmA = (1.0 - S) * inBar * clamp(0.20 + 0.24 * band + 0.30 * crest + 0.16 * smoothstep(0.10, 0.0, dCut), 0.0, 0.78);
+  float filmA = (1.0 - S) * inBar * clamp(0.20 + 0.24 * band + 0.30 * crest + 0.16 * (1.0 - smoothstep(0.0, 0.10, dCut)), 0.0, 0.78);
   vec3 fillBody = mix(bodyCol, inked(bodyCol, dBar), S);
   vec4 col = vec4(fillBody, max(inBar * S, filmA));
 

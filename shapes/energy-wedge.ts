@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
   float a = fillw(d, 0.06 + (1.0 - r) * p_soft * 0.9 * (1.0 - p_flat)) * mix(smoothstep(0.0, 0.3, r), 1.0, p_flat);
   if (!face) return vec4(c2, a * 0.85);
   float depth = clamp(-d / max(hw, 1e-4), 0.0, 1.0);
-  vec3 face0 = mix(c0, c2, 0.55 * smoothstep(0.3, -0.9, g.y));   // face, deepening toward the foot
+  vec3 face0 = mix(c0, c2, 0.55 * (1.0 - smoothstep(-0.9, 0.3, g.y)));   // face, deepening toward the foot
   vec3 col = mix(c1, face0, smoothstep(0.0, 0.45, depth));    // hot rim
   col = mix(col, c1, (1.0 - r) * 0.7);                      // a letter arrives hot and settles
   return vec4(inked(col, d), a);

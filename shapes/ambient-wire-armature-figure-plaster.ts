@@ -144,7 +144,7 @@ vec4 shape(vec2 uv) {
 
   // Sweeping bend-strain shimmer wave racing along the flexed wire spine in c2.
   float bandW = 0.16 + 0.16 * clamp(p_shimSpread, 0.3, 2.0);
-  float shimBand = exp(-pow((uv.y - p_shimPos) / max(bandW, 0.08), 2.0)) * clamp(p_shimAmp, 0.0, 1.5);
+  float shimBand = exp(-pow(abs((uv.y - p_shimPos) / max(bandW, 0.08)), 2.0)) * clamp(p_shimAmp, 0.0, 1.5);
   col = mix(col, c2 * 1.22, clamp(shimBand * 0.85, 0.0, 0.92));
 
   // Crisp subtle edge aura around the wire + luminous sweep highlight on glowing themes.
@@ -225,7 +225,7 @@ vec4 shape(vec2 uv) {
   vec3 col = mix(baseCol, seamCol, seamMask * 0.56);
 
   // Glossy wet-plaster catch-light along the newly laid upper rim, drying down to matte.
-  float rimWet = smoothstep(0.24, 0.0, abs(uv.y - (topY - 0.05))) * smoothstep(-0.18, 0.04, -lx);
+  float rimWet = (1.0 - smoothstep(0.0, 0.24, abs(uv.y - (topY - 0.05)))) * smoothstep(-0.18, 0.04, -lx);
   float sheenAmt = clamp(p_sheen * (0.32 + 0.68 * rimWet), 0.0, 0.88);
   col = mix(col, c2 * 1.18, sheenAmt * 0.70);
 

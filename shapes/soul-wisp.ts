@@ -72,7 +72,7 @@ vec4 shape(vec2 uv) {
   float headDist = length((q - vec2(0.0, headY - 0.02)) * vec2(1.12, 0.9));
   float heart = 1.0 - smoothstep(0.0, rHead * 0.98, headDist);
   float shimmer = 1.0 + 0.12 * p_flicker * n1;
-  vec3 outer = mix(c0, c2, smoothstep(0.14, -0.45, q.y) * 0.72);
+  vec3 outer = mix(c0, c2, (1.0 - smoothstep(-0.45, 0.14, q.y)) * 0.72);
   vec3 inner = mix(outer, c1, clamp(heart * (0.76 + 0.2 * EDGE) * shimmer, 0.0, 1.0));
   vec3 painted = inked(inner, d);
 

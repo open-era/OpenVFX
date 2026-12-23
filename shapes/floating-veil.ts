@@ -32,7 +32,7 @@ export const floatingVeil = defineShape({
   // Small lights that travel around the trim.
   float run = 0.5 + 0.5 * cos(cx * 3.14159265 * p_pulse + q.y * 2.2 - 2.0 * gust);
   float hot = pow(run, 2.6);
-  float low = smoothstep(0.25, -0.45, q.y);
+  float low = (1.0 - smoothstep(-0.45, 0.25, q.y));
   if (p_layer < 0.5) {
     // The translucent cloth: secondary in the troughs, primary on the slopes, accent along the crests.
     float shade = clamp(0.10 + 0.68 * crest + 0.11 * sin(2.0 * fold + 0.7) + 0.07 * (1.0 - yn), 0.0, 1.0);

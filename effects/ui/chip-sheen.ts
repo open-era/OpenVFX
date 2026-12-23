@@ -3,18 +3,13 @@ import type { MeshSpec } from '../../core/index.ts';
 import { chipSheen } from '../../shapes/chip-sheen.ts';
 
 const duration = 1.6;
-// 3D-first: the counters are solid extruded tokens standing upright in space on the floor plane.
+// 3D-first: the counters are solid extruded tokens standing upright in space, centred on the play origin.
 // The original shader drawing stays as their painted front faces, set just in front of each solid.
-// A flat 2D host looks down 30 degrees on a ground mesh, so a mesh's screen height is
-// 0.5 * away + cos(30) * height; the body's away offset cancels the foreshortened lift so the
-// solid silhouettes stay centred behind the painted faces in 2D while standing on the floor in 3D.
 // Soft themes fade the outer 22% of a painted chip into a see-through rim, so the solid body is
 // inset to the drawn chip's fully opaque core: the rim then reads as the same glow halo around the
 // solid token, and in 2D the solid never shows through the translucent rim.
-const LIFT = 0.78;
 const FLAT_COS = Math.sqrt(0.75);
 const FLAT_SHIFT = 1 - FLAT_COS;
-const DEPTH_K = 2 * FLAT_SHIFT;
 const CHIP_INSET = 0.75;
 const CHIP_DEPTH = 0.14;
 const SEGMENTS = 24;
@@ -88,35 +83,33 @@ function sweep(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   const slots = Math.round(count);
   const holeR = hole - 0.02;
   const p = { count: slots, arch, hole: holeR, span, slant, cut: Math.round(cut), travel };
-  // Solid upright counters standing on the floor, each drawn as one extruded chip. Their away offset
-  // keeps the flat 2D silhouettes centred behind the painted faces (see the constants above).
-  const away = DEPTH_K * LIFT;
+  // Solid upright counters centred on the play origin, each drawn as one extruded chip.
   for (let i = 0; i < slots; i += 1) {
     fx.mesh({
       name: 'counters', dur: duration, geometry: chipGeometry(i, slots, arch, holeR), size,
-      pos: [0, away, LIFT], variation: 0, color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, 0], variation: 0, color: 'primary', color2: 'secondary', color3: 'accent',
       // The solid joins once the drawn chip is wider than a few pixels; before that the painted dot is all of it.
       alpha: keys([0, 0], [0.018, 0], [0.024, 1], [1, 1]),
       rim: 0.55, emissive: 0.12, fallback: 'none',
     });
   }
   // The painted faces ride just in front of the solid fronts, on upright cards fixed in the scene.
-  const faceZ = (u: number): number => -away + 0.5 * CHIP_DEPTH * size(u) + 0.004;
+  const faceZ = (u: number): number => 0.5 * CHIP_DEPTH * size(u) + 0.004;
   fx.shape(chipSheen, {
     name: 'counters', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0, facing: 'upright', pos: (u: number): [number, number, number] => [0, LIFT, faceZ(u)],
+    glow: 0, facing: 'upright', pos: (u: number): [number, number, number] => [0, 0, faceZ(u)],
     p: { ...p, pass: 0 },
   });
   fx.shape(chipSheen, {
     name: 'sheen', dur: duration, size, color: fx.recoloured('sheen', true) ? 'primary' : 'core',
     color2: 'accent', glow: 0.12, facing: 'upright',
-    pos: (u: number): [number, number, number] => [0, LIFT, faceZ(u) + 0.003],
+    pos: (u: number): [number, number, number] => [0, 0, faceZ(u) + 0.003],
     p: { ...p, pass: 1 },
   });
   fx.shape(chipSheen, {
     name: 'rimLight', dur: duration, size, color: fx.recoloured('rimLight', true) ? 'primary' : 'core',
     color2: 'primary', glow: 0.65, facing: 'upright',
-    pos: (u: number): [number, number, number] => [0, LIFT, faceZ(u) + 0.006],
+    pos: (u: number): [number, number, number] => [0, 0, faceZ(u) + 0.006],
     p: { ...p, pass: 2, span: span * 1.36 },
   });
   fx.sound('coin', { at: duration * 0.45 });
@@ -133,7 +126,6 @@ export default defineEffect({
   },
   events: ['pickup.coin'],
   timing: 'once', duration, extent: 2, extentMax: 2.6,
-  center: [0, LIFT],
   kind: 'sweep', objects: ['counters'],
   params: {
     count: { default: 3, min: 2, max: 5, about: 'Number of counters sharing the reflection.' },

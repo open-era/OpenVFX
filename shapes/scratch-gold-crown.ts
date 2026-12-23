@@ -97,7 +97,7 @@ vec4 shape(vec2 uv) {
     alpha = max(alpha, a);
   }
   float soft = smoothstep(0.2, 0.5, EDGE);
-  float edgeFade = smoothstep(1.0, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.86, 1.0, max(abs(uv.x), abs(uv.y))));
   float hl = soft * 0.5 * p_halo * halo(max(dAll, 0.0), rad * 1.5) * edgeFade;
   float aOut = max(alpha, hl);
   vec3 outc = mix(c1, col, fillw(dAll, 0.35));
@@ -195,7 +195,7 @@ vec4 shape(vec2 uv) {
   float gb = 1.0 - smoothstep(0.0, 0.22, abs((uv.x * 0.8 + uv.y * 0.5) - gp));
   col = mix(col, c2, 0.5 * gb);
   float soft = smoothstep(0.2, 0.5, EDGE);
-  float edgeFade = smoothstep(1.0, 0.82, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.82, 1.0, max(abs(uv.x), abs(uv.y))));
   float hl = soft * 0.55 * p_bloom * halo(max(sd, 0.0), 0.55) * edgeFade;
   float aOut = max(a, hl);
   vec3 outc = mix(c2, col, a);

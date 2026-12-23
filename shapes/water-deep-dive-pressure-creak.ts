@@ -41,7 +41,7 @@ export const pressurePlate = defineShape({
       float dx = max(abs(uv.x) - bandSpan, 0.0);
       float dy = ay - curveY;
       // Taper band thickness smoothly toward the ends of each bowed arc.
-      float endTaper = smoothstep(1.0, 0.72, abs(uv.x) / max(bandSpan, 0.05));
+      float endTaper = (1.0 - smoothstep(0.72, 1.0, abs(uv.x) / max(bandSpan, 0.05)));
       float bandW = hw * mix(1.15, 0.85, frac) * (0.35 + 0.65 * endTaper);
       float d = length(vec2(dx, dy)) - bandW;
       if (d < minD) {
@@ -131,10 +131,10 @@ export const rivetSeam = defineShape({
   float a = clamp(max(max(bodyA, collarA), max(grooveA, glowA)), 0.0, 1.0) * minVis;
 
   // Seam and rivet collars in c0/c1, bolt centre caps popped in c2 so every rivet reads clearly in all themes.
-  float collarMix = smoothstep(0.02, -0.02, dCollar) * (1.0 - smoothstep(-0.01, 0.02, -dRivet));
-  float grooveMix = smoothstep(0.02, -0.01, dGroove) * (1.0 - bodyA);
+  float collarMix = (1.0 - smoothstep(-0.02, 0.02, dCollar)) * (1.0 - smoothstep(-0.01, 0.02, -dRivet));
+  float grooveMix = (1.0 - smoothstep(-0.01, 0.02, dGroove)) * (1.0 - bodyA);
   vec3 col = mix(c0, c1, clamp(max(collarMix, grooveMix * 0.85), 0.0, 1.0));
-  float capMix = smoothstep(0.015, -0.015, dCap);
+  float capMix = (1.0 - smoothstep(-0.015, 0.015, dCap));
   float seamHot = clamp(1.0 - abs(abs(uv.x / span) - p_strain * 1.15) * 2.4, 0.0, 1.0) * (1.0 - smoothstep(0.0, seamW * 0.95, abs(uv.y - seamY)));
   col = mix(col, c2, clamp(max(max(hotMask, capMix * 0.76), seamHot * 0.62), 0.0, 1.0));
 

@@ -48,7 +48,7 @@ BrineRim brineRim(vec2 uv) {
   b.swell = pow(0.5 + 0.5 * cos(wPhase), 2.0);
   // The internal wave lifts sharply near/mid shore and flattens smoothly as it nears the far end.
   b.farFlat = 1.0 - 0.58 * p_shimmer * smoothstep(-0.1, 0.92, nxC);
-  b.endTaper = smoothstep(1.0, 0.7, abs(b.nx));
+  b.endTaper = (1.0 - smoothstep(0.7, 1.0, abs(b.nx)));
   b.rimY = b.baseY + p_lift * b.swell * b.farFlat * b.endTaper;
   return b;
 }`;
@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   float spd = floor(p_speed + 0.5);
   float undul = 0.09 * sin(nxC * 4.8 - TURN * spd * U + p_phase * TURN);
   float waveBand = 0.5 + 0.5 * cos((dep * 6.5 + undul) * 3.14159265);
-  float strata = smoothstep(0.52, 0.85, waveBand) * smoothstep(0.12, 0.3, dep) * smoothstep(0.92, 0.62, dep);
+  float strata = smoothstep(0.52, 0.85, waveBand) * smoothstep(0.12, 0.3, dep) * (1.0 - smoothstep(0.62, 0.92, dep));
 
   // Subtle organic liquid density texture on soft themes.
   float tex = (1.0 - S) * fbm(vec2(nxC * 3.2 + p_phase * 5.3, dep * 3.8));
@@ -134,7 +134,7 @@ vec4 shape(vec2 uv) {
   BrineRim b = brineRim(uv);
   float along = clamp((b.nx + 1.0) * 0.5, 0.0, 1.0);
   // Tuck cleanly inside the tapered basin ends so no hairline whisker sticks past the shoreline tips.
-  float endMask = smoothstep(0.91, 0.70, abs(b.nx));
+  float endMask = (1.0 - smoothstep(0.70, 0.91, abs(b.nx)));
   float endSolid = step(abs(b.nx), 0.89);
 
   // Distance to the lifted shoreline boundary, in uv units.
@@ -191,7 +191,7 @@ vec4 shape(vec2 uv) {
 
   // Fan opens clearly from narrow near-shore origin out into a wide arched fan toward the far shore.
   float flare = 0.18 + 0.82 * pow(along, 0.68);
-  float ends = smoothstep(0.02, 0.14, along) * smoothstep(0.98, 0.74, along);
+  float ends = smoothstep(0.02, 0.14, along) * (1.0 - smoothstep(0.74, 0.98, along));
   float fanH = max(p_spread * flare * ends, 0.02);
   float v = dy / fanH;
 

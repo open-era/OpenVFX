@@ -32,7 +32,7 @@ export const foldedPaperSheet = defineShape({
   float dCrease = max(abs(uv.x) - (0.04 + 0.05 * (1.0 - op)), abs(uv.y) - tiltH * 0.96);
   float creaseMask = fillw(dCrease, 0.16) * (1.0 - op * 0.45);
 
-  vec3 col = mix(c0, c1, 0.28 + 0.35 * smoothstep(0.45, -0.45, uv.x));
+  vec3 col = mix(c0, c1, 0.28 + 0.35 * (1.0 - smoothstep(-0.45, 0.45, uv.x)));
   col = mix(col, c1, stencilMask * 0.90);
   col = mix(col, c2, creaseMask * clamp(p_crease * 0.9, 0.35, 1.0));
   col = inked(col, dLeaf);

@@ -39,7 +39,7 @@ export const diatomValve = defineShape({
   // Costae: concentric ring walls and radial ribs between stria columns.
   float ringEdge = abs(sr) / nRng;
   float strEdge = (0.5 - abs(sa)) * 6.2831853 / nStr * rr;
-  float rib = max(smoothstep(0.016, 0.004, ringEdge), smoothstep(0.014, 0.003, strEdge) * 0.9);
+  float rib = max((1.0 - smoothstep(0.004, 0.016, ringEdge)), (1.0 - smoothstep(0.003, 0.014, strEdge)) * 0.9);
 
   // Rib walls facing the lamp glint; the rest fall into the body shade.
   float catchLit = pow(abs(sin(ang + spin - lAng)), 3.0);

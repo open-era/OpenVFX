@@ -89,7 +89,7 @@ export const captureLatches = defineShape({
   vec2 b = abs(q) - vec2(jw, p_jaw);
   float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.012;
   float t = q.y / p_jaw;
-  vec3 col = mix(c0 * 0.7, c1, smoothstep(-0.2, -0.65, t));
+  vec3 col = mix(c0 * 0.7, c1, (1.0 - smoothstep(-0.65, -0.2, t)));
   float lamp = length(q - vec2(0.0, p_jaw * 0.55)) - jw * 0.42;
   col = mix(col, mix(c0 * 0.5, c2, p_lock), fillw(lamp, 0.05));
   return vec4(inked(col, d), fill(d));

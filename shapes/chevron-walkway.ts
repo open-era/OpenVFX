@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
   float f = max(wA, wB);
   vec3 col = mix(c1, c0, smoothstep(0.05, 0.82, f));
   col = mix(col, c2, smoothstep(0.72, 1.0, f));
-  float edge = smoothstep(1.0, 0.94, max(abs(uv.x), abs(uv.y)));
+  float edge = (1.0 - smoothstep(0.94, 1.0, max(abs(uv.x), abs(uv.y))));
   return vec4(col, (pow(max(wA, 0.0), 1.6) + pow(max(wB, 0.0), 1.6)) * edge);
 }`,
 });

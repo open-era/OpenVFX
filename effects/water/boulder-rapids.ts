@@ -83,6 +83,7 @@ export default defineEffect({
     chute: { about: 'A short racing chute throws concentrated spray from a tight cluster of rocks.', params: { reach: 2.28, strands: 8, width: 0.51, speed: 8, spray: 19, foam: 1.1 } },
     mangrove: { about: 'A dark green mangrove channel where thick pale foam curls and lingers around low root-like stones.', params: { radius: 0.14, width: 0.52, strands: 9, speed: 3, foam: 1.3, spray: 7 }, colors: ['#2f7a5a', '#123c35', '#9fe0b0', '#f2f5e4'], parts: { boulders: { colors: ['#a5804f', '#5c452b', '#dcc48f'] } } },
     earthThreads: { about: 'Bright colored strands of current separate into many thin lanes and sweep around an ocean-blue and green earthlike globe stone.', params: { radius: 0.245, strands: 10, speed: 3, foam: 0.23, spray: 9 }, colors: ['#38e0b0', '#3a5bd9', '#ffd34d', '#f4fff7'], parts: { boulders: { colors: ['#5fd27a', '#3aa8ff', '#f4fcff'] } } },
+    spillway: { about: 'A broad fast spillway current carries loose broken foam patches downstream past low dark stones.', params: { reach: 4.2, radius: 0.135, width: 0.74, strands: 7, speed: 8, foam: 0.85, spray: 6 }, colors: ['#2f7d86', '#123a45', '#9fd8d4', '#f8fffd'] },
   },
   build: channelBuilder(false),
   reduced: channelBuilder(true),

@@ -48,7 +48,7 @@ export const shingledRoof = defineShape({
   // Fascia and drip lip at the eave.
   vec3 fascia = mix(c0, c2, 0.80);
   fascia = mix(fascia, c2, 0.65 * smoothstep(-0.515, -0.485, y) * (1.0 - smoothstep(-0.475, -0.45, y)));
-  fascia *= 1.0 - 0.30 * smoothstep(-0.61, -0.66, y);
+  fascia *= 1.0 - 0.30 * (1.0 - smoothstep(-0.66, -0.61, y));
 
   vec3 col = slate;
   if (ridge <= slope && ridge <= eave) col = cap;
@@ -106,7 +106,7 @@ export const roofGlaze = defineShape({
   float streak = 0.5 + 0.5 * sin(xn * 11.0 + 1.5 * sin(v * 4.5 + seed) + 2.0 * vnoise(vec2(xn * 1.7, v * 1.3 + seed)));
   float sheen = smoothstep(0.74, 0.97, streak) * (1.0 - 0.30 * v)
     + 0.35 * smoothstep(0.86, 0.99, 0.5 + 0.5 * sin(xn * 17.0 - 2.2 * v + seed * 3.0));
-  float topLit = smoothstep(0.62, 0.02, v) * 0.20;
+  float topLit = (1.0 - smoothstep(0.02, 0.62, v)) * 0.20;
   float k = clamp(p_gloss, 0.0, 1.8);
 
   // Twinkling glints caught in the film.

@@ -19,7 +19,7 @@ export const brambleCuff = defineShape({
 
   float xBox = abs(uv.x) - cuffW;
   float yBox = abs(uv.y) - 0.56;
-  float inY = smoothstep(0.02, -0.02, yBox);
+  float inY = (1.0 - smoothstep(-0.02, 0.02, yBox));
 
   // Exact continuous 3D cylindrical wrap: front and back helices meet seamlessly at abs(uv.x) == cuffW.
   float sx = clamp(uv.x / max(cuffW, 0.05), -0.999, 0.999);
@@ -97,7 +97,7 @@ export const wristSigil = defineShape({
 
   // Paint roles: c0 ring collar (accent), c1 shaded inner band (secondary), c2 bright thorn tips (core/primary).
   float tip = smoothstep(0.58, 0.68, r);
-  float inner = smoothstep(0.56, 0.48, r);
+  float inner = (1.0 - smoothstep(0.48, 0.56, r));
   vec3 col = mix(c0, c1, inner * 0.68);
   col = mix(col, c2, tip * 0.78);
 

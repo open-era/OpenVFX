@@ -12,7 +12,7 @@ export const candleStick = defineShape({
 vec4 shape(vec2 uv) {
   float y = uv.y;
   float foot = 1.0 - smoothstep(-0.88, -0.52, y);
-  float knop = 0.075 * exp(-pow((y + 0.38) / 0.06, 2.0));
+  float knop = 0.075 * exp(-pow(abs((y + 0.38) / 0.06), 2.0));
   float w = 0.065 + 0.30 * foot * foot + knop;
   float dStem = max(abs(uv.x) - w, max(y - 0.02, -0.93 - y));
   float dFoot = ell(uv - vec2(0.0, -0.86), vec2(0.5, 0.09));
@@ -21,10 +21,10 @@ vec4 shape(vec2 uv) {
   float d = min(min(dStem, dFoot), min(dBowl, dRim));
 
   // How wide the metal is at this height, to lay a rounded highlight across it.
-  float bowlW = 0.56 * sqrt(max(1.0 - pow((y - 0.28) / 0.38, 2.0), 0.02));
+  float bowlW = 0.56 * sqrt(max(1.0 - pow(abs((y - 0.28) / 0.38), 2.0), 0.02));
   float hw = y < -0.78 ? 0.5 : (y > -0.1 ? bowlW : max(w, 0.06));
   float ux = clamp(uv.x / hw, -1.0, 1.0);
-  float lit = exp(-pow((ux + 0.45) / 0.22, 2.0));
+  float lit = exp(-pow(abs((ux + 0.45) / 0.22), 2.0));
   vec3 col = mix(c0, c1, 0.85 * p_shine * lit);
   col = mix(col, c2, 0.75 * smoothstep(0.2, 1.0, ux));
   col = mix(col, c1, 0.8 * stroke(dRim, 0.014));

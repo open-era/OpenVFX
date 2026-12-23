@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
 
   // Awakening mirrored figure silhouette fastening together inside the gate threshold as the shards arrive!
   float gather = smoothstep(0.14, 0.72, t);
-  float lockFlash = exp(-pow((t - 0.68) / 0.13, 2.0));
+  float lockFlash = exp(-pow(abs((t - 0.68) / 0.13), 2.0));
   float figScale = (0.35 + 0.65 * gather) * mix(1.0, thinEnv, S * 0.85);
   float figH = p_gateH * 0.62 * figScale;
   float fy0 = yBase + 0.08;
@@ -121,7 +121,7 @@ vec4 shape(vec2 uv) {
 
   float dAll = min(dStone, dSil);
   float dUv = dAll / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
 
   float stoneA = fillw(dStone / max(p_hy, 0.1), 0.28) * shapeEnv;
   float silA = fillw(dSil / max(p_hy, 0.1), 0.26) * shapeEnv * smoothstep(0.12, 0.26, t);
@@ -209,7 +209,7 @@ vec4 shape(vec2 uv) {
 
   float dGeom = min(min(dBowls, dLanterns), min(dBearers, dRoad));
   float dUv = dGeom / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.82, abs(uv.x)) * smoothstep(0.98, 0.82, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.82, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.82, 0.98, abs(uv.y)));
 
   float geomA = fillw(dUv, 0.26) * shapeEnv;
   // Soft warm lantern aura pools around every bearer lantern on non-solid themes!
@@ -217,8 +217,8 @@ vec4 shape(vec2 uv) {
   float a = clamp(max(geomA, lanHalo), 0.0, 1.0) * edgeGuard;
 
   // Robes & salt road (c2 = secondary), silver bowls (c1 = primary), bright warm lantern orbs & lantern-lit dish glow (c0 = accent).
-  float isBowl = smoothstep(0.03, -0.02, dBowls - min(dBearers, dRoad));
-  float isLan = smoothstep(0.04, -0.02, dLanterns - min(dBowls, dBearers));
+  float isBowl = (1.0 - smoothstep(-0.02, 0.03, dBowls - min(dBearers, dRoad)));
+  float isLan = (1.0 - smoothstep(-0.02, 0.04, dLanterns - min(dBowls, dBearers)));
   float lanNear = 1.0 - smoothstep(0.0, 0.34, max(dLanterns, 0.0));
   vec3 col = mix(c2, c1, clamp(isBowl * 0.88, 0.0, 0.92));
   col = mix(col, c0, clamp(max(max(isLan, lanHalo * 0.92), lanNear * 0.72) * clamp(0.68 + 0.32 * g, 0.50, 1.0), 0.0, 1.0));
@@ -291,14 +291,14 @@ vec4 shape(vec2 uv) {
 
   float dAll = min(dStream, dFacets);
   float dUv = dAll / max(p_hy, 0.1);
-  float edgeGuard = smoothstep(0.98, 0.80, abs(uv.x)) * smoothstep(0.98, 0.80, abs(uv.y));
+  float edgeGuard = (1.0 - smoothstep(0.80, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.80, 0.98, abs(uv.y)));
 
   float fillA = fillw(dUv, 0.26) * shapeEnv;
   float streamHalo = (1.0 - S) * halo(max(dAll, 0.0), 0.18 * clamp(0.6 + 0.4 * tr, 0.4, 1.3)) * fadeEnv * clamp(0.45 + 0.38 * g, 0.28, 1.15);
   float a = clamp(max(fillA, streamHalo * 0.72), 0.0, 1.0) * edgeGuard;
 
   // Bright mirror core on the diamond facets (c0 = core), warm lantern-reflected streams (c2 = accent) & silver glass (c1 = primary).
-  float isFacet = smoothstep(0.03, -0.02, dFacets - dStream);
+  float isFacet = (1.0 - smoothstep(-0.02, 0.03, dFacets - dStream));
   vec3 col = mix(c1, c2, clamp(0.55 + 0.32 * g * (1.0 - isFacet), 0.0, 0.90));
   col = mix(col, c0, clamp(0.28 + 0.72 * isFacet, 0.0, 1.0));
 

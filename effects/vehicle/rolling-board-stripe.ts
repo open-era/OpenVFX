@@ -58,7 +58,7 @@ export default defineEffect({
     zh: ['滑板加速', '滑行中逐渐亮起的灯带', '滑板发光条纹', '长板灯带'],
   },
   events: ['dash'],
-  timing: 'once', duration: 1.5, extent: 2.05, extentMax: 2.65, center: [0, 0.74],
+  timing: 'once', duration: 1.5, extent: 2.05, extentMax: 2.65,
   kind: 'pathpulse', objects: ['deck', 'wheels'],
   params: {
     length: { default: 1.48, min: 1.12, max: 1.8, about: 'Half-length of the deck and its stripe.' },
@@ -85,17 +85,16 @@ export default defineEffect({
     const tilt = fx.rand.range(0.09, 0.17);
     const halfHeight = length / 2.65;
     const axle = (depth + 0.17) * halfHeight + wheel * 0.59;
-    // Solid proportions. The board rolls on the floor: the lowest tyre touches y = 0, so the deck centre rides at h.
+    // Solid proportions centred on the play origin.
     const tyre = wheel * 0.89;
     const deckW = 0.4 * length;
     const tyreW = wheel * 0.62;
     const track = deckW * 0.35;
-    const h = length * 0.63 * Math.sin(tilt) + axle * Math.cos(tilt) + tyre;
     const size = (u: number) => smooth(u / 0.13) * smooth((0.98 - u) / 0.19);
     const x = (u: number) => roll * (u * (0.52 + 0.48 * u) - 0.44);
     const point = (u: number, a: number, b: number): [number, number] => [
       x(u) + size(u) * (a * Math.cos(tilt) - b * Math.sin(tilt)),
-      h + size(u) * (a * Math.sin(tilt) + b * Math.cos(tilt)),
+      size(u) * (a * Math.sin(tilt) + b * Math.cos(tilt)),
     ];
     const power = (u: number) => smooth((u - 0.08) / (charge * 0.8)) * smooth((0.94 - u) / 0.15);
     const ribbonFade = (u: number) => smooth((0.92 - u) / 0.13);
@@ -103,7 +102,7 @@ export default defineEffect({
     fx.mesh({
       name: 'deck',
       geometry: { kind: 'extrude', outline: deckOutline(length, halfHeight, depth), depth: deckW, bevel: 0.012 },
-      pos: [0, 0, h], radius: (u) => x(u), tilt: -tilt, variation: 0,
+      pos: [0, 0, 0], radius: (u) => x(u), tilt: -tilt, variation: 0,
       size: (u) => size(u),
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.36, emissive: 0.06,
       fallback: 'none',
@@ -114,7 +113,7 @@ export default defineEffect({
         fx.mesh({
           name: 'wheels',
           geometry: { kind: 'extrude', outline: wheelOutline(sign * length * 0.63, axle, tyre), depth: tyreW, bevel: tyre * 0.14 },
-          pos: [0, side * track, h], radius: (u) => x(u), tilt: -tilt, variation: 0,
+          pos: [0, side * track, 0], radius: (u) => x(u), tilt: -tilt, variation: 0,
           size: (u) => size(u),
           color: near ? 'accent' : 'secondary', color2: near ? 'secondary' : 'primary', color3: near ? 'core' : 'accent',
           rim: near ? 0.5 : 0.36, emissive: near ? 0.12 : 0.05,
@@ -135,7 +134,7 @@ export default defineEffect({
           const sz = size(u);
           const a = (0.71 - pass(u) * 1.6) * length + (s - 0.5) * span;
           const b = -axle - wheel - 0.045 - i * 0.078;
-          const y = Math.max(0.045, h + sz * (a * Math.sin(tilt) + b * Math.cos(tilt)));
+          const y = sz * (a * Math.sin(tilt) + b * Math.cos(tilt));
           return [x(u) + sz * (a * Math.cos(tilt) - b * Math.sin(tilt)), y, sz * (lane + (s - 0.5) * 0.05)];
         },
         width: (u) => 0.069 * size(u) * Math.sin(Math.PI * pass(u)), taper: (s) => Math.sin(Math.PI * s),
@@ -150,7 +149,7 @@ export default defineEffect({
           const a = sign * length * (0.63 - 0.045 * s);
           const b = -axle + s * (wheel * 0.66 + halfHeight * 0.13);
           const z = (1 - s) * (track + sz * tyreW * 0.5 + 0.018) + s * (sz * deckW * 0.5 + 0.018);
-          return [x(u) + sz * (a * Math.cos(tilt) - b * Math.sin(tilt)), h + sz * (a * Math.sin(tilt) + b * Math.cos(tilt)), z];
+          return [x(u) + sz * (a * Math.cos(tilt) - b * Math.sin(tilt)), sz * (a * Math.sin(tilt) + b * Math.cos(tilt)), z];
         },
         width: (u) => wheel * 0.85 * size(u), taper: (s) => 0.62 + 0.38 * s,
       });
@@ -168,7 +167,7 @@ export default defineEffect({
     // Deck art and glowing stripe ride on the near face of the solid deck.
     fx.shape(skateDeck, {
       name: 'deck', facing: 'upright',
-      pos: (u): Vec3 => [x(u), h, size(u) * deckW * 0.5 + 0.008],
+      pos: (u): Vec3 => [x(u), 0, size(u) * deckW * 0.5 + 0.008],
       rot: tilt,
       size: [(u: number) => length * size(u), (u: number) => halfHeight * size(u)] as const,
       color: 'secondary', color2: 'primary', color3: 'accent',
@@ -176,7 +175,7 @@ export default defineEffect({
     });
     fx.shape(skateInlay, {
       name: 'stripe', facing: 'upright',
-      pos: (u): Vec3 => [x(u), h, size(u) * deckW * 0.5 + 0.016],
+      pos: (u): Vec3 => [x(u), 0, size(u) * deckW * 0.5 + 0.016],
       rot: tilt,
       size: [(u: number) => length * size(u), (u: number) => halfHeight * size(u)] as const,
       color: 'primary', color2: 'core', color3: 'accent', glow: 0.55,

@@ -31,7 +31,7 @@ vec4 shape(vec2 uv) {
   // A lamp on the lower right edge of the case.
   float dLed = length(uv - vec2(0.64, -0.665)) - 0.034;
   float aLed = fill(dLed);
-  float low = smoothstep(0.4, -0.1, uv.y);
+  float low = (1.0 - smoothstep(-0.1, 0.4, uv.y));
   vec3 shell = inked(mix(c0 * (0.7 + 0.4 * p_shade), c1 * (0.7 + 0.4 * p_shade), low), d);
   vec3 lamp = mix(c0 * 0.3, c2, p_led);
   float a = max(fillw(d, 0.35), aLed);

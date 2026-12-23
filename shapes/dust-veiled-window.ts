@@ -36,7 +36,7 @@ export const windowReflection = defineShape({
   if (EDGE < 0.2) pane = fill(dPane);
   else pane = smoothstep(-0.015, 0.01 + 0.3 * s, -dPane);
   // Bright panes toward the centre and upper glass, dimmed and dirtied where dust crosses.
-  float glow = smoothstep(1.3, 0.05, length(uv * vec2(0.76, 1.0)));
+  float glow = (1.0 - smoothstep(0.05, 1.3, length(uv * vec2(0.76, 1.0))));
   float key = hash21(floor(cell));
   vec3 paneCol = mix(c0, c2, 0.16 + 0.44 * glow + 0.22 * step(0.62, key) * glow);
   paneCol = mix(paneCol, c1, 0.42 * s);

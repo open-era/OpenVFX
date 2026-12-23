@@ -379,6 +379,18 @@ export default defineEffect({
         runners: { colors: ['#a88a52', '#6f532b', '#ead49a'], size: 1.2, glow: 0.4 },
       },
     },
+    darkBiofilm: {
+      about: 'Thin dark teal-black microbial biofilm creeping flat across sand in irregular lobed patches with sparse drifting motes and no upright tufts or runners.',
+      colors: ['#103029', '#030c0a', '#357a6c'],
+      params: { radius: 3.3, lobes: 1.8, density: 0.35, runners: 0, tufts: 0, spores: 10, spreadTime: 1.45 },
+      parts: {
+        lichenCap: { off: true },
+        runners: { off: true },
+        tufts: { off: true },
+        spores: { colors: ['#24574b', '#3f7d6e', '#69a896'], size: 0.6, glow: 0.3 },
+      },
+      glow: 0.35,
+    },
   },
   build(fx) {
     make(fx, false);

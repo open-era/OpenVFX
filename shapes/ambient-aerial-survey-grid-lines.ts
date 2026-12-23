@@ -47,7 +47,7 @@ export const surveyMapSheet = defineShape({
   glsl: `${ASG_HELPERS}
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Isotropic landscape map sheet inside square uv (-1..1), keeping generous margin all round.
   vec2 sheetB = vec2(0.84, 0.56);
@@ -126,7 +126,7 @@ export const flightStripDashes = defineShape({
   glsl: `${ASG_HELPERS}
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.80, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.80, 0.98, max(abs(uv.x), abs(uv.y))));
 
   // Exact isotropic course coordinates matching world-space coursePoint().
   vec2 q = asgToCourse(uv, p_angle);
@@ -191,7 +191,7 @@ export const aircraftReticle = defineShape({
   glsl: `${ASG_HELPERS}
 vec4 shape(vec2 uv) {
   float S = clamp(p_solid, 0.0, 1.0);
-  float edgeFade = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   float lw = max(0.052 * clamp(p_width, 0.5, 1.8), 0.95 * PIXEL);
   float frameR = 0.52 + 0.08 * clamp(p_pulse, 0.0, 1.0);
 

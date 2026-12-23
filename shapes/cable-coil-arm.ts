@@ -57,7 +57,7 @@ vec4 shape(vec2 uv) {
   // Finger grooves across the hand and the wrist crease.
   float grooves = step(0.0, 1.0 - abs(fract((y + 0.036) / 0.056) - 0.5) * 2.0);
   skin *= 1.0 - 0.26 * smoothstep(0.70, 0.74, x) * (1.0 - smoothstep(0.005, 0.011, abs(fract((y + 0.066) / 0.036 + 0.5) - 0.5) * 0.036));
-  skin *= 1.0 - 0.22 * acBand(0.36, 0.41, x) * smoothstep(0.035, 0.0, abs(y + 0.020));
+  skin *= 1.0 - 0.22 * acBand(0.36, 0.41, x) * (1.0 - smoothstep(0.0, 0.035, abs(y + 0.020)));
   // Knit cuff with a bright rolled edge.
   float rib = 0.5 + 0.5 * cos(46.0 * (y - 0.035));
   vec3 cuff = mix(c1, c0, 0.24 + 0.30 * rib);

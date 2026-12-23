@@ -76,9 +76,9 @@ vec4 shape(vec2 uv) {
 
   // ---- 4. High-contrast plumage shading across c0 (primary), c1 (secondary), c2 (accent).
   float isFront = smoothstep(-0.025, 0.025, dFarWing - dFront);
-  float tipShade = smoothstep(0.24, 0.80, length(q - nShoulder)) * smoothstep(0.26, -0.58, q.x);
-  float tailShade = smoothstep(-0.22, -0.68, q.x);
-  float bellyShade = smoothstep(0.03, -0.15, q.y) * smoothstep(0.28, -0.16, q.x);
+  float tipShade = smoothstep(0.24, 0.80, length(q - nShoulder)) * (1.0 - smoothstep(-0.58, 0.26, q.x));
+  float tailShade = (1.0 - smoothstep(-0.68, -0.22, q.x));
+  float bellyShade = (1.0 - smoothstep(-0.15, 0.03, q.y)) * (1.0 - smoothstep(-0.16, 0.28, q.x));
 
   // Crisp sunlit breast, crown, beak and front wing leading edge in c2 so the bird stands out ahead of its trail.
   float chestLight = smoothstep(0.06, 0.56, q.x) * smoothstep(-0.08, 0.22, q.y);

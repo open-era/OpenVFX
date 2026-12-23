@@ -79,7 +79,7 @@ vec4 shape(vec2 uv) {
     }
   }
   float tx = clamp((q.x + 0.98) / 1.9, 0.0, 1.0);
-  float hw = mix(0.04, 0.014, tx) + 0.022 * smoothstep(-0.55, -0.98, q.x);
+  float hw = mix(0.04, 0.014, tx) + 0.022 * (1.0 - smoothstep(-0.98, -0.55, q.x));
   hw = max(hw, 0.6 * PIXEL);
   float dShaft = max(abs(q.y) - hw, max(q.x - 0.92, -0.99 - q.x));
   vec3 vane = mix(mix(c1, c0, smoothstep(0.05, 0.55, hBest)), c2, smoothstep(0.6, 1.0, hBest));

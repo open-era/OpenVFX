@@ -51,8 +51,8 @@ export const shoreTideWash = defineShape({
   float foamBand = clamp(p_foamW * vis, 0.028, max(0.036, localDepth * 0.6));
   float ripple = 0.5 + 0.5 * sin(uAlong * 15.0 + dEdge * 25.0 - p_phase * 4.5);
   float laceMask = smoothstep(foamBand * 1.12, foamBand * 0.18, dEdge + (ripple - 0.5) * 0.034);
-  float secondBand = smoothstep(0.046, 0.01, abs(dEdge - foamBand * 1.65 - 0.022 * sin(uAlong * 11.0 + p_phase * 2.4)));
-  float sheenRim = smoothstep(0.038, 0.0, abs(dEdge - 0.018)) * clamp(p_sheen, 0.25, 1.5);
+  float secondBand = (1.0 - smoothstep(0.01, 0.046, abs(dEdge - foamBand * 1.65 - 0.022 * sin(uAlong * 11.0 + p_phase * 2.4))));
+  float sheenRim = (1.0 - smoothstep(0.0, 0.038, abs(dEdge - 0.018))) * clamp(p_sheen, 0.25, 1.5);
 
   vec3 col;
   float a;
@@ -259,8 +259,8 @@ export const cairnPebblePiles = defineShape({
     float sheenOn = smoothstep(0.18, 0.76, loc) * clamp(p_sheen, 0.25, 1.5);
     float rimThick = max(0.015, min(sRad.x, sRad.y) * (0.20 + 0.15 * clamp(p_sheen, 0.25, 1.4)));
     float nearEdge = smoothstep(rimThick, 0.0, -sd) * step(sd, 0.0);
-    float topArc = smoothstep(0.18, 0.76, n.y - 0.14 * n.x) * smoothstep(0.92, 0.18, abs(n.x));
-    float sweepBoost = 0.82 + 0.52 * exp(-pow((pos.x - sweepX) * 2.0, 2.0));
+    float topArc = smoothstep(0.18, 0.76, n.y - 0.14 * n.x) * (1.0 - smoothstep(0.18, 0.92, abs(n.x)));
+    float sweepBoost = 0.82 + 0.52 * exp(-pow(abs((pos.x - sweepX) * 2.0), 2.0));
     float rimLight = nearEdge * topArc * sheenOn * sweepBoost;
 
     // Two-tone wet riverstone paint: shadowed secondary belly + vivid primary wet upper face.
@@ -346,7 +346,7 @@ export const wetRimGlints = defineShape({
     }
 
     float enabled = step(reqCount - 0.5, p_count);
-    float sweepPulse = 0.56 + 0.44 * exp(-pow((gPos.x - sweepX) * 2.2, 2.0));
+    float sweepPulse = 0.56 + 0.44 * exp(-pow(abs((gPos.x - sweepX) * 2.2), 2.0));
     float twinkle = 0.76 + 0.24 * sin(p_phase * 7.5 + phOff);
     float r = baseR * clamp(p_sheen, 0.25, 1.4) * vis * sweepPulse * twinkle * enabled;
     float on = step(max(0.016, 1.45 * px), r);

@@ -12,7 +12,6 @@ const DOWN = -Math.PI / 2;
 /** Both normal and reduced-motion versions share one builder so they stay in sync. */
 function nightBolt(fx: Fx<Param>, calm: boolean): void {
   const { reach, bandWidth: bandW, refillTime: refill } = fx.p as Record<Param, number>;
-  const height = 1.6;
   const slope = 0.19;
   const depth = (x: number) => -slope * x;
   const facing = [slope, 0, 1] as const;
@@ -40,7 +39,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
   const rimUV = (0.095 * fx.p.rimWidth) / Math.max(0.65, Math.sqrt(bandW));
 
   fx.shape(nightBand, {
-    name: 'band', dur: bandDur, pos: [reach * 0.5, height, depth(reach * 0.5)], facing, size: [bandQuadW, bandQuadH],
+    name: 'band', dur: bandDur, pos: [reach * 0.5, 0, depth(reach * 0.5)], facing, size: [bandQuadW, bandQuadH],
     color: bandRecol ? 'secondary' : 'dark',
     color2: bandRecol ? 'primary' : 'secondary',
     color3: bandRecol ? 'accent' : 'primary',
@@ -73,7 +72,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
           const spindle = Math.pow(Math.max(Math.sin(s * Math.PI), 0.0001), 0.38);
           const wave = calm ? 0 : Math.sin(s * 13 + u * 7 * side) * 0.04 * bandW * fx.p.jagged * rem * spindle;
           const y = side * bandW * 0.98 * rem * spindle + wave;
-          return [x, height + y, depth(x) + 0.1 * rem * spindle * bandW];
+          return [x, y, depth(x) + 0.1 * rem * spindle * bandW];
         },
         head: (u) => ease.outCubic(Math.min(1, u / Math.max(0.02, edgeCut))),
         tail: keys([0, 0], [0.85, 0], [1, 0.35]),
@@ -92,12 +91,12 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
   if (!calm) {
     if (soft) {
       fx.shape(glow, {
-        name: 'muzzle', dur: 0.18, pos: [0, height, 0], size: ramp(0.6 * k, 1.25 * k, ease.outExpo),
+        name: 'muzzle', dur: 0.18, pos: [0, 0, 0], size: ramp(0.6 * k, 1.25 * k, ease.outExpo),
         color: 'accent', color2: 'core', alpha: fall(0.2, ease.out), glow: 1, p: { power: 1.8 },
       });
     }
     fx.shape(burst, {
-      name: 'muzzle', dur: 0.16, pos: [0, height, 0], rot: fx.rand.angle(),
+      name: 'muzzle', dur: 0.16, pos: [0, 0, 0], rot: fx.rand.angle(),
       size: flat ? keys([0, 0.3 * k], [0.25, 0.9 * k], [0.75, 0.45 * k], [1, 0]) : ramp(0.35 * k, 0.98 * k, ease.outExpo),
       color: 'accent', color2: 'core', alpha: flat ? 1 : fall(0.25, ease.out), glow: flat ? 0 : 0.95,
       p: { spikes: 6, sharp: 2.1, inner: 0.22, jitter: 0.35 },
@@ -105,13 +104,13 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
   }
   if (flat) {
     fx.shape(solidRing, {
-      name: 'muzzle', dur: 0.24, pos: [0, height, 0], size: 1.0 * k,
+      name: 'muzzle', dur: 0.24, pos: [0, 0, 0], size: 1.0 * k,
       color: 'accent', color2: 'primary', alpha: 1, glow: 0,
       p: { radius: ramp(0.15, 0.92, ease.outCubic), width: ramp(0.18, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'muzzle', dur: 0.24, pos: [0, height, 0], size: 1.1 * k,
+      name: 'muzzle', dur: 0.24, pos: [0, 0, 0], size: 1.1 * k,
       color: 'accent', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.9,
       p: { radius: ramp(0.15, 0.92, ease.outCubic), width: ramp(0.16, 0.02, ease.out) },
     });
@@ -121,7 +120,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
   const boltDur = flight + 0.08;
   fx.ribbon({
     name: 'bolt', dur: boltDur,
-    path: (s) => [s * reach, height, depth(s * reach)],
+    path: (s) => [s * reach, 0, depth(s * reach)],
     head: (u) => ease.outCubic(Math.min(1, u / (flight / boltDur))),
     tail: (u) => ease.in(Math.max(0, (u - 0.12) / 0.88)),
     width: keys([0, 0.3 * Math.sqrt(bandW)], [0.32, 0.38 * Math.sqrt(bandW)], [0.84, 0.11 * Math.sqrt(bandW)], [1, 0]),
@@ -133,7 +132,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
     name: 'bolt', dur: flight + 0.05,
     facing, pos: (u) => {
       const x = ease.outCubic(Math.min(1, u / (flight / (flight + 0.05)))) * reach;
-      return [x, height, depth(x)];
+      return [x, 0, depth(x)];
     },
     size: [1.3 * Math.sqrt(bandW), 0.46 * Math.sqrt(bandW)],
     color: boltRecol ? 'secondary' : 'dark', color2: 'accent', color3: 'core',
@@ -149,7 +148,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
   if (fx.p.wakeSparks >= 1) {
     fx.sprites({
       name: 'wake', sprite: 'spark', at: 0.01, count: fx.p.wakeSparks * n, emit: flight,
-      life: [0.24, 0.46], from: { shape: 'line', from: [0.25, height], to: [reach * 0.95, height] },
+      life: [0.24, 0.46], from: { shape: 'line', from: [0.25, 0], to: [reach * 0.95, 0] },
       depthOffset: p => depth(p.x) + (p.r[3] - 0.5) * bandW * p.u,
       dir: 0, spread: 2.3, speed: calm ? [0.9, 2.0] : [2.0, 4.4], drag: 3.2, gravity: calm ? 1.1 : 2.6,
       size: [0.075, 0.125], aspect: [2.5, 4.4],
@@ -181,7 +180,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
         name: 'stars', sprite: 'flare', at: starStart, count: halfStars * 0.58, emit: starSpan,
         life: [starLifeMin, starLifeMax],
         depthOffset: p => depth(p.x) + (p.r[3] - 0.5) * bandW * (1 - p.u),
-        from: { shape: 'box', w: reach * 0.9, h: bandW * 0.44, at: [reach * 0.5, height + side * bandW * 0.88] },
+        from: { shape: 'box', w: reach * 0.9, h: bandW * 0.44, at: [reach * 0.5, side * bandW * 0.88] },
         dir: side > 0 ? DOWN : UP, spread: 0.7,
         speed: calm ? [0.55 * bandW, 1.1 * bandW] : [0.9 * bandW, 1.85 * bandW],
         gravity: side * (calm ? 0.7 : 1.4) * bandW, drag: 1.55,
@@ -195,7 +194,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
         name: 'stars', sprite: 'mote', at: starStart + 0.05, count: halfStars * 0.42, emit: starSpan,
         life: [starLifeMin, starLifeMax],
         depthOffset: p => depth(p.x) + (p.r[3] - 0.5) * bandW * (1 - p.u),
-        from: { shape: 'box', w: reach * 0.92, h: bandW * 0.4, at: [reach * 0.5, height + side * bandW * 0.82] },
+        from: { shape: 'box', w: reach * 0.92, h: bandW * 0.4, at: [reach * 0.5, side * bandW * 0.82] },
         dir: side > 0 ? DOWN : UP, spread: 0.9,
         speed: calm ? [0.6 * bandW, 1.2 * bandW] : [1.0 * bandW, 2.0 * bandW],
         gravity: side * (calm ? 0.6 : 1.25) * bandW, drag: 1.45,
@@ -207,7 +206,7 @@ function nightBolt(fx: Fx<Param>, calm: boolean): void {
 
   // 7. Dynamic light: sharp cast flash at origin followed by returning starlight glow along the rift.
   fx.light({
-    name: 'light', dur: Math.min(fx.duration - 0.06, bandDur), pos: [reach * 0.42, height], color: 'primary',
+    name: 'light', dur: Math.min(fx.duration - 0.06, bandDur), pos: [reach * 0.42, 0], color: 'primary',
     intensity: calm
       ? keys([0, 0.4], [0.2, 1.1], [0.7, 0.7], [1, 0])
       : keys([0, 1.8], [0.12, 1.2], [0.55, 0.85], [0.88, 0.45], [1, 0]),
@@ -236,7 +235,7 @@ export default defineEffect({
   duration: 2.3,
   extent: 4.5,
   kind: 'trace', objects: [],
-  center: [3.5, 1.6],
+  center: [3.5, 0],
   extentMax: 7.7,
   elemental: true,
   source: 'projectiles/bolt-made-of-night',

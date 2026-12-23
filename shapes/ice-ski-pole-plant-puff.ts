@@ -41,7 +41,7 @@ export const snowBasketCrater = defineShape({
     * smoothstep(tipR + 0.03, tipR + 0.09, r) * (1.0 - smoothstep(bowlR - 0.06, bowlR + 0.02, r));
 
   // Raised compressed snow ridge hugging the outer lip of the circular dent.
-  float lip = exp(-pow((r - (bowlR + 0.065)) / 0.085, 2.0));
+  float lip = exp(-pow(abs((r - (bowlR + 0.065)) / 0.085), 2.0));
   // Directional alpine sunlight coming from upper-left casts shadow on the upper-left inner wall
   // and highlights the lower-right inner wall and outer lip.
   float sunDot = dot(dirU, normalize(vec2(-0.68, 0.73)));
@@ -53,7 +53,7 @@ export const snowBasketCrater = defineShape({
   vec3 snowBright = c0 * snowGrain;
   vec3 bowlShadow = mix(c1 * 0.85, mix(vec3(dot(c1, VFX_LUMA)), c1, 0.65) * 0.44, clamp(0.35 + 0.55 * bowlShade * relief, 0.0, 1.0));
   vec3 tipHole = mix(vec3(dot(c1, VFX_LUMA)), c1, 0.62) * 0.26;
-  float innerRimRing = exp(-pow((r - bowlR) / 0.042, 2.0));
+  float innerRimRing = exp(-pow(abs((r - bowlR) / 0.042), 2.0));
 
   // Blend outer packed drift -> sunlit raised lip -> shadowed bowl -> crisp c2 rim & spoke indents -> centre tip puncture.
   vec3 rgb = mix(snowBright * 0.88, snowBright * 1.12, lip * clamp(0.5 + 0.45 * relief, 0.0, 1.0));

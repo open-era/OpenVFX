@@ -149,7 +149,7 @@ vec4 shape(vec2 uv) {
   vec3 body = mix(c0, c1, clamp(0.28 - 0.24 * bq.y, 0.0, 1.0));
   float hl = length(bq - vec2(-0.26, 0.30)) - 0.40;
   body = mix(body, c2, 0.9 * fillw(hl, 0.14));
-  body = mix(body, c2, 0.34 * smoothstep(-0.2, -0.9, bq.y));
+  body = mix(body, c2, 0.34 * (1.0 - smoothstep(-0.9, -0.2, bq.y)));
   body = clamp(body, 0.0, 1.0);
   return vec4(inked(body, dw * 0.85), fillw(dw, 0.14));
 }`,

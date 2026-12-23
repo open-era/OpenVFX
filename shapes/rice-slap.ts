@@ -61,20 +61,20 @@ vec4 shape(vec2 uv) {
   float inside = -d;
   if (p_print < 0.5) {
     // The hand: fingers cool into c1, the palm and wrist stay c0, lit from the upper left.
-    float hl = smoothstep(0.42, 0.08, length((p - vec2(-0.16, 0.14)) * vec2(1.35, 1.05)));
+    float hl = (1.0 - smoothstep(0.08, 0.42, length((p - vec2(-0.16, 0.14)) * vec2(1.35, 1.05))));
     vec3 col = mix(c1, c0, smoothstep(-0.78, 0.42, p.y + 0.12 * p.x));
-    col = mix(col, c1, 0.5 * smoothstep(0.14, 0.0, inside));
+    col = mix(col, c1, 0.5 * (1.0 - smoothstep(0.0, 0.14, inside)));
     col = mix(col, c2, 0.55 * hl * smoothstep(0.03, 0.16, inside));
     // Two palm creases.
-    float palm = smoothstep(0.48, 0.38, abs(p.x)) * smoothstep(0.44, 0.32, abs(p.y + 0.04));
+    float palm = (1.0 - smoothstep(0.38, 0.48, abs(p.x))) * (1.0 - smoothstep(0.32, 0.44, abs(p.y + 0.04)));
     float creaseA = abs(p.y + 0.08 + 0.42 * p.x * p.x - 0.12 * p.x);
     float creaseB = abs(p.x - 0.06 + 0.24 * p.y + 0.25 * p.y * p.y);
-    float crease = smoothstep(0.034, 0.012, creaseA) + 0.8 * smoothstep(0.028, 0.010, creaseB);
+    float crease = (1.0 - smoothstep(0.012, 0.034, creaseA)) + 0.8 * (1.0 - smoothstep(0.010, 0.028, creaseB));
     col = mix(col, c2, 0.55 * clamp(crease, 0.0, 1.0) * palm);
     // The cuff: a folded band in c1 with a lighter seam in c2.
-    float band = smoothstep(0.69, 0.73, p.y) * smoothstep(0.93, 0.89, p.y) * smoothstep(0.41, 0.37, abs(p.x));
+    float band = smoothstep(0.69, 0.73, p.y) * (1.0 - smoothstep(0.89, 0.93, p.y)) * (1.0 - smoothstep(0.37, 0.41, abs(p.x)));
     col = mix(col, mix(c1, c0, 0.25), 0.85 * band);
-    col = mix(col, c2, 0.75 * smoothstep(0.03, 0.0, abs(p.y - 0.75)) * smoothstep(0.41, 0.37, abs(p.x)));
+    col = mix(col, c2, 0.75 * (1.0 - smoothstep(0.0, 0.03, abs(p.y - 0.75))) * (1.0 - smoothstep(0.37, 0.41, abs(p.x))));
     return vec4(inked(col, d), fill(d));
   }
   // The chalky print: a bright dusty rim with patchy smears inside, broken by crisp flecks.

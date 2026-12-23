@@ -69,7 +69,7 @@ vec4 shape(vec2 uv) {
     vec3 body = mix(c1, c0, 0.05 + 0.38 * smoothstep(0.05, 0.95, near));
     body = mix(body, c2, 0.05 * smoothstep(0.35, 0.95, near));
     float crest = smoothstep(0.15, 0.95, h);
-    float trough = smoothstep(-0.15, -0.95, h);
+    float trough = (1.0 - smoothstep(-0.95, -0.15, h));
     body = mix(body, mix(c0, c2, 0.30), 0.16 * crest);
     body *= (1.0 - 0.18 * trough) * (0.72 + 0.22 * broad);
     // Foam fringe just inside the shore, broken into wisps.

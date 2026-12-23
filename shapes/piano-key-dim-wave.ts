@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
     float bSide = 1.0 - smoothstep(0.0, 0.03, 0.31 * kw - abs(bx));
     ebony += c0 * 0.16 * bSide * (0.35 + 0.65 * smoothstep(bBot, 0.92, uv.y));
     ebony += c2 * 0.26 * fillw(abs(uv.y - bBot - 0.015), 0.010);
-    float rail = max(smoothstep(0.90, 0.925, abs(uv.x)), max(smoothstep(0.92, 0.935, uv.y), smoothstep(-0.90, -0.92, uv.y)));
+    float rail = max(smoothstep(0.90, 0.925, abs(uv.x)), max(smoothstep(0.92, 0.935, uv.y), (1.0 - smoothstep(-0.92, -0.90, uv.y))));
     vec3 boardCol = mix(lacquer + c2 * 0.10 * (0.4 + 0.6 * smoothstep(-0.9, 0.9, uv.y)), c2, 0.10 + 0.42 * rail);
     boardCol += c2 * 0.24 * fillw(abs(uv.y - 0.936), 0.014);
     boardCol += c0 * 0.14 * fillw(abs(uv.y + 0.925), 0.012);

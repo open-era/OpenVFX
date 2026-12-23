@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   float springWave = clamp(p_rebound * 1.45 - (1.0 - trailAge) * 0.32, 0.0, 1.0);
   float liftBack = 1.0 - (1.0 - springWave) * (1.0 - springWave);
   float underWheel = passed * (1.0 - liftBack);
-  float livePress = p_contact * exp(-pow((pos.x - p_wheelX) / max(0.36 * p_trackW, 0.14), 2.0));
+  float livePress = p_contact * exp(-pow(abs((pos.x - p_wheelX) / max(0.36 * p_trackW, 0.14)), 2.0));
   float flatAmt = clamp(max(underWheel * 0.92, livePress), 0.0, 1.0);
 
   // Nearest of the two parallel tyre tracks.

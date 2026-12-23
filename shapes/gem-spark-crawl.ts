@@ -8,7 +8,7 @@ export function jewelGeometry(table: number, seam: number) {
   const d = Math.sqrt(Math.max(0.08, r * r - seam * seam));
   const dt = Math.min(d * 0.78, table * 0.96);
   const ty = Math.min(dt * 0.52, table * 0.42);
-  const zLift = 0.91;
+  const zLift = 0;
   const zTop = 0.64 + zLift, zUp = 0.215 + zLift, zLo = 0.185 + zLift, zMid = -0.3425 + zLift, zTip = -0.87 + zLift;
   // Counterclockwise around +up: right, front-right, front-left, left, back-left, back-right.
   const gxy: readonly [number, number][] = [

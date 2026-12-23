@@ -43,12 +43,12 @@ export const sparklerCore = defineShape({
   float pick1 = step(tip2, tip1);
   float edge = mix(tip2, tip1, pick1);
   float deriv = mix(d2, d1, pick1);
-  float slope = sqrt(1.0 + pow(deriv / max(r, p_core), 2.0));
+  float slope = sqrt(1.0 + pow(abs(deriv / max(r, p_core)), 2.0));
   float d = r - edge;
   float inkD = d / mix(slope, 1.0, EDGE);
 
   float body = fill(d);
-  float softHalo = EDGE * 0.58 * p_bloom * halo(max(r - p_core * 1.05, 0.0), 0.36) * smoothstep(0.96, 0.68, r);
+  float softHalo = EDGE * 0.58 * p_bloom * halo(max(r - p_core * 1.05, 0.0), 0.36) * (1.0 - smoothstep(0.68, 0.96, r));
   float a = max(body, softHalo);
 
   float midMix = smoothstep(p_core * 0.45, p_core * 1.0, r);

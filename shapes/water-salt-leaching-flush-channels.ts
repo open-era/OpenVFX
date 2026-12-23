@@ -44,7 +44,7 @@ vec4 shape(vec2 uv) {
   float cellRnd = hp.y;
 
   // Natural field-pan silhouette with generous margin inside the quad so glow and noise never clip at uv = +/-1.
-  float ditchWeight = smoothstep(-0.32, -0.72, uv.x);
+  float ditchWeight = (1.0 - smoothstep(-0.72, -0.32, uv.x));
   float organicEdge = (vnoise(uv * 2.6 + seedOff) - 0.5) * 0.14
     + (vnoise(uv * 5.8 - seedOff) - 0.5) * 0.05
     + (cellRnd - 0.5) * 0.11;
@@ -100,7 +100,7 @@ vec4 shape(vec2 uv) {
   wetCol = mix(wetCol, mix(c1, c0, 0.58), glossAmt);
 
   // Crisp moist darkening lip right along the advancing wetting boundary.
-  float rimDark = smoothstep(0.16, 0.0, abs(behind)) * p_darken * 0.26;
+  float rimDark = (1.0 - smoothstep(0.0, 0.16, abs(behind))) * p_darken * 0.26;
   vec3 col = mix(dryCol, wetCol, wet) * (1.0 - rimDark);
 
   float a = fill(d);
@@ -126,7 +126,7 @@ export const wettingFrontFilm = defineShape({
   vec2 seedOff = vec2(s, fract(PLAY * 29.17) * 19.0);
 
   // Matches the organic pan silhouette of saltCrustBed, inset with ample quad margin so rim glow never clips.
-  float ditchWeight = smoothstep(-0.32, -0.72, uv.x);
+  float ditchWeight = (1.0 - smoothstep(-0.72, -0.32, uv.x));
   float organicEdge = (vnoise(uv * 2.6 + seedOff) - 0.5) * 0.13 + (vnoise(uv * 5.8 - seedOff) - 0.5) * 0.04;
   float borderN = mix(organicEdge, (vnoise(vec2(uv.y * 4.0, s)) - 0.5) * 0.035, ditchWeight);
   vec2 panUv = vec2(uv.x, uv.y * (1.0 + 0.14 * max(0.0, uv.x + 0.18)));
@@ -177,7 +177,7 @@ export const wettingFrontFilm = defineShape({
   if (EDGE > 0.2) {
     float filmA = mix(0.72, 0.98, crest) * (0.78 + 0.22 * clamp(p_gloss, 0.0, 1.0));
     float rimGlow = halo(max(sheetD, 0.0), 0.07 + 0.03 * p_gloss) * EDGE * 0.36 * clamp(p_gloss, 0.2, 1.4);
-    float a = max(bodyAlpha * filmA, rimGlow * smoothstep(0.24, 0.0, abs(dFront)));
+    float a = max(bodyAlpha * filmA, rimGlow * (1.0 - smoothstep(0.0, 0.24, abs(dFront))));
     return vec4(col, clamp(a, 0.0, 1.0));
   }
   return vec4(inked(col, sheetD), bodyAlpha);

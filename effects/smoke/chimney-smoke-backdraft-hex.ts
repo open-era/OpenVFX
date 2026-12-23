@@ -17,10 +17,6 @@ type Params =
 const DURATION = 1.65;
 // Extra quad padding for soft glow rings so halos never touch the quad border.
 const ROOM = 1.32;
-/** Lift the arched flue onto the floor plane in 3D while keeping 2D framed via center. */
-const STAND = 1.05;
-/** tan(15°): keeps 3D solid meshes aligned with 2D upright shapes under the 30° flat host camera. */
-const TAN15 = 0.2679491924311227;
 
 /** Arched masonry wall outline matching flueBrickThroat (flat hearth floor, rounded arch top). */
 function flueArchOutline(flueRatio: number): [number, number][] {
@@ -86,14 +82,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return heat * (1.2 - 0.65 * ease.out(Math.min(1, (t - sealAt) / Math.max(0.15, flueEnd - sealAt))));
   };
 
-  const zBase = -STAND * TAN15;
   const wallGeo = { kind: 'extrude' as const, outline: flueArchOutline(flueRatio), depth: 0.36, bevel: 0.03 };
 
   fx.mesh({
     name: 'brickFlue',
     at: 0,
     dur: flueEnd,
-    pos: [0, -zBase, STAND],
+    pos: [0, 0, 0],
     size: (u) => flueQuad * flueScaleFn(u),
     geometry: wallGeo,
     color: 'secondary',
@@ -109,7 +104,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'brickFlue',
     at: 0,
     dur: flueEnd,
-    pos: [0, STAND, zBase + 0.185],
+    pos: [0, 0, 0.185],
     facing: 'upright',
     size: [(u) => flueQuad * flueRatio * flueScaleFn(u), (u) => flueQuad * flueScaleFn(u)],
     color: 'primary',
@@ -141,7 +136,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'hexSigil',
     at: scratchStart,
     dur: sigilEnd - scratchStart,
-    pos: [0, STAND, zBase + 0.25],
+    pos: [0, 0, 0.25],
     facing: 'upright',
     rot: seedRot,
     size: (u) => sigilQuad * sigilScale(u),
@@ -172,16 +167,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const tipAng = head * turns * TAU + seedRot;
       const tipR = sigilQuad * 0.56 * head;
       const tipX = Math.cos(tipAng) * tipR;
-      const tipY = STAND + Math.sin(tipAng) * tipR;
+      const tipY = Math.sin(tipAng) * tipR;
       // Curling smoke-hand arm reaching from forward left into the brick face scratch tip
       const rootX = -S * 0.85;
-      const rootY = STAND - S * 0.55;
-      const rootZ = zBase + 0.26 + S * 0.72;
+      const rootY = -S * 0.55;
+      const rootZ = 0.26 + S * 0.72;
       const driftUp = t > sealAt ? (t - sealAt) * 0.65 * s : 0;
       const wisp = (calm ? 0.03 : 0.12) * Math.sin(s * Math.PI) * Math.sin(s * TAU * 1.4 - u * TAU * 2.2);
       const x = rootX + (tipX - rootX) * s + wisp * 0.6;
       const y = rootY + (tipY - rootY) * s + Math.sin(s * Math.PI) * S * 0.22 + wisp + driftUp;
-      const z = rootZ + (zBase + 0.27 - rootZ) * s + wisp * 1.2 + driftUp * 0.55;
+      const z = rootZ + (0.27 - rootZ) * s + wisp * 1.2 + driftUp * 0.55;
       return [x, y, z];
     },
     width: (u) => {
@@ -205,7 +200,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sealRing',
       at: sealAt,
       dur: ringDur,
-      pos: [0, STAND, zBase + 0.31],
+      pos: [0, 0, 0.31],
       facing: 'upright',
       size: ringSize,
       color: 'accent',
@@ -226,7 +221,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sealRing',
       at: sealAt,
       dur: ringDur,
-      pos: [0, STAND, zBase + 0.31],
+      pos: [0, 0, 0.31],
       facing: 'upright',
       size: ringSize * ROOM,
       color: 'accent',
@@ -250,9 +245,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: scratchDur + 0.18,
       sprite: 'puff',
       count: smokeCount,
-      depthOffset: (pt) => zBase + 0.24 + (pt.r[3]! - 0.12) * S * 1.15 * pt.u,
+      depthOffset: (pt) => 0.24 + (pt.r[3]! - 0.12) * S * 1.15 * pt.u,
       life: [0.36, 0.56],
-      from: { shape: 'ring', r: S * 0.72, at: [0, STAND] },
+      from: { shape: 'ring', r: S * 0.72 },
       dir: Math.PI * 0.5,
       spread: TAU,
       speed: [0.42, 1.05],
@@ -280,9 +275,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: scratchDur + 0.12,
       sprite: 'spark',
       count: emberTotal,
-      depthOffset: (pt) => zBase + 0.28 + (pt.r[3]! - 0.08) * S * 1.25 * pt.u,
+      depthOffset: (pt) => 0.28 + (pt.r[3]! - 0.08) * S * 1.25 * pt.u,
       life: [0.32, 0.54],
-      from: { shape: 'ring', r: S * 0.55, at: [0, STAND] },
+      from: { shape: 'ring', r: S * 0.55 },
       dir: Math.PI * 0.5,
       spread: TAU,
       speed: [0.55, 1.55],
@@ -303,7 +298,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: scratchStart,
     dur: DURATION - scratchStart - 0.04,
-    pos: [0, STAND],
     color: 'accent',
     intensity: (u) => keys([0, 0.15], [0.45, 0.45 + 0.4 * heat], [0.76, 0.25 + 0.2 * heat], [1, 0])(u),
     radius: S * 2.1 + 1.0,
@@ -331,7 +325,6 @@ export default defineEffect({
   duration: DURATION,
   attack: 0.1,
   extent: 2.35,
-  center: [0, STAND],
   // At sigilSize 1.85, flueScale 1.45, smoke puffs and embers reach ~3.5 units.
   extentMax: 4.0,
   elemental: true,

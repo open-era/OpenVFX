@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   vec3 colF = mix(c1, c0, 0.16 + 0.84 * litF);
   colF *= 1.0 + clayGrain(qf * 1.7, ph);
   colF = mix(colF, c2, clamp(gloss, 0.0, 1.0) * clayWet(qf * 1.15, ph) * (0.35 + 0.25 * litF) * 0.5);
-  colF = mix(colF, c1 * 0.82, 0.40 * smoothstep(0.05, 0.0, Yf));
+  colF = mix(colF, c1 * 0.82, 0.40 * (1.0 - smoothstep(0.0, 0.05, Yf)));
 
   // Right side: mostly shade, a little light along the top and wet streaks.
   vec2 qr = vec2(Zr, Yr);
@@ -110,7 +110,7 @@ vec4 shape(vec2 uv) {
   litT = clamp(litT, 0.0, 1.0);
   vec3 colT = mix(c2, c0, 0.14 + 0.34 * litT);
   float tEdge = min(L - abs(Xt), min(Zt, max(D - Zt, 0.0)));
-  colT = mix(colT, c1, 0.24 * smoothstep(0.07, 0.0, tEdge));
+  colT = mix(colT, c1, 0.24 * (1.0 - smoothstep(0.0, 0.07, tEdge)));
   colT = mix(colT, c0, clamp(gloss, 0.0, 1.0) * clayWet(vec2(qt.x * 0.65, qt.y * 1.35), ph + 7.0) * 0.28);
   colT *= 1.0 + clayGrain(qt * 1.7, ph + 1.4) * 0.85;
 
@@ -129,7 +129,7 @@ vec4 shape(vec2 uv) {
   vec3 colHeap = mix(c1, c0, 0.12 + 0.88 * litH);
   colHeap *= 1.0 + clayGrain(hc * 1.8, ph + 0.7);
   colHeap = mix(colHeap, c2, clamp(gloss, 0.0, 1.0) * clayWet(hc * 1.2, ph + 2.2) * 0.55);
-  colHeap = mix(colHeap, c1 * 0.8, 0.38 * smoothstep(0.05, 0.0, uv.y - gy));
+  colHeap = mix(colHeap, c1 * 0.8, 0.38 * (1.0 - smoothstep(0.0, 0.05, uv.y - gy)));
 
   // Morph the mound's silhouette and shading into the three brick faces.
   float dAll = mix(dHeap, dBrick, sm);

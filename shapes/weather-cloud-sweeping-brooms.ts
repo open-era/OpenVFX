@@ -108,7 +108,7 @@ vec4 shape(vec2 uv) {
 
   // Soft curving upper-crest fold highlight along the top of the swept cumulus dome (crescent only, never a full ring).
   vec2 foldP = uv - vec2(0.18 + shift * 0.45, 0.08 + lift * 0.95);
-  float foldArc = smoothstep(0.02, 0.14, foldP.y) * smoothstep(0.18, -0.02, foldP.x);
+  float foldArc = smoothstep(0.02, 0.14, foldP.y) * (1.0 - smoothstep(-0.02, 0.18, foldP.x));
   float fold = fillw(abs(length(foldP) - 0.24) - 0.036, 0.22) * foldArc * bodyA;
   col = mix(col, c2, fold * 0.48);
 
@@ -168,7 +168,7 @@ vec4 shape(vec2 uv) {
 
   // Colour assignments: wicker handle in c1 (secondary) with crisp core rim, straw fan in c0 (primary) with c1 grooves
   // & bold c2 sunlit straw highlights, and blazing bound collar in c2 (core).
-  vec3 handleCol = mix(c1, c2, smoothstep(0.04, -0.06, uv.x) * 0.52);
+  vec3 handleCol = mix(c1, c2, (1.0 - smoothstep(-0.06, 0.04, uv.x)) * 0.52);
   vec3 strawCol = mix(c0, c1, strandGroove * 0.46 + bt * 0.14);
   strawCol = mix(strawCol, c2, strandHi * 0.58 + (1.0 - bt) * 0.22);
   vec3 collarCol = mix(c2, c0, 0.16);

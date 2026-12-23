@@ -151,8 +151,8 @@ export const plasticClasp = defineShape({
   params: { r: 0.8 },
   glsl: `vec4 shape(vec2 uv) {
   float d = length(uv) - p_r;
-  vec3 col = mix(c0, c1, smoothstep(0.4, -0.2, uv.y));
-  col = mix(col, c2, smoothstep(0.15, -0.35, length(uv + vec2(0.22, 0.26))));
+  vec3 col = mix(c0, c1, (1.0 - smoothstep(-0.2, 0.4, uv.y)));
+  col = mix(col, c2, (1.0 - smoothstep(-0.35, 0.15, length(uv + vec2(0.22, 0.26)))));
   return vec4(inked(col, d), fillw(d, 0.3));
 }`,
 });

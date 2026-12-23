@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float tilt = uv.y + 0.22 * uv.x;
   float light = smoothstep(-0.62, 0.44, tilt);
   vec3 paint = mix(c1, c0, light);
-  float throat = smoothstep(-0.42, -0.88, uv.x) * smoothstep(0.10, -0.50, uv.y);
+  float throat = (1.0 - smoothstep(-0.88, -0.42, uv.x)) * (1.0 - smoothstep(-0.50, 0.10, uv.y));
   paint = mix(paint, c1 * 0.70, 0.50 * throat);
   float browBand = tiltedOval(uv, vec2(0.04, 0.415), vec2(0.33, 0.07), -0.25);
   paint = mix(paint, c2, 0.85 * fillw(browBand, 0.18));

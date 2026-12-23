@@ -32,7 +32,7 @@ export const cloakHemBand = defineShape({
   float prog = p_progress * 1.12;
   float awakened = 1.0 - smoothstep(prog - 0.08, prog + 0.02, normAng);
   // Bright leading stitch tip right at the sprouting front
-  float frontGlow = exp(-pow((normAng - p_progress) * 14.0, 2.0)) * step(0.02, p_progress) * step(p_progress, 0.98);
+  float frontGlow = exp(-pow(abs((normAng - p_progress) * 14.0), 2.0)) * step(0.02, p_progress) * step(p_progress, 0.98);
 
   vec3 clothCol = c1 * (pleat * (0.76 + 0.24 * innerShade));
   vec3 awakeCol = mix(clothCol, c0, 0.58 * awakened);
@@ -79,8 +79,8 @@ export const cloverShoot = defineShape({
   vec2 kL = (qL - lobeOff) / vec2(leafR * 0.88, leafR * 1.04);
   vec2 kR = (qR - lobeOff) / vec2(leafR * 0.88, leafR * 1.04);
   // Crisp clover tip notch for unmistakable botanical silhouette
-  float notchL = exp(-pow(kL.x * 3.0, 2.0)) * smoothstep(0.32, 1.02, kL.y) * 0.18;
-  float notchR = exp(-pow(kR.x * 3.0, 2.0)) * smoothstep(0.32, 1.02, kR.y) * 0.18;
+  float notchL = exp(-pow(abs(kL.x * 3.0), 2.0)) * smoothstep(0.32, 1.02, kL.y) * 0.18;
+  float notchR = exp(-pow(abs(kR.x * 3.0), 2.0)) * smoothstep(0.32, 1.02, kR.y) * 0.18;
   float dLeafL = (length(kL) - 1.0 + notchL) * leafR * 0.88;
   float dLeafR = (length(kR) - 1.0 + notchR) * leafR * 0.88;
 

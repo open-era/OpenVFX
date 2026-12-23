@@ -1,10 +1,6 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
 import { wallAtlas } from '../../shapes/swaying-wall-map.ts';
 
-// Stand-in height of the wall scene above the floor, in effect units. The solid plate declares the effect as a
-// ground layer, so three.js hosts stand its origin on the floor; the scene is lifted by this much and `center`
-// moves with it, keeping the flat 2D sheet exactly where it was.
-const LIFT = 2.15;
 // Depth of the lit wall plane behind the hanging map, in effect units.
 const WALL_SEP = 0.8;
 const SHADOW_STEP = 0.004;
@@ -23,7 +19,6 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: 4, release: 0.65,
   extent: 2.3, extentMax: 2.9,
-  center: [0, LIFT],
   kind: 'shadow', objects: ['wall', 'caster'],
   params: {
     radius: { default: 2.3, min: 1.5, max: 2.9, about: 'Half-size of the light cast on the wall.' },
@@ -78,7 +73,7 @@ export default defineEffect({
       // its own centre), so the plate's `away` coordinate is chosen to centre that squashed silhouette inside the
       // drawn sheet's opaque area, where the drawn face covers it completely; the sheet inset keeps it hidden.
       const f = framing;
-      const py = 0.268 * LIFT - 0.00884 * size / f;
+      const py = -0.00884 * size / f;
       const insetX = 0.024 * f / width + 0.014;
       const insetY = 0.020;
       const halfW = Math.max(0.12, 0.474 - insetX);
@@ -90,7 +85,7 @@ export default defineEffect({
       fx.mesh({
         name: 'caster', size, close: { alpha: keys([0, 1], [0.015, 1], [0.03, 0]) },
         geometry: { kind: 'extrude', outline: [[-bx, q(yLo)], [bx, q(yLo)], [bx, q(yHi)], [-bx, q(yHi)]], depth: 2 * PLATE_HALF },
-        pos: [size * Px, py, LIFT + size * Pz],
+        pos: [size * Px, py, size * Pz],
         tilt: (u: number) => -pSwing * 0.69 * (Math.sin(TAU * u * turns + phase) + 0.075 * Math.sin(2 * (TAU * u * turns + phase) + 0.6)),
         variation: 0, color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.5, emissive: 0.05,
         fallback: 'none',
@@ -101,7 +96,7 @@ export default defineEffect({
     for (const [pass, name] of ['wall', 'penumbra', 'shadow', 'caster'].entries()) {
       fx.shape(wallAtlas, {
         name, size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-        pos: [0, LIFT, depths[pass]!], facing: 'upright',
+        pos: [0, 0, depths[pass]!], facing: 'upright',
         p: { ...p, pass },
       });
     }

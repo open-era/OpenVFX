@@ -143,7 +143,7 @@ export const chordRing = defineShape({
   if (a <= 0.003) return vec4(0.0);
 
   vec3 col = mix(c0, c1, smoothstep(0.2, 0.85, wave));
-  col = mix(col, c2, smoothstep(0.04, -0.02, abs(r - rr)) * 0.65);
+  col = mix(col, c2, (1.0 - smoothstep(-0.02, 0.04, abs(r - rr))) * 0.65);
 
   float inkD = d * max(1.0, 0.22 / max(w / 1.36, 1e-4));
   return vec4(inked(col, inkD), a);

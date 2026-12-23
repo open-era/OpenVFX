@@ -130,7 +130,7 @@ vec4 shape(vec2 uv) {
   float sheenPos = sin(rotA * 2.0) * halfW * 0.72;
   float sheenW = 0.075 + 0.085 * clamp(p_sheen, 0.2, 1.8);
   float sheenStripe = smoothstep(sheenW, 0.0, abs(p.x - sheenPos - 0.16 * p.y)) * step(dBody, -0.01);
-  float cornerGlint = smoothstep(0.065, 0.0, abs(p.x - cornerX)) * step(dBody, -0.01);
+  float cornerGlint = (1.0 - smoothstep(0.0, 0.065, abs(p.x - cornerX))) * step(dBody, -0.01);
 
   float filmLit = clamp((bandEdge * 0.44 + sheenStripe * 0.68 + cornerGlint * 0.55) * (0.45 + 0.55 * clamp(p_sheen, 0.2, 1.8)), 0.0, 1.0);
   vec3 wrapped = mix(shell, c2, filmLit);

@@ -38,7 +38,7 @@ export const refereeFlag = defineShape({
 
   // Single dramatic cloth-crack ripple travelling down the banner toward the fly corner.
   float wavePos = mix(-0.12, 1.28, clamp(p_ripplePhase, 0.0, 1.0));
-  float waveEnv = exp(-pow((uY - wavePos) / 0.34, 2.0)) * p_ripple;
+  float waveEnv = exp(-pow(abs((uY - wavePos) / 0.34), 2.0)) * p_ripple;
   float flutterX = sin(uY * 7.8 - p_ripplePhase * 10.5) * 0.115 * waveEnv * uY;
   float flutterY = cos(uX * 6.2 - p_ripplePhase * 8.5) * 0.075 * waveEnv * uY;
 

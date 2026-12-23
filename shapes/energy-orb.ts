@@ -260,11 +260,11 @@ vec4 shape(vec2 uv) {
 
     // Split back half (e.y > 0) and front half (e.y <= 0) so the orb sits cleanly inside the tilted rings.
     float isFront = p_half > 0.0 ? 1.0 : 0.0;
-    float sideSmooth = isFront > 0.5 ? smoothstep(0.015, -0.015, e.y) : smoothstep(-0.015, 0.015, e.y);
+    float sideSmooth = isFront > 0.5 ? (1.0 - smoothstep(-0.015, 0.015, e.y)) : smoothstep(-0.015, 0.015, e.y);
     float sideHard = isFront > 0.5 ? step(e.y, 0.0) : step(0.0, e.y);
     float side = mix(sideSmooth, sideHard, max(S, step(0.0001, PIXEL)));
     // Soft outer halo uses a wider crossfade across e.y = 0 so thick rings never show a straight seam at their tips.
-    float glowSide = isFront > 0.5 ? smoothstep(0.22, -0.10, e.y) : smoothstep(-0.22, 0.10, e.y);
+    float glowSide = isFront > 0.5 ? (1.0 - smoothstep(-0.10, 0.22, e.y)) : smoothstep(-0.22, 0.10, e.y);
 
     // Orbiting bright glint and bead racing along this ring (alternating directions).
     float dir = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;

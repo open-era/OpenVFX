@@ -58,8 +58,6 @@ interface Layout {
   poolCy: number;
   poolHalfW: number;
   poolHalfH: number;
-  /** Vertical shift so the bottom of the pool speaker row sits flush on the floor (y = 0 / z = 0). */
-  lift: number;
   /** Distance from the effect origin to the furthest corner of either quad. */
   extent: number;
 }
@@ -94,12 +92,11 @@ function layout(p: Readonly<Record<Params, number>>): Layout {
   const mid = (top + bottom) / 2;
   const poolHalfW = rowHalf + 0.08;
   const poolHalfH = bh + 0.08;
-  const lift = Math.max(0, -(poolCy - bh));
   const stackExtent = Math.max(halfW, Math.abs(mid) + halfH);
   const poolExtent = Math.max(poolHalfW, Math.abs(poolCy) + poolHalfH);
   return {
     N, M, R, gap, g, band, reach, bh, bw, fr, baseY, topConeY,
-    mid, halfW, halfH, poolCy, poolHalfW, poolHalfH, lift,
+    mid, halfW, halfH, poolCy, poolHalfW, poolHalfH,
     extent: Math.max(stackExtent, poolExtent),
   };
 }
@@ -114,16 +111,15 @@ const widest = {
 };
 const BASE = layout(defaults);
 const WIDE = layout(widest);
-const CENTER_Y = Math.round((BASE.mid + BASE.lift) * 100) / 100;
 const BASE_EXTENT = Math.ceil(Math.max(
   BASE.halfW, BASE.poolHalfW + BASE.fr * 0.4,
-  Math.abs(BASE.mid + BASE.lift - CENTER_Y) + BASE.halfH,
-  Math.abs(BASE.poolCy + BASE.lift - CENTER_Y) + Math.max(BASE.poolHalfH, BASE.fr * 2.05),
+  Math.abs(BASE.mid) + BASE.halfH,
+  Math.abs(BASE.poolCy) + Math.max(BASE.poolHalfH, BASE.fr * 2.05),
 ) * 10) / 10;
 const WIDE_EXTENT = Math.ceil(Math.max(
   WIDE.halfW, WIDE.poolHalfW + WIDE.fr * 0.4,
-  Math.abs(WIDE.mid + WIDE.lift - CENTER_Y) + WIDE.halfH,
-  Math.abs(WIDE.poolCy + WIDE.lift - CENTER_Y) + Math.max(WIDE.poolHalfH, WIDE.fr * 2.05),
+  Math.abs(WIDE.mid) + WIDE.halfH,
+  Math.abs(WIDE.poolCy) + Math.max(WIDE.poolHalfH, WIDE.fr * 2.05),
 ) * 10) / 10;
 
 /** Shared builder for the normal and reduced-motion versions; calm holds the light on one cone. */
@@ -174,13 +170,13 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
     // The row of pool speakers under the stack (objects): extruded 3D cabinets on a floor rail + detailed front faces.
     const poolMesh = buildPoolRowExtrude(L.M, L.g, L.bw, L.bh);
     fx.mesh({
-      name: 'pool', geometry: poolMesh, pos: [0, 0, (L.poolCy + L.lift) * k], size: k, dur: PERIOD,
+      name: 'pool', geometry: poolMesh, pos: [0, 0, L.poolCy * k], size: k, dur: PERIOD,
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.42, emissive: 0.1,
       close,
       fallback: 'none',
     });
     fx.shape(climbingPoolRow, {
-      name: 'pool', pos: [0, (L.poolCy + L.lift) * k, L.bw * 0.57 * k], facing: 'upright', size: poolSize, dur: PERIOD,
+      name: 'pool', pos: [0, L.poolCy * k, L.bw * 0.57 * k], facing: 'upright', size: poolSize, dur: PERIOD,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.1,
       p: { ...poolParams, layer: 0 }, close,
     });
@@ -188,19 +184,19 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
     const conesCenterZ = (L.baseY + L.topConeY) / 2;
     const conesMesh = buildConesStackExtrude(L.N, L.R, L.gap, L.baseY - conesCenterZ, 6);
     fx.mesh({
-      name: 'cones', geometry: conesMesh, pos: [0, 0, (conesCenterZ + L.lift) * k], size: k, dur: PERIOD,
+      name: 'cones', geometry: conesMesh, pos: [0, 0, conesCenterZ * k], size: k, dur: PERIOD,
       color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.42, emissive: 0.12,
       close,
       fallback: 'none',
     });
     fx.shape(climbingCones, {
-      name: 'cones', pos: [0, (L.mid + L.lift) * k, L.R * 0.38 * k], facing: 'upright', size: stackSize, dur: PERIOD,
+      name: 'cones', pos: [0, L.mid * k, L.R * 0.38 * k], facing: 'upright', size: stackSize, dur: PERIOD,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.42,
       p: { ...stackParams, layer: 0 }, close,
     });
     // Light climbing up the stack: glowing face core plus a 3D helical pulse ribbon.
     fx.shape(climbingCones, {
-      name: 'climb', pos: [0, (L.mid + L.lift) * k, L.R * 0.44 * k], facing: 'upright', size: stackSize, dur: PERIOD,
+      name: 'climb', pos: [0, L.mid * k, L.R * 0.44 * k], facing: 'upright', size: stackSize, dur: PERIOD,
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.9,
       p: { ...stackParams, layer: 1 }, close,
     });
@@ -209,7 +205,7 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
       dur: PERIOD,
       segments: 24,
       path: (s) => {
-        const y = (L.baseY + L.lift - L.R * 0.32 + s * (L.topConeY - L.baseY + L.R * 0.64)) * k;
+        const y = (L.baseY - L.R * 0.32 + s * (L.topConeY - L.baseY + L.R * 0.64)) * k;
         const ang = s * Math.PI * 3.2 + phase * Math.PI * 2;
         const x = Math.sin(ang) * L.R * 1.12 * k;
         const z = Math.cos(ang) * L.R * 0.72 * k;
@@ -243,7 +239,7 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
     const pulseW = L.R * 0.94 + L.reach + L.band * 0.4 + 0.03;
     const pulseSize: [number, number] = [pulseW * k, pulseW * 0.5 * k];
     for (let j = 0; j < L.N; j++) {
-      const yj = (L.baseY + L.lift + j * L.gap) * k;
+      const yj = (L.baseY + j * L.gap) * k;
       fx.shape(climbingPulseRing, {
         name: 'pulse', pos: [0, yj, 0], facing: 'floor', size: pulseSize, dur: PERIOD,
         color: 'primary', color2: 'core', color3: 'secondary', glow: 0.72,
@@ -272,7 +268,7 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
       power,
     };
     fx.shape(climbingPoolRow, {
-      name: 'poolLamps', pos: [0, (L.poolCy + L.lift) * k, L.bw * 0.61 * k], facing: 'upright', size: lampSize, dur: PERIOD,
+      name: 'poolLamps', pos: [0, L.poolCy * k, L.bw * 0.61 * k], facing: 'upright', size: lampSize, dur: PERIOD,
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.92,
       p: { ...lampParams, layer: 1 }, close,
     });
@@ -281,7 +277,7 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
     const colH = (L.topConeY - L.baseY + L.R * 2) * k;
     fx.sprites({
       name: 'motes', sprite: 'mote', rate, life: [0.75, 1.5], dur: PERIOD,
-      from: { shape: 'box', w: L.R * 1.5 * k, h: colH, at: [0, ((L.baseY + L.topConeY) / 2 + L.lift) * k] },
+      from: { shape: 'box', w: L.R * 1.5 * k, h: colH, at: [0, ((L.baseY + L.topConeY) / 2) * k] },
       depthOffset: (pt) => (pt.r[3] - 0.5) * L.R * 2.2 * k,
       dir: Math.PI / 2, spread: 0.9, speed: [0.05, 0.18],
       gravity: -0.42 * p.rise * k, drag: 0.35,
@@ -306,7 +302,6 @@ export default defineEffect({
   timing: 'loop',
   duration: PERIOD,
   release: RELEASE,
-  center: [0, CENTER_Y],
   extent: BASE_EXTENT,
   extentMax: WIDE_EXTENT,
   kind: 'pathpulse',

@@ -62,7 +62,7 @@ export const groundCracks = defineShape({
   float glowA = max(glowSpoke, glowRim);
 
   float a = max(max(crackMask, glowA), bulgeFill);
-  float spokeMix = smoothstep(0.018, -0.018, dSpoke - dRing);
+  float spokeMix = (1.0 - smoothstep(-0.018, 0.018, dSpoke - dRing));
   vec3 rimBase = mix(c0, c1, 0.34 + 0.24 * p_crater);
   vec3 rimInked = mix(rimBase, inked(rimBase, dRing), smoothstep(0.32, 0.75, openK));
   vec3 spokeCol = mix(c2, c0, 0.12 * (1.0 - p_bulge));

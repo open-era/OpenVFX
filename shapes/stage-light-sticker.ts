@@ -86,17 +86,17 @@ vec4 shape(vec2 uv) {
 
   // Cooling vent ribs along the upper barrel for unmistakable stage-fixture detail.
   float ribCoord = (p.y + 0.06) * 11.0;
-  float ribBand = smoothstep(0.26, 0.10, abs(fract(ribCoord) - 0.5));
+  float ribBand = (1.0 - smoothstep(0.10, 0.26, abs(fract(ribCoord) - 0.5)));
   float inBarrel = fillw(dBarrel + 0.05, 0.25) * step(-0.14, p.y) * step(p.y, 0.17);
   float ribMark = ribBand * inBarrel;
 
   // Glowing Fresnel lens shading: blazing core + concentric glass ring, strongly reactive to flicker lvl.
   float lr = length(lp) / 0.285;
-  float fresnelRing = exp(-pow((lr - 0.64) * 9.0, 2.0)) * 0.42 * lvl;
+  float fresnelRing = exp(-pow(abs((lr - 0.64) * 9.0), 2.0)) * 0.42 * lvl;
   float hotSpot = exp(-lr * lr * (3.6 - 1.3 * clamp(lvl - 0.15, 0.0, 1.0)));
 
   // Glossy diagonal sticker sheen gliding subtly across the die-cut border.
-  float sheen = smoothstep(0.28, 0.0, abs(uv.x - uv.y * 0.7 - 0.12 + 0.08 * sin(t1))) * 0.24;
+  float sheen = (1.0 - smoothstep(0.0, 0.28, abs(uv.x - uv.y * 0.7 - 0.12 + 0.08 * sin(t1)))) * 0.24;
 
   // Die-cut sticker border: crisp luminous c2 (accent), pulsing gently with flicker level.
   vec3 stickerCol = mix(c2, mix(c2, c0, 0.38), clamp(0.14 + 0.30 * lvl + sheen, 0.0, 0.68));
@@ -165,7 +165,7 @@ export const stageBeam = defineShape({
   // Soft-theme volumetric spotlight cone + warm lens halo + stage floor pool ellipse at the bottom-right end.
   float coneLen = 1.60 * (0.52 + 0.48 * clamp(p_level, 0.10, 1.2)) * op;
   float angNorm = abs(ang) / max(halfAng, 0.04);
-  float inCone = smoothstep(1.08, 0.20, angNorm) * smoothstep(-0.08 * op, 0.08 * op, down);
+  float inCone = (1.0 - smoothstep(0.20, 1.08, angNorm)) * smoothstep(-0.08 * op, 0.08 * op, down);
   float lenFall = pow(clamp(1.0 - down / max(coneLen, 0.05), 0.0, 1.0), 1.25);
 
   float shaftWave = 0.5 + 0.5 * cos(ang * 7.2 / max(halfAng, 0.22) + 0.55 * sin(t1) * p_shimmer);
@@ -181,7 +181,7 @@ export const stageBeam = defineShape({
 
   float beamSoft = inCone * lenFall * (0.18 + 0.64 * lvl);
   float softA = clamp((max(max(beamSoft, headHalo * 0.85), floorPool * 0.78) + shafts * 0.24) * edgeMask * op, 0.0, 0.86);
-  vec3 softCol = mix(c1, c0, clamp(smoothstep(0.95, 0.14, angNorm) * 0.72 + headHalo * 0.45 + floorPool * 0.4, 0.0, 1.0));
+  vec3 softCol = mix(c1, c0, clamp((1.0 - smoothstep(0.14, 0.95, angNorm)) * 0.72 + headHalo * 0.45 + floorPool * 0.4, 0.0, 1.0));
   softCol = mix(softCol, c2, clamp(shafts * 0.88 + floorPool * 0.28, 0.0, 0.82));
 
   // Flat-theme crisp cel-shaded diagonal spotlight beam retracting cleanly into the lens apex as op -> 0.

@@ -24,7 +24,7 @@ export const contrailVapour = defineShape({
   float scallop = (0.5 + 0.5 * sin(along * 24.0 + PLAY * 9.0)) * 0.38 + (n1 * 0.55 + n2 * 0.35);
 
   // Fresh aircraft tip (along -> 1) tapers cleanly to narrow twin needles; older sunward end fans wider & bills softly.
-  float endTaper = smoothstep(0.0, 0.14, along) * smoothstep(1.0, 0.90, along);
+  float endTaper = smoothstep(0.0, 0.14, along) * (1.0 - smoothstep(0.90, 1.0, along));
   float ageFan = mix(1.32, 0.52, along);
   float billowAmp = clamp(p_billow, 0.0, 1.2) * mix(0.09, 0.025, along) * scallop;
 
@@ -47,7 +47,7 @@ export const contrailVapour = defineShape({
   float front = p_walk - along;
   float goldWave = exp(-front * front * 7.2);
   float roseDone = smoothstep(-0.18, 0.34, front);
-  float duskShade = smoothstep(0.24, -0.24, uv.y - shearY);
+  float duskShade = (1.0 - smoothstep(-0.24, 0.24, uv.y - shearY));
   float roseAmt = clamp(p_roseShift, 0.0, 1.0);
 
   vec3 paleCol = mix(c0, c1, 0.2);
@@ -56,13 +56,13 @@ export const contrailVapour = defineShape({
   rgb = mix(rgb, c0, clamp(goldWave * (0.76 + 0.2 * (1.0 - duskShade)), 0.0, 1.0));
 
   // Warm sunlit golden rim catching the lower sun-facing underside and inner sunlit spine of each twin track.
-  float sunEdge = smoothstep(0.08, -0.14, uv.y - shearY) * smoothstep(-0.2, -0.02, d) * smoothstep(-0.3, 0.4, front);
-  float trackSpine = smoothstep(-0.02, -0.11, d) * (1.0 - 0.55 * roseDone);
+  float sunEdge = (1.0 - smoothstep(-0.14, 0.08, uv.y - shearY)) * smoothstep(-0.2, -0.02, d) * smoothstep(-0.3, 0.4, front);
+  float trackSpine = (1.0 - smoothstep(-0.11, -0.02, d)) * (1.0 - 0.55 * roseDone);
   rgb = mix(rgb, c0, clamp(sunEdge * 0.42 + trackSpine * 0.35, 0.0, 1.0));
 
   float body = fill(d);
   float feather = soft * 0.46 * halo(max(d, 0.0), 0.16);
-  float a = max(body, feather) * smoothstep(0.95, 0.84, abs(uv.x)) * smoothstep(0.95, 0.8, abs(uv.y));
+  float a = max(body, feather) * (1.0 - smoothstep(0.84, 0.95, abs(uv.x))) * (1.0 - smoothstep(0.8, 0.95, abs(uv.y)));
   vec3 outCol = body > 0.01 ? inked(rgb, d) : mix(c0, c1, roseDone);
   return vec4(outCol, a);
 }`,
@@ -103,7 +103,7 @@ export const contrailSun = defineShape({
     0.34 * spoke * halo(max(dDisc, 0.0), 0.46) * clamp(p_rays, 0.0, 1.4) +
     0.3 * halo(max(dHoriz, 0.0), 0.16)
   );
-  float a = max(solidCov, glowA) * smoothstep(0.98, 0.84, length(uv));
+  float a = max(solidCov, glowA) * (1.0 - smoothstep(0.84, 0.98, length(uv)));
 
   float w = clamp(p_warmth, 0.0, 1.0);
   vec3 discCol = mix(c0, c1, smoothstep(0.0, rad, r) * (0.4 + 0.45 * w));

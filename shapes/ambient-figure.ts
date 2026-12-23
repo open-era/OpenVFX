@@ -12,7 +12,7 @@ export const figure = defineShape({
   float r = clamp(p_round, 0.05, 0.95 - m);
   vec2 q = abs(uv) - vec2(1.0 - r - m);
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-  vec3 body = mix(c0, c1, smoothstep(0.35, -0.95, uv.y));
+  vec3 body = mix(c0, c1, (1.0 - smoothstep(-0.95, 0.35, uv.y)));
   // Two upright oval eyes high on the body; a detail inside a large shape, so its edge is kept sharp.
   float ex = 0.38;
   vec2 e = vec2(abs(uv.x) - ex, uv.y - 0.34);

@@ -66,13 +66,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const tubeDur = DUR * 0.93;
   const quadW = len * 1.15;
   const quadH = hScale * 1.05;
-  // Lift the whole bridge so its wheel bogie rests right on the floor plane (z = 0 in three.js).
-  const baseY = shiftY + 0.55 * quadH + 0.04;
   // Right-hand aircraft docking nose world X position when fully extended (leftX = -0.58, nose = -0.58 + 1.38 = +0.80).
   const noseX = 0.8 * quadW;
   const leftX = -0.58 * quadW;
-  const noseY = baseY + 0.08 * quadH;
-  const bogieY = baseY - 0.48 * quadH;
+  const noseY = shiftY + 0.08 * quadH;
+  const bogieY = shiftY - 0.48 * quadH;
 
   // Flat themes enter & exit cleanly by scale (zero semi-transparent grey ghosts or pixel checkers).
   const flatScale = (u: number): number => {
@@ -103,7 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (rW > 0) {
     const streakDur = Math.min(DUR - 0.22, dockAt + 0.34);
     for (const side of [-1, 1] as const) {
-      const yOff = baseY + side * 0.32 * quadH;
+      const yOff = shiftY + side * 0.32 * quadH;
       fx.ribbon({
         name: 'railStreaks', at: 0.04, dur: streakDur,
         path: (s, u): Vec3 => {
@@ -163,27 +161,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   // Three nested extruded telescoping tunnel sections stepping down in height and depth.
   fx.mesh({
-    ...hullMesh, name: 'bridge', pos: [leftX, 0, baseY], radius: seg1Slide,
+    ...hullMesh, name: 'bridge', pos: [leftX, 0, shiftY], radius: seg1Slide,
     geometry: { kind: 'extrude', outline: rect(0, seg1Len, deckMid - 0.29 * quadH, deckMid + 0.29 * quadH), depth: 0.56 * quadH, bevel },
   });
   fx.mesh({
-    ...hullMesh, name: 'bridge', pos: [leftX, 0, baseY], radius: seg2Slide,
+    ...hullMesh, name: 'bridge', pos: [leftX, 0, shiftY], radius: seg2Slide,
     geometry: { kind: 'extrude', outline: rect(0, seg2Len, deckMid - 0.245 * quadH, deckMid + 0.245 * quadH), depth: 0.48 * quadH, bevel },
   });
   fx.mesh({
-    ...hullMesh, name: 'bridge', pos: [leftX, 0, baseY], radius: seg3Slide,
+    ...hullMesh, name: 'bridge', pos: [leftX, 0, shiftY], radius: seg3Slide,
     geometry: { kind: 'extrude', outline: rect(0, seg3Len, deckMid - 0.2 * quadH, deckMid + 0.2 * quadH), depth: 0.4 * quadH, bevel },
   });
   // Flared rubber docking bellows canopy sliding at the front nose.
   fx.mesh({
-    ...hardMesh, name: 'bridge', pos: [leftX, 0, baseY], radius: bellowsSlide,
+    ...hardMesh, name: 'bridge', pos: [leftX, 0, shiftY], radius: bellowsSlide,
     geometry: {
       kind: 'extrude',
       outline: rect(-0.085 * quadW, 0.085 * quadW, deckMid - 0.3 * quadH, deckMid + 0.3 * quadH),
       depth: 0.6 * quadH, bevel,
     },
   });
-  // Slender hydraulic struts and wheel-bogie axle rolling cleanly on the floor below the front cab.
+  // Slender hydraulic struts and wheel-bogie axle rolling cleanly below the front cab.
   const bogieOutline: readonly Vec2[] = [
     [-0.055 * hScale, -0.08 * quadH],
     [0.055 * hScale, -0.08 * quadH],
@@ -195,12 +193,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     [-0.055 * hScale, -0.41 * quadH],
   ];
   fx.mesh({
-    ...hardMesh, name: 'bridge', pos: [leftX, 0, baseY], radius: bogieSlide,
+    ...hardMesh, name: 'bridge', pos: [leftX, 0, shiftY], radius: bogieSlide,
     geometry: { kind: 'extrude', outline: bogieOutline, depth: 0.42 * quadH, bevel: 0.012 * quadH },
   });
   // Detailed front face carrying windows, floor guidance strips, collars and lock sweep (also preserves 2D exactly).
   fx.shape(jetBridgeTube, {
-    name: 'bridge', dur: tubeDur, facing: [0, 0, 1], pos: [0, baseY, 0.295 * quadH],
+    name: 'bridge', dur: tubeDur, facing: [0, 0, 1], pos: [0, shiftY, 0.295 * quadH],
     size: [(u) => quadW * bridgeScale(u), (u) => quadH * bridgeScale(u)],
     rot: pitch,
     color: 'primary', color2: 'secondary', color3: 'accent',
@@ -289,7 +287,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'clampSparks', at: dockAt + 0.04, sprite: 'flare', count: Math.max(4, Math.round(sparkN * 0.35)), emit: 0.14,
       life: [sLife * 0.5, sLife * 0.9],
-      from: { shape: 'line', from: [leftX + 0.18 * quadW, baseY - 0.07 * quadH], to: [noseX - 0.15 * quadW, baseY - 0.07 * quadH] },
+      from: { shape: 'line', from: [leftX + 0.18 * quadW, shiftY - 0.07 * quadH], to: [noseX - 0.15 * quadW, shiftY - 0.07 * quadH] },
       dir: UP, spread: 0.6, speed: [0.25, 0.55], gravity: 1.5, drag: 2.2,
       depthOffset: (p) => 0.22 * quadH + (p.r[3] - 0.5) * 0.26 * quadH,
       size: [0.065 * Math.sqrt(rGlow), 0.11 * Math.sqrt(rGlow)],

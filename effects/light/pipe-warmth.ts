@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { PIPE_LIFT, pipeHalves, pipeHeat } from '../../shapes/pipe-heat.ts';
+import { pipeHalves, pipeHeat } from '../../shapes/pipe-heat.ts';
 
 export default defineEffect({
   id: 'light.pipe-warmth',
@@ -13,7 +13,6 @@ export default defineEffect({
   events: [],
   timing: 'loop', duration: 4, release: 0.6,
   extent: 2.5, extentMax: 3.46,
-  center: [0, 0.9],
   kind: 'glow', objects: ['pipes'],
   params: {
     length: { default: 2.5, min: 1.9, max: 3.2, about: 'Length scale of the paired runs, including their light spill.' },
@@ -35,11 +34,7 @@ export default defineEffect({
     const size = length * Math.sqrt(fx.intensity);
     const close = { p: { shut: keys([0, 1], [0.16, 0.94], [0.74, 0], [1, 0]) }, size: keys([0, 1], [0.73, 1], [0.8, 0], [1, 0]) };
     // The solid pipe body has real thickness along the view axis; the halo sits behind it and the seam
-    // lines and travelling glint ride just in front of its face, all as upright planes in the same space.
-    // Meshes mark the effect as standing on the floor, so the conduit run is lifted clear of the ground:
-    // the solid geometry carries PIPE_LIFT (in uv, scaled by size) and the flat halo/seam/glint cards
-    // ride at the same height, with center matching the default lift so both views stay framed alike.
-    const LIFT = PIPE_LIFT * size;
+    // lines and travelling glint ride just in front of its face, all as upright planes centred on the play point.
     const depthUv = 2 * bore * 1.15;
     const backZ = -(depthUv * 0.5 + 0.05) * size;
     const seamZ = (depthUv * 0.5 + 0.018) * size;
@@ -49,7 +44,7 @@ export default defineEffect({
       const phase = (u: number) => i * 0.31 + (i % 2 ? -1 : 1) * u * Math.round(waves);
       const base = { span: 0.75, offset, bore, bend, spread, phase, joint: 0.392 + (i % 2) * 0.045 };
       fx.shape(pipeHeat, {
-        name: 'halo', size, close, pos: [0, LIFT, backZ], facing: 'upright',
+        name: 'halo', size, close, pos: [0, 0, backZ], facing: 'upright',
         color: fx.recoloured('halo') ? 'secondary' : 'gold',
         color2: fx.recoloured('halo') ? 'accent' : 'gold',
         glow: 0.72, p: { ...base, mode: 0, heat: 0.35 },
@@ -66,12 +61,12 @@ export default defineEffect({
         color3: fx.recoloured('pipes') ? 'primary' : 'gold', emissive: 0, rim: 0.4, fallback: 'none',
       });
       fx.shape(pipeHeat, {
-        name: 'seams', size, close, pos: [0, LIFT, seamZ], facing: 'upright',
+        name: 'seams', size, close, pos: [0, 0, seamZ], facing: 'upright',
         color: fx.recoloured('seams') ? 'primary' : 'gold', color2: 'accent', glow: 0.28,
         p: { ...base, mode: 2 },
       });
       fx.shape(pipeHeat, {
-        name: 'reflection', size, close, pos: [0, LIFT, glintZ], facing: 'upright',
+        name: 'reflection', size, close, pos: [0, 0, glintZ], facing: 'upright',
         color: fx.recoloured('reflection') ? 'accent' : 'gold', color2: 'core', glow: 0.32,
         p: { ...base, mode: 3 },
       });

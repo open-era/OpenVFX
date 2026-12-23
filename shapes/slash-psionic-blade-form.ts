@@ -88,7 +88,7 @@ export const psionicBlade = defineShape({
   // swells rapidly out of the palm into a sharp swept cross-guard shoulder at s = 0.20, then tapers to a crystalline point.
   float sc = clamp(s, 0.0, 1.0);
   float rise = smoothstep(0.0, 0.20, sc);
-  float guardBoost = 0.16 * exp(-pow((sc - 0.17) / 0.075, 2.0));
+  float guardBoost = 0.16 * exp(-pow(abs((sc - 0.17) / 0.075), 2.0));
   float taper = pow(max(0.0, 1.0 - max(0.0, (sc - 0.16) / 0.84)), 0.72);
   // Subtle harmonic hum flutter along the cutting edge.
   float hum = 1.0 + 0.05 * sin(sc * 18.0 - p_shimmer * 12.0 + PLAY * 6.2831853) * sin(sc * 3.14159265);

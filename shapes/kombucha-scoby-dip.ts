@@ -29,14 +29,14 @@ export const brewSurface = defineShape({
   col = mix(col, c1, rim * 0.6);
   // Soft gloss sheen on the upper left.
   vec2 sh = uv - vec2(-0.24, 0.28);
-  float sheen = smoothstep(0.44, 0.05, length(sh * vec2(1.0, 1.32)));
+  float sheen = (1.0 - smoothstep(0.05, 0.44, length(sh * vec2(1.0, 1.32))));
   col = mix(col, c1, sheen * 0.22 * p_sheen * (1.0 - smoothstep(0.78, 0.97, k)));
   // Tiny fizz dots, seeded per cell.
   vec2 g = uv * 13.0;
   vec2 cell = floor(g);
   vec2 f = fract(g) - 0.5;
   vec2 off = (vec2(hash21(cell + 7.7), hash21(cell + 12.3)) - 0.5) * 0.62;
-  float bub = smoothstep(0.16, 0.05, length(f - off)) * step(0.62, hash21(cell + 3.1)) * p_fizz;
+  float bub = (1.0 - smoothstep(0.05, 0.16, length(f - off))) * step(0.62, hash21(cell + 3.1)) * p_fizz;
   bub *= smoothstep(0.18, 0.42, k) * (1.0 - smoothstep(0.80, 0.95, k));
   col = mix(col, c1, bub * 0.8);
   float guard = 1.0 - smoothstep(0.95, 1.0, r);

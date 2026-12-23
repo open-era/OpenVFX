@@ -302,6 +302,12 @@ export default defineEffect({
       params: { width: 1.05, height: 2.4, motes: 28, crackle: 0, fragments: 0, burst: 0, rim: 0.75, jaggedness: 0.7 },
       parts: { fragments: { off: true } },
     },
+    airGap: {
+      about: 'A clean torn opening in the air with no dark void inside, so the mountain or landscape behind the rift shows through the ragged gap.',
+      colors: ['#9fdcff', '#6fb6e6', '#ffffff'], speed: 0.85,
+      params: { height: 3.0, width: 1.5, jaggedness: 1.75, rim: 0.48, crackle: 0.8, motes: 6, fragments: 0, burst: 4 },
+      parts: { void: { off: true }, fragments: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

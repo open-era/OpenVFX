@@ -35,15 +35,15 @@ export const iceChute = defineShape({
 
   float dBody = min(dBezel, dHood);
   float d = min(dBody, dFlap);
-  float onFlap = smoothstep(0.02, -0.02, dFlap - dBody);
-  float onBezel = smoothstep(0.02, -0.02, dBezel - dHood);
+  float onFlap = (1.0 - smoothstep(-0.02, 0.02, dFlap - dBody));
+  float onBezel = (1.0 - smoothstep(-0.02, 0.02, dBezel - dHood));
 
   // Brushed metallic gradient across the chute hood with a crisp top highlight ridge.
   float sheen = smoothstep(-0.28, 0.30, uv.y);
   vec3 hoodCol = mix(c0 * 0.72, c0, 0.35 + 0.65 * sheen);
   hoodCol = mix(hoodCol, c2, 0.44 * smoothstep(0.16, 0.30, uv.y));
   // Cool backlit mouth recess along the +x opening edge when the flap lifts open.
-  float mouth = smoothstep(0.04, 0.24, uv.x) * smoothstep(0.25, 0.08, abs(uv.y - 0.02));
+  float mouth = smoothstep(0.04, 0.24, uv.x) * (1.0 - smoothstep(0.08, 0.25, abs(uv.y - 0.02)));
   hoodCol = mix(hoodCol, mix(c1, c2, 0.55 + 0.40 * openAmt), mouth * (0.45 + 0.55 * openAmt));
 
   vec3 bezelCol = mix(c0 * 0.65, c1, 0.32);
@@ -83,17 +83,17 @@ export const steelTray = defineShape({
   float d = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.05;
 
   // Inner recessed steel drip deck and drain grate slots.
-  float inner = smoothstep(0.02, -0.08, max(abs(uv.x) - (halfW - 0.08), abs(uv.y - 0.02) - 0.13));
-  float slots = smoothstep(0.45, 0.78, sin(uv.x * 26.0)) * inner * smoothstep(0.11, 0.04, abs(uv.y - 0.03));
+  float inner = (1.0 - smoothstep(-0.08, 0.02, max(abs(uv.x) - (halfW - 0.08), abs(uv.y - 0.02) - 0.13)));
+  float slots = smoothstep(0.45, 0.78, sin(uv.x * 26.0)) * inner * (1.0 - smoothstep(0.04, 0.11, abs(uv.y - 0.03)));
 
   float wet = clamp(p_wet, 0.0, 1.0);
-  vec3 col = mix(c0 * 0.76, c0, 0.45 + 0.55 * smoothstep(0.22, -0.22, uv.y));
+  vec3 col = mix(c0 * 0.76, c0, 0.45 + 0.55 * (1.0 - smoothstep(-0.22, 0.22, uv.y)));
   col = mix(col, c1, inner * (0.28 + 0.44 * wet));
   col *= 1.0 - 0.28 * slots;
 
   // Wet alcove specular shimmer sliding across the tray deck and crisp specular gleam along the front lip.
-  float wetGlint = smoothstep(0.22, 0.0, abs(uv.x - 0.22 * (wet - 0.35))) * inner * wet;
-  float frontLip = smoothstep(0.06, 0.0, abs(uv.y + 0.19)) * smoothstep(halfW + 0.02, halfW - 0.1, abs(uv.x));
+  float wetGlint = (1.0 - smoothstep(0.0, 0.22, abs(uv.x - 0.22 * (wet - 0.35)))) * inner * wet;
+  float frontLip = (1.0 - smoothstep(0.0, 0.06, abs(uv.y + 0.19))) * smoothstep(halfW + 0.02, halfW - 0.1, abs(uv.x));
   col = mix(col, c2, clamp(frontLip * 0.65 + wetGlint * 0.55, 0.0, 1.0));
 
   float bodyA = fillw(d, 0.36);

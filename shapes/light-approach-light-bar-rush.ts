@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   // Calm sweep wave lighting the shoulder curbs as the lamp ladder rolls toward the camera.
   float sweepPos = fract(U * p_sweeps + p_phase);
   float behind = fract(sweepPos - dCoord * 0.80);
-  float waveLit = clamp(smoothstep(0.0, 0.06, behind) * smoothstep(0.34, 0.05, behind), 0.0, 1.0);
+  float waveLit = clamp(smoothstep(0.0, 0.06, behind) * (1.0 - smoothstep(0.05, 0.34, behind)), 0.0, 1.0);
   float spill = waveLit * clamp(p_glow * 0.7, 0.3, 1.0);
 
   // Painted piano-key threshold stripes on the bottom bar.
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float barFrac = idx / max(n - 1.0, 1.0);
   float sweepPos = fract(U * p_sweeps + p_phase);
   float behind = fract(sweepPos - barFrac * 0.78);
-  float lit = clamp(smoothstep(0.0, 0.06, behind) * smoothstep(0.32, 0.04, behind), 0.0, 1.0);
+  float lit = clamp(smoothstep(0.0, 0.06, behind) * (1.0 - smoothstep(0.04, 0.32, behind)), 0.0, 1.0);
   float swell = 1.0 + (0.18 + 0.24 * clamp(p_glow, 0.3, 1.9)) * lit;
 
   float dBar = albBox(vec2(p.x, p.y - barY), vec2(halfW * (1.0 + 0.08 * lit), halfH * swell), min(0.018, halfH * 0.6));
@@ -132,7 +132,7 @@ vec4 shape(vec2 uv) {
 
   // Five distinct segmented frosted lamp bulbs along each crossbar.
   float xCell = abs(fract((p.x / max(halfW, 0.05)) * 2.5 + 0.5) - 0.5);
-  float bulbCore = EDGE < 0.2 ? step(xCell, 0.34) : smoothstep(0.42, 0.14, xCell);
+  float bulbCore = EDGE < 0.2 ? step(xCell, 0.34) : (1.0 - smoothstep(0.14, 0.42, xCell));
   float isStake = step(dStake, dBar);
 
   vec3 restBar = mix(c1, c0, 0.35 + 0.65 * bulbCore);
@@ -180,15 +180,15 @@ export const approachLampPools = defineShape({
   float barFrac = idx / max(n - 1.0, 1.0);
   float sweepPos = fract(U * p_sweeps + p_phase);
   float behind = fract(sweepPos - barFrac * 0.78);
-  float lit = clamp(smoothstep(0.0, 0.06, behind) * smoothstep(0.32, 0.04, behind), 0.0, 1.0);
+  float lit = clamp(smoothstep(0.0, 0.06, behind) * (1.0 - smoothstep(0.04, 0.32, behind)), 0.0, 1.0);
 
   float poolRx = mix(0.18, 0.70, dCenter) * clamp(p_barW, 0.5, 1.55) * (0.72 + 0.36 * lit);
   float poolRy = mix(0.032, 0.088, dCenter) * (0.65 + 0.45 * clamp(p_glow, 0.35, 1.9));
   vec2 q = vec2(p.x / max(poolRx, 0.02), (p.y - barY) / max(poolRy, 0.01));
   float r = length(q);
 
-  vec3 col = mix(c1, c0, smoothstep(1.0, 0.25, r));
-  col = mix(col, c2, smoothstep(0.65, 0.05, r) * lit);
+  vec3 col = mix(c1, c0, (1.0 - smoothstep(0.25, 1.0, r)));
+  col = mix(col, c2, (1.0 - smoothstep(0.05, 0.65, r)) * lit);
 
   if (EDGE < 0.2) {
     // Flat themes: crisp solid reflection oval beneath only the actively lit bars (zero alpha dither).

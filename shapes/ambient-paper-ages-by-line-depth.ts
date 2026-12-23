@@ -34,12 +34,12 @@ export const paperFoot = defineShape({
   float frontOn = smoothstep(0.0, 0.3, p_progress + 0.12);
   float warm = (0.28 + 0.72 * aged) * (0.55 + 0.45 * lit) * frontOn;
   // Warm light pools off the yellowed fibres onto the floor in front of the foot.
-  float pool = exp(-pow((uv.y + 0.2) / 0.36, 2.0));
+  float pool = exp(-pow(abs((uv.y + 0.2) / 0.36), 2.0));
   pool *= 1.0 - smoothstep(0.5, 0.93, abs(uv.x) / ext);
   pool *= 1.0 - smoothstep(0.6, 0.92, abs(uv.y));
   pool *= 0.65 + 0.35 * fleck;
   // A darker crease where the deckle edge touches the floor.
-  float touch = exp(-pow((uv.y + 0.005) / 0.15, 2.0));
+  float touch = exp(-pow(abs((uv.y + 0.005) / 0.15), 2.0));
   touch *= 1.0 - smoothstep(edgeX - 0.09, edgeX, abs(uv.x) + 0.05 * (pulp - 0.5));
   touch *= 0.75 + 0.25 * p_wear;
   // Rust foxing settles into the shade as the sheet spots.

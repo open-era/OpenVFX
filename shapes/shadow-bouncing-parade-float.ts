@@ -92,7 +92,7 @@ vec4 shape(vec2 uv) {
   // while diagonal shadow hatching unmistakably reads as a cast pavement shadow in flat & soft themes alike.
   float stripe = step(0.54, fract((q.x * 1.5 + q.y * 1.1) * 4.2));
   float rim = clamp(1.0 - smoothstep(0.0, mix(0.08, 0.11, S), -dAll), 0.0, 1.0);
-  float hemBand = clamp(1.0 - smoothstep(0.0, 0.11, abs(q.y - hem)), 0.0, 1.0) * smoothstep(-0.74, -0.58, q.x) * smoothstep(0.74, 0.58, q.x);
+  float hemBand = clamp(1.0 - smoothstep(0.0, 0.11, abs(q.y - hem)), 0.0, 1.0) * smoothstep(-0.74, -0.58, q.x) * (1.0 - smoothstep(0.58, 0.74, q.x));
   vec3 deepShade = mix(c0 * 0.62, c2 * 0.52, 0.24 * (1.0 - h));
   vec3 hatched = mix(deepShade, c0 * 0.84, stripe * mix(0.28, 0.48, S));
   vec3 col = mix(hatched, c1 * 0.9, clamp(rim * mix(0.52, 0.36, S) + hemBand * 0.44, 0.0, 0.82));

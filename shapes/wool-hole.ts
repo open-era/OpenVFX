@@ -103,7 +103,7 @@ export const woolSock = defineShape({
   yarn = mix(yarn, c1 * 0.60, 0.52 * groove);
 
   // Ribbed cuff band across the bottom of the sock.
-  float cuffM = smoothstep(-0.60, -0.66, uv.y);
+  float cuffM = (1.0 - smoothstep(-0.66, -0.60, uv.y));
   float ribs = 0.5 + 0.5 * sin(ks.x * p_knit * 14.0 + p_phase * 3.0);
   vec3 cuffC = mix(c1 * 0.72, c0, 0.25 + 0.60 * ribs);
   cuffC = mix(cuffC, c2, 0.30 * smoothstep(0.55, 0.95, ribs));
@@ -163,7 +163,7 @@ export const toeWiggle = defineShape({
   skin = mix(skin, c1, 0.50 * pow(1.0 - clamp(n.z, 0.0, 1.0), 1.8));
   float hl = 1.0 - smoothstep(0.0, 0.40, length(e - vec2(-0.34, 0.40)));
   skin = mix(skin, c2, 0.42 * hl);
-  float pinch = smoothstep(-0.28, -0.80, base.y);
+  float pinch = (1.0 - smoothstep(-0.80, -0.28, base.y));
   skin = mix(skin, c1 * 0.72, 0.50 * pinch);
   float wr = 0.5 + 0.5 * sin(base.x * 22.0 + base.y * 9.0 + p_phase * 8.0);
   skin = mix(skin, c1, 0.16 * pinch * wr);

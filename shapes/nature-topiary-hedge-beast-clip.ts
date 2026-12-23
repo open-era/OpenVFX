@@ -55,17 +55,17 @@ export const shearBlades = defineShape({
   // Honed cutting-edge bevel bands and travelling specular glint wave along both blades.
   float bevelUp = smoothstep(wid * 0.56, 0.0, abs(uLoc.y))
     * smoothstep(-0.02, 0.06, uLoc.x) * smoothstep(len + 0.02, len * 0.88, uLoc.x)
-    * smoothstep(0.03, -0.01, dUpBlade);
+    * (1.0 - smoothstep(-0.01, 0.03, dUpBlade));
   float bevelLo = smoothstep(wid * 0.56, 0.0, abs(ly))
     * smoothstep(-0.02, 0.06, lLoc.x) * smoothstep(len + 0.02, len * 0.88, lLoc.x)
-    * smoothstep(0.03, -0.01, dLoBlade);
-  float gUp = exp(-pow((ut - p_sweep) * 4.4, 2.0)) * bevelUp;
-  float gLo = exp(-pow((lt - p_sweep) * 4.4, 2.0)) * bevelLo;
+    * (1.0 - smoothstep(-0.01, 0.03, dLoBlade));
+  float gUp = exp(-pow(abs((ut - p_sweep) * 4.4), 2.0)) * bevelUp;
+  float gLo = exp(-pow(abs((lt - p_sweep) * 4.4), 2.0)) * bevelLo;
   float glint = clamp((max(gUp, gLo) * 1.2 + 0.28 * max(bevelUp, bevelLo)) * p_gleam, 0.0, 1.0);
 
   // Distinct handle tint (c0) vs steel blade body (mix c0->c1) vs honed cutting edge (c1) vs specular gleam/rivet (c2).
-  float onUpper = smoothstep(0.015, -0.015, dUp);
-  float onHandle = smoothstep(0.02, -0.02, min(min(dUpShank, dUpLoop), min(dLoShank, dLoLoop)))
+  float onUpper = (1.0 - smoothstep(-0.015, 0.015, dUp));
+  float onHandle = (1.0 - smoothstep(-0.02, 0.02, min(min(dUpShank, dUpLoop), min(dLoShank, dLoLoop))))
     * smoothstep(-0.01, 0.03, min(dUpBlade, dLoBlade));
   vec3 steel = mix(mix(c0, c1, 0.16), mix(c0, c1, 0.36), onUpper);
   float bevel = max(bevelUp, bevelLo * (1.0 - onUpper * 0.55));
@@ -74,11 +74,11 @@ export const shearBlades = defineShape({
   col = mix(col, c2, clamp(glint * 0.94, 0.0, 1.0));
 
   // Crisp overlap seam where the upper blade crosses over the lower blade.
-  float seam = smoothstep(0.03, 0.0, abs(dUp)) * smoothstep(0.015, -0.015, dLo);
+  float seam = (1.0 - smoothstep(0.0, 0.03, abs(dUp))) * (1.0 - smoothstep(-0.015, 0.015, dLo));
   col = mix(col, col * 0.48, seam * 0.62);
 
   // Pivot rivet bolt gleaming in c2.
-  float rivetMask = smoothstep(0.02, -0.01, dRivet);
+  float rivetMask = (1.0 - smoothstep(-0.01, 0.02, dRivet));
   col = mix(col, c2, rivetMask * 0.94);
 
   float rimFade = smoothstep(p_room * 0.96, p_room * 0.72, max(abs(q.x), abs(q.y)));
@@ -105,10 +105,10 @@ export const leafFlake = defineShape({
     ? length(p - vec2(b, 0.0))
     : length(p - vec2(0.0, -off)) - rad;
 
-  float vein = smoothstep(0.085, 0.0, abs(q.y)) * smoothstep(b * 0.92, 0.06, abs(q.x)) * p_midrib;
+  float vein = (1.0 - smoothstep(0.0, 0.085, abs(q.y))) * smoothstep(b * 0.92, 0.06, abs(q.x)) * p_midrib;
   float halfLit = smoothstep(-h * 0.85, h * 0.85, q.y) * 0.45;
   vec3 col = mix(c0, c1, clamp(halfLit + vein * 0.62, 0.0, 1.0));
-  float stem = smoothstep(0.24, 0.0, length(q - vec2(-b * 0.72, 0.0)));
+  float stem = (1.0 - smoothstep(0.0, 0.24, length(q - vec2(-b * 0.72, 0.0))));
   col = mix(col, c2, stem * 0.5);
 
   float rimFade = smoothstep(p_room * 0.96, p_room * 0.74, max(abs(q.x), abs(q.y)));
@@ -134,7 +134,7 @@ export const snipGlint = defineShape({
   float star = min(rH, rV);
   float d = (star - 0.84) * 0.38;
 
-  float hot = smoothstep(0.58, 0.0, star);
+  float hot = (1.0 - smoothstep(0.0, 0.58, star));
   vec3 col = mix(c0, c1, clamp(1.0 - star * 0.72, 0.0, 1.0));
   col = mix(col, c2, hot);
 

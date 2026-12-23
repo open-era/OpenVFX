@@ -32,7 +32,7 @@ export const groundCrack = defineShape({
   // Piecewise jagged fault path seeded per play so repeated casts never look stamped.
   float n1 = vnoise(vec2(s * 7.5 + PLAY * 13.7, 1.9)) - 0.5;
   float n2 = vnoise(vec2(s * 18.0 + PLAY * 5.3, 6.4)) - 0.5;
-  float pathY = (n1 * 0.72 + n2 * 0.28) * p_jag * 2.0 * smoothstep(-0.02, 0.08, s) * smoothstep(1.02, 0.9, s);
+  float pathY = (n1 * 0.72 + n2 * 0.28) * p_jag * 2.0 * smoothstep(-0.02, 0.08, s) * (1.0 - smoothstep(0.9, 1.02, s));
 
   // Longitudinal envelope: starts sharp at origin, widest along the active span, tapers to a point at the tip.
   float inStart = smoothstep(-0.02, 0.05, s);

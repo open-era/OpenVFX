@@ -15,7 +15,7 @@ float capBox(vec2 p, vec2 b, float r) {
 float resistorBodySdf(vec2 p, float s) {
   // Flared cylindrical end caps at x = +-0.36*s tapering smoothly into a slightly slimmer waist.
   float ax = abs(p.x) / max(s, 1e-4);
-  float capBulge = smoothstep(0.22, 0.42, ax) * smoothstep(0.62, 0.46, ax);
+  float capBulge = smoothstep(0.22, 0.42, ax) * (1.0 - smoothstep(0.46, 0.62, ax));
   float halfH = (0.24 + 0.065 * capBulge) * s;
   float halfW = 0.56 * s;
   return capBox(p, vec2(halfW, halfH), 0.14 * s);
@@ -53,18 +53,18 @@ vec4 shape(vec2 uv) {
 
   // Cylindrical vertical coordinate (-1..1 across the curved barrel) for 3D lamp shading.
   float ax = abs(uv.x) / max(p_scale, 1e-4);
-  float capBulge = smoothstep(0.22, 0.42, ax) * smoothstep(0.62, 0.46, ax);
+  float capBulge = smoothstep(0.22, 0.42, ax) * (1.0 - smoothstep(0.46, 0.62, ax));
   float halfH = (0.24 + 0.065 * capBulge) * p_scale;
   float yn = clamp(uv.y / max(halfH, 1e-4), -1.0, 1.0);
 
   // Rolling cylindrical lamp catchlight & subtle ceramic grain turning seamlessly with p_phase * p_turns.
   float turnAng = (p_phase * floor(p_turns + 0.5)) * 6.2831853;
   float rollY = 0.34 + 0.16 * sin(turnAng);
-  float spec = exp(-pow((yn - rollY) / 0.24, 2.0));
+  float spec = exp(-pow(abs((yn - rollY) / 0.24), 2.0));
   float grain = 0.5 + 0.5 * cos((asin(clamp(yn, -0.98, 0.98)) - turnAng) * 6.0);
 
   // Lead metallic glint travelling back and forth seamlessly along the axial wires.
-  float leadSpec = smoothstep(0.16, 0.0, abs(ax - (0.68 + 0.12 * sin(turnAng))));
+  float leadSpec = (1.0 - smoothstep(0.0, 0.16, abs(ax - (0.68 + 0.12 * sin(turnAng)))));
   float isLead = step(dLead, dBody);
   float isCap = smoothstep(0.34, 0.46, ax);
 
@@ -83,7 +83,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: smoothly shaded 3D cylinder under a desk lamp with subtle ceramic rim glow.
-  float edgeMask = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   float bodyA = fill(dBody);
   float leadA = fillw(dLead, 0.07);
   float rimGlow = EDGE * 0.32 * clamp(p_glow, 0.3, 1.5) * halo(max(dBody, 0.0), 0.12);
@@ -124,7 +124,7 @@ vec4 shape(vec2 uv) {
 
   float dBody = resistorBodySdf(uv, p_scale);
   float ax = abs(uv.x) / max(p_scale, 1e-4);
-  float capBulge = smoothstep(0.22, 0.42, ax) * smoothstep(0.62, 0.46, ax);
+  float capBulge = smoothstep(0.22, 0.42, ax) * (1.0 - smoothstep(0.46, 0.62, ax));
   float halfH = (0.24 + 0.065 * capBulge) * p_scale;
   float yn = clamp(uv.y / max(halfH, 1e-4), -1.0, 1.0);
 
@@ -179,7 +179,7 @@ vec4 shape(vec2 uv) {
   }
 
   // Soft themes: matte unlit bands contrasting boldly with the smooth, seamless active-band bloom.
-  float edgeMask = smoothstep(0.98, 0.78, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.78, 0.98, max(abs(uv.x), abs(uv.y))));
   float bandFill = fillw(dClip, max(bandW * 2.0, 0.08));
   float activeBloom = EDGE * 0.88 * clamp(p_glow, 0.35, 2.0) * totalBloom;
   float a = clamp(max(bandFill * (0.64 + 0.36 * lit), activeBloom) * edgeMask, 0.0, 1.0);
@@ -243,7 +243,7 @@ export const resistorBenchShadow = defineShape({
   }
 
   // Soft themes: velvety bench shadow & warm lamp spill sliding smoothly across the mat.
-  float edgeMask = smoothstep(0.98, 0.74, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.74, 0.98, max(abs(uv.x), abs(uv.y))));
   float coreA = smoothstep(0.14 * p_scale, -0.06 * p_scale, d);
   float spill = EDGE * 0.38 * halo(max(d, 0.0), 0.2);
   float a = clamp(max(coreA * (0.62 + 0.22 * ripple), spill) * edgeMask, 0.0, 1.0);

@@ -8,7 +8,7 @@ vec2 clockWarp(vec2 uv, float melt, float sag, float flatten, float phase) {
   float m = clamp(melt, 0.0, 1.0);
   float sagAmt = m * sag;
   float sinkY = -0.14 * flatten - 0.08 * sagAmt;
-  float bottomFactor = smoothstep(0.42, -0.78, uv.y);
+  float bottomFactor = (1.0 - smoothstep(-0.78, 0.42, uv.y));
   float topFactor = smoothstep(-0.18, 0.72, uv.y);
   float sx = 1.0 + 0.24 * sagAmt * bottomFactor + 0.36 * flatten;
   float x = uv.x / max(sx, 0.25);
@@ -59,7 +59,7 @@ vec4 shape(vec2 uv) {
   // Dial interior: rich c1 (secondary) wax face with a clean c2 highlight so bright c0 (accent) hands stay razor-clear.
   float waxRipple = 0.5 + 0.5 * sin(q.y * 13.0 - p_melt * 4.5 + cos(q.x * 5.0 + p_phase * 6.2831853));
   float dialGrad = clamp(smoothstep(innerR * 0.85, -innerR * 0.72, q.y) * 0.72 + 0.28 * waxRipple * p_melt, 0.0, 1.0);
-  float dialHi = smoothstep(0.58, 0.0, length(q - vec2(-innerR * 0.30, innerR * 0.30)) / max(innerR, 0.05));
+  float dialHi = (1.0 - smoothstep(0.0, 0.58, length(q - vec2(-innerR * 0.30, innerR * 0.30)) / max(innerR, 0.05)));
   vec3 dialBase = mix(mix(c2, c1, mix(step(0.32, dialGrad), 0.38 + 0.62 * dialGrad, softOn)), c2, dialHi * mix(0.55, 0.32, softOn));
   vec3 dialCol = dialBase * mix(1.0, 0.78, softOn);
 

@@ -17,15 +17,6 @@ const SLAB_FADE = keys([0, 1], [0.78, 1], [0.85, 0]);
 // Each painted relief pass stands a hair further off the slab face, as inlaid courses at distinct depths.
 const FACE_Z = 0.14;
 const PASS_Z = 0.005;
-// A solid wall stands above the floor: the effect's centre sits at this height in effect units (the default
-// wall's half-height, so its foot rests on the floor in 3D hosts, which place a grounded play at the floor).
-// Flat hosts shift the play origin by the same centre, so the 2D picture keeps its exact place and size.
-const WALL_LIFT = WALL_HALF_H * 2.2;
-// Flat hosts tilt the floor 30 degrees, projecting a mesh's height by cos 30, while a lifting shape keeps its full
-// height. The slab's away coordinate carries the exact difference so both line up in flat and spatial views; the
-// solid bakes the cancelling depth offset in, since that offset is a function of the parameter-driven reach.
-const FLAT_DROP = 2 - Math.sqrt(3);
-const SLAB_AWAY = FLAT_DROP * WALL_LIFT;
 
 /** A rounded-rectangle outline in the wall's own right/up plane, matching the relief's rounded box. */
 function slabOutline(roundness: number): Vec2[] {
@@ -60,14 +51,12 @@ type SlabSolid = Extract<MeshSpec['geometry'], { kind: 'custom' }>;
 
 /**
  * The wall slab as one closed solid: a rounded masonry outline (right/up) swept through a real thickness (away),
- * with smooth normals around the rounded corners. `reach` lets the local depth shift keep the slab flush behind
- * the painted face in 3D while its lifted flat projection stays aligned with it.
+ * with smooth normals around the rounded corners.
  */
-function slabSolid(roundness: number, reach: number): SlabSolid {
+function slabSolid(roundness: number): SlabSolid {
   const outline = slabOutline(roundness);
   const n = outline.length;
   const h = SLAB_DEPTH / 2;
-  const depthShift = -SLAB_AWAY / reach;
   const edgeNormals: Vec2[] = outline.map((_, i) => {
     const a = outline[(i + n - 1) % n]!;
     const b = outline[(i + 1) % n]!;
@@ -91,10 +80,10 @@ function slabSolid(roundness: number, reach: number): SlabSolid {
   for (let i = 0; i < n; i += 1) {
     const [x, z] = outline[i]!;
     const [nx, nz] = edgeNormals[i]!;
-    capFront.push(add(x, depthShift - h, z, 0, -1, 0));
-    capBack.push(add(x, depthShift + h, z, 0, 1, 0));
-    sideFront.push(add(x, depthShift - h, z, nx, 0, nz));
-    sideBack.push(add(x, depthShift + h, z, nx, 0, nz));
+    capFront.push(add(x, -h, z, 0, -1, 0));
+    capBack.push(add(x, h, z, 0, 1, 0));
+    sideFront.push(add(x, -h, z, nx, 0, nz));
+    sideBack.push(add(x, h, z, nx, 0, nz));
   }
   for (let i = 1; i < n - 1; i += 1) {
     indices.push(capFront[0]!, capFront[i + 1]!, capFront[i]!);
@@ -126,11 +115,11 @@ function ripple(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   // the three painted relief passes at slightly different depths. In 2D the slab's silhouette stays under the
   // opaque relief face and the face layers project flat, so the flat picture is unchanged.
   const slabSize = (u: number): number => size(u) * SLAB_FADE(u);
-  const relief = (pass: number) => (u: number): Vec3 => [0, WALL_LIFT, (FACE_Z + pass * PASS_Z) * slabSize(u)];
-  const slab = slabSolid(roundness, reach);
+  const relief = (pass: number) => (u: number): Vec3 => [0, 0, (FACE_Z + pass * PASS_Z) * slabSize(u)];
+  const slab = slabSolid(roundness);
   fx.mesh({
     name: 'slab', dur: duration, size: slabSize, geometry: slab, variation: 0,
-    pos: [0, SLAB_AWAY, WALL_LIFT], color: 'primary', color2: 'secondary', color3: 'accent',
+    pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent',
     rim: 0.45, emissive: 0.06, fallback: 'none',
   });
   fx.shape(wallRelief, {
@@ -159,7 +148,6 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration, extent: 2.2, extentMax: 3.2,
-  center: [0, WALL_LIFT],
   kind: 'deform', objects: ['wall'],
   params: {
     radius: { default: 2.2, min: 1.5, max: 3.2, about: 'Half size of the patch of wall in units.' },

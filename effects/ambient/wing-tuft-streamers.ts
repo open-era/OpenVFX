@@ -403,6 +403,17 @@ export default defineEffect({
       params: { tracerRate: 0, tuftLength: 0.88, tuftSpacing: 0.36, gustStrength: 1.1 },
       parts: { airflowLines: { off: true } },
     },
+    dustyGlider: {
+      about: 'A wide dusty glider wing streams broad sand-coloured airflow lines and drifting dust motes, with the taped tufts left off.',
+      colors: ['#b9885a', '#5e422c', '#f2d4a0', '#fff6e6'],
+      glow: 0.08,
+      speed: 0.95,
+      params: { gustStrength: 0.65, wingSpan: 2.85, airSpeed: 1.15, streamWidth: 1.7, tracerRate: 24 },
+      parts: {
+        tapeGrid: { off: true },
+        yarnTufts: { off: true },
+      },
+    },
   },
   build(fx) {
     compose(fx, false);

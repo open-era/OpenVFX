@@ -66,7 +66,7 @@ vec4 shape(vec2 uv) {
   // A wave of light travelling across the floor, brightening and widening the net as it passes.
   float wv = waves > 0.5 ? 0.5 + 0.5 * sin(6.2831853 * (U * waves - dot(uv, vec2(0.6, 0.35)) * 0.8)) : 0.5;
   float edge = max(abs(uv.x), abs(uv.y));
-  float room = smoothstep(1.0, 0.72, edge);
+  float room = (1.0 - smoothstep(0.72, 1.0, edge));
   float w = p_line * (0.55 + 0.9 * wv) * room * (1.0 + 1.4 * flatTheme * (PIXEL > 0.0 ? 0.0 : 1.0));
   float wUv = w / cell;
   float d = e / cell;

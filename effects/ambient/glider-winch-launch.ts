@@ -197,6 +197,8 @@ export default defineEffect({
   id: 'ambient.glider-winch-launch',
   title: 'Glider Winch Launch',
   category: 'ambient',
+  kind: 'orbit',
+  objects: ['grassStrip', 'launchCable', 'winchDrum'],
   use: 'A turning steel ground-winch drum at the edge of an airfield grass strip: its worn bare-metal flanges catch low sun glints on every turn while rust blooms spread around the bolt heads and the launch cable pays out.',
   find: {
     en: [

@@ -73,9 +73,9 @@ vec4 shape(vec2 uv) {
     sand = mix(sand, c2, 0.34 * crestR * rippled);
     sand = mix(sand, c2, 0.28 * step(0.94, grain));
     sand *= 0.9 + 0.13 * grit + 0.07 * grain;
-    float rollCrest = exp(-pow((across + 0.028) / 0.026, 2.0));
-    float under = exp(-pow((across + 0.1) / 0.05, 2.0));
-    float second = exp(-pow((across + 0.17 + 0.03 * sin(uv.y * 9.0 + phase)) / 0.035, 2.0));
+    float rollCrest = exp(-pow(abs((across + 0.028) / 0.026), 2.0));
+    float under = exp(-pow(abs((across + 0.1) / 0.05), 2.0));
+    float second = exp(-pow(abs((across + 0.17 + 0.03 * sin(uv.y * 9.0 + phase)) / 0.035), 2.0));
     sand = mix(sand, c2, 0.75 * rollCrest);
     sand = mix(sand, c1 * 0.7, 0.6 * under);
     sand = mix(sand, c2, 0.3 * second * rippled);

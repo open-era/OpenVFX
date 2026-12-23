@@ -16,7 +16,7 @@ export const facetRange = defineShape({
   return 0.35 + 0.65 * hash21(vec2(i * 1.7 + p_shift, 3.1 + PLAY * 17.0));
 }
 float env(float x) {
-  return smoothstep(0.03, 0.13, x) * smoothstep(0.97, 0.87, x);
+  return smoothstep(0.03, 0.13, x) * (1.0 - smoothstep(0.87, 0.97, x));
 }
 vec4 shape(vec2 uv) {
   float N = floor(p_facets + 0.5);

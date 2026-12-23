@@ -26,9 +26,9 @@ export const stormBank = defineShape({
   // Which side faces the gap: +1 right, -1 left, 0 both outer flanks.
   float sideOn = step(0.5, abs(p_side));
   float toward = mix(abs(uv.x), uv.x * sign(p_side), sideOn);
-  float under = smoothstep(0.55, -0.45, q.y);
-  float rim = smoothstep(0.36, 0.03, mass) * (0.32 + 0.60 * under);
-  float sideGlow = smoothstep(0.10, 0.94, toward) * smoothstep(0.32, 0.02, mass);
+  float under = (1.0 - smoothstep(-0.45, 0.55, q.y));
+  float rim = (1.0 - smoothstep(0.03, 0.36, mass)) * (0.32 + 0.60 * under);
+  float sideGlow = smoothstep(0.10, 0.94, toward) * (1.0 - smoothstep(0.02, 0.32, mass));
   float lit = clamp(rim * 0.60 + under * 0.24 * (0.55 + 0.45 * n2) + openAmt * sideGlow * 1.05, 0.0, 1.0);
   float lift = clamp(mass * 2.3, 0.0, 1.0);
   float bodyMix = clamp(0.16 + 0.58 * under + 0.34 * rim, 0.0, 0.9);

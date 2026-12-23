@@ -56,7 +56,7 @@ export const glassVesselShell = defineShape({
   float rn = clamp(r / max(R, 0.05), 0.0, 1.0);
   float fresnel = pow(rn, 2.8) * insideMask * EDGE * 0.22;
   vec2 sq = rot2(-baseA - 0.75) * (uv / max(R, 0.05));
-  float sheenBand = smoothstep(0.42, 0.0, abs(sq.y - 0.22 - 0.08 * sin(ph))) * insideMask * EDGE * 0.10;
+  float sheenBand = (1.0 - smoothstep(0.0, 0.42, abs(sq.y - 0.22 - 0.08 * sin(ph)))) * insideMask * EDGE * 0.10;
   float outerHalo = EDGE * 0.20 * halo(max(dOuter, 0.0), wallW * 1.3 + 0.025);
 
   float rimAlpha = max(outerCov, max(innerCov, specCov));
@@ -149,7 +149,7 @@ export const glassCausticField = defineShape({
   float bandFreq = nb * 2.6;
   float dRibs = abs(sin(curvedCoord * bandFreq - ph)) / max(bandFreq, 2.0);
   // Brightest inside the illuminated forward caustic zone, softly tapering near the dark entry shoulder.
-  float coneMask = smoothstep(-0.72, 0.10, q.x) * (0.42 + 0.58 * smoothstep(0.98, 0.18, abs(q.y)));
+  float coneMask = smoothstep(-0.72, 0.10, q.x) * (0.42 + 0.58 * (1.0 - smoothstep(0.18, 0.98, abs(q.y))));
   float dRibsMasked = dRibs + (1.0 - coneMask) * 0.16;
 
   // Focal cusp hot knot where refracted rays constructively focus, plus bright horn-rib intersections.
@@ -170,7 +170,7 @@ export const glassCausticField = defineShape({
   float sSub = pow(clamp(1.0 - dCusp2 / max(wSub * 2.15, 0.001), 0.0, 1.0), 1.90) * 0.84;
   float sRibs = pow(clamp(1.0 - dRibsMasked / max(wRib * 1.95, 0.001), 0.0, 1.0), 1.85) * (0.68 + 0.22 * p_shimmer);
   // Luminous refracted light wash pooling inside the curved caustic cusp fan.
-  float insideFan = smoothstep(0.08, -0.08, abs(qc.y) - yHorn) * smoothstep(-0.08, 0.22, qc.x);
+  float insideFan = (1.0 - smoothstep(-0.08, 0.08, abs(qc.y) - yHorn)) * smoothstep(-0.08, 0.22, qc.x);
   float sSheet = (insideFan * 0.36 + coneMask * 0.14) * (0.45 + 0.55 * (1.0 - smoothstep(0.0, 0.92, length(qc)))) * EDGE;
   float sCore = pow(clamp(1.0 - dCuspCurve / max(wMain * 0.96, 0.001), 0.0, 1.0), 1.95);
   float sTip = pow(clamp(1.0 - dFocalTip / max(wMain * 2.5, 0.001), 0.0, 1.0), 1.75);

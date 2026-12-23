@@ -109,7 +109,7 @@ export const otterSwimmer = defineShape({
   float belly = max(fillw(sdEllipse(p, vec2(0.44, 0.02), vec2(0.32, 0.105), 0.12), 0.3),
     fillw(sdEllipse(p, vec2(-0.10, -0.12), vec2(0.42, 0.08), 0.03), 0.3));
   col = mix(col, c2, clamp(belly, 0.0, 1.0) * 0.92);
-  col = mix(col, c1, fillw(dTail, 0.3) * smoothstep(-0.66, -0.90, p.x) * 0.75);
+  col = mix(col, c1, fillw(dTail, 0.3) * (1.0 - smoothstep(-0.90, -0.66, p.x)) * 0.75);
   col = mix(col, c1, fillw(paws, 0.2) * 0.85);
   col = mix(col, INK, fillw(length(p - vec2(0.84, 0.12)) - 0.036, 0.1));
   float eye = length(vec2((p.x - 0.70) * 0.8, p.y - 0.26)) - 0.048;

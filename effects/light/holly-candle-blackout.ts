@@ -3,15 +3,14 @@ import { candleNight, vigilFlame, winterBerry, winterLeaf, winterWax } from '../
 
 type Control = 'darkness' | 'fallTime' | 'radius' | 'flame' | 'flicker' | 'sprig' | 'pairs' | 'berry';
 
-// The drawn sprig was centred on its origin; lifting the arrangement by the candle's lower edge grounds the wax,
-// the berries and the holly on the floor at height 0 (in the three.js floor view), while the 2D art keeps reading.
+// The drawn sprig stays centred on its original play point (wax foot at -LIFT); depth goes into z only.
 const LIFT = 0.817;
 const CANDLE_R = 0.4335;
 
-// Solid turned candle in design units: pillar, lip, melt pool, wick tip, standing on height 0.
+// Solid turned candle in design units: pillar, lip, melt pool, wick tip, shifted by -LIFT to keep origin.
 const WAX_SOLID = { kind: 'lathe', segments: 14, profile: [
-  [0, 0], [CANDLE_R, 0], [CANDLE_R, 1.10], [0.447, 1.15], [0.452, 1.19], [0.436, 1.207],
-  [0.16, 1.22], [0.05, 1.238], [0.025, 1.26], [0.024, 1.33], [0, 1.345],
+  [0, -LIFT], [CANDLE_R, -LIFT], [CANDLE_R, 1.10 - LIFT], [0.447, 1.15 - LIFT], [0.452, 1.19 - LIFT], [0.436, 1.207 - LIFT],
+  [0.16, 1.22 - LIFT], [0.05, 1.238 - LIFT], [0.025, 1.26 - LIFT], [0.024, 1.33 - LIFT], [0, 1.345 - LIFT],
 ] } as const;
 
 // Solid berry: a lathe-turned sphere of radius 1 resting on height 0, two units tall.
@@ -30,7 +29,6 @@ export default defineEffect({
   },
   events: ['scene.change'],
   timing: 'once', duration: 3.2, extent: 1.78, extentMax: 2.15,
-  center: [0, 0.96],
   kind: 'glow', objects: ['wax', 'holly', 'berries'],
   params: {
     darkness: { default: 0.98, min: 0.58, max: 1, about: 'How much room light is lost in the blackout.' },
@@ -91,25 +89,25 @@ export default defineEffect({
         const leafColor3 = fx.recoloured('holly') ? 'accent' : 'gold';
         fx.shape(winterLeaf, {
           name: 'holly', color: leafColor, color2: 'secondary', color3: leafColor3,
-          pos: (): [number, number, number] => [cx, height, cz], facing: 'upright', rot: rot2,
+          pos: (): [number, number, number] => [cx, height - LIFT, cz], facing: 'upright', rot: rot2,
           size: [u => len * 0.54 * scale(u), u => len * (0.39 - 0.037 * count) * scale(u)],
           p: { heat, flip: side, bend },
         });
       }
     }
 
-    // ---- the solid wax candle standing on the floor (its original drawing is the 2D fallback)
+    // ---- the solid wax candle centred on the original play point (its original drawing is the 2D fallback)
     fx.mesh({
       name: 'wax', geometry: WAX_SOLID, pos: [0, 0, 0], size: u => scale(u), variation: 0,
       color: 'accent', color2: 'secondary', color3: 'core', rim: 0.55, emissive: 0.14,
       fallback: { shape: winterWax, spec: {
         name: 'wax', color: 'accent', color2: 'secondary', color3: 'core',
-        pos: (u: number): [number, number] => [0, (-0.1 + LIFT) * scale(u)],
+        pos: (u: number): [number, number] => [0, -0.1 * scale(u)],
         size: [u => 0.51 * scale(u), u => 0.81 * scale(u)], p: { heat },
       } },
     });
 
-    // ---- three glossy berries: solid spheres resting on the floor in a tight cluster in front of the candle base.
+    // ---- three glossy berries: solid spheres resting in a tight cluster in front of the candle base.
     const berryZ = Math.sqrt(CANDLE_R * CANDLE_R + 2 * CANDLE_R * berry);
     const spots: readonly (readonly [number, number])[] = [
       [-berry, berryZ], [berry, berryZ], [0, berryZ + Math.sqrt(3) * berry],
@@ -120,13 +118,13 @@ export default defineEffect({
       const berryColor = fx.recoloured('berries') ? 'primary' : 'bad';
       fx.mesh({
         name: 'berries', geometry: BERRY_SOLID, variation: 0,
-        pos: [px, -pz, 0],
+        pos: [px, -pz, -LIFT],
         size: u => r * scale(u),
         color: berryColor, color2: 'secondary', color3: 'core', rim: 0.72, emissive: 0.22,
         fallback: { shape: winterBerry, spec: {
           name: 'berries', color: berryColor, color2: 'secondary', color3: 'core',
           size: u => r * scale(u),
-          pos: (u: number): [number, number] => [px, (r - 0.42 * (pz - berryZ)) * scale(u)],
+          pos: (u: number): [number, number] => [px, (r - 0.42 * (pz - berryZ) - LIFT) * scale(u)],
           p: { heat, glint: -0.35 * dx },
         } },
       });
@@ -136,13 +134,13 @@ export default defineEffect({
     const tongue = (u: number) => flame*(1+0.16*flutter(u))*scale(u);
     fx.volume({
       name: 'flame', material: 'fire', fallback: vigilFlame,
-      pos: (u: number): [number, number] => [-0.018 * scale(u) + 0.03 * flutter(u) * scale(u), (0.405 + LIFT) * scale(u) + 0.85 * tongue(u)],
+      pos: (u: number): [number, number] => [-0.018 * scale(u) + 0.03 * flutter(u) * scale(u), 0.405 * scale(u) + 0.85 * tongue(u)],
       size: [u => 0.65 * flame * scale(u), u => 1.15 * tongue(u)],
       thickness: 0.8, density: 1.3, turbulence: 0.8, flow: 0.55,
       color: 'core', color2: fx.recoloured('flame') ? 'primary' : 'gold', color3: 'accent', glow: 0.48,
       p: { lean: u => 0.51 * flutter(u) },
     });
-    fx.light({ name: 'flame', pos: [0, 1.37], radius, color: 'accent', intensity: u => strength*heat(u)*scale(u) });
+    fx.light({ name: 'flame', pos: [0, 0.55], radius, color: 'accent', intensity: u => strength*heat(u)*scale(u) });
     fx.sound('hit', { at: 0.26, volume: 0.18, pitch: 0.7 });
     fx.signal('covered', 0.26+fallTime);
   },

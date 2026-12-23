@@ -14,7 +14,6 @@ export default defineEffect({
   events: ['pickup.health'],
   timing: 'once',
   duration: 1.8,
-  center: [0, 1.35],
   extent: 1.6,
   extentMax: 1.95,
   kind: 'creep',
@@ -76,16 +75,16 @@ export default defineEffect({
     const grow = keys([0, 0.24], [0.055, 0.86], [0.115, 1], [0.76, 1], [0.84, 0.84], [0.94, 0]);
     const size = (u: number) => radius * grow(u) * Math.sqrt(fx.intensity);
     const rot = fx.rand.angle() * 0.062 - 0.195;
-    // Solid extruded bark slab resting on the floor (z = 0) so oblique views show real wood thickness behind the split.
+    // Solid extruded bark slab centred on the play point so oblique views show real wood thickness behind the split.
     const cosR = Math.cos(rot), sinR = Math.sin(rot);
-    const slabRx = 0.565, slabRy = 0.82, slabMid = 0.87;
+    const slabRx = 0.565, slabRy = 0.82;
     const outline: Vec2[] = [];
     const segs = 20;
     for (let i = 0; i < segs; i++) {
       const a = (i / segs) * Math.PI * 2;
       const lx = Math.cos(a) * slabRx;
       const ly = Math.sin(a) * slabRy;
-      outline.push([lx * cosR - ly * sinR, Math.max(0, slabMid + lx * sinR + ly * cosR)]);
+      outline.push([lx * cosR - ly * sinR, lx * sinR + ly * cosR]);
     }
     fx.mesh({
       name: 'bark',
@@ -100,7 +99,7 @@ export default defineEffect({
       color3: 'accent',
       fallback: 'none',
     });
-    const layerPos = (zOff: number) => (u: number): Vec3 => [0, slabMid * size(u), zOff * size(u)];
+    const layerPos = (zOff: number) => (u: number): Vec3 => [0, 0, zOff * size(u)];
     const patch = { size, rot, dur: fx.duration, glow: 0, facing: 'upright' as const };
     const surface = { gap, bend, grain };
     fx.shape(amberSapSeal, {

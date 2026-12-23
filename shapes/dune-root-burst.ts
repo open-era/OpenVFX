@@ -13,9 +13,9 @@ export const duneMound = defineShape({
   float ax = abs(x) / 0.95;
   float h = max(0.0, 1.0 - ax * ax);
   float notchX = 0.08 * sin(seed * 1.7);
-  float notch = exp(-pow((x - notchX) / 0.22, 2.0));
+  float notch = exp(-pow(abs((x - notchX) / 0.22), 2.0));
   float top = -1.08 + 1.86 * pow(h, 0.85) * (1.0 - 0.15 * x) + 0.05 * sin(x * 6.2 + seed) * h;
-  top += 0.08 * exp(-pow((x + 0.52) / 0.2, 2.0)) * h;
+  top += 0.08 * exp(-pow(abs((x + 0.52) / 0.2), 2.0)) * h;
   top -= p_breach * 0.30 * notch * (0.86 + 0.14 * sin(x * 21.0 + seed));
   top -= 0.9 * smoothstep(0.96, 1.02, ax);
 

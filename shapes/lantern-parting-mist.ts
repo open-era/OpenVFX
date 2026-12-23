@@ -28,7 +28,7 @@ export const partingMist = defineShape({
   float bound = (length(vec2(ax / 0.93, y / 0.92)) - 1.0) * 0.85;
   d = max(d, bound);
   float depthIn = clamp((reach - rq) / max(reach, 0.1), 0.0, 1.0);
-  float face = smoothstep(-0.5, -0.9, q.x);
+  float face = (1.0 - smoothstep(-0.9, -0.5, q.x));
   float curl = 0.5 + 0.5 * sin(rq * 9.0 - ang * 2.0 + roll * 3.0 + p_drift * 0.45 + p_phase);
   vec3 rgb;
   if (soft > 0.5) {
@@ -63,7 +63,7 @@ export const lanternBody = defineShape({
   float barrel = pow(pow(abs(b.x), 2.35) + pow(abs(b.y), 2.35), 1.0 / 2.35);
   float bodyD = (barrel - 1.0) * hh;
   float qn = clamp(barrel, 0.0, 1.25);
-  float core = smoothstep(0.94, 0.12, qn);
+  float core = (1.0 - smoothstep(0.12, 0.94, qn));
   float heat = clamp(p_heat, 0.0, 1.3);
   float ribPos = (y / hh + 0.07 * cos(x * 2.8)) * p_ribs * 0.5 + 0.5;
   float hoop = 1.0 - smoothstep(0.07, 0.12, abs(fract(ribPos) - 0.5));
@@ -110,9 +110,9 @@ export const lanternHalo = defineShape({
   float heat = clamp(p_heat, 0.0, 1.25);
   if (soft > 0.5) {
     float fall = pow(clamp(1.0 - r, 0.0, 1.0), 1.85);
-    float spikes = 1.0 + 0.26 * pow(ray, 5.0) * smoothstep(1.0, 0.2, r);
+    float spikes = 1.0 + 0.26 * pow(ray, 5.0) * (1.0 - smoothstep(0.2, 1.0, r));
     float a = clamp(fall * spikes * heat * (0.55 + 0.45 * p_reach) * 0.78, 0.0, 1.0);
-    vec3 rgb = mix(c1, c0, smoothstep(0.95, 0.25, r));
+    vec3 rgb = mix(c1, c0, (1.0 - smoothstep(0.25, 0.95, r)));
     rgb = mix(rgb, c2, pow(clamp(1.0 - r / 0.5, 0.0, 1.0), 2.0) * 0.86 * clamp(p_heat, 0.0, 1.0));
     return vec4(rgb, a);
   }

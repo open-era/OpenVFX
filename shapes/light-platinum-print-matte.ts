@@ -68,7 +68,7 @@ vec4 shape(vec2 uv) {
   float beamCenter = 0.46 * sweep * p_wave;
   float along = dot(uv, lightDir);
   float beamSpan = 0.22 + 0.28 * p_beam;
-  float rakingBand = exp(-pow((along - beamCenter) / max(beamSpan, 0.1), 2.0));
+  float rakingBand = exp(-pow(abs((along - beamCenter) / max(beamSpan, 0.1)), 2.0));
 
   // Procedural paper tooth directional relief: sample tooth height along lightDir to cast tiny hollow shadows.
   float eps = 0.015 + 0.008 * p_depth;
@@ -195,10 +195,10 @@ vec4 shape(vec2 uv) {
   // Soft themes draw a silky grazing light wash; flat themes draw crisp diagonal sheen bars with zero ghosts.
   float flatMask = step(EDGE, 0.2);
   float bandA = fillw(dBands, 0.24) * vis * (0.30 + 0.62 * flatMask);
-  float softWash = EDGE * 0.56 * exp(-pow((along - beamCenter) / max(p_beam * 0.72, 0.06), 2.0)) * fillw(dClip, 0.25) * vis;
+  float softWash = EDGE * 0.56 * exp(-pow(abs((along - beamCenter) / max(p_beam * 0.72, 0.06)), 2.0)) * fillw(dClip, 0.25) * vis;
   float a = max(bandA, softWash);
 
-  float hotCore = exp(-pow((along - beamCenter) / max(p_beam * 0.26, 0.03), 2.0));
+  float hotCore = exp(-pow(abs((along - beamCenter) / max(p_beam * 0.26, 0.03)), 2.0));
   vec3 col = mix(c2, c0, 0.52);
   col = mix(col, c1, clamp(hotCore * 0.80, 0.0, 1.0));
   return vec4(col, a);

@@ -24,7 +24,7 @@ vec4 shape(vec2 uv) {
   if (p_scale <= 0.02) return vec4(0.0);
 
   vec2 p = uv / max(p_scale, 0.02);
-  float edgeMargin = smoothstep(1.0, 0.85, abs(uv.x)) * smoothstep(1.0, 0.85, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.85, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.85, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   // Curved circular steering-wheel rim segment on the left (-x), centred toward the right wheel hub (0.86, 0).
@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float wellFill = fill(dWell);
   if (p_back > 0.01) {
     float shade = 1.0 - 0.30 * p_back;
-    vec3 slab = mix(c0 * 0.62, c1 * 0.72, clamp(0.14 + smoothstep(0.32, -0.28, p.y) * 0.24, 0.0, 0.65)) * shade;
+    vec3 slab = mix(c0 * 0.62, c1 * 0.72, clamp(0.14 + (1.0 - smoothstep(-0.28, 0.32, p.y)) * 0.24, 0.0, 0.65)) * shade;
     slab = inked(slab, dAll * max(1.0, 0.14 / max(p_scale, 0.05)));
     return vec4(slab, bodyFill * mix(edgeMargin, 1.0, hard));
   }
@@ -58,9 +58,9 @@ vec4 shape(vec2 uv) {
 
   // Subtle diagonal carbon-fibre weave on the spoke face + rim contour highlight.
   float weave = 0.5 + 0.5 * sin((p.x + p.y) * 28.0) * sin((p.x - p.y) * 28.0);
-  float bevel = smoothstep(0.32, -0.28, p.y) * 0.24;
-  float rimSheen = step(dRim, dBar + 0.01) * smoothstep(0.14, -0.05, dRim) * 0.14;
-  float rimGlow = exp(-pow((r - 0.38) * 11.0, 2.0)) * (0.42 + 0.58 * clamp(p_glowLip, 0.0, 1.5));
+  float bevel = (1.0 - smoothstep(-0.28, 0.32, p.y)) * 0.24;
+  float rimSheen = step(dRim, dBar + 0.01) * (1.0 - smoothstep(-0.05, 0.14, dRim)) * 0.14;
+  float rimGlow = exp(-pow(abs((r - 0.38) * 11.0), 2.0)) * (0.42 + 0.58 * clamp(p_glowLip, 0.0, 1.5));
 
   vec3 spokeRgb = mix(c0, c1, clamp(0.14 + bevel + rimSheen + weave * 0.12 * (1.0 - hard * 0.5), 0.0, 0.65));
   spokeRgb = mix(spokeRgb, c0 * 0.56, wellFill * 0.65);
@@ -96,7 +96,7 @@ export const thumbKey = defineShape({
   // Subtle inward shrink when pressed by the driver's thumb.
   float pressScale = 1.0 - 0.10 * clamp(p_depress, 0.0, 1.6);
   vec2 p = uv / max(p_scale * pressScale, 0.02);
-  float edgeMargin = smoothstep(1.0, 0.84, abs(uv.x)) * smoothstep(1.0, 0.84, abs(uv.y));
+  float edgeMargin = (1.0 - smoothstep(0.84, 1.0, abs(uv.x))) * (1.0 - smoothstep(0.84, 1.0, abs(uv.y)));
   float hard = 1.0 - smoothstep(0.1, 0.3, EDGE);
 
   float r = length(p);

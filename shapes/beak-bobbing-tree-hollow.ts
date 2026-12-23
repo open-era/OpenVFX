@@ -48,7 +48,7 @@ export const treeHollow = defineShape({
   // Dark cavity: nearly black at the deepest centre, a little light on the inner wall toward the bottom.
   float hEd = clamp(hq, 0.0, 1.0);
   vec3 hole = mix(c1 * 0.05, c1 * 0.44, hEd * hEd);
-  hole *= 0.55 + 0.45 * smoothstep(0.75, -0.55, q.y);
+  hole *= 0.55 + 0.45 * (1.0 - smoothstep(-0.55, 0.75, q.y));
   hole = mix(hole, c1 * 0.30, 0.25 * (0.5 + 0.5 * sin(ang * 2.0 + sd * 5.0)) * hEd);
 
   // Raised bark collar: radial furrows, a lit upper-left lip and a few dark cracks.
@@ -153,7 +153,7 @@ export const birdPeek = defineShape({
   float d = max(max(abs(r.y - yc) - hh, -r.x), r.x - L);
   float v = clamp((r.y - yc) / max(hh, 0.001), -1.0, 1.0);
   vec3 bc = mix(c0 * 0.86, c0, smoothstep(-0.6, 0.5, v));
-  bc = mix(bc, c1, 0.58 * smoothstep(-0.15, -0.95, v));
+  bc = mix(bc, c1, 0.58 * (1.0 - smoothstep(-0.95, -0.15, v)));
   bc = mix(bc, c2, 0.62 * smoothstep(0.35, 0.95, v));
   vec2 nq = r - vec2(0.16 * L, 0.05);
   bc = mix(bc, c1 * 0.45, 1.0 - smoothstep(0.018, 0.040, length(nq)));

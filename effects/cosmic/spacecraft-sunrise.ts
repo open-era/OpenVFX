@@ -10,14 +10,10 @@ function smooth(t: number) {
   return v * v * (3 - 2 * v);
 }
 
-// 3D-first: the spacecraft, its world and the orbital trail stand in space above the floor. The flat host reads a
-// ground layer as (x, height, -y) in space, so the whole scene is lifted by HEIGHT and carried on a horizontal ring
-// at RING height around the world, one world-space point per drawn point: the painted faces stand upright on that
-// ring, the orbit and wake ribbons run round it, the banded world is a turned sphere whose painted face sits in
-// front of it at the same centre, and the probe is a set of extruded and turned solids riding the same ring.
-const HEIGHT = 1.7;
-/** Height of the ring plane in effect units: 0.5 / cos 30 so the flat 30 degree floor view maps it back to 2D y 0. */
-const RING = HEIGHT / Math.sqrt(3);
+// 3D-first: the spacecraft, its world and the orbital trail sit in a horizontal ring centred on the play
+// origin: the painted faces stand upright on that ring, the orbit and wake ribbons run round it, the banded
+// world is a turned sphere whose painted face sits in front of it at the same centre, and the probe is a set
+// of extruded and turned solids riding the same ring.
 // The probe's rail is a far-off centre: radius and rot carry it round its orbit while its facing stays square to
 // the camera, so its solids stand upright and roll exactly as the painted face does.
 const RAIL = -120;
@@ -53,7 +49,7 @@ function flight(calm: boolean) {
     const recolourC = fx.recoloured('spacecraft');
     const planetRadius = (u: number) => 0.91 * planet * k * life(u);
     /** A point of the scene in ground-space shape axes: [right, away (=-depth), height]. */
-    const onRing = (x: number, y: number): [number, number, number] => [x, HEIGHT + y, RING];
+    const onRing = (x: number, y: number): [number, number, number] => [x, y, 0];
     const orbit3 = (a: number): [number, number, number] => {
       const [x, y] = orbit(a);
       return onRing(x, y);
@@ -64,7 +60,7 @@ function flight(calm: boolean) {
       color: recolourP ? 'secondary' : base, color2: recolourP ? 'primary' : base,
       color3: recolourP ? 'accent' : 'primary', rim: 1.1, emissive: 0.14, fallback: 'none' });
     const solidCraft = {
-      name: 'spacecraft', dur, size: (u: number) => span(u), pos: [RAIL, HEIGHT, RING] as const,
+      name: 'spacecraft', dur, size: (u: number) => span(u), pos: [RAIL, 0, 0] as const,
       radius: (u: number) => { const [x, y] = pos(u); return Math.hypot(x - RAIL, 2 * y); },
       rot: (u: number) => { const [x, y] = pos(u); return Math.atan2(2 * y, x - RAIL); },
       tilt: (u: number) => -roll(u), variation: 0,
@@ -95,7 +91,7 @@ function flight(calm: boolean) {
     // The painted probe card is the artwork of the flat sheet; in space the solids carry the craft, so the card
     // sits under the floor there and only the lit body shows.
     fx.shape(orbitalProbe, { name: 'spacecraft', space: 'ground', facing: 'upright', dur,
-      pos: u => { const [x, y] = pos(u); return [x, HEIGHT + y, -5]; },
+      pos: u => { const [x, y] = pos(u); return [x, y, -5]; },
       size: u => 1.23 * span(u), rot: roll,
       color: 'secondary', color2: 'primary', color3: 'core',
       p: { sun, cells: Math.round(cells), sweep: u => 2.5 * smooth((u - crossing + 0.16) / 0.29) - 1.25 } });
@@ -124,7 +120,7 @@ export default defineEffect({
     zh: ['环绕行星的航天器变亮', '卫星闪光', '太阳能板反光', '飞船飞出阴影', '卫星轨道'],
   },
   events: ['spawn'], timing: 'once', duration: 2.8,
-  center: [0, HEIGHT], extent: 3.1, extentMax: 4.15, kind: 'orbit', objects: ['planet', 'spacecraft'],
+  extent: 3.1, extentMax: 4.15, kind: 'orbit', objects: ['planet', 'spacecraft'],
   params: {
     radius: { default: 1.94, min: 1.62, max: 2.4, about: 'Semi-major axis of the orbital path.' },
     tilt: { default: 0.33, min: -0.65, max: 0.83, about: 'Angle of the entire orbit in radians.' },

@@ -28,7 +28,7 @@ vec4 shape(vec2 uv) {
   // Inner cleaved face sits along p.x = 0 (slightly sinuous along the grain); outer bark flank sits at p.x = s * 0.54.
   float grainWobble = (vnoise(vec2(p.y * 5.2 + 2.1, fract(PLAY * 17.3) * 11.0)) - 0.5) * 0.05 * p_split;
   float innerX = grainWobble;
-  float barkTapering = 0.54 + 0.05 * smoothstep(-0.2, -0.64, p.y);
+  float barkTapering = 0.54 + 0.05 * (1.0 - smoothstep(-0.64, -0.2, p.y));
   float outerX = s * barkTapering + (vnoise(vec2(p.y * 8.5, s * 4.7)) - 0.5) * 0.038 * p_grain;
 
   // Center and half-width of this log half at height p.y.
@@ -55,7 +55,7 @@ vec4 shape(vec2 uv) {
   // Faint sheen of fresh pale sap revealed along the newly split inner heartwood face as the halves fall open.
   float cutW = mix(0.08, 0.44, clamp(p_split, 0.0, 1.0)) * clamp(0.45 + 0.55 * p_sap, 0.25, 1.35);
   float onCutFace = 1.0 - smoothstep(cutW * 0.42, cutW + aa, fromCut);
-  float sapTravel = exp(-pow((p.y + 0.65 - U * 1.6) * 3.4, 2.0));
+  float sapTravel = exp(-pow(abs((p.y + 0.65 - U * 1.6) * 3.4), 2.0));
   float sapGlint = clamp(0.52 + 0.32 * sin(p.y * 7.5 - U * 5.0 + s) + 0.36 * sapTravel, 0.0, 1.0);
   float sapAmt = onCutFace * clamp(p_split * 1.15, 0.0, 1.0) * clamp(0.35 + 0.58 * p_sap, 0.2, 0.96);
   col = mix(col, c1, sapAmt * (0.56 + 0.44 * sapGlint));

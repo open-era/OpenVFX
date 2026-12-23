@@ -103,7 +103,7 @@ vec4 shape(vec2 uv) {
   caseCol = mix(caseCol, c2, 0.10 * vnoise(vec2(p.x * 8.0, p.y * 22.0) * p_grain));
   float glint = smoothstep(-0.105, -0.05, p.y) * (1.0 - smoothstep(-0.05, -0.018, p.y));
   caseCol = mix(caseCol, mix(c2, c0, 0.25), 0.50 * glint * p_sheen);
-  float sideSheen = smoothstep(0.26, 0.02, abs(p.y + 0.20 - 0.03 * sin(p.x * 3.2)));
+  float sideSheen = (1.0 - smoothstep(0.02, 0.26, abs(p.y + 0.20 - 0.03 * sin(p.x * 3.2))));
   caseCol = mix(caseCol, mix(c2, c0, 0.35), 0.30 * sideSheen * p_sheen);
   paint = mix(paint, caseCol, fillw(dCase, 0.2));
   // keyboard block
@@ -166,7 +166,7 @@ vec4 shape(vec2 uv) {
   float sheenBand = fillw(abs(lipD - 0.085) - 0.020, 0.06);
   paint = mix(paint, mix(c0, c2, 0.45), 0.62 * sheenBand * smoothstep(0.10, 0.34, h) * p_sheen);
   // darker underside near the hinge
-  float under = smoothstep(0.11, 0.0, p.y - yb);
+  float under = (1.0 - smoothstep(0.0, 0.11, p.y - yb));
   paint = mix(paint, mix(c1, c0, 0.14) * 0.50, under * 0.50);
   // lacquer streaks across the leaf
   float streak = smoothstep(0.50, 0.94, vnoise(vec2(p.x * 2.1, p.y * 6.5)));
@@ -180,7 +180,7 @@ vec4 shape(vec2 uv) {
   paint = mix(paint, mix(c1, c0, 0.12) * 0.46, fillw(dProp - 0.012, 0.06) * 0.9);
   paint = mix(paint, mix(c2, c0, 0.25), fillw(dProp, 0.06));
   // thin darker rim shadow along the very top edge
-  paint = mix(paint, mix(c1, c0, 0.18) * 0.52, 0.40 * smoothstep(0.035, 0.005, lipD));
+  paint = mix(paint, mix(c1, c0, 0.18) * 0.52, 0.40 * (1.0 - smoothstep(0.005, 0.035, lipD)));
   return vec4(inked(paint, dLid), fillw(dLid, 0.35));
 }`,
 });

@@ -38,7 +38,7 @@ vec4 shape(vec2 uv) {
   snow *= clamp(lit, 0.30, 1.28);
   // The travelling band of light brightens the drift under it.
   float along = d.x * 0.94 + d.y * 0.34;
-  float band = exp(-pow((along - p_sweep) / p_bandw, 2.0));
+  float band = exp(-pow(abs((along - p_sweep) / p_bandw), 2.0));
   snow = mix(snow, mix(c0, c2, 0.7), 0.5 * band);
   snow *= 1.0 + 0.24 * band;
   // Rounded lip: the edge rolls under into shade.
@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   vec2 ctr = (vec2(h1, h2) - 0.5) * 0.14;
   vec2 gp = f - ctr;
   float along = d.x * 0.94 + d.y * 0.34;
-  float band = exp(-pow((along - p_sweep) / p_bandw, 2.0));
+  float band = exp(-pow(abs((along - p_sweep) / p_bandw), 2.0));
   // Whole twinkle cycles per loop so the seam closes exactly.
   float tw = 0.5 + 0.5 * sin(6.28318 * (U * p_twinkle + h3 * 4.0));
   tw = tw * tw;

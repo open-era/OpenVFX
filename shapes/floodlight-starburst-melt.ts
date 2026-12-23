@@ -22,7 +22,7 @@ export const iceRays = defineShape({
   float hubR = R * p_inner;
   float hex = abs(fract(ang / full * 6.0 + PLAY * 3.0) - 0.5) * 2.0;
   float dHub = r * (0.86 + 0.14 * hex) - hubR;
-  float heart = smoothstep(0.6, 0.0, r / max(hubR, 1e-3));
+  float heart = (1.0 - smoothstep(0.0, 0.6, r / max(hubR, 1e-3)));
   vec3 hubCol = mix(c1, c0, hex);
   hubCol = mix(hubCol, c2, 0.55 * heart);
   // Tapered crystalline rays, each cell a different reach.
@@ -67,7 +67,7 @@ export const floodLamp = defineShape({
   vec3 col = mix(c1, c0, 0.38 * shade);
   float lip = fillw(max(r - p_lip, p_hole - r), 0.06);
   col = mix(col, c1, 0.9 * lip);
-  float hi = smoothstep(0.03, 0.0, abs(r - 0.71) - 0.025) * shade;
+  float hi = (1.0 - smoothstep(0.0, 0.03, abs(r - 0.71) - 0.025)) * shade;
   col = mix(col, c0, 0.8 * hi);
   vec2 b = abs(uv) - vec2(p_bolt, p_bolt);
   float dBolt = length(b) - 0.057;

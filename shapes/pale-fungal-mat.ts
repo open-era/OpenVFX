@@ -75,7 +75,7 @@ vec4 shape(vec2 uv) {
   float foldNoise = 0.56 * nBroad + 0.44 * nMed;
   float fw = mix(0.20, 0.04, S);
   float crease = 1.0 - smoothstep(0.47 - 0.5 * fw, 0.47 + 0.5 * fw, foldNoise);
-  float mottle = smoothstep(0.56, 0.28, foldNoise);
+  float mottle = (1.0 - smoothstep(0.28, 0.56, foldNoise));
   float pillow = clamp(0.46 * nMed + 0.36 * nFine + 0.18 * nVelvet, 0.0, 1.0);
   float cushion = smoothstep(0.55, 0.73, pillow);
 

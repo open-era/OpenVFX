@@ -92,7 +92,7 @@ export const armorPlate = defineShape({
   vec2 q = vec2(uv.x, uv.y + arch * uv.x * uv.x - arch * 0.35);
 
   // Subtle taper toward the lower rim on cuirass slabs, wider slat on greaves.
-  float hx = mix(0.74, 0.8, k) - mix(0.0, 0.12, 1.0 - abs(k - 0.5) * 2.0) * smoothstep(0.15, -0.55, q.y);
+  float hx = mix(0.74, 0.8, k) - mix(0.0, 0.12, 1.0 - abs(k - 0.5) * 2.0) * (1.0 - smoothstep(-0.55, 0.15, q.y));
   float hy = mix(0.46, 0.36, k) + 0.08 * (1.0 - abs(k - 0.5) * 2.0);
   float cham = mix(0.96, 1.02, k);
 
@@ -100,7 +100,7 @@ export const armorPlate = defineShape({
   float dBox = max(a.x - hx, a.y - hy);
   float dDiag = (a.x * 0.74 + a.y * 0.96) - cham;
   // Slightly scalloped underside on pauldrons so the silhouette reads as curved armor, not a plain rectangle.
-  float notch = (1.0 - k) * 0.09 * smoothstep(0.45, 0.0, a.x);
+  float notch = (1.0 - k) * 0.09 * (1.0 - smoothstep(0.0, 0.45, a.x));
   float d = max(max(dBox, dDiag), -(q.y + hy - notch));
 
   float body = fillw(d, 0.65);
@@ -111,7 +111,7 @@ export const armorPlate = defineShape({
   // bright metallic crest highlight, tumbling specular sheen band and forged studs (c2).
   float bev = clamp(p_bevel, 0.08, 0.36);
   float isRim = smoothstep(-bev * 0.68, -bev * 0.14, d);
-  float lowerShade = smoothstep(-0.04, -0.34, q.y);
+  float lowerShade = (1.0 - smoothstep(-0.34, -0.04, q.y));
   float ridgeLine = 1.0 - smoothstep(0.018, 0.068, abs(q.x * 0.3 + q.y * 0.95 + 0.04));
 
   // Diagonal metallic sheen sweeping across the face as the plate tumbles.

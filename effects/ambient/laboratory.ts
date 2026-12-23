@@ -34,11 +34,10 @@ function closeIn(e: number): number {
 function make(fx: Fx<Params>, calm: boolean): void {
   const params = fx.p as Record<Params, number>;
   const R = params.radius;
-  const center = R + 0.5 * params.knobSize;
   const glass = fx.rand.range(0.08, 0.13) * R;
-  const rimPlane = { facing: 'upright', pos: [0, center, 0] } as const;
-  const cellPlane = { facing: 'upright', pos: [0, center, -glass] } as const;
-  const hazePlane = { facing: 'upright', pos: [0, center, glass] } as const;
+  const rimPlane = { facing: 'upright', pos: [0, 0, 0] } as const;
+  const cellPlane = { facing: 'upright', pos: [0, 0, -glass] } as const;
+  const hazePlane = { facing: 'upright', pos: [0, 0, glass] } as const;
   const n = Math.max(1, Math.round(fx.p.turns));
   const arc = fx.p.turnArc;
   const layers = Math.round(fx.p.hazeDepth);
@@ -54,7 +53,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const inner = LENS * (1 - fx.p.lensGap);
   const knobR = 0.5 * fx.p.knobSize;
   const kc = (R + 0.55 * knobR) * Math.SQRT1_2;
-  const knobAt: [number, number, number] = [kc, center - kc, 0.44 * knobR];
+  const knobAt: [number, number, number] = [kc, -kc, 0.44 * knobR];
   const knobQuad = knobR / 0.8;
   // Flat styles draw bigger marks: fewer, bolder ridges on the knob, and thicker cell walls.
   const ridges = flat ? Math.max(6, Math.round(fx.p.ridges * 0.6)) : Math.round(fx.p.ridges);
@@ -136,7 +135,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (const held of [false, true]) {
     fx.mesh({ name: 'knob', ...(held ? { at: OPEN } : { loop: false, dur: OPEN }),
       geometry: { kind: 'extrude', outline, depth: 0.44, bevel: 0.055 },
-      pos: [kc, -0.22 * knobR, center - kc],
+      pos: [kc, -0.22 * knobR, -kc],
       size: u => knobR * (held ? 1 : grown(u)), color: 'gold', color2: 'accent', color3: 'core',
       fallback: 'none', close: { size: closeIn } });
   }
@@ -164,7 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const wispSize = keys([0, 0.4], [0.3, 1], [1, pix ? 0.1 : 0.3]);
   const wisp = {
     depthOffset: (p: { r: readonly number[]; u: number }) => glass + R * (p.r[3]! - 0.35) * p.u,
-    sprite: 'puff', from: { shape: 'ring', r: R * 0.75, at: [0, center] }, size: [0.1, 0.2] as [number, number], sizeOver: wispSize, color: ['core', 'accent'] as const,
+    sprite: 'puff', from: { shape: 'ring', r: R * 0.75, at: [0, 0] }, size: [0.1, 0.2] as [number, number], sizeOver: wispSize, color: ['core', 'accent'] as const,
     glow: 0.5, aspect: [1, 1.6] as [number, number],
   } as const;
   fx.sprites({
@@ -183,15 +182,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Glints on the cells as they snap into focus: at the opening's end, and now and then while it holds.
   fx.sprites({
-    name: 'glints', loop: false, at: OPEN - 0.15, count: 7 * k, emit: 0.15, life: [0.25, 0.4], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, center] }, depthOffset: p => glass * (p.r[3] - 1),
+    name: 'glints', loop: false, at: OPEN - 0.15, count: 7 * k, emit: 0.15, life: [0.25, 0.4], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, 0] }, depthOffset: p => glass * (p.r[3] - 1),
     speed: [0, 0.3], size: [0.07, 0.13], sizeOver: bump(0.3), alphaOver: pix ? undefined : bump(0.3), spin: [-2, 2], color: ['core', 'primary'], glow: 1,
   });
   fx.sprites({
-    name: 'glints', at: OPEN, rate: 1.5 * k, life: [0.3, 0.5], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, center] }, depthOffset: p => glass * (p.r[3] - 1), speed: 0, size: [0.06, 0.11],
+    name: 'glints', at: OPEN, rate: 1.5 * k, life: [0.3, 0.5], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, 0] }, depthOffset: p => glass * (p.r[3] - 1), speed: 0, size: [0.06, 0.11],
     sizeOver: bump(0.4), alphaOver: pix ? undefined : bump(0.4), spin: [-2, 2], color: ['core', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
   });
 
-  fx.light({ name: 'light', pos: [0, center], at: GROW, color: 'primary', intensity: (u) => 0.35 + 0.25 * Math.sin(Math.PI * u), radius: 2.5 * R + 1 });
+  fx.light({ name: 'light', pos: [0, 0], at: GROW, color: 'primary', intensity: (u) => 0.35 + 0.25 * Math.sin(Math.PI * u), radius: 2.5 * R + 1 });
 
   fx.sound('sweep', { volume: 0.5 });
   fx.sound('sparkle', { at: OPEN - 0.1, volume: 0.45 });
@@ -215,7 +214,7 @@ export default defineEffect({
   release: RELEASE,
   attack: GROW,
   extent: 1.9,
-  center: [0.2, 1.5],
+  center: [0.2, -0.2],
   extentMax: 3.1,
   params: {
     turns: { default: 4, min: 2, max: 8, about: 'Steps the knob turns to bring the cells into focus; more steps is slower and gentler. Rounded to a whole number.' },

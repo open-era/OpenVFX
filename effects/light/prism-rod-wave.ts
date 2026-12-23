@@ -27,14 +27,13 @@ function makeGeometry(w: number, h: number): { readonly kind: 'lathe'; readonly 
 function buildRods(
   count: number, span: number, height: number, thickness: number, arch: number,
   travel: number, breadth: number, glint: number, intensity: number, phase: number, calm: number,
-): { rodMeta: { x: number; w: number; h: number; open: (u: number) => number; show: (u: number) => number }[]; spectrum: ShapeSpec; glints: ShapeSpec; fallbackRods: ShapeSpec; yLift: number; frontZ: number } {
+): { rodMeta: { x: number; w: number; h: number; open: (u: number) => number; show: (u: number) => number }[]; spectrum: ShapeSpec; glints: ShapeSpec; fallbackRods: ShapeSpec; frontZ: number } {
   const rods = Math.round(count);
   const last = Math.max(1, rods - 1);
   const pitch = span * 2 / rods;
   const reach = Math.max(span + 0.08, height + 1.45 * pitch * glint + 0.04);
   const k = Math.sqrt(intensity);
   const size = reach * k;
-  const yLift = height * k * 1.04;
   const wMax = 0.5 * pitch * thickness * k;
   const frontZ = wMax * 0.72;
   const p = { rods, pitch, height, thickness, arch, travel, breadth, glint, phase, reach, calm };
@@ -52,21 +51,21 @@ function buildRods(
     return { x, w, h, open, show };
   });
 
-  const fallbackRods: ShapeSpec = { name: 'rods', size, dur: 1.6, pos: [0, yLift], color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p };
+  const fallbackRods: ShapeSpec = { name: 'rods', size, dur: 1.6, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p };
   const spectrum: ShapeSpec = {
-    name: 'spectrum', size, dur: 1.6, facing: 'upright', pos: [0, yLift, frontZ],
+    name: 'spectrum', size, dur: 1.6, facing: 'upright', pos: [0, 0, frontZ],
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.38, p: { ...p, pass: 1 },
   };
   const glints: ShapeSpec = {
-    name: 'glints', size, dur: 1.6, facing: 'upright', pos: [0, yLift, frontZ + wMax * 0.25],
+    name: 'glints', size, dur: 1.6, facing: 'upright', pos: [0, 0, frontZ + wMax * 0.25],
     color: 'core', color2: 'primary', glow: 0.62, p: { ...p, pass: 2 },
   };
-  return { rodMeta, spectrum, glints, fallbackRods, yLift, frontZ };
+  return { rodMeta, spectrum, glints, fallbackRods, frontZ };
 }
 
 function populate(fx: Parameters<NonNullable<Parameters<typeof defineEffect>[0]['build']>>[0], calm: number): void {
   const { count, span, height, thickness, arch, travel, breadth, glint } = fx.p as Record<Control, number>;
-  const { rodMeta, spectrum, glints, fallbackRods, yLift } = buildRods(
+  const { rodMeta, spectrum, glints, fallbackRods } = buildRods(
     count, span, height, thickness, arch, travel, breadth, glint, fx.intensity, fx.rand.angle(), calm,
   );
   const soft = fx.look.edge > 0.2;
@@ -75,7 +74,7 @@ function populate(fx: Parameters<NonNullable<Parameters<typeof defineEffect>[0][
     fx.mesh({
       name: 'rods',
       dur: 1.6,
-      pos: [rod.x, 0, yLift],
+      pos: [rod.x, 0, 0],
       geometry,
       size: (u) => {
         const s = rod.show(u);
@@ -106,7 +105,7 @@ export default defineEffect({
     zh: ['棱镜彩光扫过晶棒', '玻璃棒上的彩虹波', '水晶柱依次点亮', '流过灯管的七彩光波'],
   },
   events: ['spell.cast', 'charge.release'],
-  timing: 'once', duration: 1.68, extent: 2.8, center: [0, 1.6], extentMax: 3.5,
+  timing: 'once', duration: 1.68, extent: 2.8, extentMax: 3.5,
   kind: 'sweep', objects: ['rods'], elemental: true,
   params: {
     count: { default: 9, min: 5, max: 13, about: 'Number of upright rods in the bank.' },

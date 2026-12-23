@@ -55,7 +55,7 @@ export const chisel = defineShape({
   float hw = mix(p_wide * 0.8, 0.012, blade);
   hw = mix(p_wide, hw, step(-p_len * 0.25, x));
   float d = max(abs(q.y) - hw, max(-p_len - x, x - p_len)) / k;
-  float collar = smoothstep(0.03, 0.0, abs(x + p_len * 0.25) - 0.045);
+  float collar = (1.0 - smoothstep(0.0, 0.03, abs(x + p_len * 0.25) - 0.045));
   float steel = step(-p_len * 0.25, x);
   vec3 col = mix(c1, c0, steel);
   col = mix(col, c2, collar);
@@ -75,7 +75,7 @@ export const lightShaft = defineShape({
   params: { rays: 3, gap: 0.55 },
   thin: '',
   glsl: `vec4 shape(vec2 uv) {
-  float along = smoothstep(1.0, 0.45, abs(uv.x));
+  float along = (1.0 - smoothstep(0.45, 1.0, abs(uv.x)));
   float across = 1.0 - abs(uv.y);
   float body = across * across * (3.0 - 2.0 * across);
   float streak = 0.55 + 0.45 * vnoise(vec2(uv.y * 5.0 + PLAY * 13.0, uv.x * 0.6 + 3.0));
