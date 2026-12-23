@@ -151,6 +151,7 @@ export interface OpenGamesBridge {
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Seconds of game time a zoom punch takes to settle. */
 const ZOOM_SETTLE = 0.25;
+const DEAD_HANDLE: Handle = { id: 0, alive: false, stop() {}, kill() {}, moveTo() {}, aim() {}, set() {}, style() {} };
 
 /**
  * The clock, feel, sound and option handling every OpenGames host shares. `make` builds a player for the given
@@ -168,16 +169,20 @@ export function createOpenGamesBridge(
   let juice: JuiceLike | null = null;
   let audio: AudioLike | null = null;
   let synth: Synth | null = null;
+  let synthContext: BaseAudioContext | null = null;
   /** Files preload() was given before the synth existed: it preloads them when it is made. */
   let early: string[] = [];
+  const preloaded = new Set<string>();
   let reduced = false;
   let started = false;
+  let disposed = false;
   let punch = 0;
   let punchAt = 0;
 
   const voice = (): Synth => {
     if (!synth) {
-      synth = createSynth({ ...(audio?.context ? { context: audio.context } : {}), ...(on?.warn ? { warn: on.warn } : {}) });
+      synthContext = audio?.context ?? null;
+      synth = createSynth({ ...(synthContext ? { context: synthContext } : {}), ...(on?.warn ? { warn: on.warn } : {}) });
       if (early.length > 0) void synth.preload(early);
       early = [];
     }
@@ -249,8 +254,8 @@ export function createOpenGamesBridge(
   const zoomEnvelope = (): number => (vfx.time < punchAt ? 0 : Math.max(0, 1 - (vfx.time - punchAt) / ZOOM_SETTLE));
   // Chains and groups play each step through these, on the player current when the step starts.
   const plays = {
-    play: (effect: string | EffectDef, o?: PlayOptions): Handle => vfx.play(effect, o),
-    cue: (event: string, o?: PlayOptions): Handle => vfx.cue(event, o),
+    play: (effect: string | EffectDef, o?: PlayOptions): Handle => (disposed ? DEAD_HANDLE : vfx.play(effect, o)),
+    cue: (event: string, o?: PlayOptions): Handle => (disposed ? DEAD_HANDLE : vfx.cue(event, o)),
   };
   /** Chains and groups that may still be going: ended with the effects when the player is cleared. */
   const groups = new Set<Handle>();
@@ -271,21 +276,24 @@ export function createOpenGamesBridge(
     get vfx() { return vfx; },
     play: plays.play,
     cue: plays.cue,
-    sequence: (steps, shared) => grouped(sequence(plays, steps, shared)),
-    compose: (steps, shared) => grouped(compose(plays, steps, shared)),
+    sequence: (steps, shared) => (disposed ? DEAD_HANDLE : grouped(sequence(plays, steps, shared))),
+    compose: (steps, shared) => (disposed ? DEAD_HANDLE : grouped(compose(plays, steps, shared))),
     preload(urls) {
-      if (synth) return synth.preload(urls);
-      // No synth yet, so no audio context to decode in: fetch the files now, and the synth preloads them when made.
+      if (disposed) return Promise.resolve([]);
       let list: string[] = [];
       try {
         list = typeof urls === 'string' ? [urls] : Array.from(urls, String);
       } catch {
         // Not a list of URLs: nothing to fetch.
       }
+      for (const u of list) preloaded.add(u);
+      if (synth) return synth.preload(list);
+      // No synth yet, so no audio context to decode in: fetch the files now, and the synth preloads them when made.
       early.push(...list);
       return fetchSoundFiles(list);
     },
     update(frame) {
+      if (disposed) return;
       juice = frame.juice;
       if (frame.reducedMotion !== reduced) {
         // The core reads reduced motion when a player is made, so a change in the game's settings needs a new one.
@@ -310,15 +318,28 @@ export function createOpenGamesBridge(
       }
     },
     useAudio(a) {
+      if (disposed) return;
       audio = a;
+      if (synth && !synthContext && a.context && synth.context !== a.context) {
+        synth.dispose();
+        synth = null;
+        synthContext = null;
+        if (preloaded.size > 0) early.push(...preloaded);
+      }
     },
     get zoom() { return 1 + punch * zoomEnvelope(); },
     stats,
     dispose() {
+      if (disposed) return;
+      disposed = true;
       clear();
       synth?.dispose();
       synth = null;
+      synthContext = null;
+      audio = null;
+      juice = null;
       early = [];
+      preloaded.clear();
     },
   };
 }
@@ -361,6 +382,7 @@ export interface OpenGames2DHost extends OpenGamesBridge {
 export function mountOpenGames2D(stage: Stage2DLike, options: OpenGamesOptions): OpenGames2DHost {
   const renderer = createGl2Renderer(stage.gl);
   const backdrop = textureProbe(stage.gl);
+  let disposed = false;
   const lastViewProj = new Float32Array(16);
   // Stereo pan from where the effect is on screen, using the matrix of the last frame drawn.
   const pan = (x: number, y: number): number =>
@@ -382,6 +404,7 @@ export function mountOpenGames2D(stage: Stage2DLike, options: OpenGamesOptions):
     renderer,
     warmed,
     draw() {
+      if (disposed) return;
       const vfx = bridge.vfx;
       // An idle host adds no command at all, so the engine's frame is exactly what it would be without OpenVFX.
       if (vfx.active === 0) return;
@@ -392,12 +415,15 @@ export function mountOpenGames2D(stage: Stage2DLike, options: OpenGamesOptions):
       const ready = !measure ? vfx.frame() : probe ? vfx.frame(undefined, false, { probe }) : null;
       if (ready && ready.items.length === 0) return;
       stage.drawCustom((d) => {
+        if (disposed) return;
         lastViewProj.set(d.viewProj);
         const frame = ready ?? vfx.frame(undefined, false, { probe: backdrop.stage(vfx, d) });
         renderer.draw(frame, { viewProj: d.viewProj, width: d.width, height: d.height, pixelRatio: d.dpr, scene: d.scene });
       }, !ready || hasWarp(ready) ? { scene: true } : undefined);
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       bridge.dispose();
       backdrop.dispose();
       renderer.dispose();

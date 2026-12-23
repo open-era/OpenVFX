@@ -72,6 +72,7 @@ export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGame
     viewProj.fill(0);
     viewProj[0] = (2 * (ax.x - o.x)) / cssW; viewProj[4] = (2 * (ay.x - o.x)) / cssW; viewProj[12] = (2 * o.x) / cssW - 1;
     viewProj[1] = (-2 * (ax.y - o.y)) / cssH; viewProj[5] = (-2 * (ay.y - o.y)) / cssH; viewProj[13] = 1 - (2 * o.y) / cssH;
+    viewProj[10] = -1;
     viewProj[15] = 1;
     return viewProj;
   };
@@ -115,16 +116,19 @@ export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGame
       // A plain copy whatever the game left set on its context: transform, alpha, blend mode, filter and shadow.
       const ctx = stage.ctx;
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.filter = 'none';
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0)';
-      ctx.drawImage(glCanvas, 0, 0);
-      ctx.restore();
+      try {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.filter = 'none';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+        ctx.drawImage(glCanvas, 0, 0);
+      } finally {
+        ctx.restore();
+      }
     },
     dispose() {
       if (disposed) return;

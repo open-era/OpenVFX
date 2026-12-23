@@ -205,7 +205,7 @@ in vec3 vfxClipH;     // host x and y of this fragment, homogeneous: x / z, y / 
 /** How much of this fragment the play's clip area keeps, 0..1; exactly 1 with no clip. Call before any discard. */
 float vfxClip() {
   if (uClipB.z < 0.5) return 1.0;
-  vec2 p = vfxClipH.xy / vfxClipH.z;
+  vec2 p = vfxClipH.xy / max(vfxClipH.z, 1e-6);
   // Pixel themes: decide each art pixel whole, at its centre, so a clipped edge stays on the theme's grid.
   if (uStyle.x > 0.5) {
     vec2 d = (floor(gl_FragCoord.xy / uStyle.x) + 0.5) * uStyle.x - gl_FragCoord.xy;
@@ -215,10 +215,10 @@ float vfxClip() {
   vec2 e = abs(q) - uClipA.zw;
   float dist = uClipB.z > 1.5 ? length(q) - uClipA.z : length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);
   // A point on screen whose line of sight meets the effect's plane only behind the camera lies in no area.
-  if (vfxClipH.z <= 0.0) dist = 1e6;
+  if (vfxClipH.z <= 0.0) dist = 1e4;
   // The soft edge is centred on the area's edge; with none, the edge itself still counts as inside.
   float k = uClipB.x > 0.0 ? 1.0 - smoothstep(-0.5 * uClipB.x, 0.5 * uClipB.x, dist) : step(dist, 0.0);
-  if (uClipB.w > 0.5) k *= textureLod(uClipMask, uClipUv.xy + (q / (2.0 * uClipA.zw) + 0.5) * uClipUv.zw, 0.0).a;
+  if (uClipB.w > 0.5 && k > 0.0) k *= textureLod(uClipMask, uClipUv.xy + (q / (2.0 * max(uClipA.zw, vec2(1e-6))) + 0.5) * uClipUv.zw, 0.0).a;
   return uClipB.y > 0.5 ? 1.0 - k : k;
 }
 `;
@@ -272,7 +272,7 @@ void main() {${CORNER}${field ? `
     vSheetU.w = dn.z * c.w > dn.w * c.z ? -1.0 : 1.0;
   }
   gl_Position = VFX_VIEWPROJ * vec4(world, 1.0);
-  vfxClipH = vec3(world.xy, 1.0);
+  ${target === 'gl2' ? 'gl_Position.z = 0.0;\n  ' : ''}vfxClipH = vec3(world.xy, 1.0);
   VFX_PULL(world, min(length(U), length(V)))
 }`;
 }
@@ -298,7 +298,7 @@ float sdMark(int s, vec2 p, float k, float rnd) {
   if (s == 6) { float e = sqrt(q.x) + sqrt(q.y); return (e * e - R) * 0.5; }
   if (s == 7) return max(-p.x - 0.56, dot(vec2(p.x - 0.86, q.y), vec2(0.4092, 0.9124)));
   if (s == 8) {
-    float ang = atan(p.y, p.x);
+    float ang = dot(p, p) > 1e-12 ? atan(p.y, p.x) : 0.0;
     float lump = 0.76 + 0.1 * sin(ang * 3.0 + rnd * 40.0) + 0.07 * sin(ang * 5.0 - rnd * 23.0) + 0.05 * sin(ang * 8.0 + rnd * 11.0);
     return length(p) - R * lump;
   }
@@ -453,7 +453,7 @@ float stroke(float d, float w) {
   return 1.0 - smoothstep(-2.0 * s, 0.0, abs(d) - w);
 }
 /** Soft light falloff: 1 at d = 0, fading to 0 at d = r. */
-float halo(float d, float r) { float x = clamp(1.0 - d / r, 0.0, 1.0); return x * x * (3.0 - 2.0 * x) * x; }
+float halo(float d, float r) { float x = clamp(1.0 - d / max(r, 1e-5), 0.0, 1.0); return x * x * (3.0 - 2.0 * x) * x; }
 /** Fill with the theme's ink outline on the outer rim. */
 vec3 inked(vec3 rgb, float d) {
   if (uStyle.z <= 0.0) return rgb;
@@ -537,9 +537,29 @@ void main() {
 }`;
 }
 
+const shapeHashes = new WeakMap<ShapeDef, string>();
+function shapeHash(def: ShapeDef): string {
+  let cached = shapeHashes.get(def);
+  if (cached !== undefined) return cached;
+  const src = `${Object.keys(def.params ?? {}).join(',')}\0${def.glsl}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < src.length; i += 1) {
+    const c = src.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+  }
+  h1 ^= h1 >>> 16; h1 = Math.imul(h1, 0x85ebca6b); h1 ^= h1 >>> 13;
+  h2 ^= h2 >>> 16; h2 = Math.imul(h2, 0xc2b2ae35); h2 ^= h2 >>> 13;
+  cached = `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0').slice(0, 4)}`;
+  shapeHashes.set(def, cached);
+  return cached;
+}
+
 /** Stable key for a shape program. */
 export function shapeKey(def: ShapeDef): string {
-  return def.warp ? `warp:${def.name}${warpSampling(def)}` : `shape:${def.name}`;
+  const hash = shapeHash(def);
+  return def.warp ? `warp:${def.name}:${hash}${warpSampling(def)}` : `shape:${def.name}:${hash}`;
 }
 
 /** A blend that has a program of its own (see BLEND): every other blend is drawn by the usual one. */

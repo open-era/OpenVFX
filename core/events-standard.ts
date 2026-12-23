@@ -29,6 +29,7 @@ interface Cue { name: string; at: number; stop: boolean }
 interface Schedule { timed: Timed[]; cues: Cue[]; peak: number }
 const schedules = new WeakMap<Play, Schedule>();
 const referencePeaks = new WeakMap<EffectDef, WeakMap<Theme, number>>();
+const reversedReferencePeaks = new WeakMap<EffectDef, WeakMap<Theme, number>>();
 
 const contacts = new Set(['hit.light', 'hit.heavy', 'hit.crit', 'hit.blocked', 'bullet.impact', 'shield.hit', 'land', 'land.heavy']);
 
@@ -96,7 +97,7 @@ function lightSum(frame: Frame): number {
 function referencePeak(play: Play, makePlayer: typeof createVfx): number | undefined {
   const { def, look, st } = play;
   const probe = makePlayer({ theme: look.theme, effects: [], lights: true, reducedMotion: play.reduced, on: { warn() {} } });
-  probe.play(def, { seed: 1, params: st.params, intensity: st.intensity });
+  probe.play(def, { seed: 1, params: st.params, intensity: st.intensity, ...(st.reverse ? { reverse: true } : {}) });
   const count = 32; const step = def.duration / count;
   let best = 0; let low = Infinity; let peak = 0;
   let light = 0; let dim = Infinity; let lit = 0; let litArea = 0;
@@ -137,16 +138,18 @@ function referencePeak(play: Play, makePlayer: typeof createVfx): number | undef
 
 function peakOf(play: Play, makePlayer: typeof createVfx): number {
   const { def, st } = play;
-  const fallback = def.duration * 0.3;
+  const reversed = st.reverse === true;
+  const fallback = def.duration * (reversed ? 0.7 : 0.3);
   // A customized build can change the timing itself, e.g. a projectile's flight parameter.
   const cacheable = !st.params && st.intensity === 1 && !play.reduced;
-  let themes = referencePeaks.get(def);
+  const table = reversed ? reversedReferencePeaks : referencePeaks;
+  let themes = table.get(def);
   const cached = cacheable ? themes?.get(play.look.theme) : undefined;
   if (cached !== undefined) return cached;
   try {
     const result = referencePeak(play, makePlayer) ?? fallback;
     if (cacheable) {
-      if (!themes) referencePeaks.set(def, themes = new WeakMap());
+      if (!themes) table.set(def, themes = new WeakMap());
       themes.set(play.look.theme, result);
     }
     return result;

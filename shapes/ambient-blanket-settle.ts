@@ -6,7 +6,7 @@ export const hangingThrow = defineShape({
   params: { span: 0.52, arc: 0, follow: 0, reach: 0.48, rise: 0.15, phase: 0, folds: 4.5, border: 0.128, fringe: 0.074, layer: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float depth = (0.86 - uv.y) / 1.55;
-  float h = depth / sqrt(1.0 - p_follow * p_follow * p_rise);
+  float h = depth / sqrt(max(1.0 - p_follow * p_follow * p_rise, 1e-4));
   float v = clamp(h, 0.0, 1.0);
   float sway = mix(p_arc, p_follow, v) * v;
   sway += max(0.0, h - 1.0) * (2.0 * p_follow - p_arc);

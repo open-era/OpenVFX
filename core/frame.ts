@@ -88,19 +88,19 @@ export class Place {
   /** Height of the floor the effect stands on, along the ground normal; null when it has no ground layers. */
   floor: number | null = null;
 
-  /** Positions on `view` or ground, turned by `rot`; marks face the camera unless `flat`. */
-  set(view: View, ground: boolean, flat: boolean, rot: number, ox: number, oy: number, oz: number, s: number): this {
-    const ax = ground ? view.groundX : view.right;
-    const ay = ground ? view.groundY : view.up;
-    const an = ground ? view.groundN : view.normal;
+  /** Positions on `view`, ground, or upright world plane, turned by `rot`; marks face the camera unless `flat`. */
+  set(view: View, ground: boolean, flat: boolean, rot: number, ox: number, oy: number, oz: number, s: number, upright = false): this {
+    const ax = ground || upright ? view.groundX : view.right;
+    const ay = upright ? view.groundN : ground ? view.groundY : view.up;
+    const an = upright ? [-view.groundY[0], -view.groundY[1], -view.groundY[2]] as const : ground ? view.groundN : view.normal;
     const c = Math.cos(rot);
     const sn = Math.sin(rot);
     this.ox = ox; this.oy = oy; this.oz = oz; this.s = s;
     this.bxx = ax[0] * c + ay[0] * sn; this.bxy = ax[1] * c + ay[1] * sn; this.bxz = ax[2] * c + ay[2] * sn;
     this.byx = ay[0] * c - ax[0] * sn; this.byy = ay[1] * c - ax[1] * sn; this.byz = ay[2] * c - ax[2] * sn;
     this.bnx = an[0]; this.bny = an[1]; this.bnz = an[2];
-    this.lying = ground && flat;
-    if (flat || !ground) {
+    this.lying = ground && flat && !upright;
+    if (flat || (!ground && !upright)) {
       this.fxx = this.bxx; this.fxy = this.bxy; this.fxz = this.bxz;
       this.fyx = this.byx; this.fyy = this.byy; this.fyz = this.byz;
     } else {

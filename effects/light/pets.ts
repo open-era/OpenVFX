@@ -18,7 +18,9 @@ function shake(fx: Fx<Param>, calm: boolean): void {
   const R = fx.p.size;
   const shakes = Math.round(fx.p.shakes);
   // Seconds from one shake to the next. A calm version spaces them out so nothing flickers.
-  const beat = fx.p.beat * (calm ? 1.6 : 1);
+  const rawBeat = fx.p.beat * (calm ? 1.6 : 1);
+  const maxBeat = shakes > 1 ? (fx.duration - LEAD - 0.12) / (shakes - 1) : rawBeat;
+  const beat = Math.min(rawBeat, maxBeat);
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
   const chunk = fx.look.chunk;

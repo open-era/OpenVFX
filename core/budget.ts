@@ -41,7 +41,7 @@ export class ParticleSlots {
     const { period, emit, window, life, rate } = this.schedule;
     const start = this.at + (this.onStop ? play.stopAge : 0);
     const time = (play.age - start) * rate;
-    const end = Math.min(time, window, this.onStop ? Infinity : (play.stopAge - start) * rate);
+    const end = Math.min(time, window, this.onStop || play.reversed ? Infinity : (play.stopAge - start) * rate);
     const begin = time - life;
     if (end <= begin) return 0;
     const last = period === Infinity ? 0 : Math.floor(time / period) * period;
@@ -94,6 +94,7 @@ interface Play {
   readonly alive: boolean;
   readonly age: number;
   readonly stopAge: number;
+  readonly reversed?: boolean;
   readonly cyclic: boolean;
   readonly seamless: boolean;
   readonly def: EffectDef;

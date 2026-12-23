@@ -103,8 +103,11 @@ export function resolveStyle(def: EffectDef, styles: readonly (Styling | undefin
   // Styling.vary: a take on the effect by number, laid just under the nearest style that asks for one, so the
   // parameters that style names still win. It starts from what the styles under it give (a variant's included).
   let at = list.length - 1;
-  while (at >= 0 && list[at]?.vary === undefined) at -= 1;
-  const take = at >= 0 ? varyOf(list[at]?.vary) : null;
+  let take: ReturnType<typeof varyOf> = null;
+  for (; at >= 0; at -= 1) {
+    take = varyOf(list[at]?.vary);
+    if (take) break;
+  }
   if (take) list.splice(at, 0, { params: varied(def, take.seed, take.amount, mergeStyles(list.slice(0, at)).params) });
   // Expand within each style, before the ordinary part-by-part merge. An explicit name replaces the role's
   // whole PartStyle here, independent of key order. Never change a shared style, binding or variant in place.

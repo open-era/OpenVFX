@@ -6,7 +6,7 @@ import { ParticleSlots } from './budget.ts';
 import { clamp01 } from './curve.ts';
 import type { Place } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
-import { addOf, floorView, markShape, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightBasis, uprightRot } from './part.ts';
+import { addOf, floorView, markShape, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, Rng } from './rng.ts';
 import type { Look, Pen, Picture, SimIo, SimSpec, Vec2 } from './types.ts';
@@ -144,8 +144,9 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
     mem, particles,
     draw(run) {
       // The part's own clock (PartStyle.delay, speed): later by its delay, faster by its rate.
-      const lt = (run.age - start - mods.delay) * mods.rate;
-      if (lt < 0) return;
+      let lt = (run.age - start - mods.delay) * mods.rate;
+      if (lt < 0 && lt > -1e-9) lt = 0;
+      if (!(lt >= 0)) return;
       const want = Math.floor(lt / SIM_STEP + 1e-6);
       // A huge absolute seek can exceed even the integer precision of the fixed-step counter.
       if (!Number.isSafeInteger(want)) return;
@@ -198,8 +199,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       io.sinceStop = io.stopped ? lt - stopAt : 0;
       depth = spatialDepth(run);
       const upright = !ground && spec.facing === 'upright' && depth && floorView(run.view);
-      place = placed(run, ground || upright, false, mods);
-      if (upright) uprightBasis(place);
+      place = placed(run, ground, false, mods, upright);
       first = run.frame.markCount;
       ordinal = 0;
       fraction = 1 - particles.level;

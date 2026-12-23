@@ -9,7 +9,7 @@ export const fabricRoll = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x - uv.y * 0.13;
   float endX = -0.54 + 1.24 * p_open;
-  float r = p_radius * sqrt(1.0 - 0.68 * p_open);
+  float r = max(p_radius * sqrt(max(1.0 - 0.68 * p_open, 1e-4)), 1e-4);
   float dx = x - endX;
   float s = (x + 0.84) / 1.54;
   float a = s * 6.283185 * p_folds - p_phase;

@@ -112,7 +112,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color2: 'primary',
     alpha: introAlpha,
     glow: soft ? 1 : 0.3,
-    p: { rays: 6, inner: 0.34, sharp: 1.9 },
+    p: { spikes: 6, inner: 0.34, sharp: 1.9 },
   });
 
   // ---- Standing sustained loop (at: ATTACK, dur: PERIOD): haze thins and breathes, sunbeams shimmer, dust drifts down.
@@ -185,7 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: 1,
     glow: soft ? 1 : 0.3,
     close: { size: sunCloseSize, alpha: sunCloseAlpha },
-    p: { rays: 6, inner: 0.34, sharp: 1.9 },
+    p: { spikes: 6, inner: 0.34, sharp: 1.9 },
   });
 
   // ---- Settling dust grains drifting steadily downward under real gravity and wind.

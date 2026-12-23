@@ -58,8 +58,15 @@ export function mountOpenGames3D(THREE: ThreeLib, stage: Stage3DLike, options: O
   const { renderOrder, depthTest, maxLights, lightScale, ground, toneMapped, webgl, warmTarget, warm, lights = true, ...shared } = options;
   let host: ThreeHost | null = null;
   const point = new THREE.Vector3();
-  const pan = (x: number, y: number, z: number): number =>
-    Math.max(-1, Math.min(1, point.set(x, y, z).project(stage.camera).x)) * 0.7;
+  const pan = (x: number, y: number, z: number): number => {
+    const cam = stage.camera;
+    cam.updateMatrixWorld?.();
+    point.set(x, y, z).applyMatrix4(cam.matrixWorldInverse);
+    const dist = Math.hypot(point.x, point.z);
+    if (!(dist > 1e-6)) return 0;
+    const p = point.x / dist;
+    return Number.isFinite(p) ? Math.max(-1, Math.min(1, p)) * 0.7 : 0;
+  };
   const bridge = createOpenGamesBridge({ unit: 1, ...shared }, (o) => {
     host?.dispose();
     const { yDown: _yDown, sceneImage: _sceneImage, ...vfxOptions } = o;

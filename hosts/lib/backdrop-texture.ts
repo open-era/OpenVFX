@@ -1,6 +1,7 @@
 // Shrink a scene texture on the GPU. Keep the last complete snapshot while its replacement is in flight.
 import { pictureSize } from '../../core/glsl.ts';
 import type { BackdropProbe } from '../../core/backdrop.ts';
+import { withUnpack } from '../../render/gl2/renderer.ts';
 import type { Clock } from './backdrop-probe.ts';
 import { HEIGHT, WIDTH, SceneProbe, Snapshot, inView, pixelsProbe, unavailable } from './backdrop-probe.ts';
 
@@ -111,6 +112,7 @@ export function textureProbe(gl: WebGL2RenderingContext) {
           gl.readPixels(0, 0, WIDTH, HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, 0);
           const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
           if (fence) {
+            cancel();
             pending = { fence, probe };
             gl.flush();
             return snapshot.current;
@@ -153,20 +155,16 @@ export function textureProbe(gl: WebGL2RenderingContext) {
     thumbnail ??= gl.createTexture();
     if (!thumbnail) return cpu.read(source);
     const bound = gl.getParameter(gl.TEXTURE_BINDING_2D);
-    const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
-    const alpha = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
     try {
       gl.bindTexture(gl.TEXTURE_2D, thumbnail);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, small.canvas);
+      withUnpack(gl, { flip: true, premul: true }, () => {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, small.canvas);
+      });
     } catch {
       // A tainted canvas cannot be uploaded or reused for the next frame.
       cpu.reset();
       return unavailable;
     } finally {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, alpha);
       gl.bindTexture(gl.TEXTURE_2D, bound);
     }
     return read(thumbnail, WIDTH, HEIGHT, undefined, defer);

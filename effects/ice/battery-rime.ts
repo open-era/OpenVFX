@@ -28,7 +28,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
   const pix = fx.look.theme.pixel > 0;
-  const phase = fx.rand.next();
   const fans = Math.round(crystals);
   // Seconds the opening coating takes; reduced motion keeps the creep but gets there sooner.
   const openDur = calm ? Math.max(0.14, spreadTime * 0.68) : spreadTime;
@@ -52,14 +51,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     dur: openDur,
     size: BODY_QUAD,
     ...frostPaint,
-    p: { grow: ramp(0.02, 1, ease.smooth), cover, thick: thickness, phase },
+    p: { grow: ramp(0.02, 1, ease.smooth), cover, thick: thickness },
   });
   fx.shape(batteryFrost, {
     name: 'frost',
     at: openDur,
     size: BODY_QUAD,
     ...frostPaint,
-    p: { grow: 1, cover, thick: thickness, phase },
+    p: { grow: 1, cover, thick: thickness },
     close: {
       size: keys([0, 1], [0.84, 1], [1, 0]),
       p: { grow: keys([0, 1], [0.1, 1.02], [0.6, 0], [1, 0]) },
@@ -74,14 +73,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     dur: openDur,
     size: crystalQuad,
     ...crystalPaint,
-    p: { grow: ramp(0.04, 1, ease.smooth), reach: crystalReach, count: fans, thick: thickness, cover, phase },
+    p: { grow: ramp(0.04, 1, ease.smooth), reach: crystalReach, count: fans, thick: thickness, cover },
   });
   fx.shape(batteryCrystals, {
     name: 'crystals',
     at: openDur,
     size: crystalQuad,
     ...crystalPaint,
-    p: { grow: 1, reach: crystalReach, count: fans, thick: thickness, cover, phase },
+    p: { grow: 1, reach: crystalReach, count: fans, thick: thickness, cover },
     close: {
       size: keys([0, 1], [0.78, 1], [1, 0]),
       p: { grow: keys([0, 1], [0.06, 1.06], [0.52, 0], [1, 0]) },

@@ -293,13 +293,15 @@ export function createSynth(options: SynthOptions = {}): Synth {
 
   function ensure(): BaseAudioContext | null {
     if (disposed) return null;
-    if (ctx) return ctx;
+    if (ctx) return ctx.state === 'closed' ? null : ctx;
     let c: BaseAudioContext | null = options.context ?? null;
+    if (c && c.state === 'closed') return null;
     if (!c) {
       if (typeof AudioContext === 'undefined') return null;
       c = new AudioContext();
       owned = true;
     }
+    if (c.state === 'closed') return null;
     ctx = c;
     if (typeof AudioContext !== 'undefined' && c instanceof AudioContext) {
       live = c;
@@ -331,19 +333,20 @@ export function createSynth(options: SynthOptions = {}): Synth {
     files.set(url, f);
     f.done = fetchFile(url)
       .then((got) => {
+        if (disposed || files.get(url) !== f || c.state === 'closed') return null;
         if (typeof got === 'string') throw new Error(got);
         // decodeAudioData takes its input away, and the fetched bytes are shared: decode a copy.
         return c.decodeAudioData(got.slice(0));
       })
       .then(
         (buffer) => {
-          if (files.get(url) !== f) return;
+          if (!buffer || disposed || files.get(url) !== f) return;
           f.state = 'ready';
           f.buffer = buffer;
           settle(f);
         },
         (error: unknown) => {
-          if (files.get(url) !== f) return;
+          if (disposed || files.get(url) !== f) return;
           f.state = 'failed';
           warnOnce(`url ${url}`, `OpenVFX: the sound file "${url}" could not be loaded (${reason(error) || 'unknown error'}); the built-in sound it replaces plays in its place.`);
           settle(f);
@@ -562,6 +565,7 @@ export function createSynth(options: SynthOptions = {}): Synth {
       wanted.add(url);
       const got = await fetchFile(url);
       if (typeof got === 'string') {
+        wanted.delete(url);
         failed.push(url);
         warnOnce(`url ${url}`, `OpenVFX: the sound file "${url}" could not be loaded (${got}); the built-in sound it replaces plays in its place.`);
       }
@@ -587,7 +591,13 @@ export function createSynth(options: SynthOptions = {}): Synth {
     preload,
     async resume(): Promise<void> {
       const c = ensure();
-      if (c && live && live.state === 'suspended') await live.resume();
+      if (c && live && live.state !== 'running' && live.state !== 'closed') {
+        try {
+          await live.resume();
+        } catch {
+          // Resume can reject without a user gesture or if the context closes mid-resume.
+        }
+      }
       onState();
     },
     get volume(): number {
@@ -644,9 +654,11 @@ export function createSynth(options: SynthOptions = {}): Synth {
       bus?.disconnect();
       for (const n of stage) n.disconnect();
       stage = [];
+      noise = null;
+      curves.clear();
       if (live) {
         live.removeEventListener('statechange', onState);
-        if (owned && live.state !== 'closed') void live.close();
+        if (owned && live.state !== 'closed') void live.close().catch(() => {});
       }
       ctx = null;
       live = null;

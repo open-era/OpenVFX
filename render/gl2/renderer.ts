@@ -177,6 +177,47 @@ const PICTURE_CACHE = 64;
 /** The blend factors an item is drawn with: 0 the usual mix, 1 multiply, 2 screen (see BLEND in core/glsl.ts). */
 const blendOf = (item: DrawItem): number => (item.blend === 'multiply' ? 1 : item.blend === 'screen' ? 2 : 0);
 
+/** Run a texture upload with clean WebGL2 pixel-unpack state, restoring everything in a finally block. */
+export function withUnpack<T>(
+  gl: WebGL2RenderingContext,
+  opts: { flip?: boolean; premul?: boolean; colorspace?: number },
+  fn: () => T,
+): T {
+  const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
+  const premul = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL) as boolean;
+  const buffer = gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING) as WebGLBuffer | null;
+  const rowLength = gl.getParameter(gl.UNPACK_ROW_LENGTH) as number;
+  const skipRows = gl.getParameter(gl.UNPACK_SKIP_ROWS) as number;
+  const skipPixels = gl.getParameter(gl.UNPACK_SKIP_PIXELS) as number;
+  const alignment = gl.getParameter(gl.UNPACK_ALIGNMENT) as number;
+  const conversion = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL) as number;
+  const targetConversion = opts.colorspace ?? gl.NONE;
+  try {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, opts.flip ?? false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, opts.premul ?? false);
+    if (buffer) gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+    if (rowLength) gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    if (skipRows) gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    if (skipPixels) gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+    if (typeof alignment === 'number' && alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    if (typeof conversion === 'number' && conversion !== targetConversion) {
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, targetConversion);
+    }
+    return fn();
+  } finally {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul);
+    if (buffer) gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, buffer);
+    if (rowLength) gl.pixelStorei(gl.UNPACK_ROW_LENGTH, rowLength);
+    if (skipRows) gl.pixelStorei(gl.UNPACK_SKIP_ROWS, skipRows);
+    if (skipPixels) gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, skipPixels);
+    if (typeof alignment === 'number' && alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, alignment);
+    if (typeof conversion === 'number' && conversion !== targetConversion) {
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, conversion);
+    }
+  }
+}
+
 export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   const programs = new Map<string, Program | null>();
   /** Programs a warm-up has sent to be built and nobody has read the result of yet, by key. */
@@ -231,7 +272,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (p.v) gl.deleteShader(p.v);
     if (p.f) gl.deleteShader(p.f);
     if (!result && p.program) gl.deleteProgram(p.program);
-    programs.set(p.key, result);
+    if (result || !gl.isContextLost()) programs.set(p.key, result);
     return result;
   };
 
@@ -399,13 +440,9 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     const texture = gl.createTexture();
     if (!texture) return null;
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    const premul = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL) as boolean;
-    const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
+    withUnpack(gl, { flip: false, premul: false }, () => {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    });
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -441,17 +478,13 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     const texture = size ? gl.createTexture() : null;
     if (!size || !texture) return null;
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    const premul = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL) as boolean;
-    const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
-    const conversion = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL) as number;
     // Premultiplied, so its edges filter without dark fringes; its colours as they are, as effect colours are; and the
     // top row first, as text is. three's Texture is set up to upload it exactly so.
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     let ok = true;
     try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image as TexImageSource);
+      withUnpack(gl, { flip: false, premul: true, colorspace: gl.NONE }, () => {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image as TexImageSource);
+      });
     } catch (error) {
       // A picture from another origin without CORS, or something no texture can be made from: say so once, skip it.
       ok = false;
@@ -459,9 +492,6 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       const why = error instanceof Error ? error.message : String(error);
       console.warn(`OpenVFX: a picture could not be made into a texture and is skipped: ${why}`);
     }
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, conversion);
     if (!ok) {
       gl.deleteTexture(texture);
       return null;
@@ -496,6 +526,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   const uvValues = new Float32Array(4);
   /** With `isolate`: what unit 1 held before this draw first bound a mask there (undefined: untouched). */
   let savedUnit1: WebGLTexture | null | undefined;
+  let savedUnit1Sampler: WebGLSampler | null = null;
   let savedSheetUnit: WebGLTexture | null | undefined;
   let savedSheetSampler: WebGLSampler | null = null;
   let savedPathSampler: WebGLSampler | null = null;
@@ -519,10 +550,9 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), premul = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, path.samples, path.particles * path.takes, 0, gl.RGBA, gl.UNSIGNED_BYTE, path.bytes);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul);
+      withUnpack(gl, { flip: false, premul: false }, () => {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, path.samples, path.particles * path.takes, 0, gl.RGBA, gl.UNSIGNED_BYTE, path.bytes);
+      });
       paths.set(path, texture);
     } else gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.activeTexture(gl.TEXTURE0);
@@ -568,6 +598,8 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       if (savedUnit1 === undefined && o.isolate) {
         gl.activeTexture(gl.TEXTURE1);
         savedUnit1 = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
+        savedUnit1Sampler = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
+        gl.bindSampler(1, null);
       }
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, mask.texture);
@@ -899,6 +931,8 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (savedUnit1 === undefined && o.isolate) {
       gl.activeTexture(gl.TEXTURE1);
       savedUnit1 = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
+      savedUnit1Sampler = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
+      gl.bindSampler(1, null);
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, first ? first.texture : layer.texture);
@@ -922,7 +956,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   const draw = (frame: Frame, o: DrawOptions): void => {
     calls = 0;
     lit = false;
-    if (disposed) return;
+    if (disposed || gl.isContextLost()) return;
     pass += 1;
     // The light path's own programs, built ahead (prepareHdr), take their first draw in the next draw of any frame.
     const unlit = light !== undefined && light !== null && !light.drawn;
@@ -942,9 +976,12 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         }
       : null;
     let savedTexture: WebGLTexture | null = null;
+    let savedTextureSampler: WebGLSampler | null = null;
+    gl.activeTexture(gl.TEXTURE0);
     if (saved) {
-      gl.activeTexture(gl.TEXTURE0);
       savedTexture = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
+      savedTextureSampler = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
+      gl.bindSampler(0, null);
     }
     // The light path, decided before anything is drawn: the target this draw was given is where its light ends up.
     const amount = o.hdr !== undefined && o.hdr > 0 ? Math.min(2, o.hdr) : 0;
@@ -1016,12 +1053,15 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       if (savedUnit1 !== undefined) {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, savedUnit1);
+        gl.bindSampler(1, savedUnit1Sampler);
         gl.activeTexture(gl.TEXTURE0);
       }
       gl.useProgram(saved.program);
       gl.bindVertexArray(saved.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, saved.buffer);
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, savedTexture);
+      gl.bindSampler(0, savedTextureSampler);
       gl.activeTexture(saved.unit);
       gl.blendFuncSeparate(saved.src, saved.dst, saved.srcA, saved.dstA);
       if (!saved.blend) gl.disable(gl.BLEND);
@@ -1185,17 +1225,15 @@ export function createSceneTexture(gl: WebGL2RenderingContext): SceneTexture {
       gl.activeTexture(gl.TEXTURE0);
       const bound = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       try {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        withUnpack(gl, { flip: true, premul: true }, () => {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        });
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       } finally {
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.bindTexture(gl.TEXTURE_2D, bound);
         gl.activeTexture(unit);
       }

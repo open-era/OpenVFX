@@ -154,14 +154,14 @@ function rig(fx: Fx<Keys>, calm: boolean): void {
     size: (u: number) => rig2d(u).radius,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: soft ? 0.3 : 0,
     p: {
-      hubY: (u: number) => rig2d(u).hz / rig2d(u).radius,
-      foot: (u: number) => rig2d(u).rf / rig2d(u).radius,
+      hubY: (u: number) => { const d = rig2d(u); return d.hz / Math.max(1e-5, d.radius); },
+      foot: (u: number) => { const d = rig2d(u); return d.rf / Math.max(1e-5, d.radius); },
       az,
-      topY: (u: number) => (rig2d(u).hz + (0.65 - HINGE_LOCAL) * S * rig2d(u).g) / rig2d(u).radius,
-      botY: (u: number) => (rig2d(u).hz - HINGE_LOCAL * S * rig2d(u).g) / rig2d(u).radius,
-      legW: (u: number) => 0.072 * L0 * rig2d(u).g / rig2d(u).radius,
-      footR: (u: number) => 0.1 * L0 * rig2d(u).g / rig2d(u).radius,
-      crownW: (u: number) => 0.15 * S * rig2d(u).g / rig2d(u).radius,
+      topY: (u: number) => { const d = rig2d(u); return (d.hz + (0.65 - HINGE_LOCAL) * S * d.g) / Math.max(1e-5, d.radius); },
+      botY: (u: number) => { const d = rig2d(u); return (d.hz - HINGE_LOCAL * S * d.g) / Math.max(1e-5, d.radius); },
+      legW: (u: number) => { const d = rig2d(u); return 0.072 * L0 * d.g / Math.max(1e-5, d.radius); },
+      footR: (u: number) => { const d = rig2d(u); return 0.1 * L0 * d.g / Math.max(1e-5, d.radius); },
+      crownW: (u: number) => { const d = rig2d(u); return 0.15 * S * d.g / Math.max(1e-5, d.radius); },
     },
   };
   fx.mesh({

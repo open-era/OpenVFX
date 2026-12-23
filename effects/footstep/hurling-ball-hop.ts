@@ -71,11 +71,15 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 2. The hopping ball: a decaying run of bounces down the centre line, landing dust on each touch-down ----
   const nHops = Math.max(1, Math.round(p.hops));
   const H1 = p.hopHeight * k * (calm ? 0.42 : 1);
-  const T1 = 2 * Math.sqrt((2 * H1) / GRAVITY);
+  const rawT1 = 2 * Math.sqrt((2 * H1) / GRAVITY);
+  const totalHopTime = rawT1 * (1 - RESTITUTION ** nHops) / (1 - RESTITUTION);
+  const hopTimeScale = Math.min(1, (DURATION - 0.12) / Math.max(totalHopTime, 1e-4));
+  const T1 = rawT1 * hopTimeScale;
+  const gHop = GRAVITY / (hopTimeScale * hopTimeScale);
   const travel = run * 0.92;
   const ballStartX = -run / 2 + 0.32;
   const vx0 = (travel * (1 - RESTITUTION * RESTITUTION)) / (T1 * (1 - RESTITUTION ** (2 * nHops)));
-  const v0 = Math.sqrt(2 * GRAVITY * H1);
+  const v0 = Math.sqrt(2 * gHop * H1);
   let hopAt = 0;
   let hopX = ballStartX;
   for (let i = 0; i < nHops; i++) {
@@ -90,7 +94,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     // Solid ball: an upright dome and an inverted dome share the same centre and spin, forming a closed sphere.
     fx.mesh({
       name: 'ball', geometry: 'dome', count: 1, at: hopAt, dur: T,
-      size: R, pos: [hopX, 0, R], variation: 0, speed: vx, lift: v, gravity: GRAVITY, drag: 0, spin,
+      size: R, pos: [hopX, 0, R], variation: 0, speed: vx, lift: v, gravity: gHop, drag: 0, spin,
       color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.12,
       fallback: {
         shape: hurledBall,
@@ -105,7 +109,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
     fx.mesh({
       name: 'ball', geometry: 'dome', count: 1, at: hopAt, dur: T,
-      size: R, pos: [hopX, 0, R], variation: 0, speed: vx, lift: v, gravity: GRAVITY, drag: 0, spin, tilt: Math.PI,
+      size: R, pos: [hopX, 0, R], variation: 0, speed: vx, lift: v, gravity: gHop, drag: 0, spin, tilt: Math.PI,
       color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.12, fallback: 'none',
     });
 

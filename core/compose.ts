@@ -139,18 +139,22 @@ export class Group implements Handle {
  */
 export function compose(vfx: Plays, steps: readonly Step[], shared: Styling & PlayOptions = {}): Handle {
   const group = new Group();
-  let left = 0;
-  const end = (): void => {
-    left -= 1;
-    if (left === 0) shared.onEnd?.();
-  };
-  // Counted before any is played, so one that ends inside its own play() cannot end the group early.
-  const handles = steps.map((step) => {
-    left += 1;
-    return group.start(vfx, step, shared, null, { end });
-  });
-  // A step that could not be played (an unknown effect has already warned) is not waited for.
-  for (const h of handles) if (!h.alive) left -= 1;
+  let left = steps.length;
+  for (const step of steps) {
+    let done = false;
+    const end = (): void => {
+      if (done) return;
+      done = true;
+      left -= 1;
+      if (left === 0) shared.onEnd?.();
+    };
+    const h = group.start(vfx, step, shared, null, { end });
+    // A step that could not be played (an unknown effect has already warned) is not waited for.
+    if (!h.alive && !done) {
+      done = true;
+      left -= 1;
+    }
+  }
   return group;
 }
 
@@ -264,9 +268,19 @@ export class Groups {
       warn(`OpenVFX: combo "${name}" plays itself. Not played.`);
       return null;
     }
-    let shared: Named & PlayOptions = {};
+    let shared: Named & ContactOptions = {};
     for (const s of [combo.style, game, binding, ...over, own]) {
       if (typeof s === 'object' && s !== null) shared = { ...s, shared };
+    }
+    for (const s of sharedChain(shared) as ContactOptions[]) {
+      if (num(s.delay)) shared.delay = playDelay(s.delay);
+      for (const key of PLACING) {
+        if (s[key] !== undefined) (shared as Record<string, unknown>)[key] = s[key];
+      }
+      if (s.surface !== undefined) {
+        shared.surface = s.surface;
+        if (s[CONTACT] !== undefined) shared[CONTACT] = s[CONTACT];
+      }
     }
     shared[COMBO] = name;
     return this.keep((combo.chain === true ? sequence : compose)(vfx, Array.isArray(combo.steps) ? combo.steps : [], shared));

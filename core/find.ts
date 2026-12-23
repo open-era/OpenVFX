@@ -82,8 +82,9 @@ const MATERIALS: Readonly<Record<string, { element: string; tint: string }>> = {
   poison: { element: 'poison', tint: '#99dd22' }, holy: { element: 'holy', tint: '#ffdd77' },
   shadow: { element: 'shadow', tint: '#7755aa' }, blood: { element: 'blood', tint: '#cc1122' },
 };
+const own = <T>(map: Readonly<Record<string, T>>, key: string): T | undefined => (Object.hasOwn(map, key) ? map[key] : undefined);
 function materialId(word: string): string | undefined {
-  const id = ELEMENT_ALIASES[word] ?? word;
+  const id = own(ELEMENT_ALIASES, word) ?? word;
   return id === 'lightning' ? 'electricity' : Object.hasOwn(MATERIALS, id) ? id : undefined;
 }
 function materialOf(all: readonly string[]): string | undefined {
@@ -809,7 +810,7 @@ const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?
 
 function sentence(p: Plan): Plan {
   const excluded: string[] = [];
-  const positive = p.phrase.replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word: string) => {
+  const positive = p.phrase.replace(/['’]s\b/g, '').replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word: string) => {
     excluded.push(word);
     return ' ';
   });
@@ -866,7 +867,7 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const phrase = phraseOf(query);
   const all = words(prose ? phrase.replace(/['’]s\b/g, '') : phrase);
   const themeSet = new Set(themes);
-  const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(THEME_ALIASES[w] ?? w);
+  const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
   const latin = [...new Set(all)];
   const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
   const search = (w: string) => !isStyle(w) && !(hasSubject && manner(w));
@@ -887,7 +888,7 @@ function latinAlts(word: string, factor: number, group: 'a' | 's'): Alt[] {
 
 function altsOf(token: string): Alt[] {
   if (!HAS_CJK.test(token)) {
-    const syns = SYNONYMS[token] ?? SYNONYMS[stem(token)] ?? [];
+    const syns = own(SYNONYMS, token) ?? own(SYNONYMS, stem(token)) ?? [];
     return [...latinAlts(token, 1, 'a'), ...syns.flatMap((syn) => latinAlts(syn, 0.7, 's'))];
   }
   const alts = runAlts(token, '');
@@ -1034,7 +1035,7 @@ function translate(p: Plan, dict: Map<string, string[]> | undefined, themes: rea
   const lang = p.ns.slice(0, -1);
   const groups = dictionaryGroups(p.phrase, lang, dict);
   if (!groups.length) return { ...p, tokens: [] };
-  const modifier = (w: string) => manner(w) || Object.hasOwn(COLOR_WORDS, w) || themes.includes(THEME_ALIASES[w] ?? w);
+  const modifier = (w: string) => manner(w) || Object.hasOwn(COLOR_WORDS, w) || themes.includes(own(THEME_ALIASES, w) ?? w);
   const subjects = groups.filter((g) => !g.english.some(modifier));
   const search = subjects.length ? subjects : groups;
   const all = groups.flatMap(({ english }) => {
@@ -1216,7 +1217,7 @@ function tieClues(rows: readonly FindRow[], input: IndexInput, postings: Map<str
 
 function styleWord(w: string, themes: readonly string[], elements: readonly string[]): boolean {
   return manner(w) || Object.hasOwn(COLOR_WORDS, w) || !!materialId(w) ||
-    themes.includes(THEME_ALIASES[w] ?? w) || elements.includes(ELEMENT_ALIASES[w] ?? w);
+    themes.includes(own(THEME_ALIASES, w) ?? w) || elements.includes(own(ELEMENT_ALIASES, w) ?? w);
 }
 
 interface Decision { codes: string[]; covered: boolean; standardLeads: boolean; style?: string }
@@ -1536,7 +1537,7 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
 };
 type Near = { kind: KindEntry; overlap: number; mode?: string };
 const shapeWords = (p: Plan) => p.tokens.map((t) => t.token).filter((w) => !materialId(w) || w === 'sparks');
-const namesKind = (w: string, kind: KindEntry) => w === stem(kind.id) || KIND_WORDS[w] === kind.id;
+const namesKind = (w: string, kind: KindEntry) => w === stem(kind.id) || own(KIND_WORDS, w) === kind.id;
 export function nearestKind(p: Plan, kinds: readonly KindEntry[]): Near | null {
   const said = ` ${p.all.map(stem).join(' ')} `;
   const subject = shapeWords(p);
@@ -1564,11 +1565,11 @@ export function styleFromWords(all: readonly string[], effect: Pick<EffectEntry,
   const style: PlainStyle = {};
   for (const w of all) if (manner(w)) Object.assign(style, MANNER[w]);
   if (Array.isArray(style.stretch)) style.stretch = [...style.stretch];
-  const palette = [...new Set(all.map((w) => COLOR_WORDS[w]).filter((c): c is string => typeof c === 'string'))].slice(0, 4);
+  const palette = [...new Set(all.map((w) => own(COLOR_WORDS, w)).filter((c): c is string => typeof c === 'string'))].slice(0, 4);
   if (palette.length > 0) style.colors = palette;
-  const theme = all.map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
+  const theme = all.map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   if (theme) style.theme = theme;
-  const element = all.map((w) => ELEMENT_ALIASES[w] ?? w).find((w) => elements.includes(w));
+  const element = all.map((w) => own(ELEMENT_ALIASES, w) ?? w).find((w) => elements.includes(w));
   if (effect.elemental && element) style.element = element;
   const said = ` ${all.join(' ')} `;
   const variant = effect.variants.find((name) => said.includes(` ${words(String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2')).join(' ')} `));
@@ -1633,7 +1634,7 @@ function missing(p: Plan, themes: readonly string[], elements: readonly string[]
     // Literal foreign words are not English styles. An unmapped word in a gloss has no token.
     if (token && (!p.ns || p.translated)) {
       if (STOP_WORDS.has(token) || manner(token) || Object.hasOwn(COLOR_WORDS, token)) return;
-      if (themes.includes(THEME_ALIASES[token] ?? token) || elements.includes(ELEMENT_ALIASES[token] ?? token)) return;
+      if (themes.includes(own(THEME_ALIASES, token) ?? token) || elements.includes(own(ELEMENT_ALIASES, token) ?? token)) return;
     }
     for (const part of word.split(' ')) missed.add(part);
   };
@@ -1702,12 +1703,17 @@ function replayPlans(p: Plan, ranking: Ranking, standard: Plan, themes: readonly
   const unmatched = readingFor(); // An exact alias may have no individual word postings.
   const byOrd = new Map(ranking.top.map((s) => [s.ord, readingFor(s)]));
   if (!plans.size) return;
-  const score = (lookup: Lookup, n: number, priors: Priors): AnswerScore[][] => {
-    return [original, ...plans.values()].map((row) => {
-      const { top, hits } = row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors);
-      const reading = { ...row, hits };
-      return top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
+  const score = (lookup: Lookup, n: number, priors: Priors) => {
+    const scored = [original, ...plans.values()].map((row) => ({
+      row,
+      ranking: row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors),
+    }));
+    const titles = scored.flatMap(({ row, ranking: r }) => (row !== original && r.titles ? [r.titles] : []));
+    const groups = (): AnswerScore[][] => scored.map(({ row, ranking: r }) => {
+      const reading = { ...row, hits: r.hits };
+      return r.top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
     }).filter((group) => group.length);
+    return { titles, groups };
   };
   return { plans: [...plans.values()], score };
 }
@@ -2085,7 +2091,7 @@ function compoundAnswer(request: Stages, whole: Match[], parts: Match[][], theme
   if (selected.length < 2) return whole;
   const first = selected[0]!;
   const theme = (o.profile && ((typeof o.theme === 'string' ? o.theme : o.theme?.id) ?? o.profile.theme)) ??
-    words(clauses.join(' ')).map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
+    words(clauses.join(' ')).map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   const steps = selected.map((m, i): MatchStep => {
     const prev = selected[i - 1];
     // An unbounded loop never reaches 'end'. Hand off after one declared period.
@@ -2164,7 +2170,11 @@ function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, sta
       const map = vocabulary(index.dictionaries![code]!, code);
       for (const row of replay.plans) row.plan = (p.gloss && glossPlan(row.plan, map, themes, use)) || translate(row.plan, map, themes);
     }
-    const groups = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    const replayed = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    if (replayed) {
+      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]!));
+    }
+    const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
     const compose = (best?: Match, score?: Scored) => {
       const near = score?.preserved ? null : fallback(p, index.kinds, best);
@@ -2642,7 +2652,11 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, st
       }
       await fetchKeys(replay.plans.flatMap((row) => keysOf(row.plan).filter((key) => !row.lookup || key.startsWith('='))));
     }
-    const groups = replay?.score(lookup, m.effects, m.priors);
+    const replayed = replay?.score(lookup, m.effects, m.priors);
+    if (replayed?.titles.length) {
+      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))))));
+    }
+    const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
     const matchAt = async (s: AnswerScore): Promise<BuiltMatch> => {
       if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], undefined, m.themes, m.elements, hits);
@@ -2786,10 +2800,16 @@ function worldOptions(options: PlainStyle): PlainStyle {
   return { direction: worldDirection(rotation), ...rest };
 }
 
+const safeJsString = (s: string): string =>
+  s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n')
+    .replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+const safeJson = (v: unknown): string =>
+  JSON.stringify(v).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+
 const optionCode = (options: PlainStyle, three: boolean): string[] => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (
   (k === 'theme' || k === 'element') && typeof v === 'string'
-  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${v}')`
-  : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v).replaceAll('<', '\\u003c')}`));
+  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${safeJsString(v)}')`
+  : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`));
 
 /**
  * The line of code that plays a match with everything inline (no index needed at run time): what `vfx.mjs find
@@ -2799,8 +2819,8 @@ const optionCode = (options: PlainStyle, three: boolean): string[] => Object.ent
  */
 export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas'): string {
   const three = host === 'three';
-  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${JSON.stringify(profile).replaceAll('<', '\\u003c')} });\nconst ${fx} = host.vfx;\n`
-    : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll('<', '\\u003c')} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
+  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
+    : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
   const place = three ? ['x', 'y', 'z'] : ['x', 'y'];
   if (match.target) {
     const angle = match.options.rotation;
@@ -2812,12 +2832,12 @@ export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'ta
   if (match.needs.includes('text')) place.push("text: '+10'");
   if (match.steps && match.steps.length > 1) {
     const steps = match.steps.map((s) => {
-      const after = match.chain && s.after !== undefined && s.after !== 'end' ? [`after: ${JSON.stringify(s.after)}`] : [];
+      const after = match.chain && s.after !== undefined && s.after !== 'end' ? [`after: ${safeJson(s.after)}`] : [];
       const anchor = three && !match.chain && s.q && s.placement !== 'screen'
         ? [s.at === 'target' ? 'x: x + 3' : 'x', s.placement === 'floor' ? 'y: 0' : 'y', 'z'] : [];
-      return `{ ${[`effect: '${s.effect}'`, ...anchor, ...optionCode(s.options, three), ...after].join(', ')} }`;
+      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(', ')} }`;
     });
     return `${setup}${fx}.${match.chain ? 'sequence' : 'compose'}([${steps.join(', ')}], { ${place.join(', ')} });`;
   }
-  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
+  return `${setup}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
 }

@@ -32,8 +32,10 @@ export const paneledBall = defineShape({
   params: { radius: 0.4, height: 0, press: 1, turn: 0, flat: 0 },
   glsl: `vec4 shape(vec2 uv) {
     vec2 q = uv * SIZE;
-    q.y -= p_height + p_radius * p_press;
-    q /= p_radius * vec2(inversesqrt(p_press), p_press);
+    float press = max(p_press, 1e-4);
+    float rad = max(p_radius, 1e-4);
+    q.y -= p_height + rad * press;
+    q /= rad * vec2(inversesqrt(press), press);
     float d = (length(q) - 1.0) * p_radius / SIZE.x;
     vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q,q))));
     float panel = dot(q, vec2(0.51, 0.77)) + 0.05 * n.z + p_turn;

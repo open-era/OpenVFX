@@ -172,10 +172,12 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
         own[4] = (2 * t.c) / w; own[5] = (-2 * t.d) / h;
         own[12] = (2 * t.e) / w - 1; own[13] = 1 - (2 * t.f) / h;
       } else {
+        const fw = Math.max(1, width);
+        const fh = Math.max(1, height);
         ratio = pixelRatio ?? 1;
-        w = Math.max(1, Math.round(width * ratio));
-        h = Math.max(1, Math.round(height * ratio));
-        viewProj = ortho2d(width, height);
+        w = Math.max(1, Math.round(fw * ratio));
+        h = Math.max(1, Math.round(fh * ratio));
+        viewProj = ortho2d(fw, fh);
       }
       if (canvas.width < w) canvas.width = w;
       if (canvas.height < h) canvas.height = h;
@@ -228,11 +230,18 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   };
 }
 
-/** Copy the effects, preserving the game's current path, clip, transform and opacity. */
+/** Copy the effects, preserving the game's current path, clip, transform, blend, filter, shadow and opacity. */
 function copy(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, canvas: HTMLCanvasElement, w: number, h: number): void {
   ctx.save();
   try {
     ctx.resetTransform();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
     ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
   } finally {
     ctx.restore();
@@ -252,9 +261,11 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
       if (disposed) return;
       calls = 0;
       const fixed = width !== undefined && height !== undefined;
-      const w = Math.max(1, fixed ? Math.round(width * pixelRatio) : ctx.canvas.width);
-      const h = Math.max(1, fixed ? Math.round(height * pixelRatio) : ctx.canvas.height);
-      const camera = () => fixed ? new DOMMatrix().scale(w / width, h / height) : ctx.getTransform();
+      const fw = fixed ? Math.max(1, width) : 1;
+      const fh = fixed ? Math.max(1, height) : 1;
+      const w = Math.max(1, fixed ? Math.round(fw * pixelRatio) : ctx.canvas.width);
+      const h = Math.max(1, fixed ? Math.round(fh * pixelRatio) : ctx.canvas.height);
+      const camera = () => fixed ? new DOMMatrix().scale(w / fw, h / fh) : ctx.getTransform();
       const measured = vfx.needsBackdrop ? camera() : null;
       const frame = measured
         ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), measured, Math.max(1, ctx.canvas.width), Math.max(1, ctx.canvas.height)) })

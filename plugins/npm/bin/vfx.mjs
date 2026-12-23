@@ -127,7 +127,7 @@ const PROFILE_FIELDS = {
 
 function findProfile(flags) {
   const fields = Object.keys(PROFILE_FIELDS);
-  if (flags.profile === undefined && !fields.some((key) => flags[key] !== undefined)) return undefined;
+  if (flags.profile === undefined && flags.theme.length === 0 && !fields.some((key) => flags[key] !== undefined)) return undefined;
   let profile;
   try { profile = JSON.parse(flags.profile ?? '{}'); } catch { throw new Fail('--profile needs a JSON object', 2); }
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) throw new Fail('--profile needs a JSON object', 2);
@@ -164,6 +164,7 @@ function parseArgs(argv, command) {
     const eq = arg.indexOf('=');
     const key = arg.slice(2, eq > 0 ? eq : undefined);
     if (switches.has(key)) {
+      if (eq > 0) throw new Fail(`--${key} does not take a value`, 2);
       flags[key] = true;
       continue;
     }
@@ -496,8 +497,9 @@ const MATERIALS = {
   shadow: { element: "shadow", tint: "#7755aa" },
   blood: { element: "blood", tint: "#cc1122" }
 };
+const own = (map, key) => Object.hasOwn(map, key) ? map[key] : void 0;
 function materialId(word) {
-  const id = ELEMENT_ALIASES[word] ?? word;
+  const id = own(ELEMENT_ALIASES, word) ?? word;
   return id === "lightning" ? "electricity" : Object.hasOwn(MATERIALS, id) ? id : void 0;
 }
 function materialOf(all) {
@@ -990,7 +992,7 @@ const framing = (w) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
 function sentence(p) {
   const excluded = [];
-  const positive = p.phrase.replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word) => {
+  const positive = p.phrase.replace(/['’]s\b/g, "").replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word) => {
     excluded.push(word);
     return " ";
   });
@@ -1036,7 +1038,7 @@ function queryPlan(query, themes, prose) {
   const phrase = phraseOf(query);
   const all = words(prose ? phrase.replace(/['’]s\b/g, "") : phrase);
   const themeSet = new Set(themes);
-  const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(THEME_ALIASES[w] ?? w);
+  const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
   const latin = [...new Set(all)];
   const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
   const search = (w) => !isStyle(w) && !(hasSubject && manner(w));
@@ -1055,7 +1057,7 @@ function latinAlts(word, factor, group) {
 }
 function altsOf(token) {
   if (!HAS_CJK.test(token)) {
-    const syns = SYNONYMS[token] ?? SYNONYMS[stem(token)] ?? [];
+    const syns = own(SYNONYMS, token) ?? own(SYNONYMS, stem(token)) ?? [];
     return [...latinAlts(token, 1, "a"), ...syns.flatMap((syn) => latinAlts(syn, 0.7, "s"))];
   }
   const alts = runAlts(token, "");
@@ -1189,7 +1191,7 @@ function translate(p, dict, themes) {
   const lang = p.ns.slice(0, -1);
   const groups = dictionaryGroups(p.phrase, lang, dict);
   if (!groups.length) return { ...p, tokens: [] };
-  const modifier = (w) => manner(w) || Object.hasOwn(COLOR_WORDS, w) || themes.includes(THEME_ALIASES[w] ?? w);
+  const modifier = (w) => manner(w) || Object.hasOwn(COLOR_WORDS, w) || themes.includes(own(THEME_ALIASES, w) ?? w);
   const subjects = groups.filter((g) => !g.english.some(modifier));
   const search = subjects.length ? subjects : groups;
   const all = groups.flatMap(({ english }) => {
@@ -1268,7 +1270,7 @@ function phraseRoutes(rows) {
   }
   return { words: languageHints(live), literals, overlap };
 }
-function couldBeat(p, routes, own, best) {
+function couldBeat(p, routes, own2, best) {
   const counts = /* @__PURE__ */ new Map();
   let high = 0;
   for (const token of p.tokens) for (const slot of routes.overlap[routeKey(token.alts)] ?? "") {
@@ -1276,7 +1278,7 @@ function couldBeat(p, routes, own, best) {
     counts.set(slot, count);
     high = Math.max(high, count);
   }
-  return high === p.tokens.length || own * ownFit(high * 8, p.tokens.length) ** 2 > best;
+  return high === p.tokens.length || own2 * ownFit(high * 8, p.tokens.length) ** 2 > best;
 }
 function languageHints(rows, dictionaries, languages = [...LATIN_LANGS, "ja"]) {
   const hints = {};
@@ -1342,7 +1344,7 @@ function tieClues(rows, input, postings, effects, languages = [...LATIN_LANGS, "
   return clues;
 }
 function styleWord(w, themes, elements) {
-  return manner(w) || Object.hasOwn(COLOR_WORDS, w) || !!materialId(w) || themes.includes(THEME_ALIASES[w] ?? w) || elements.includes(ELEMENT_ALIASES[w] ?? w);
+  return manner(w) || Object.hasOwn(COLOR_WORDS, w) || !!materialId(w) || themes.includes(own(THEME_ALIASES, w) ?? w) || elements.includes(own(ELEMENT_ALIASES, w) ?? w);
 }
 function languageCheck(query, standard, lookup, themes, elements, deferClues = false) {
   if (/^[a-z0-9-]+\.[a-z0-9-]+$/i.test(query.trim())) return;
@@ -1472,12 +1474,12 @@ function sentenceEvidence(p, lookup, effects) {
   const actions = p.tokens.flatMap((t, i) => !t.optional && verbs.has(t.token) ? [i] : []);
   return { names, titleFit, actions };
 }
-function sentenceScore(s, identity, fit, own, q) {
+function sentenceScore(s, identity, fit, own2, q) {
   const evidence = 0.65 * identity + 0.35 * fit;
   const confidence = Math.max(fit ** 2, evidence);
-  s.sentenceP = own * confidence;
+  s.sentenceP = own2 * confidence;
   s.pq = s.sentenceP * q;
-  s.order = own * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
+  s.order = own2 * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
 }
 function scoring(p, lookup, effects, priors) {
   const hits = [];
@@ -1594,7 +1596,7 @@ const KIND_WORDS = {
   ember: "motes"
 };
 const shapeWords = (p) => p.tokens.map((t) => t.token).filter((w) => !materialId(w) || w === "sparks");
-const namesKind = (w, kind) => w === stem(kind.id) || KIND_WORDS[w] === kind.id;
+const namesKind = (w, kind) => w === stem(kind.id) || own(KIND_WORDS, w) === kind.id;
 function nearestKind(p, kinds) {
   const said = ` ${p.all.map(stem).join(" ")} `;
   const subject = shapeWords(p);
@@ -1618,11 +1620,11 @@ function styleFromWords(all, effect, themes = [], elements = []) {
   const style = {};
   for (const w of all) if (manner(w)) Object.assign(style, MANNER[w]);
   if (Array.isArray(style.stretch)) style.stretch = [...style.stretch];
-  const palette = [...new Set(all.map((w) => COLOR_WORDS[w]).filter((c) => typeof c === "string"))].slice(0, 4);
+  const palette = [...new Set(all.map((w) => own(COLOR_WORDS, w)).filter((c) => typeof c === "string"))].slice(0, 4);
   if (palette.length > 0) style.colors = palette;
-  const theme = all.map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
+  const theme = all.map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   if (theme) style.theme = theme;
-  const element = all.map((w) => ELEMENT_ALIASES[w] ?? w).find((w) => elements.includes(w));
+  const element = all.map((w) => own(ELEMENT_ALIASES, w) ?? w).find((w) => elements.includes(w));
   if (effect.elemental && element) style.element = element;
   const said = ` ${all.join(" ")} `;
   const variant = effect.variants.find((name) => said.includes(` ${words(String(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2")).join(" ")} `));
@@ -1637,7 +1639,7 @@ function missing(p, themes, elements, covered) {
     if (term?.optional || term && (term.alternatives ?? [term.token]).some((w) => covered(i, w))) return;
     if (token && (!p.ns || p.translated)) {
       if (STOP_WORDS.has(token) || manner(token) || Object.hasOwn(COLOR_WORDS, token)) return;
-      if (themes.includes(THEME_ALIASES[token] ?? token) || elements.includes(ELEMENT_ALIASES[token] ?? token)) return;
+      if (themes.includes(own(THEME_ALIASES, token) ?? token) || elements.includes(own(ELEMENT_ALIASES, token) ?? token)) return;
     }
     for (const part of word.split(" ")) missed.add(part);
   };
@@ -1708,11 +1710,16 @@ function replayPlans(p, ranking, standard, themes, elements) {
   const byOrd = new Map(ranking.top.map((s) => [s.ord, readingFor(s)]));
   if (!plans.size) return;
   const score2 = (lookup, n, priors) => {
-    return [original, ...plans.values()].map((row) => {
-      const { top, hits } = row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors);
-      const reading = { ...row, hits };
-      return top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
+    const scored = [original, ...plans.values()].map((row) => ({
+      row,
+      ranking: row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors)
+    }));
+    const titles = scored.flatMap(({ row, ranking: r }) => row !== original && r.titles ? [r.titles] : []);
+    const groups = () => scored.map(({ row, ranking: r }) => {
+      const reading = { ...row, hits: r.hits };
+      return r.top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
     }).filter((group) => group.length);
+    return { titles, groups };
   };
   return { plans: [...plans.values()], score: score2 };
 }
@@ -2054,7 +2061,7 @@ function compoundAnswer(request, whole, parts, themes, o, fit) {
   }
   if (selected.length < 2) return whole;
   const first = selected[0];
-  const theme = (o.profile && ((typeof o.theme === "string" ? o.theme : o.theme?.id) ?? o.profile.theme)) ?? words(clauses.join(" ")).map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
+  const theme = (o.profile && ((typeof o.theme === "string" ? o.theme : o.theme?.id) ?? o.profile.theme)) ?? words(clauses.join(" ")).map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   const steps = selected.map((m, i) => {
     const prev = selected[i - 1];
     const loop = prev && ["loop", "sustained", "reactive"].includes(prev.timing) && prev.options.hold === void 0;
@@ -2135,7 +2142,11 @@ function rankSingle(rows, query, o, standard, orders) {
       const map = vocabulary(index.dictionaries[code], code);
       for (const row of replay.plans) row.plan = p.gloss && glossPlan(row.plan, map, themes, use) || translate(row.plan, map, themes);
     }
-    const groups = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    const replayed = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    if (replayed) {
+      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]));
+    }
+    const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
     const compose = (best, score2) => {
       const near = score2?.preserved ? null : fallback(p, index.kinds, best);
@@ -2534,7 +2545,11 @@ async function indexedSingle(query, store, o, standard, orders) {
       }
       await fetchKeys(replay.plans.flatMap((row) => keysOf(row.plan).filter((key) => !row.lookup || key.startsWith("="))));
     }
-    const groups = replay?.score(lookup, m.effects, m.priors);
+    const replayed = replay?.score(lookup, m.effects, m.priors);
+    if (replayed?.titles.length) {
+      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))))));
+    }
+    const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
     const matchAt = async (s) => {
       if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], void 0, m.themes, m.elements, hits);
@@ -2660,12 +2675,14 @@ function worldOptions(options) {
   const { rotation, ...rest } = options;
   return { direction: worldDirection(rotation), ...rest };
 }
-const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${v}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v).replaceAll("<", "\\u003c")}`);
+const safeJsString = (s) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r/g, "\\r").replace(/\n/g, "\\n").replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+const safeJson = (v) => JSON.stringify(v).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${safeJsString(v)}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
 function playCode(match, fx = "fx", profile = match.profile, host = "canvas") {
   const three = host === "three";
-  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
+  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });
 const ${fx} = host.vfx;
-` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
+` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });
 host.start();
 const ${fx} = host.vfx;
 ` : "";
@@ -2680,13 +2697,13 @@ const ${fx} = host.vfx;
   if (match.needs.includes("text")) place.push("text: '+10'");
   if (match.steps && match.steps.length > 1) {
     const steps = match.steps.map((s) => {
-      const after = match.chain && s.after !== void 0 && s.after !== "end" ? [`after: ${JSON.stringify(s.after)}`] : [];
+      const after = match.chain && s.after !== void 0 && s.after !== "end" ? [`after: ${safeJson(s.after)}`] : [];
       const anchor = three && !match.chain && s.q && s.placement !== "screen" ? [s.at === "target" ? "x: x + 3" : "x", s.placement === "floor" ? "y: 0" : "y", "z"] : [];
-      return `{ ${[`effect: '${s.effect}'`, ...anchor, ...optionCode(s.options, three), ...after].join(", ")} }`;
+      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(", ")} }`;
     });
     return `${setup}${fx}.${match.chain ? "sequence" : "compose"}([${steps.join(", ")}], { ${place.join(", ")} });`;
   }
-  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
+  return `${setup}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
 }
 {
   COLOR_WORDS,
@@ -2890,7 +2907,8 @@ export function buildHint(best, query = '') {
   return `${retry}No strong match (${best === undefined ? 'nothing found' : `best p ${shown} is below ${WEAK_P}`}): build it with OpenVFX, or request the missing effect at ${BUILD_URL}.`;
 }
 
-const safeScriptJson = (v) => JSON.stringify(v).replaceAll('<', '\\u003c');
+const safeScriptJson = (v) => JSON.stringify(v).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+const safeComment = (s) => String(s).replace(/[\r\n\u2028\u2029]+/g, ' ').replaceAll('<', '\\u003c');
 const escapeAttr = (s) => s.replace(/[&"<>]/g, (ch) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[ch]));
 
 function pageStart(index, steps, profile) {
@@ -2899,7 +2917,7 @@ function pageStart(index, steps, profile) {
   try {
     const u = new URL(raw);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('unsupported protocol');
-    origin = u.href;
+    origin = index.language === PLAIN ? new URL('../', u.href.endsWith('/') ? u.href : `${u.href}/`).href : u.href;
   } catch {
     throw new Fail(`Refused a malformed registry URL: ${JSON.stringify(raw)}`);
   }
@@ -2925,12 +2943,12 @@ function pageStart(index, steps, profile) {
 
 /** A whole page that plays a match: the runtime, that effect's script, a canvas and the play call. */
 export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined) {
-  const safeRevision = revision ? String(revision).replaceAll('<', '\\u003c') : undefined;
-  const where = [lang && `lang: ${safeScriptJson(lang)}`, safeRevision && `revision: '${safeRevision}'`, match.profile && `profile: ${safeScriptJson(match.profile)}`].filter(Boolean);
+  const safeRevision = revision ? safeComment(revision) : undefined;
+  const where = [lang && `lang: ${safeScriptJson(lang)}`, revision && `revision: '${safeJsString(String(revision))}'`, match.profile && `profile: ${safeScriptJson(match.profile)}`].filter(Boolean);
   return [
     ...pageStart(index, match.steps, match.profile),
     `// The answer to ${safeScriptJson(String(query))}${safeRevision ? ` (keyword index revision ${safeRevision})` : ''}, inline: this line needs no index at run time.`,
-    ...(hint ? [`// ${String(hint).replaceAll('<', '\\u003c')}`] : []),
+    ...(hint ? [`// ${safeComment(hint)}`] : []),
     playCode(match),
     `// Or by words, loading the effect when asked${safeRevision ? ', pinned to the same answers' : ''}: OpenVFX.play(host.vfx, ${safeScriptJson(String(query))}, { x, y }${where.length ? `, { ${where.join(', ')} }` : ''});`,
     '</script>',
@@ -2972,7 +2990,7 @@ function threeSnippet(steps, plays, profile, js = false) {
   const ids = [...new Set(steps.map(s => s.effect))];
   const theme = steps.some(s => typeof s.options.theme === 'string');
   const element = steps.some(s => typeof s.options.element === 'string');
-  const options = profile ? `, profile: ${JSON.stringify(profile)}` : '';
+  const options = profile ? `, profile: ${safeScriptJson(profile)}` : '';
   return [
     `// node vfx.mjs add ${ids.join(' ')} --host three${theme ? ' --theme all' : ' --theme neon'}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
     "import * as THREE from 'three';",
@@ -3052,10 +3070,10 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
     describeMatches(matches, entries);
     blocks.push([query, ...matches.map((m, i) => matchLine(m, i, three)), ...(hint ? [hint] : [])].join('\n'));
     if (!flags.code) continue;
-    plays.push(`// ${JSON.stringify(query).replaceAll('<', '\\u003c')}`);
+    plays.push(`// ${safeScriptJson(query)}`);
     const match = matches[0];
     if (!match) {
-      plays.push(`// No match. ${hint}`);
+      plays.push(`// No match. ${safeComment(hint ?? '')}`);
       continue;
     }
     steps.push(...match.steps);
@@ -3135,10 +3153,20 @@ function diskHash(full) {
 function writeAtomic(vfxDir, rel, data) {
   const full = resolve(vfxDir, ...rel.split('/'));
   if (!full.startsWith(vfxDir + sep)) throw new Fail(`Refused a path outside ${vfxDir}: ${rel}`);
+  const realRoot = realpathSync(vfxDir);
+  // Check the deepest existing ancestor before creating directories, so a symlinked folder inside vfx/
+  // cannot cause mkdirSync to create directories outside vfxDir.
+  let ancestor = dirname(full);
+  while (!existsSync(ancestor)) {
+    const parent = dirname(ancestor);
+    if (parent === ancestor) break;
+    ancestor = parent;
+  }
+  const realAncestor = realpathSync(ancestor);
+  if (realAncestor !== realRoot && !realAncestor.startsWith(realRoot + sep)) throw new Fail(`Refused: ${rel} leads outside ${vfxDir}`);
   mkdirSync(dirname(full), { recursive: true });
   // A symlinked folder inside vfx/ must not lead the write somewhere else.
   const realDir = realpathSync(dirname(full));
-  const realRoot = realpathSync(vfxDir);
   if (realDir !== realRoot && !realDir.startsWith(realRoot + sep)) throw new Fail(`Refused: ${rel} leads outside ${vfxDir}`);
   const tmp = `${full}.${randomBytes(6).toString('hex')}.tmp`;
   writeFileSync(tmp, data);
@@ -3236,7 +3264,7 @@ function setsFor(sets, hosts, themes, extra) {
  * Install effects and runtime sets into <to>/vfx/. Plans every file first, fetches and checks every checksum,
  * and only then writes, so a bad download leaves the folder as it was.
  */
-async function install({ ids, to, from, hosts, themes, events, elements, force, js = false, sheets = [], sixway = false, volumes = [], paths = [] }) {
+async function install({ ids, to, from, hosts, themes, events, elements, force, js = false, sheets = [], sixway = false, sixwaySheets = null, lockedAssets = false, volumes = [], paths = [] }) {
   if (sixway && !sheets.length) throw new Fail('--sixway needs --sheet', 2);
   const target = resolve(to ?? '.');
   const vfxDir = join(target, 'vfx');
@@ -3276,25 +3304,29 @@ async function install({ ids, to, from, hosts, themes, events, elements, force, 
       want({ path: rel, ...checkedBytes(entry), asset: assetSource() }, 'pathbake');
     }
   }
-  for (const name of volumes) {
+  for (const name of new Set(volumes)) {
     if (!['rolling-smoke', 'plume', 'fireball', 'flame', 'puff', 'steam', 'wisp', 'dust', 'dust-ring', 'ember'].includes(name)) throw new Fail('--volume expects a shipped density preset', 2);
     const path = checkPath(`sheets/volumes/${name}.json`);
     const entry = index.volumes?.find(f => f.path === path);
     if (!entry) throw new Fail(`No volume ${name} in ${src.label}`, 2);
     want({ path, ...checkedBytes(entry), asset: assetSource() }, 'volume');
   }
-  for (const path of sheets) {
+  for (const path of new Set(sheets)) {
     const named = /^[a-z][a-z0-9-]*$/.test(path);
     const match = /(?:^|[\\/])([a-z][a-z0-9-]*)\.json$/.exec(path);
     if (!named && !SHEET_NAMES.has(match?.[1])) throw new Fail('--sheet needs a shipped name or a local simbake preset.json', 2);
     const name = named ? path : match[1];
     if (!SHEET_NAMES.has(name)) throw new Fail(`No shipped sheet ${name} in ${src.label}`, 2);
-    for (const ext of sixway ? ['json', 'png', 'six.png'] : ['json', 'png']) {
+    const wantSix = sixway || sixwaySheets?.has(name);
+    for (const ext of wantSix ? ['json', 'png', 'six.png'] : ['json', 'png']) {
       const file = name + '.' + ext;
       const rel = checkPath('sheets/' + file, { generated: true });
       if (named) {
         const entry = index.sheets?.find(f => f.path === rel);
-        if (!entry) throw new Fail(`No shipped sheet ${name} in ${src.label}`, 2);
+        if (!entry) {
+          if (lockedAssets) continue;
+          throw new Fail(`No shipped sheet ${name} in ${src.label}`, 2);
+        }
         // Optional data is published once beside the TypeScript sources, even for --js.
         const asset = assetSource();
         want({ path: rel, ...checkedBytes(entry), asset }, 'simbake');
@@ -3303,7 +3335,15 @@ async function install({ ids, to, from, hosts, themes, events, elements, force, 
       const local = join(dirname(path), file);
       if (!existsSync(local) || !statSync(local).isFile()) throw new Fail('Missing sheet file: ' + local);
       const bytes = readFileSync(local);
-      if (ext === 'json' && JSON.parse(bytes).preset !== name) throw new Fail('Sheet preset mismatch: ' + local);
+      if (ext === 'json') {
+        let meta;
+        try {
+          meta = JSON.parse(bytes);
+        } catch {
+          throw new Fail('Invalid sheet JSON: ' + local, 2);
+        }
+        if (!meta || typeof meta !== 'object' || meta.preset !== name) throw new Fail('Sheet preset mismatch: ' + local);
+      }
       want({ path: 'sheets/' + file, local, bytes: bytes.length, sha256: sha256(bytes) }, 'simbake');
     }
   }
@@ -3440,7 +3480,7 @@ export function customiseOptions(index) {
 }
 
 const num = (n) => String(Number(Number(n).toFixed(3)));
-const quote = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+const quote = (s) => `'${safeJsString(String(s))}'`;
 const key = (s) => (/^[A-Za-z_$][\w$]*$/.test(s) ? s : quote(s));
 
 /**
@@ -3711,6 +3751,10 @@ function printInfo(record, entry, index, three) {
 export async function main(argv, out = console.log) {
   const [command, ...rest] = argv;
   const { words: args, flags } = parseArgs(rest, command);
+  if (flags.help) {
+    out(HELP);
+    return 0;
+  }
   const emit = (value, text) => out(flags.json ? JSON.stringify(value, null, 2) : text);
   switch (command) {
     case undefined:
@@ -3792,12 +3836,27 @@ export async function main(argv, out = console.log) {
       }
       let ids = args;
       let source = flags.from;
+      let sheets = flags.sheet;
+      let volumes = flags.volume;
+      let paths = flags.path;
+      let sixwaySheets = null;
+      let lockedAssets = false;
       if (command === 'update') {
         if (args.length > 0) throw new Fail('update takes no ids; it re-installs everything in the lock', 2);
         const lock = readLock(join(resolve(flags.to ?? '.'), 'vfx'));
         if (!lock) throw new Fail(`Nothing installed in ${resolve(flags.to ?? '.')}`, 2);
         ids = Object.keys(lock.effects);
         source ??= isUrl(lock.registry?.source ?? '') ? lock.registry.source : undefined;
+        const lockedFiles = Object.keys(lock.files);
+        const lockedPaths = [...PATH_NAMES].filter((n) => lockedFiles.includes(`paths/${n}.json`) && lockedFiles.includes(`paths/${n}.bin`));
+        const lockedVolumes = lockedFiles.map((f) => /^sheets\/volumes\/([a-z][a-z0-9-]*)\.json$/.exec(f)?.[1]).filter(Boolean);
+        const lockedSheets = [...SHEET_NAMES].filter((n) => lockedFiles.includes(`sheets/${n}.json`) && lockedFiles.includes(`sheets/${n}.png`));
+        const lockedSixway = new Set(lockedSheets.filter((n) => lockedFiles.includes(`sheets/${n}.six.png`)));
+        paths = [...new Set([...lockedPaths, ...paths])];
+        volumes = [...new Set([...lockedVolumes, ...volumes])];
+        sheets = [...new Set([...lockedSheets, ...sheets])];
+        if (lockedSixway.size > 0) sixwaySheets = lockedSixway;
+        lockedAssets = true;
       } else if (ids.length === 0 && flags.host.length === 0 && flags.theme.length === 0 && flags.sheet.length === 0 && flags.volume.length === 0 && flags.path.length === 0 && !flags.events && !flags.elements) {
         throw new Fail('Give at least one effect id: node vfx.mjs add impact.hit-spark --to .', 2);
       }
@@ -3805,7 +3864,7 @@ export async function main(argv, out = console.log) {
         const index = await loadIndex(openSource(source));
         entryOf(index, id);
       }
-      const r = await install({ ids, to: flags.to, from: source, hosts: flags.host, themes: flags.theme, sheets: flags.sheet, sixway: flags.sixway, volumes: flags.volume, paths: flags.path, events: flags.events, elements: flags.elements, force: flags.force, js: flags.js === true });
+      const r = await install({ ids, to: flags.to, from: source, hosts: flags.host, themes: flags.theme, sheets, sixway: flags.sixway, sixwaySheets, lockedAssets, volumes, paths, events: flags.events, elements: flags.elements, force: flags.force, js: flags.js === true });
       const lines = [
         `Installed into ${r.vfxDir} from ${r.source} (registry ${r.index.version}, revision ${r.index.revision}).`,
         `Effects: ${r.effects.join(', ') || 'none'}`,

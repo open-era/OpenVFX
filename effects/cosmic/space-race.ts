@@ -31,8 +31,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ? [(u) => halfW * end(u), (u) => halfH * end(u)]
     : [halfW, halfH];
 
-  const rowP = { n, pw, ph, gap, rate, first, step, t0: START, bold: fx.p.bold };
-  const lastStop = START + Math.round(rate * (first + (n - 1) * step)) / rate;
+  const rawSpan = first + (n - 1) * step;
+  const maxSpan = DURATION - START - 0.22;
+  const timeScale = rawSpan > maxSpan ? maxSpan / rawSpan : 1;
+  const effFirst = first * timeScale;
+  const effStep = step * timeScale;
+  const rowP = { n, pw, ph, gap, rate, first: effFirst, step: effStep, t0: START, bold: fx.p.bold };
+  const lastStop = Math.min(DURATION - 0.05, START + Math.round(rate * (effFirst + (n - 1) * effStep)) / rate);
+  const uStop = Math.min(0.84, lastStop / DURATION);
+  const uPeak = Math.min(0.87, Math.max(uStop + 0.02, (lastStop + 0.25) / DURATION));
 
   // Warm studio light: a pool behind the row that swells as the last plate lands and then holds.
   if (fx.p.light > 0) {
@@ -43,13 +50,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
         color: 'accent', color2: 'accent', glow: 0, p: { round: 0.2 * pw, rim: 0.001 },
       });
     } else {
-      const rise = keys([0, 0.35], [lastStop / DURATION, 0.5], [(lastStop + 0.25) / DURATION, 1], [0.88, 1], [1, 0]);
+      const rise = keys([0, 0.35], [uStop, 0.5], [uPeak, 1], [0.88, 1], [1, 0]);
       fx.shape(glow, {
         name: 'light', size: [halfW + 0.7, halfH + 0.7], color: 'accent', color2: 'core', glow: 1,
         alpha: (u: number) => Math.min(1, 0.5 * fx.p.light) * rise(u), p: { radius: 1, power: 1.6 },
       });
     }
-    fx.light({ name: 'light', color: 'accent', intensity: keys([0, 0.3], [lastStop / DURATION, 0.5], [(lastStop + 0.25) / DURATION, 1], [1, 0.8]), radius: halfW * 2 + 1.5 });
+    fx.light({ name: 'light', color: 'accent', intensity: keys([0, 0.3], [uStop, 0.5], [uPeak, 1], [1, 0.8]), radius: halfW * 2 + 1.5 });
   }
 
   if (fx.p.board > 0) {
@@ -70,7 +77,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Each plate lands on its last flap with a puff of specks off its lower edge.
   if (!calm && fx.p.clacks > 0) {
     for (let c = 0; c < n; c++) {
-      const stop = START + Math.round(rate * (first + c * step)) / rate;
+      const stop = Math.min(DURATION - 0.05, START + Math.round(rate * (effFirst + c * effStep)) / rate);
       const x = -rowW / 2 + pw / 2 + c * (pw + gap);
       fx.sprites({
         name: 'clacks', at: stop, loop: false, sprite: 'spark', count: fx.p.clacks * k, life: [0.12, 0.26],

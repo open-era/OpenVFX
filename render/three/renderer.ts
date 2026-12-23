@@ -169,7 +169,7 @@ interface Extras {
 }
 
 /** A picture of the game's own made into a texture, and the size of its image then. */
-interface PictureTexture { texture: T.Texture; size: readonly [number, number] }
+interface PictureTexture { texture: T.Texture; size: readonly [number, number]; used: number }
 
 /** A program a warm-up was asked for: the mesh that was made for it, in the blend it was asked in. */
 interface Ghost {
@@ -323,12 +323,21 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   // Pictures of the game's own (picture marks and clip masks): one texture per image object, made the first time the
   // image can be drawn and kept, exactly as the gl2 renderer uploads it. An image still loading draws nothing until it
   // has loaded. A canvas the game draws on again is not uploaded again: to show new content, hand over another image.
+  let updateGen = 0;
+  const evictUnused = <K, V extends { texture: T.Texture; used: number }>(cache: Map<K, V>, limit: number): void => {
+    for (const [key, entry] of cache) {
+      if (cache.size <= limit || entry.used === updateGen) break;
+      entry.texture.dispose();
+      cache.delete(key);
+    }
+  };
   const pictures = new Map<object, PictureTexture>();
   const pictureTexture = (picture: Picture): PictureTexture | null => {
     const image = picture.image;
     if (typeof image !== 'object' || image === null) return null;
     const hit = pictures.get(image);
     if (hit) {
+      hit.used = updateGen;
       pictures.delete(image);
       pictures.set(image, hit);
       return hit;
@@ -345,16 +354,9 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     texture.magFilter = THREE.LinearFilter;
     texture.userData.isVfx = true;
     texture.needsUpdate = true;
-    const made = { texture, size };
+    const made = { texture, size, used: updateGen };
     pictures.set(image, made);
-    if (pictures.size > PICTURE_CACHE) {
-      const oldest = pictures.keys().next().value;
-      const old = oldest === undefined ? undefined : pictures.get(oldest);
-      if (old && oldest !== undefined) {
-        old.texture.dispose();
-        pictures.delete(oldest);
-      }
-    }
+    if (pictures.size > PICTURE_CACHE) evictUnused(pictures, PICTURE_CACHE);
     return made;
   };
   /** False while a picture the item needs (its marks' picture or its clip's mask) is still loading: it is not drawn. */
@@ -382,11 +384,11 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   };
 
   /** Give a mesh its item's blend (define and factors) and clip area (uniforms and mask). */
-  const dress = (m: T.ShaderMaterial, x: Extras, item: DrawItem, camera: T.Camera): void => {
+  const dress = (m: T.ShaderMaterial, x: Extras, item: DrawItem, camera: T.Camera, pullOverride?: number): void => {
     const warp = item.kind === 'shape' && item.def.warp;
     blended(m, x, warp ? undefined : item.blend);
     const pull = m.uniforms.uObjectPull;
-    if (pull) pull.value = objectPulls?.get(item) ?? 0;
+    if (pull) pull.value = pullOverride ?? objectPulls?.get(item) ?? 0;
     if (soft && m.uniforms.uSoft) {
       const flat = item.kind !== 'ribbon' && (item.lying || (item.kind === 'shape' && item.screen));
       // Soft contact normally samples the unshifted plane, which would erase the object play again.
@@ -495,12 +497,12 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     pull.value.set(on ? depthBias : 0, on && item.floor !== null && item.floor !== undefined ? 1 : 0);
   };
 
-  const drawMarks = (frame: Frame, item: MarksItem | FieldItem, camera: T.Camera): T.Object3D => {
+  const drawMarks = (frame: Frame, item: MarksItem | FieldItem, camera: T.Camera, pullOverride?: number): T.Object3D => {
     const { count } = item;
     const s = (item.kind === 'field' ? (item.data[90] ? spatialFields : fields) : marks).next();
     stand(s.floor, s.pull, item);
     paint(s.look, frame, item.art);
-    dress(s.mesh.material, s.x, item, camera);
+    dress(s.mesh.material, s.x, item, camera, pullOverride);
     const picture = item.tex ? pictureTexture(item.tex) : null;
     s.tex.value = picture ? picture.texture : null;
     const uniforms = s.mesh.material.uniforms;
@@ -676,16 +678,17 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     }
     return pool;
   };
-  const drawShape = (frame: Frame, item: ShapeItem, camera: T.Camera): T.Object3D | null => {
+  const drawShape = (frame: Frame, item: ShapeItem, camera: T.Camera, pullOverride?: number): T.Object3D | null => {
     if (item.def.warp && !sceneColor && !(copy && item.heat)) return null;
     if (item.heat) {
+      camera.updateWorldMatrix(true, false);
       anchor.fromArray(item.pos).applyMatrix4(camera.matrixWorldInverse);
       if (anchor.z >= 0) return null;
     }
     const s = shapePool(item.def, item.screen).next();
     stand(s.floor, s.pull, item);
     paint(s.look, frame, item.art);
-    dress(s.mesh.material, s.x, item, camera);
+    dress(s.mesh.material, s.x, item, camera, pullOverride);
     let ax = 0;
     let ay = 0;
     let unit = 0;
@@ -718,11 +721,12 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     return s.mesh;
   };
 
-  const texts = new Map<string, { texture: T.CanvasTexture; aspect: number }>();
+  const texts = new Map<string, { texture: T.CanvasTexture; aspect: number; used: number }>();
   const textTexture = (item: TextItem): { texture: T.CanvasTexture; aspect: number } | null => {
     const key = `${item.family}|${item.weight}|${item.outline}|${item.text}`;
     const hit = texts.get(key);
     if (hit) {
+      hit.used = updateGen;
       texts.delete(key);
       texts.set(key, hit);
       return hit;
@@ -755,16 +759,9 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.userData.isVfx = true;
-    const made = { texture, aspect: canvas.width / canvas.height };
+    const made = { texture, aspect: canvas.width / canvas.height, used: updateGen };
     texts.set(key, made);
-    if (texts.size > TEXT_CACHE) {
-      const oldest = texts.keys().next().value;
-      const old = oldest === undefined ? undefined : texts.get(oldest);
-      if (old && oldest !== undefined) {
-        old.texture.dispose();
-        texts.delete(oldest);
-      }
-    }
+    if (texts.size > TEXT_CACHE) evictUnused(texts, TEXT_CACHE);
     return made;
   };
 
@@ -937,7 +934,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   };
 
   const drawVolume = (frame: Frame, item: VolumeItem, camera: T.Camera): T.Object3D | null => {
-    const flat = () => item.sheet ? drawMarks(frame, item.sheet, camera) : drawShape(frame, item.fallback, camera);
+    const pull = objectPulls?.get(item);
+    const flat = () => item.sheet ? drawMarks(frame, item.sheet, camera, pull) : drawShape(frame, item.fallback, camera, pull);
     if (options.volumes === false) return flat();
     const pass = volumes ??= volumePass(THREE, group, options, gain, pictureTexture);
     return pass?.draw(frame, item, camera) ?? flat();
@@ -945,6 +943,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   const update = (frame: Frame, camera: T.Camera, size?: RenderSize): void => {
     if (programs.disposed) return;
+    updateGen += 1;
     volumes?.reset();
     fixedSize = size ?? null;
     groundN.set(frame.ground[0], frame.ground[1], frame.ground[2]);
@@ -971,6 +970,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       }
     }
     if (shown || ghosts.size > 0) haunt();
+    if (pictures.size > PICTURE_CACHE) evictUnused(pictures, PICTURE_CACHE);
+    if (texts.size > TEXT_CACHE) evictUnused(texts, TEXT_CACHE);
     if (options.lights) syncLights(frame.lights);
   };
 

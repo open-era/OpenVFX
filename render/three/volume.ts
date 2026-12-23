@@ -1,5 +1,5 @@
 import type * as T from 'three';
-import type { Frame, VolumeItem } from '../../core/frame.ts';
+import { reducedLights, type Frame, type VolumeItem } from '../../core/frame.ts';
 import type { ThreeLib, ThreeRendererOptions } from './renderer.ts';
 import { MARK_FLOATS, pictureUv } from '../../core/glsl.ts';
 import { NO_PANEL, SHEET_FLOATS, sheetUniforms } from '../../core/sheet-uniforms.ts';
@@ -125,13 +125,16 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       sample.set(0, 0, 0, 0);
       uniforms.baked.value = grain;
     }
-    uniforms.paint.value.set(s.c);
+    uniforms.paint.value.set(item.smokePaint ?? s.c);
     uniforms.clockSeed.value.fromArray(s.t);
     recipe.set(item.density, item.turbulence, item.flow, s.add);
     lights.fill(0);
-    for (let i = 0; i < Math.min(4, frame.lights.length); i++) {
+    let packed = 0;
+    for (let i = 0; i < frame.lights.length && packed < 4; i++) {
       const l = frame.lights[i]!;
-      lights.set([l.x,l.y,l.z,l.radius,l.r*l.intensity,l.g*l.intensity,l.b*l.intensity,0], i * 8);
+      if (reducedLights.has(l) || !(l.radius > 0 && l.intensity > 0)) continue;
+      lights.set([l.x, l.y, l.z, l.radius, l.r * l.intensity, l.g * l.intensity, l.b * l.intensity, 0], packed * 8);
+      packed++;
     }
     // A nested render just before this layer preserves transparent ordering and reuses one target for every box.
     const prior = r.getRenderTarget(), face = r.getActiveCubeFace(), mip = r.getActiveMipmapLevel();
@@ -163,26 +166,70 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   const slots: ReturnType<typeof slot>[] = [];
   let used = 0;
   // Compile the march and composite separately. Until each is ready, keep drawing the ordinary layer.
-  let stage = 0, pending = false, retired = false;
-  function release() { pass.dispose(); display.dispose(); target.dispose(); grain.dispose(); geo.dispose(); }
+  let stage = 0, pending = false, retired = false, released = false, gen = 0;
+  function release() {
+    if (released) return;
+    released = true;
+    pass.dispose(); display.dispose(); target.dispose(); grain.dispose(); geo.dispose();
+  }
+  let unwatch: (() => void) | undefined;
+  let watchedCanvas: EventTarget | undefined;
+  function onContextChange() {
+    gen++;
+    pending = false;
+    stage = 0;
+    if (retired) {
+      unwatch?.();
+      release();
+    }
+  }
+  function watch(gl: T.WebGLRenderer | undefined) {
+    const canvas = gl?.domElement;
+    if (!canvas || canvas === watchedCanvas || typeof canvas.addEventListener !== 'function') return;
+    unwatch?.();
+    watchedCanvas = canvas;
+    canvas.addEventListener('webglcontextlost', onContextChange);
+    canvas.addEventListener('webglcontextrestored', onContextChange);
+    unwatch = () => {
+      canvas.removeEventListener('webglcontextlost', onContextChange);
+      canvas.removeEventListener('webglcontextrestored', onContextChange);
+      watchedCanvas = undefined;
+      unwatch = undefined;
+    };
+  }
+  watch(options.progressive?.webgl);
   const uploaded = new WeakSet<object>();
   function ready(camera: T.Camera) {
     const schedule = options.progressive;
-    if (!schedule || stage === 2) return true;
-    if (pending || !schedule.admit()) return false;
+    if (!schedule) return true;
     const gl = schedule.webgl;
+    watch(gl);
+    if (gl?.getContext?.()?.isContextLost()) return false;
+    if (stage === 2) return true;
+    if (pending || !schedule.admit()) return false;
     if (!gl?.compileAsync) { stage = 2; return false; }
     const object = stage === 0 ? scene : new three.Mesh(geo, display);
+    const token = ++gen;
     pending = true;
     const previous = gl.getRenderTarget(), face = gl.getActiveCubeFace(), mip = gl.getActiveMipmapLevel();
     try {
       if (stage === 0) gl.setRenderTarget(target);
-      void gl.compileAsync(object, camera).then(() => { stage++; }, () => { stage = -1; }).finally(() => {
+      void gl.compileAsync(object, camera).then(
+        () => { if (token === gen) stage++; },
+        () => { if (token === gen) stage = -1; },
+      ).finally(() => {
+        if (token !== gen) return;
         pending = false;
-        if (retired) release();
+        if (retired) {
+          unwatch?.();
+          release();
+        }
       });
-    } catch { pending = false; stage = -1; }
-    finally { if (gl.getRenderTarget() !== previous) gl.setRenderTarget(previous, face, mip); }
+    } catch {
+      if (token === gen) { pending = false; stage = -1; }
+    } finally {
+      if (gl.getRenderTarget() !== previous) gl.setRenderTarget(previous, face, mip);
+    }
     return false;
   }
   return {
@@ -208,7 +255,10 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       for (const s of slots) group.remove(s.mesh);
       sequences?.dispose();
       retired = true;
-      if (!pending) release();
+      if (!pending) {
+        unwatch?.();
+        release();
+      }
     },
   };
 }

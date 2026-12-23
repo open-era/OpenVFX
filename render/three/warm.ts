@@ -192,7 +192,8 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
             break;
           }
           const use = next.value;
-          const key = programKey(use);
+          const base = programKey(use);
+          const key = use.kind === 'shape' && !use.shape?.warp && use.screen === true ? `${base}|screen` : base;
           if (asked.has(key)) continue;
           asked.add(key);
           report.asked += 1;

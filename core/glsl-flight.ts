@@ -44,7 +44,7 @@ export const FLIGHT = `
 export const PATH_MOTION = `
   if (uField[15].w > 0.0) {
     // One take per play. Repeated rows fan out in longitude instead of stacking.
-    uint root = uint(keyF.x) | (uint(keyF.y) << 16u);
+    highp uint root = uint(keyF.x) | (uint(keyF.y) << 16u);
     int rows = int(uField[15].w), take = int(root % uint(uField[16].w));
     int row = take*rows + id%rows;
     float phi = 6.28318530718 * fieldRand(root,17u) + float(id/rows)*2.39996323;

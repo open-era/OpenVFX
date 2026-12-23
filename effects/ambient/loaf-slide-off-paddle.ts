@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease, fade, ramp } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { crustLoaf, loafShadow, woodenPeel } from '../../shapes/baker-peel.ts';
 
@@ -61,9 +62,14 @@ export default defineEffect({
     },
   },
   reduced(fx) {
-    this.build(fx);
+    make(fx);
   },
   build(fx) {
+    make(fx);
+  },
+});
+
+function make(fx: Fx): void {
     const { slide, tilt, size, drop, tip, bounce, crumbs, flour, spread, handle, trail } = fx.p as Record<
       'slide' | 'tilt' | 'size' | 'drop' | 'tip' | 'bounce' | 'crumbs' | 'flour' | 'spread' | 'handle' | 'trail',
       number
@@ -310,5 +316,4 @@ export default defineEffect({
     fx.sound('whoosh', { at: 0.05 * D, volume: 0.32, pitch: 0.95 });
     fx.sound('pop', { at: uLip * D, volume: 0.3, pitch: 1.1 });
     fx.sound('heavy', { at: uLand * D, volume: 0.4, pitch: 0.78 });
-  },
-});
+}

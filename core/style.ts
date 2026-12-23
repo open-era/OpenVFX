@@ -180,24 +180,24 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
   for (const s of list) {
     if (!s) continue;
     if (s.depthLayout === false) depthLayout = false;
-    if (num(s.scale)) scale *= s.scale;
-    if (num(s.intensity)) intensity *= s.intensity;
+    if (num(s.scale) && s.scale > 0) scale *= s.scale;
+    if (num(s.intensity)) intensity *= Math.max(0, s.intensity);
     if (num(s.level)) level = hold(s.level, 0, 1);
-    if (num(s.speed)) speed *= s.speed;
-    if (num(s.opacity)) opacity *= s.opacity;
-    if (num(s.glow)) glow *= s.glow;
-    if (num(s.density)) density *= s.density;
-    if (num(s.particleSize)) particleSize *= s.particleSize;
+    if (num(s.speed)) speed *= Math.max(0, s.speed);
+    if (num(s.opacity)) opacity *= Math.max(0, s.opacity);
+    if (num(s.glow)) glow *= Math.max(0, s.glow);
+    if (num(s.density)) density *= Math.max(0, s.density);
+    if (num(s.particleSize)) particleSize *= Math.max(0, s.particleSize);
     if (num(s.gravity)) gravity *= s.gravity;
-    if (num(s.volume)) volume *= s.volume;
-    if (num(s.pitch)) pitch *= s.pitch;
-    if (num(s.shake)) shake *= s.shake;
-    if (num(s.zoom)) zoom *= s.zoom;
-    if (num(s.hitstop)) hitstop *= s.hitstop;
-    if (num(s.light)) light *= s.light;
-    if (num(s.flash)) flash *= s.flash;
-    if (num(s.saturation)) saturation *= s.saturation;
-    if (num(s.brightness)) brightness *= s.brightness;
+    if (num(s.volume)) volume *= Math.max(0, s.volume);
+    if (num(s.pitch)) pitch *= Math.max(0, s.pitch);
+    if (num(s.shake)) shake *= Math.max(0, s.shake);
+    if (num(s.zoom)) zoom *= Math.max(0, s.zoom);
+    if (num(s.hitstop)) hitstop *= Math.max(0, s.hitstop);
+    if (num(s.light)) light *= Math.max(0, s.light);
+    if (num(s.flash)) flash *= Math.max(0, s.flash);
+    if (num(s.saturation)) saturation *= Math.max(0, s.saturation);
+    if (num(s.brightness)) brightness *= Math.max(0, s.brightness);
     if (num(s.hue)) hue += s.hue;
     if (num(s.wind)) wind = s.wind;
     if (num(s.spin)) spin = s.spin;
@@ -239,7 +239,11 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
         else if (isMark(to)) { (shapes ??= {})[kind as ThemedSprite] = to; if (pictures) delete pictures[kind]; }
       }
     }
-    if (s.params && typeof s.params === 'object') params = { ...(params ?? {}), ...s.params };
+    if (s.params && typeof s.params === 'object') {
+      for (const [k, v] of Object.entries(s.params)) {
+        if (num(v)) (params ??= {})[k] = v;
+      }
+    }
     if (pair(s.stretch) && s.stretch[0] > 0 && s.stretch[1] > 0) {
       stretch = [hold((stretch?.[0] ?? 1) * s.stretch[0], 0.1, 10), hold((stretch?.[1] ?? 1) * s.stretch[1], 0.1, 10)];
     }
@@ -262,15 +266,15 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
         if (from.particles3d === false) to.particles3d = false;
         if (from.volumetric === false) to.volumetric = false;
         if (typeof from.off === 'boolean') to.off = from.off;
-        if (num(from.size)) to.size *= from.size;
-        if (num(from.opacity)) to.opacity *= from.opacity;
-        if (num(from.glow)) to.glow *= from.glow;
-        if (num(from.density)) to.density *= from.density;
+        if (num(from.size)) to.size *= Math.max(0, from.size);
+        if (num(from.opacity)) to.opacity *= Math.max(0, from.opacity);
+        if (num(from.glow)) to.glow *= Math.max(0, from.glow);
+        if (num(from.density)) to.density *= Math.max(0, from.density);
         if (num(from.hue)) to.hue += from.hue;
-        if (num(from.saturation)) to.saturation *= from.saturation;
-        if (num(from.brightness)) to.brightness *= from.brightness;
+        if (num(from.saturation)) to.saturation *= Math.max(0, from.saturation);
+        if (num(from.brightness)) to.brightness *= Math.max(0, from.brightness);
         if (num(from.delay)) to.delay += from.delay;
-        if (num(from.speed) && from.speed > 0) to.speed *= from.speed;
+        if (num(from.speed)) to.speed *= Math.max(0, from.speed);
         if (pair(from.offset)) { to.dx += from.offset[0]; to.dy += from.offset[1]; }
         if (num(from.rotation)) to.rot += from.rotation;
         if (pair(from.stretch) && from.stretch[0] > 0 && from.stretch[1] > 0) { to.sx *= from.stretch[0]; to.sy *= from.stretch[1]; }
@@ -634,7 +638,7 @@ export function recolour(rgb: Readonly<Record<Role, Rgb>>, colors: Colors, onLig
   }
   const named = colors as Partial<Record<Role, unknown>>;
   for (const role of Object.keys(named) as Role[]) {
-    if (!(role in rgb)) continue;
+    if (!Object.hasOwn(rgb, role)) continue;
     const c = parseColor(named[role]);
     if (c) out[role] = c;
   }

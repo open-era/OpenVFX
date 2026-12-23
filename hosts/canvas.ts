@@ -173,11 +173,11 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
     hdr: hdr > 0 ? hdr : 0,
     resize(w, h, pixelRatio) {
       const el = 'clientWidth' in canvas ? canvas : null;
-      cssW = Math.max(1, w ?? el?.clientWidth ?? canvas.width);
-      cssH = Math.max(1, h ?? el?.clientHeight ?? canvas.height);
+      cssW = Math.max(1, w ?? (el?.clientWidth || canvas.width));
+      cssH = Math.max(1, h ?? (el?.clientHeight || canvas.height));
       ratio = pixelRatio ?? options.pixelRatio ?? (typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1);
-      const bw = Math.round(cssW * ratio);
-      const bh = Math.round(cssH * ratio);
+      const bw = Math.max(1, Math.round(cssW * ratio));
+      const bh = Math.max(1, Math.round(cssH * ratio));
       if (canvas.width !== bw) canvas.width = bw;
       if (canvas.height !== bh) canvas.height = bh;
     },

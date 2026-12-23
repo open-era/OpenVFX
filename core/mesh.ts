@@ -4,7 +4,7 @@ import type { Run } from './layers.ts';
 import { MESH_VERTICES, meshGeometry } from './mesh-geometry.ts';
 import type { SolidSpec } from './mesh-solids.ts';
 import type { MeshKind } from './mesh-geometry.ts';
-import { addOf, bounced, FLIGHT, placed, uprightBasis } from './part.ts';
+import { addOf, bounced, FLIGHT, placed } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash01 } from './rng.ts';
 import type { Curve, LayerTiming, Look, PostSpec, Rgb, Role, Vec3 } from './types.ts';
@@ -78,8 +78,7 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
     const [ox, oy, oz] = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0, 0]);
     // Flat hosts: elevate ground meshes 30 degrees. Keep view meshes un-squashed and upright in 3D.
     const flat = run.view.groundN[2] === 1 && run.view.normal[2] === 1;
-    const pl = placed(run, ground || !flat, true, m);
-    if (!ground && !flat) uprightBasis(pl);
+    const pl = placed(run, ground, true, m, !ground && !flat);
     const silhouette = typeof kind !== 'string' && (flat || !!run.frame.flatSolids);
     const sign = run.view.up[1];
     const x: Vec3 = ground && flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * Math.sqrt(0.75)] : [pl.bxx, pl.bxy, pl.bxz];

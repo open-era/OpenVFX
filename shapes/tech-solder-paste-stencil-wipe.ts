@@ -45,13 +45,13 @@ export const stencilPlate = defineShape({
 
   // Apertures behind the moving blade are packed smoothly with paste; those ahead show bright edge glint.
   float behind = dir >= 0.0 ? smoothstep(bladeX + 0.08, bladeX - 0.12, uv.x) : smoothstep(bladeX - 0.08, bladeX + 0.12, uv.x);
-  float packed = clamp(0.28 + 0.72 * behind, 0.0, 1.0);
+  float packedAmt = clamp(0.28 + 0.72 * behind, 0.0, 1.0);
 
   if (p_solid > 0.5) {
     float plate = fill(dPlate);
     float bevel = clamp(plate - fill(dPlate + 0.055), 0.0, 1.0) * step(-0.04, uv.y);
     vec3 foil = mix(c0, c2, bevel * 0.75 + step(0.7, sheenBand) * 0.22);
-    vec3 holeCol = mix(c2, c1, step(0.45, packed));
+    vec3 holeCol = mix(c2, c1, step(0.45, packedAmt));
     vec3 col = mix(foil, holeCol, holeMask);
     col = mix(col, c2, holeRim * 0.55);
     return vec4(inked(col, dPlate), plate);
@@ -61,7 +61,7 @@ export const stencilPlate = defineShape({
   float plateA = smoothstep(0.06, -0.03, dPlate);
   float topBevel = exp(-pow((uv.y - 0.25) / 0.05, 2.0)) * plateA;
   vec3 foil = mix(c0, c2, clamp(sheenBand * 0.42 * p_sheen + topBevel * 0.55 + brush * 0.08, 0.0, 1.0));
-  vec3 holeCol = mix(c2 * 0.9, c1, packed);
+  vec3 holeCol = mix(c2 * 0.9, c1, packedAmt);
   vec3 col = mix(foil, holeCol, holeMask * 0.92);
   col = mix(col, c2, clamp(holeRim * (0.35 + 0.55 * sheenBand) * p_sheen, 0.0, 1.0));
   float a = clamp(plateA * 0.9 * quadSafe, 0.0, 0.94);

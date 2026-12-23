@@ -122,7 +122,7 @@ function rewind(fx: Fx, calm: boolean) {
               const fold = 0.44 + 0.67 * Math.abs(Math.cos(slip.phase + slip.turns * 5 * u));
               const halfWidth = 0.5 * length * fold * Math.min(1, (1 - u) * 10);
               p.size = halfWidth / 0.72;
-              p.aspect = (1 + join) * Math.hypot(dx, dy) / halfWidth;
+              p.aspect = halfWidth > 1e-6 ? (1 + join) * Math.hypot(dx, dy) / halfWidth : 1;
             },
           });
         }

@@ -210,8 +210,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : (u) => (calm ? 0.6 : 0.9) * fade(0.05, 0.55)(u),
     glow: soft ? 0.9 : 0.15,
     p: flat
-      ? { thick: (u: number) => (u > 0.78 ? 0 : lerp(0.16, 0.03, ease.out(u))) }
-      : { r: 0.76, thick: (u: number) => lerp(0.15, 0.03, ease.out(u)) },
+      ? { width: (u: number) => (u > 0.78 ? 0 : lerp(0.16, 0.03, ease.out(u))) }
+      : { radius: 0.76, width: (u: number) => lerp(0.15, 0.03, ease.out(u)) },
   });
 
   // ---- 5. Twin aero slipstream ribbons shooting out down the painted start lane on GO.

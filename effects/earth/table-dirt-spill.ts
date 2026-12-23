@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { looseSoil, plankTable } from '../../shapes/table-dirt-spill.ts';
 
 type Crumb = {
@@ -41,7 +42,11 @@ export default defineEffect({
     trickle: { about: 'A thin, slow dribble of fine soil collects on a compact oak table.',
       params: { width: 2.22, grain: 0.58, size: 0.076, count: 71, spread: 0.14, pour: 1.28, radius: 0.71, height: 0.4 }, speed: 0.84 },
   },
-  build(fx) {
+  build(fx) { make(fx); },
+  reduced(fx) { make(fx); },
+});
+
+function make(fx: Fx): void {
     const { width, grain, drop, pour, count, size, spread, bounce, radius, height } = fx.p as Record<
       'width' | 'grain' | 'drop' | 'pour' | 'count' | 'size' | 'spread' | 'bounce' | 'radius' | 'height', number>;
     const calm = fx.reduced;
@@ -162,6 +167,4 @@ export default defineEffect({
     for (let j = 0; j < 4; j++) {
       fx.sound('hit', { at: 0.07 + Math.min(0.54, fallTime) + j * 0.28 * pour, pitch: fx.rand.range(0.83, 1.41), volume: 0.13 - j * 0.02 });
     }
-  },
-  reduced(fx) { this.build(fx); },
-});
+}

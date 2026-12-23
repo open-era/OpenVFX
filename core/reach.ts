@@ -251,7 +251,7 @@ function puffVolume(spec: SpritesSpec, picture: Picture, fallback: ShapeItem) {
   const matter = matterVolume({ name: spec.name, color: 'primary', size: 1, material: spec.material }, fallback.def, picture);
   if (!matter) return;
   let selected: MarksItem;
-  const promote = volumeLayer(matter, { draw(run) { run.frame.items.push(selected); } }, fallback);
+  const promote = volumeLayer(matter, { spatialPos: true, draw(run) { run.frame.items.push(selected); } }, fallback);
   return (run: Run, first: number) => {
     const f = run.frame, batch = f.items[first];
     if (batch?.kind !== 'marks' || !batch.tex?.matter || f.volumeStart === undefined || f.volumeSlots === undefined) return;

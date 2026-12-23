@@ -39,7 +39,17 @@ type ClippingRenderer = Pick<T.WebGLRenderer, 'localClippingEnabled'>;
 // More than one host can draw into the same renderer.
 const clipping = new WeakMap<ClippingRenderer, { count: number; previous: boolean }>();
 
-function clipMeshes(target: T.Object3D, plane: T.Plane, webgl: ClippingRenderer) {
+function isAncestor(ancestor: T.Object3D, node: T.Object3D): boolean {
+  for (let cur: T.Object3D | null = node; cur; cur = cur.parent) if (cur === ancestor) return true;
+  return false;
+}
+
+function overlaps(a: T.Object3D, b: T.Object3D): boolean {
+  return isAncestor(a, b) || isAncestor(b, a);
+}
+
+function clipMeshes(target: T.Object3D, plane: T.Plane, webgl: ClippingRenderer, owner: () => void,
+  activeMeshes: Map<T.Mesh, () => void>) {
   const originals = new Map<T.Mesh, T.Mesh['material']>();
   const copies = new Map<T.Material, T.Material>();
   function clipped(material: T.Material): T.Material {
@@ -56,6 +66,7 @@ function clipMeshes(target: T.Object3D, plane: T.Plane, webgl: ClippingRenderer)
     if (!mesh.isMesh) return;
     const { material } = mesh;
     originals.set(mesh, material);
+    activeMeshes.set(mesh, owner);
     mesh.material = Array.isArray(material) ? material.map(clipped) : clipped(material);
   });
   const state = clipping.get(webgl) ?? { count: 0, previous: webgl.localClippingEnabled };
@@ -63,7 +74,10 @@ function clipMeshes(target: T.Object3D, plane: T.Plane, webgl: ClippingRenderer)
   state.count++;
   webgl.localClippingEnabled = true;
   return () => {
-    for (const [mesh, original] of originals) mesh.material = original;
+    for (const [mesh, original] of originals) {
+      mesh.material = original;
+      if (activeMeshes.get(mesh) === owner) activeMeshes.delete(mesh);
+    }
     if (--state.count === 0) {
       webgl.localClippingEnabled = state.previous;
       clipping.delete(webgl);
@@ -94,11 +108,20 @@ type Bounds = { radius: number; toCenter: number; height: number };
 /** Projected plays are the handles returned by the player. Keep depth metadata out of core frames. */
 export function objectDepth() {
   const live = new Map<Handle, Bounds>(), pulls = new Map<DrawItem, number>();
+  const syncs = new Set<() => void>();
   return {
-    live, pulls,
+    live, pulls, syncs,
     begin(base: Projection | undefined, enabled: boolean): Projection | undefined {
+      for (const fn of syncs) fn();
       pulls.clear();
-      for (const h of live.keys()) if (!h.alive) live.delete(h);
+      for (const [h, b] of live) {
+        if (!h.alive) { live.delete(h); continue; }
+        if (h instanceof Group) {
+          for (const m of (h as unknown as { members?: readonly Handle[] }).members ?? []) {
+            if (m.alive && !live.has(m)) live.set(m, b);
+          }
+        }
+      }
       if (!enabled || !live.size) return base;
       let start = 0, marks = 0, verts = 0;
       return {
@@ -107,7 +130,8 @@ export function objectDepth() {
         draw(play) {
           base?.draw(play);
           const { items, markCount, vertCount } = play.frame;
-          const bounds = live.get(play as typeof play & Handle);
+          const p = play as typeof play & Handle & { row?: Handle };
+          const bounds = live.get(p) ?? (p.row ? live.get(p.row) : undefined);
           // A base anchor can put the billboard farther away than the centre of the box.
           const pull = bounds ? bounds.radius + Math.max(0, bounds.toCenter * play.view.normal[1]) : 0;
           // The core can append marks or ribbon vertices to the preceding play's last batch.
@@ -204,15 +228,18 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
   webgl?: ClippingRenderer, camera?: () => T.Camera): ThreePlayer {
   const { play, cue, compose: together, sequence: chain, clear } = player;
   const wipes = new Map<T.Object3D, () => void>();
+  const activeMeshes = new Map<T.Mesh, () => void>();
   let warned = false;
 
   function wipe(target: T.Object3D, hide: { on: string; wipe: 'up' | 'down' }, at: number | undefined,
     style: { speed: number; delay: number }, bounds: Bounds, opts: PlayOptions, run: (options: PlayOptions) => Handle): Handle {
     const { follow, onSignal, onEnd } = opts;
-    let move: ((y: number) => void) | undefined, restore: (() => void) | undefined;
+    let move: ((y: number) => void) | undefined, restore: (() => void) | undefined, syncWipe: (() => void) | undefined;
+    let lastY = opts.y!;
     function finish() {
       if (wipes.get(target) !== finish) return;
       wipes.delete(target);
+      if (syncWipe) { depth?.syncs.delete(syncWipe); syncWipe = undefined; }
       move = undefined;
       h.stop = stop;
       h.kill = kill;
@@ -234,8 +261,15 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
     };
     const h = run(opts);
     if (!h.alive) return h;
-    // A replacement starts from the original materials. Stale signals must not hide its target.
-    wipes.get(target)?.();
+    // A replacement starts from the original materials. Cancel any overlapping parent/child or
+    // mesh wipes first so a later restore can never put back a disposed material.
+    for (const [other, cancel] of [...wipes]) {
+      if (overlaps(other, target)) cancel();
+    }
+    target.traverse(child => {
+      const mesh = child as T.Mesh;
+      if (mesh.isMesh) activeMeshes.get(mesh)?.();
+    });
     wipes.set(target, finish);
     // Even a one-shot can be stopped by the caller; core lets it run on and kill skips onEnd.
     const { stop, kill } = h;
@@ -257,11 +291,19 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
         ? h as Handle & { start: number; speed: number }
         : { start: player.time + style.delay - (opts.offset ?? 0) / style.speed, speed: style.speed };
       move = y => {
+        lastY = y;
         const progress = Math.max(0, Math.min(1, (player.time - clock.start) * clock.speed / at));
         plane.constant = -sign * (y + bounds.toCenter) + bounds.height * (0.5 - progress);
       };
       move(opts.y!);
-      restore = clipMeshes(target, plane, webgl);
+      if (depth) {
+        syncWipe = () => {
+          const point = follow?.();
+          move?.(point ? point[1] : lastY);
+        };
+        depth.syncs.add(syncWipe);
+      }
+      restore = clipMeshes(target, plane, webgl, finish, activeMeshes);
     }
     return h;
   }
@@ -337,8 +379,8 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
   vfx.compose = (steps, o) => o?.object ? groups.keep(compose(stepsFor(o.object), steps, o)) : together(steps, o);
   vfx.sequence = (steps, o) => o?.object ? groups.keep(sequence(stepsFor(o.object), steps, o)) : chain(steps, o);
   vfx.clear = () => {
-    for (const finish of wipes.values()) finish();
-    groups.end(); depth?.live.clear(); depth?.pulls.clear(); clear();
+    for (const finish of [...wipes.values()]) finish();
+    groups.end(); depth?.live.clear(); depth?.pulls.clear(); depth?.syncs.clear(); clear();
   };
   return vfx;
 }

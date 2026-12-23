@@ -79,7 +79,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       color: 'core', color2: 'accent',
       alpha: flat ? 1 : fall(0.2, ease.out),
       glow: 0.95,
-      p: { rays: 6, sharpness: 0.8, core: 0.3 },
+      p: { spikes: 6, sharp: 0.8, inner: 0.3 },
     });
   }
 

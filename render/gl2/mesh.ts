@@ -4,17 +4,25 @@ import { meshGeometry } from '../../core/mesh-geometry.ts';
 import type { MeshKind } from '../../core/mesh-geometry.ts';
 
 export function meshBuffers(gl: WebGL2RenderingContext) {
-  const buffers = new Map<MeshKind | 'silhouette', { vao: WebGLVertexArrayObject | null; points: WebGLBuffer | null }>();
+  const buffers = new Map<MeshKind | 'silhouette', { vao: WebGLVertexArrayObject; points: WebGLBuffer }>();
   let uploaded: Float32Array | undefined;
-  const transforms = gl.createBuffer();
+  let transforms = gl.createBuffer();
   const data = new Float32Array(48);
   const zero = new Float32Array(12);
   function bind(kind: MeshItem['geometry'], instances: Float32Array): number {
+    if (gl.isContextLost()) return 0;
+    transforms ??= gl.createBuffer();
+    if (!transforms) return 0;
     const key = typeof kind === 'string' ? kind : 'silhouette';
     const vertices = meshGeometry(kind, true);
     const cached = buffers.get(key);
     if (!cached) {
       const vao = gl.createVertexArray(), points = gl.createBuffer();
+      if (!vao || !points) {
+        if (vao) gl.deleteVertexArray(vao);
+        if (points) gl.deleteBuffer(points);
+        return 0;
+      }
       buffers.set(key, { vao, points });
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, points);
@@ -45,12 +53,13 @@ export function meshBuffers(gl: WebGL2RenderingContext) {
   return {
     draw(frame: Frame, item: MeshItem, location: WebGLUniformLocation | null) {
       const count = bind(item.geometry, item.instances);
+      if (!count) return;
       meshUniforms(frame, item, data);
       gl.uniform4fv(location, data);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, count, item.count);
     },
     prime() {
-      bind('shards', zero);
+      if (!bind('shards', zero)) return;
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1);
     },
     dispose() {

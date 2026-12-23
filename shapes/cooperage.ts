@@ -7,9 +7,9 @@ export const cooperage = defineShape({
   about: 'Turned rim, tapered staves, riveted hoops and a planked lid with a raised grip.',
   params: { lid: 0, depth: 0.4, height: 1.5, taper: 0.21, boards: 16, phase: 0, hoop: 0.1, turn: 0, grip: 0.42, closed: 0 },
   glsl: `vec4 shape(vec2 uv) {
-  float sn = p_depth;
-  float cs = sqrt(1.0 - sn*sn);
-  float h = p_height;
+  float sn = clamp(p_depth, 1e-4, 0.9999);
+  float cs = sqrt(max(1.0 - sn*sn, 1e-4));
+  float h = max(p_height, 1e-4);
   float k = p_taper / h;
   float r = 1.0 - p_taper;
   float halfH = h*cs*0.5;
@@ -17,7 +17,7 @@ export const cooperage = defineShape({
   // Solve x*x + z*z = (1 + k*y)^2, with y*cs - z*sn = q.y.
   float a = k*sn/cs;
   float b = 1.0 + k*q.y/cs;
-  float den = 1.0-a*a;
+  float den = max(1.0-a*a, 1e-4);
   float z = (a*b + sqrt(max(0.0,b*b-den*q.x*q.x)))/den;
   float y = clamp((q.y+sn*z)/cs, -h, 0.0);
   float x = clamp(q.x/(1.0+k*y), -1.0, 1.0);

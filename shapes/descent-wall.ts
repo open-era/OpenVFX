@@ -7,17 +7,20 @@ export const descentWall = defineShape({
   about: 'A foreshortened shaft with recessed ribs, a helical light strip and chasing lamps.',
   params: { layer: 0, drop: 0.36, turns: 3, gauge: 0.18, lamps: 16, phase: 0, travel: 1, bore: 0.1 },
   glsl: `vec4 shape(vec2 uv) {
-    vec2 q = uv / 0.93 + vec2(0.0, p_drop);
-    float k = 1.0 - p_drop * p_drop;
-    float r = (sqrt(q.y*q.y + k*q.x*q.x) - q.y*p_drop) / k;
-    vec2 v = q - vec2(0.0, r*p_drop);
+    float drop = clamp(p_drop, -0.99, 0.99);
+    vec2 q = uv / 0.93 + vec2(0.0, drop);
+    float k = max(1.0 - drop * drop, 1e-4);
+    float r = (sqrt(max(0.0, q.y*q.y + k*q.x*q.x)) - q.y*drop) / k;
+    vec2 v = q - vec2(0.0, r*drop);
     float a = atan(v.y, v.x + 0.00001) / 6.2831853 + p_phase;
+    float bore = clamp(p_bore, 1e-4, 0.99);
+    float negLogBore = max(-log(bore), 1e-4);
     float z = -log(max(r, 0.001));
-    float depth = z / -log(p_bore);
+    float depth = z / negLogBore;
     float clock = U * p_travel;
     float coil = a - depth*p_turns + clock;
     float across = abs(fract(coil + 0.5) - 0.5);
-    float pitch = r * (-log(p_bore) / p_turns);
+    float pitch = r * (negLogBore / max(p_turns, 1e-4));
     float w = p_gauge * pitch;
     float bounds = max(r - 1.0, p_bore - r);
     float mask = fillw(bounds, 0.08);
@@ -39,7 +42,7 @@ export const descentWall = defineShape({
       float d = across*pitch - 0.5*w;
       float line = fillw(d, w);
       float shine = 1.0 - smoothstep(0.0, 0.48*p_gauge, across);
-      vec3 rail = mix(c0*1.24, c1, shine*0.76) * (0.56 + 0.44*sqrt(min(r, 1.0)));
+      vec3 rail = mix(c0*1.24, c1, shine*0.76) * (0.56 + 0.44*sqrt(clamp(r, 0.0, 1.0)));
       float bloom = EDGE * 0.58 * halo(max(0.0, d), min(1.05*w, 0.14*pitch));
       return vec4(rail, mask * max(line, bloom));
     }

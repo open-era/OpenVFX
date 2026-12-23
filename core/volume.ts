@@ -138,8 +138,9 @@ export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem):
     for (let i = 0; i < 3; i++) box[8 + i] = depth * (floor ? -groundY[i]! : normal[i]!);
     if (projectCentre && generic) {
       const p = upright(run, shape.pos, true);
-      box.set([run.ox + p[0], run.oy + p[1], run.oz + p[2]], 12);
-    } else box.set(shape.pos, 12);
+      shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
+    }
+    box.set(shape.pos, 12);
     box[15] = 1;
     if (replace >= 0) {
       const other = f.items[replace] as VolumeItem;

@@ -37,7 +37,7 @@ vec2 sixUV(vec2 uv, float cell) {
 }
 vec4 sheetPixel(vec2 uv, float cursor) {
   float n = abs(uSheet[0].z);
-  float cell = min(floor(cursor), n - 1.0);
+  float cell = clamp(floor(cursor), 0.0, n - 1.0);
   float nextCell = cell + 1.0 < n ? cell + 1.0 : (uSheet[0].z > 0.0 ? 0.0 : cell);
   // Both hosts premultiply on upload. The bake's A is a copy of density: interpolating
   // premultiplied samples weights heat and transmittance by the contributing coverage.

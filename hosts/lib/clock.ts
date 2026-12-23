@@ -48,7 +48,12 @@ export function frameClock(tick: (dt: number) => void, shared = false) {
       };
       const loop = (now: number) => {
         if (active !== stop) return;
-        tick(Math.max(0, Math.min(0.1, (now - last) / 1000)));
+        try {
+          tick(Math.max(0, Math.min(0.1, (now - last) / 1000)));
+        } catch (error) {
+          if (active === stop) active = undefined;
+          throw error;
+        }
         last = now;
         if (active === stop) request();
       };

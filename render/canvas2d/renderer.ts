@@ -644,7 +644,12 @@ export function createCanvasLightPass() {
     try {
       ctx.resetTransform();
       ctx.globalCompositeOperation = mode;
-      ctx.globalAlpha *= strength;
+      ctx.globalAlpha = strength;
+      if ('filter' in ctx) ctx.filter = 'none';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0)';
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(layer, 0, 0, w, h);
     } finally {

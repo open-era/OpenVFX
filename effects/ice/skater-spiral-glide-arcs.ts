@@ -69,7 +69,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. First-push blade bite ring & sharp frost glint at the stroke origin.
   const pushDur = 0.42;
-  const pushRad = (0.46 + 0.28 * pushStrength) * (0.85 + 0.15 * sSize);
+  const pushRad = (0.46 + 0.28 * pushStrength) * (0.85 + 0.15 * sSize) * (flat ? 1 : 1.28);
   fx.shape(flat ? solidRing : ring, {
     name: 'pushBurst', at: 0.02, dur: pushDur, pos: pushPt,
     size: [(u) => pushRad * (0.22 + 0.82 * ease.outCubic(u)), (u) => pushRad * 0.48 * (0.22 + 0.82 * ease.outCubic(u))],
@@ -77,8 +77,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? (u) => (u > 0.78 ? 0 : 1) : (u) => (calm ? 0.6 : 0.92) * fade(0.06, 0.55)(u),
     glow: soft ? 0.88 : 0.15,
     p: flat
-      ? { thick: (u: number) => (u > 0.76 ? 0 : lerp(0.18, 0.03, ease.out(u))) }
-      : { r: 0.78, thick: (u: number) => lerp(0.16, 0.03, ease.out(u)) },
+      ? { width: (u: number) => (u > 0.76 ? 0 : lerp(0.18, 0.03, ease.out(u))) }
+      : { radius: 0.6, width: (u: number) => lerp(0.125, 0.024, ease.out(u)) },
   });
   fx.shape(burst, {
     name: 'pushBurst', at: 0.02, dur: 0.28, pos: pushPt,

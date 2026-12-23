@@ -37,7 +37,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const dim = calm ? 0.24 : 1;
   const veilAlpha = (u: number): number => env(u) * Math.min(1, 0.35 + 0.65 * veil) * dim;
 
-  const shapeP = { bend, folds, drift: flow, tilt, band: BAND, seed, still };
+  const warpP = { bend, folds, drift: flow, tilt, band: BAND, seed };
   const shimmerSpec: ShapeSpec = {
     name: 'warp',
     pos: [0, 0],
@@ -47,7 +47,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color3: 'primary',
     alpha: veilAlpha,
     glow: soft ? 0.72 : 0,
-    p: { ...shapeP, solid: flat ? 1 : 0, thick: 0.088 },
+    p: { ...warpP, still, solid: flat ? 1 : 0, thick: 0.088 },
   };
 
   // 1. Scene warp through the passing mist, or its shimmer arcs where no scene picture is handed over.
@@ -58,7 +58,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.post(icyMistWarp, {
       name: 'warp',
       alpha: env,
-      p: shapeP,
+      p: warpP,
       fallback: { shape: icyMistShimmer, spec: shimmerSpec },
     });
   }

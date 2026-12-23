@@ -32,11 +32,11 @@ export const gravelCourse = defineShape({
   params: { pressure: 0, salt: 1, count: 9, height: 0.43, sink: 0.16 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv * vec2(1.0, 0.58);
-  float packed = smoothstep(0.0, 1.0, p_pressure);
+  float packedAmt = smoothstep(0.0, 1.0, p_pressure);
   float fines = vnoise(q * vec2(45.0, 56.0) + p_salt);
-  float top = mix(p_height * 0.89, 0.122 - p_sink, packed);
-  float edge = abs(q.x) + 0.29 * q.y - 0.69 - packed * 0.032;
-  float dist = max(edge, max(q.y - top, -q.y - 0.015 - packed * 0.066)) + 0.065 * (fines - 0.48);
+  float top = mix(p_height * 0.89, 0.122 - p_sink, packedAmt);
+  float edge = abs(q.x) + 0.29 * q.y - 0.69 - packedAmt * 0.032;
+  float dist = max(edge, max(q.y - top, -q.y - 0.015 - packedAmt * 0.066)) + 0.065 * (fines - 0.48);
   vec3 rgb = mix(c1, c0, smoothstep(0.49, 0.81, fines)) * (0.32 + 0.27 * fines);
   float rows = clamp(floor(p_count * p_height / 1.48 + 0.5), 3.0, 5.0);
   for (int i = 0; i < 5; ++i) {

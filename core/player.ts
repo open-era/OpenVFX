@@ -83,6 +83,7 @@ class Inst implements Run, Handle {
   private authored: Timed[] = [];
   /** Only reversed plays need a second view of the clock. The player and StandardBatch keep elapsed rawAge. */
   picture?: Inst;
+  reversed?: boolean;
   private cycle = 0;
   readonly inputs = new Map<string, number>();
   readonly aimState: { target: [number, number] | null } = { target: null };
@@ -107,6 +108,8 @@ class Inst implements Run, Handle {
   rawAge = 0;
   prevAge = -1;
   stopAge = Infinity;
+  /** stopAge was set automatically by `hold` rather than an explicit stop() call. */
+  private heldStop = false;
   /** stop() was called and the events timed to it have not been sent yet. */
   stopFresh = false;
   env = 1;
@@ -151,6 +154,7 @@ class Inst implements Run, Handle {
   private aimHost: [number, number, number] | null = null;
   private readonly placeView = new Place();
   private readonly placeGround = new Place();
+  private readonly placeUpright = new Place();
   private grounded = false;
   private readonly pieces: Pieces;
   /** What it was played with that a restyle builds with again: its element and text, the game's reduced motion and density then. */
@@ -266,8 +270,17 @@ class Inst implements Run, Handle {
     if (!reverse) this.picture = undefined;
     else if (!this.picture) {
       const picture = Object.create(this) as Inst;
+      picture.reversed = true;
       picture.originAt = (age, out) => this.originAt(age, out);
       picture.flashOn = (layer, k, age) => this.flashOn(layer, k, age);
+      for (const axis of ['ox', 'oy', 'oz'] as const) {
+        Object.defineProperty(picture, axis, {
+          enumerable: true,
+          configurable: true,
+          get: () => this[axis],
+          set: (v: number) => { this[axis] = v; },
+        });
+      }
       this.picture = picture;
     }
     this.timed = !reverse || this.cyclic ? this.authored : this.authored.map(t =>
@@ -293,9 +306,12 @@ class Inst implements Run, Handle {
     let built: Built | null = null;
     const resize = 'level' in changes && !this.liveStrength && st.intensity !== this.intensity;
     if (resize || needsBuild(changes, st.floor !== null || this.st.floor !== null)) {
+      const prevAim = this.aimState.target ? [this.aimState.target[0], this.aimState.target[1]] as [number, number] : null;
+      this.refreshAim(st);
       try {
         built = this.assemble(st);
       } catch (error) {
+        this.aimState.target = prevAim;
         sys.warn(`OpenVFX: effect "${this.def.id}" could not be restyled and plays on as it was: ${error instanceof Error ? error.message : String(error)}`);
         return;
       }
@@ -311,6 +327,7 @@ class Inst implements Run, Handle {
     }
     const redirect = st.reverse !== this.st.reverse;
     this.dress(st);
+    this.refreshAim();
     if (built) this.replace(built, keepsSims(changes));
     else if (redirect) {
       this.directionOfTime();
@@ -378,10 +395,17 @@ class Inst implements Run, Handle {
     return (d ? Math.atan2(dot(this.view.groundY, d[0], d[1], d[2]), dot(this.view.groundX, d[0], d[1], d[2])) : this.rotation) + this.turn * this.age;
   }
 
-  place(ground: boolean, flat: boolean): Place {
-    const pl = ground
-      ? this.placeGround.set(this.view, true, flat, this.groundRot(), this.ox, this.oy, this.oz, this.s)
-      : this.placeView.set(this.view, false, flat, this.viewRot(), this.ox, this.oy, this.oz, this.s);
+  private uprightRot(): number {
+    const d = this.direction;
+    return (d ? Math.atan2(dot(this.view.groundN, d[0], d[1], d[2]), dot(this.view.groundX, d[0], d[1], d[2])) : this.rotation) + this.turn * this.age;
+  }
+
+  place(ground: boolean, flat: boolean, upright = false): Place {
+    const pl = upright
+      ? this.placeUpright.set(this.view, false, flat, this.uprightRot(), this.ox, this.oy, this.oz, this.s, true)
+      : ground
+        ? this.placeGround.set(this.view, true, flat, this.groundRot(), this.ox, this.oy, this.oz, this.s)
+        : this.placeView.set(this.view, false, flat, this.viewRot(), this.ox, this.oy, this.oz, this.s);
     const stretch = this.st.stretch;
     if (stretch) {
       // Stretched along its own axes, as a stretched picture would be: marks that lie in the effect's plane stretch
@@ -408,7 +432,7 @@ class Inst implements Run, Handle {
     return pl;
   }
 
-  originAt(age: number, out: [number, number, number]): void {
+  private anchorAt(age: number, out: [number, number, number]): void {
     // The game's anchor history is never played backwards. A trail still looks back from today's anchor,
     // while authored travel below follows the sampled picture (including the trail's own past samples).
     const anchor = this.picture ? this.rawAge - (this.picture.rawAge - age) : age;
@@ -422,6 +446,10 @@ class Inst implements Run, Handle {
     out[0] = (this.px[i] ?? 0) + ((this.px[j] ?? 0) - (this.px[i] ?? 0)) * f;
     out[1] = (this.py[i] ?? 0) + ((this.py[j] ?? 0) - (this.py[i] ?? 0)) * f;
     out[2] = (this.pz[i] ?? 0) + ((this.pz[j] ?? 0) - (this.pz[i] ?? 0)) * f;
+  }
+
+  originAt(age: number, out: [number, number, number]): void {
+    this.anchorAt(age, out);
     if (this.motion) {
       const path = this.motion(Math.max(0, age));
       // The path it travels is part of the effect: stretched and mirrored with it (Styling.stretch, mirror).
@@ -455,22 +483,38 @@ class Inst implements Run, Handle {
     }
   }
 
-  private refreshAim(): void {
+  private refreshAim(st: Style = this.st): void {
     const a = this.aimHost;
     if (!a) {
       this.aimState.target = null;
       return;
     }
+    const prevSt = this.st;
+    const prevS = this.s;
+    const prevTurn = this.turn;
+    if (st !== this.st) {
+      this.st = st;
+      this.s = this.sys.unit * st.scale;
+      this.turn = (this.sys.options.yDown ? -1 : 1) * st.spin;
+    }
     const pl = this.place(false, false);
-    const dx = a[0] - (this.px[0] ?? 0);
-    const dy = a[1] - (this.py[0] ?? 0);
-    const dz = a[2] - (this.pz[0] ?? 0);
+    if (st !== prevSt) {
+      this.st = prevSt;
+      this.s = prevS;
+      this.turn = prevTurn;
+    }
+    const anchor: [number, number, number] = [0, 0, 0];
+    this.anchorAt(this.picture?.rawAge ?? this.rawAge, anchor);
+    const dx = a[0] - anchor[0];
+    const dy = a[1] - anchor[1];
+    const dz = a[2] - anchor[2];
     const t = this.aimState.target ?? [0, 0];
     // The axes are stretched by Styling.stretch, so each coordinate is divided by its axis length squared.
-    const sx = this.st.stretch?.[0] ?? 1;
-    const sy = this.st.stretch?.[1] ?? 1;
-    t[0] = (pl.bxx * dx + pl.bxy * dy + pl.bxz * dz) / (this.s * sx * sx);
-    t[1] = (pl.byx * dx + pl.byy * dy + pl.byz * dz) / (this.s * sy * sy);
+    const sx = st.stretch?.[0] ?? 1;
+    const sy = st.stretch?.[1] ?? 1;
+    const s = this.sys.unit * st.scale;
+    t[0] = (pl.bxx * dx + pl.bxy * dy + pl.bxz * dz) / (s * sx * sx);
+    t[1] = (pl.byx * dx + pl.byy * dy + pl.byz * dz) / (s * sy * sy);
     this.aimState.target = t;
   }
 
@@ -487,7 +531,11 @@ class Inst implements Run, Handle {
     this.view = view;
     this.rawAge = this.ageAt(now);
     // `hold` stops the effect at exactly that age, however the clock got there: stepped in any step size, or seeked.
-    if (this.rawAge >= this.hold) this.halt(this.hold, false);
+    if (this.rawAge >= this.hold) this.halt(this.hold, false, true);
+    else if (this.heldStop) {
+      this.stopAge = Infinity;
+      this.heldStop = false;
+    }
     const fps = this.look.theme.fps;
     // Stepped themes hold each drawing for 1/fps. The held moment is the middle of the step, not its start, so the
     // first drawing of an effect already shows something on the frame the game asked for it.
@@ -501,10 +549,11 @@ class Inst implements Run, Handle {
       const d = this.def.duration;
       const elapsed = Math.max(0, this.rawAge);
       this.cycle = this.cyclic ? Math.floor(elapsed / d) : 0;
-      const sample = Math.max(0, d - (elapsed - this.cycle * d));
+      const rawSample = Math.max(0, d - (elapsed - this.cycle * d));
+      const sample = this.cyclic && rawSample >= d ? d * (1 - 1e-9) : rawSample;
       this.picture.rawAge = sample;
       const forward = this.age;
-      this.age = fps > 0 ? (Math.floor(sample * fps + 1e-6) + 0.5) / fps : sample;
+      this.age = fps > 0 ? (Math.max(1, Math.ceil(rawSample * fps - 1e-6)) - 0.5) / fps : sample;
       // Stop layers still measure the time since the stop, not the distance to the start of a backwards cycle.
       this.picture.stopAge = forward >= this.stopAge ? this.age - (forward - this.stopAge) : Infinity;
     }
@@ -526,10 +575,11 @@ class Inst implements Run, Handle {
   }
 
   /** Start the release at `age`. `fresh`: the game called stop(), and events timed to the stop are still to come. */
-  private halt(age: number, fresh: boolean): void {
+  private halt(age: number, fresh: boolean, fromHold = false): void {
     if (!this.cyclic || this.stopAge !== Infinity || !this.alive) return;
     this.stopAge = Math.max(0, age);
     this.stopFresh = fresh;
+    this.heldStop = fromHold;
     this.endLoops();
     // A flash timed to the stop itself may start at the moment the limiter has already reached.
     if (this.flashClocks.length > 0) this.sys.limiter.catchUp(this);
@@ -560,7 +610,7 @@ class Inst implements Run, Handle {
         k = this.reverseKey(f, this.cycle, k);
       }
     }
-    return this.sys.limiter.on(this, layer, k, this.start + age / this.rate);
+    return this.sys.limiter.on(this, layer, k, Math.max(this.visibleAt, this.start + age / this.rate));
   }
 
   // Negative keys distinguish reversed appearances from forward ones after a live restyle.
@@ -571,7 +621,7 @@ class Inst implements Run, Handle {
   private reverseFlashes(f: FlashClock, from: number, to: number, end: number, out: FlashStart[]): void {
     const d = this.def.duration;
     if (!(d > 0 && f.dur > 0 && f.at < d)) return;
-    const lo = (from - this.start) * this.rate;
+    const lo = (Math.max(from, this.visibleAt) - this.start) * this.rate;
     const hi = Math.min(end, (to - this.start) * this.rate);
     const last = this.cyclic ? Math.floor(hi / d) : 0;
     let remaining = FLASH_BACKLOG;
@@ -584,9 +634,12 @@ class Inst implements Run, Handle {
         const start = f.at + k * f.dur;
         if (start >= d) break;
         const age = base + Math.max(0, d - start - f.dur);
+        const ageEnd = Math.min(end, base + Math.min(d, d - start));
         const at = this.start + age / this.rate;
-        if (at <= from) break;
-        if (start + f.dur >= 0 && age < end && at <= to) out.push({ at, inst: this, layer: f.layer, k: this.reverseKey(f, i, k) });
+        if (this.start + ageEnd / this.rate <= this.visibleAt) break;
+        const clamped = Math.max(at, this.visibleAt);
+        if (clamped <= from) break;
+        if (start + f.dur >= 0 && age < end && clamped <= to) out.push({ at: clamped, inst: this, layer: f.layer, k: this.reverseKey(f, i, k) });
         if (!f.loop) break;
       }
     }
@@ -610,7 +663,7 @@ class Inst implements Run, Handle {
    * exactly as the post layer works it out, so the two meet on the same number.
    */
   flashStarts(from: number, to: number, out: FlashStart[]): void {
-    if (!this.alive) return;
+    if (!this.alive || to < this.visibleAt) return;
     const end = this.cyclic ? this.stopAge + this.release : this.def.duration;
     for (const f of this.flashClocks) {
       if (this.picture && !f.stop) {
@@ -620,12 +673,17 @@ class Inst implements Run, Handle {
       const base = (f.stop ? this.stopAge : 0) + f.at;
       if (!(base < Infinity)) continue;
       const last = Math.floor((Math.min(end, (to - this.start) * this.rate) - base) / f.dur);
-      const first = f.loop ? Math.max(0, Math.floor(((from - this.start) * this.rate - base) / f.dur) - 1, last - FLASH_BACKLOG + 1) : 0;
+      const first = f.loop ? Math.max(0, Math.floor(((Math.max(from, this.visibleAt) - this.start) * this.rate - base) / f.dur) - 1, last - FLASH_BACKLOG + 1) : 0;
       for (let k = first; k <= Number.MAX_SAFE_INTEGER && k - first <= FLASH_BACKLOG; k++) {
         const age = base + k * f.dur;
         const at = this.start + age / this.rate;
         if (!(age < end) || at > to) break;
-        if (at > from) out.push({ at, inst: this, layer: f.layer, k });
+        if (this.start + Math.min(end, age + f.dur) / this.rate <= this.visibleAt) {
+          if (!f.loop) break;
+          continue;
+        }
+        const clamped = Math.max(at, this.visibleAt);
+        if (clamped > from && clamped <= to) out.push({ at: clamped, inst: this, layer: f.layer, k });
         if (!f.loop) break;
       }
     }
@@ -652,6 +710,9 @@ class Inst implements Run, Handle {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     z = finite(z, 0);
     const t = this.ageAt(this.sys.time);
+    while (this.pt.length > 1 && (this.pt[this.pt.length - 1] ?? 0) > t) {
+      this.pt.pop(); this.px.pop(); this.py.pop(); this.pz.pop();
+    }
     const last = this.pt.length - 1;
     if ((this.pt[last] ?? 0) >= t) {
       this.px[last] = x; this.py[last] = y; this.pz[last] = z;
@@ -699,7 +760,6 @@ class System {
   /** The chains, groups and combos this player started: clear() ends those still waiting for a step. */
   readonly groups = new Groups();
   readonly limiter: FlashLimiter;
-  private readonly ticked: boolean[] = [];
   private standard: StandardBatch | null = null;
   private readonly order: Inst[] = [];
 
@@ -749,6 +809,7 @@ class System {
         continue;
       }
       this.effects.set(def.id, def);
+      this.aliases.delete(def.id);
       for (const event of def.events) if (!this.answers.has(event)) this.answers.set(event, def);
       // Former ids of a late effect resolve too; an installed id or an earlier former id keeps its meaning.
       for (const former of def.aliases ?? []) if (!this.effects.has(former) && !this.aliases.has(former)) this.aliases.set(former, def);
@@ -893,7 +954,7 @@ class System {
       // as not given, and a hold that is not a number (NaN) too. A hold of Infinity means "until stopped".
       const id = companion?.id ?? this.counter;
       const seed = typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed : hash(this.options.seed ?? 1, id);
-      const held = (h: number | undefined): number | undefined => (typeof h === 'number' && !Number.isNaN(h) ? h : undefined);
+      const held = (h: number | undefined): number | undefined => (typeof h === 'number' && !Number.isNaN(h) ? Math.max(0, h) : undefined);
       const target = o.target && Number.isFinite(o.target[0]) && Number.isFinite(o.target[1]) ? o.target : undefined;
       const options: PlayOptions = {
         ...o, x: finite(o.x, 0), y: finite(o.y, 0), z: finite(o.z, 0), rotation: finite(o.rotation, 0),
@@ -934,19 +995,26 @@ class System {
     const on = this.options.on;
     // A game usually calls stop() between two updates, at exactly the age the last update ended on. Events timed to
     // the stop itself (a closing sound at 0 s after stop) then sit on the window's open end, so the first window
-    // after a stop takes that end in.
+    // after a stop takes that end in. Snapshot stopAge so a callback calling stop() leaves stop-timed cues for one
+    // clean pass instead of firing them both now and again on the next update.
     const fresh = inst.stopFresh;
     inst.stopFresh = false;
+    const stopAge = inst.stopAge;
     for (const t of inst.timed) {
+      if (!inst.alive) break;
       const stopTimed = t.when === 'stop';
-      const when = stopTimed ? inst.stopAge + t.at : t.at;
+      const when = stopTimed ? stopAge + t.at : t.at;
       if (!((when > from || (fresh && stopTimed && when === from)) && when <= to)) continue;
       const st = inst.st;
       if (t.kind === 'feel' && t.feel && on?.feel) {
         // Styling.shake, zoom and hitstop each scale their own part; with all three at 0 the play asks the camera for nothing.
         if (st.shake <= 0 && st.zoom <= 0 && st.hitstop <= 0) continue;
         const k = Math.min(1.5, inst.intensity);
-        on.feel({ shake: (t.feel.shake ?? 0) * k * st.shake, hitstop: (t.feel.hitstop ?? 0) * st.hitstop, zoom: (t.feel.zoom ?? 0) * k * st.zoom, x: inst.ox, y: inst.oy, z: inst.oz });
+        try {
+          on.feel({ shake: (t.feel.shake ?? 0) * k * st.shake, hitstop: (t.feel.hitstop ?? 0) * st.hitstop, zoom: (t.feel.zoom ?? 0) * k * st.zoom, x: inst.ox, y: inst.oy, z: inst.oz });
+        } catch (error) {
+          this.warn(`OpenVFX: the feel callback of "${inst.def.id}" threw: ${error instanceof Error ? error.message : String(error)}`);
+        }
       } else if (t.kind === 'sound' && t.sound && t.name) {
         // Styling.volume at 0: silent, so nothing is sent (and no looping sound is left to stop).
         if (st.volume <= 0) continue;
@@ -973,13 +1041,29 @@ class System {
             event.asset = swap;
             event.volume = Math.min(1, event.volume * Math.max(0, finite(swap.volume, 1)));
           }
-          on?.sound?.(event);
+          try {
+            on?.sound?.(event);
+          } catch (error) {
+            this.warn(`OpenVFX: the sound callback for "${t.name}" of "${inst.def.id}" threw: ${error instanceof Error ? error.message : String(error)}`);
+          }
         }
         // The game's own loop is told to end the same way as a built-in one: on.soundStop(id).
         if (t.sound.loop === true) inst.loopStarted();
       } else if (t.kind === 'signal' && t.name) {
-        inst.onSignal?.(t.name);
-        on?.signal?.({ name: t.name, effect: inst.def.id, id: inst.id });
+        if (inst.onSignal) {
+          try {
+            inst.onSignal(t.name);
+          } catch (error) {
+            this.warn(`OpenVFX: the onSignal callback of "${inst.def.id}" threw: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+        if (on?.signal && inst.alive) {
+          try {
+            on.signal({ name: t.name, effect: inst.def.id, id: inst.id });
+          } catch (error) {
+            this.warn(`OpenVFX: the signal callback of "${inst.def.id}" threw: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
       }
     }
   }
@@ -989,12 +1073,12 @@ class System {
     this.budget?.step(dt);
     this.time += dt;
     // Effects that follow something move to where it is now (PlayOptions.follow).
-    for (let i = 0, n = this.insts.length; i < n; i += 1) this.insts[i]?.track();
+    for (const inst of this.insts.slice()) inst.track();
     // Every clock first (a hold may stop an effect), then the flash limiter over the step, then the events.
-    const ticked = this.ticked;
-    ticked.length = this.insts.length;
-    for (let i = this.insts.length - 1; i >= 0; i -= 1) {
-      const inst = this.insts[i];
+    const snap = this.insts.slice();
+    const ticked = new Array<boolean>(snap.length);
+    for (let i = snap.length - 1; i >= 0; i -= 1) {
+      const inst = snap[i];
       ticked[i] = inst ? this.tick(inst, this.time) : false;
     }
     this.limiter.clock(this.time, this.insts);
@@ -1002,14 +1086,18 @@ class System {
     const standard = this.options.onStandard ? this.standard ?? new StandardBatch(createVfx) : null;
     if (standard) this.standard = null;
     let ended: { id: string; done: () => void }[] | null = null;
-    for (let i = this.insts.length - 1; i >= 0; i -= 1) {
-      const inst = this.insts[i];
+    for (let i = snap.length - 1; i >= 0; i -= 1) {
+      const inst = snap[i];
       if (!inst) continue;
       if (ticked[i] === true) {
         // Standard events infer pre-roll from the start of the first update window, after any delay.
         if (standard && inst.alive) standard.collect(inst, Math.max(this.time - dt, inst.visibleAt), inst.stopFresh);
         // A killed play is silent from the kill on: a looping sound started now would never be told to stop.
         if (inst.alive) this.fire(inst, inst.prevAge, inst.rawAge);
+        if (inst.alive && inst.stopFresh && inst.ended) {
+          if (standard) standard.collect(inst, Math.max(this.time - dt, inst.visibleAt), true);
+          this.fire(inst, inst.rawAge, inst.rawAge);
+        }
         inst.prevAge = inst.rawAge;
       }
       if (inst.ended) {
@@ -1024,8 +1112,12 @@ class System {
           this.projection?.retire?.(inst, this.time);
           inst.kill();
         }
-        this.insts.splice(i, 1);
-        if (done) (ended ??= []).push({ id: inst.def.id, done });
+        const at = this.insts.indexOf(inst);
+        if (at >= 0) this.insts.splice(at, 1);
+        if (done) {
+          inst.completed = true;
+          (ended ??= []).push({ id: inst.def.id, done });
+        }
       }
     }
     for (let i = this.finishedCopies.length - 1; i >= 0; i--) {
@@ -1341,7 +1433,11 @@ export function projectedPlayer(options: VfxOptions, projection?: Projection): V
     has: (effect) => sys.named(effect) !== undefined || sys.comboOf(effect) !== undefined,
     add: (defs) => sys.add(defs),
     get time() { return sys.time; },
-    get active() { return sys.budget?.active(sys.insts) ?? sys.insts.length; },
+    get active() {
+      let n = 0;
+      for (const inst of sys.insts) if (inst.alive) n += 1;
+      return n;
+    },
     get budgetLevel() { return sys.budget?.level ?? 1; },
     get look() { return sys.look; },
     get options() { return sys.options; },

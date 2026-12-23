@@ -83,8 +83,8 @@ void main() {
   if(span.y <= span.x) return;
   if (automatic) {
     // Stratify with a fixed screen-space offset (no frame-dependent sparkle).
-    uvec2 pixel = uvec2(gl_FragCoord.xy);
-    uint cell = (pixel.x*1499u+pixel.y*7919u) ^ (pixel.x*pixel.y*379u);
+    highp uvec2 pixel = uvec2(gl_FragCoord.xy);
+    highp uint cell = (pixel.x*1499u+pixel.y*7919u) ^ (pixel.x*pixel.y*379u);
     float jitter = .3+.4*float(cell & 1023u)/1024.;
     float stepSize = (exitBox-span.x)/float(marchSteps);
     float stop = (span.y-span.x)/stepSize;
@@ -123,7 +123,7 @@ void main() {
     vec3 world = (boxToWorld*vec4(p,1.)).xyz;
     for(int k=0;k<4;k++){
       vec4 light = lights[k*2];
-      if(light.w<=0.) break;
+      if(light.w<=0.) continue;
       vec3 delta = light.xyz-world;
       float falloff = max(0.,1.-length(delta)/light.w);
       if(falloff<=0.) continue;
@@ -156,7 +156,7 @@ float volumeShadow(vec3 delta) {
   for (int i=1; i<=4; i++) tau += fieldAt(site+float(i)*h).r;
   return exp(-tau*length(h)*12.);
 }
-layout(location=0) out vec4 pc_fragColor;
+layout(location=0) out highp vec4 pc_fragColor;
 #define gl_FragColor pc_fragColor
 uniform sampler2D image;
 uniform vec3 opacityAddGain;
@@ -203,7 +203,7 @@ void main(){
     float denom = dot(normal,dir);
     float front = abs(denom)>1e-10 ? -dot(normal,o)/denom : mid;
     vec3 hit = o+dir*front;
-    vec2 flatUV = vec2(dot(hit,markU)/dot(markU,markU),dot(hit,markV)/dot(markV,markV));
+    vec2 flatUV = vec2(dot(hit,markU)/max(dot(markU,markU),1e-12),dot(hit,markV)/max(dot(markV,markV),1e-12));
     // A single sheet coordinate, never a centroid projection. Fade its coverage
     // only where the simulated cloud can support it as the orbit progresses.
     vSheetPos = (boxToWorld*vec4(site,1.)).xyz;

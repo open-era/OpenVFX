@@ -3,16 +3,19 @@ import type { Target } from './glsl.ts';
 import type { Frame } from './frame.ts';
 import type { MeshItem } from './mesh.ts';
 
+const SAFE_NORM = `vec3 safeNorm(vec3 v, vec3 fb) { float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : fb; }`;
+
 export const meshAttributes = ['aPoint', 'aSmooth', 'aX', 'aY', 'aZ'];
 export function meshVertex(target: Target): string {
   return `${meshShader.header(target, 'vs')}
 in vec4 aPoint; in vec4 aSmooth; in vec4 aX; in vec4 aY; in vec4 aZ;
 out vec3 vWorld; out vec3 vSmooth; out vec3 vLocal; out vec3 vfxClipH;
+${SAFE_NORM}
 void main() {
   mat3 basis = mat3(aX.xyz, aY.xyz, aZ.xyz);
   vLocal = aPoint.xyz;
   vWorld = basis * vLocal + vec3(aX.w, aY.w, aZ.w);
-  vSmooth = normalize(basis * (aSmooth.xyz / max(vec3(dot(aX.xyz,aX.xyz), dot(aY.xyz,aY.xyz), dot(aZ.xyz,aZ.xyz)), vec3(1e-12))));
+  vSmooth = safeNorm(basis * (aSmooth.xyz / max(vec3(dot(aX.xyz,aX.xyz), dot(aY.xyz,aY.xyz), dot(aZ.xyz,aZ.xyz)), vec3(1e-12))), vec3(0.0, 0.0, 1.0));
   vfxClipH = vec3(vWorld.xy, 1.0);
   gl_Position = VFX_VIEWPROJ * vec4(vWorld, 1.0);
   ${target === 'gl2' ? 'gl_Position.z = 0.0;' : ''}
@@ -24,16 +27,19 @@ export function meshFragment(target: Target): string {
 in vec3 vWorld; in vec3 vSmooth; in vec3 vLocal;
 ${meshShader.COMMON_FS}
 uniform vec4 uMesh[12];
+${SAFE_NORM}
 void main() {
-  vec3 eye = ${target === 'gl2' ? 'vec3(0.0,0.0,1.0)' : 'isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : normalize(cameraPosition - vWorld)'};
-  vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  vec3 eye = ${target === 'gl2' ? 'vec3(0.0,0.0,1.0)' : 'isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : safeNorm(cameraPosition - vWorld, vec3(0.0,0.0,1.0))'};
+  vec3 face = safeNorm(cross(dFdx(vWorld), dFdy(vWorld)), eye);
   face *= dot(face,eye) < 0.0 ? -1.0 : 1.0;
-  vec3 smoothN = normalize(vSmooth);
+  vec3 smoothN = safeNorm(vSmooth, face);
+  bool back = dot(face, smoothN) < 0.0;
+  if (back) smoothN = -smoothN;
   float facing = dot(smoothN, eye);
   float edge = 1.0 - abs(facing);
   float rim = edge * edge * uMesh[2].w;
   float flatness = 1.0 - smoothstep(0.04,0.65,uStyle.y);
-  vec3 n = normalize(mix(smoothN, face, 0.32 + 0.68 * flatness));
+  vec3 n = safeNorm(mix(smoothN, face, 0.32 + 0.68 * flatness), face);
   float key = clamp(0.38 + 0.62 * dot(n, normalize(vec3(-0.48,0.72,0.55))),0.0,1.0);
   vec3 fill = vec3(0.0);
   for (int i=0; i<4; i++) {
@@ -66,7 +72,7 @@ void main() {
   add *= 1.0-ink;
   if (uStyle.x > 0.5) rgb = floor(rgb*5.0+0.5)/5.0;
   a = pixelAlpha(a);
-  if (a < 0.002 || (uMesh[3].w > 0.5 && dot(face,smoothN) < 0.0)) discard;
+  if (a < 0.002 || (uMesh[3].w > 0.5 && back)) discard;
   ${meshShader.emit(target)}
 }`;
 }

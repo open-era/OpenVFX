@@ -93,11 +93,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: flat
       ? {
           width: (u) => (u >= 0.94 ? 0 : lerp(0.05, 0.16, Math.sin(u * Math.PI))),
-          inner: 0.0,
         }
       : {
           width: (u) => (u >= 0.94 ? 0 : lerp(0.05, 0.14, Math.sin(u * Math.PI))),
-          soft: 0.48,
+          bloom: 0.48,
         },
     close: { size: closeSize, alpha: closeA },
   });

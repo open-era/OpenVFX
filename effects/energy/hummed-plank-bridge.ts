@@ -133,8 +133,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alpha: flat ? (u) => (u > 0.78 ? 0 : 1) : (u) => (calm ? 0.62 : 0.94) * fade(0.06, 0.52)(u),
       glow: soft ? 0.92 * Math.min(1.35, stoneGlow) : 0.12,
       p: flat
-        ? { thick: (u: number) => (u > 0.76 ? 0 : lerp(pix ? 0.24 : 0.14, pix ? 0.11 : 0.036, ease.out(u))) }
-        : { r: 0.78, thick: (u: number) => lerp(0.13, 0.028, ease.out(u)) },
+        ? { width: (u: number) => (u > 0.76 ? 0 : lerp(pix ? 0.24 : 0.14, pix ? 0.11 : 0.036, ease.out(u))) }
+        : { radius: 0.78, width: (u: number) => lerp(0.13, 0.028, ease.out(u)) },
     });
 
     // Crisp harmonic ping glint right at the stone face when each ring releases.

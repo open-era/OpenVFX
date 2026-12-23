@@ -7,7 +7,7 @@ import { ParticleSlots, spriteSchedule } from './budget.ts';
 import { at, clamp01, fall, lerp, maxOf, pick, TAU } from './curve.ts';
 import type { Place, ShapeItem, TextItem } from './frame.ts';
 import { Frame, reducedLights } from './frame.ts';
-import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, floorView, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightBasis, uprightRot } from './part.ts';
+import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, floorView, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, noise1, Rng } from './rng.ts';
 import { impactFor, localFloor } from './ground.ts';
@@ -42,6 +42,8 @@ export interface Run {
   age: number;
   /** Age at which stop() was called, or Infinity. */
   stopAge: number;
+  /** True when sampling a play backwards (`reverse: true`). */
+  readonly reversed?: boolean;
   /** Release fade: 1 until stop(), then falls to 0 over the release. */
   env: number;
   /** Release progress: 0 until stop(), then 0 to 1 over the release in a straight line. What `close` curves read. */
@@ -64,7 +66,7 @@ export interface Run {
   ox: number; oy: number; oz: number; s: number;
   inputs: Map<string, number>;
   target: [number, number] | null;
-  place(ground: boolean, flat: boolean): Place;
+  place(ground: boolean, flat: boolean, upright?: boolean): Place;
   /** Host-space origin of the effect at an earlier age. */
   originAt(age: number, out: [number, number, number]): void;
   /** Whether the flash limiter lets period `k` of flash layer `layer`, which starts at `age`, draw. */
@@ -310,9 +312,10 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
       const n = particles.count;
       const base = (clock.stop ? run.stopAge : 0) + clock.at;
       // The part's own clock (PartStyle.delay, speed): later by its delay, faster by its rate.
-      const lt = (run.age - base - m.delay) * m.rate;
+      let lt = (run.age - base - m.delay) * m.rate;
+      if (lt < 0 && lt > -TICK) lt = 0;
       if (!(lt >= 0)) return;
-      const stopLt = Math.min(window, clock.stop ? Infinity : (run.stopAge - base - m.delay) * m.rate);
+      const stopLt = Math.min(window, clock.stop || run.reversed ? Infinity : (run.stopAge - base - m.delay) * m.rate);
       ending(spec, clock, run, m);
       const endA = END.a;
       const endS = END.s;
@@ -328,7 +331,8 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
       const depth = offset !== undefined && (frame.spatialRibbons ?? (!frame.flatParticles && floorView(run.view)));
       const uprightDepth = depth && !clock.ground && floorView(run.view);
       const anchored = spread && spread !== 'cloud';
-      const pl = placed(run, anchored || uprightDepth || (world && !inferred) || clock.ground, spec.flat === true, m);
+      const uprightWorld = !clock.ground && floorView(run.view) && (Boolean(anchored) || uprightDepth || (world && !inferred));
+      const pl = placed(run, clock.ground, spec.flat === true, m, uprightWorld);
       // A weather curtain owns its splash layer. End streaks at the floor
       // rather than bouncing them as sparks or emitting a second splash.
       const rainFloor = weather && !floor && frame.contact
@@ -338,14 +342,11 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         packet(run, pl, particles, lt, stopLt, endA * (clock.loop ? run.rise : 1), endS, endO, upright, pic, world);
         return;
       }
-      // The floor basis is X, -Z, Y. Put height on Y and depth on Z without turning the quad.
       // Inferred sprites keep their authored screen path, so they never take the ground response.
       const surface = world && contact && response && !inferred ? { ...response, y: localFloor(contact, pl, run.ox, run.oy, run.oz) } : null;
       if ((world && flight && inferred) || (spread === 'cloud' && !surface)) {
         // Point and disc centres can be attached to a billboard. Only displace its depth along world Z.
         pl.bnx = -run.view.groundY[0]; pl.bny = -run.view.groundY[1]; pl.bnz = -run.view.groundY[2];
-      } else if (spread || uprightDepth || (world && (flight || surface))) {
-        uprightBasis(pl);
       }
       const path = inferred && world && flight?.path && !frame.skipPaths
         ? run.fieldPaths?.[flight.path] ?? frame.reach?.path(flight.path) : undefined;
@@ -695,8 +696,7 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
         // Use the same basis for the whole strip, including pairs (z = 0). Only the centreline
         // uses particle axes; the width still faces the camera or lies on the ground.
         const world = !clock.ground && floorView(view);
-        const pos = world ? placed(run, true, false, m) : pl;
-        if (world) uprightBasis(pos);
+        const pos = world ? placed(run, false, false, m, true) : pl;
         for (let j = 0; j <= segments; j += 1) {
           const x = ribbonLocal[3 * j]!, y = ribbonLocal[3 * j + 1]!, z = ribbonLocal[3 * j + 2]!;
           PX[j] = pos.ox + pos.s * (pos.bxx * x + pos.byx * y + pos.bnx * z);
@@ -747,7 +747,7 @@ function trailLayer(spec: TrailSpec, def: EffectDef, look: Look, m: Mods): Layer
       }
       const pl = placed(run, clock.ground, true, m);
       // The head is where the effect is now (run.ox), which follows the game's clock even in a stepped theme.
-      const end = Math.min(run.rawAge, run.stopAge);
+      const end = run.reversed ? run.rawAge : Math.min(run.rawAge, run.stopAge);
       for (let j = 0; j <= segments; j += 1) {
         run.originAt(Math.max(0, end - spec.length * (1 - j / segments)), ORIGIN);
         PX[j] = ORIGIN[0]; PY[j] = ORIGIN[1]; PZ[j] = ORIGIN[2];
@@ -797,12 +797,12 @@ function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: 
   if (!spatial) return placed(run, ground, true, m);
 
   const world = pos.length === 3 && !ground && floorView(run.view);
-  const pl = placed(run, ground || world, true, m);
+  const pl = placed(run, ground, true, m, world);
   const facing = spec.facing ?? (ground ? 'floor' : 'camera');
   const onFloor = facing !== 'camera';
-  // The player keeps separate view and floor places. Take the artwork's transform from
-  // the other place only if the centre and the face use different planes.
-  const face = onFloor === (ground || world) ? pl : placed(run, onFloor, true, m);
+  // The player keeps separate view, floor and upright places. Take the artwork's transform from
+  // the matching plane when the centre and the face use different planes.
+  const face = onFloor === ground && !world ? pl : placed(run, onFloor, true, m);
   pl.lying = face.lying;
   pl.fxx = face.bxx; pl.fxy = face.bxy; pl.fxz = face.bxz;
   pl.fyx = face.byx; pl.fyy = face.byy; pl.fyz = face.byz;
@@ -825,7 +825,6 @@ function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: 
     pl.fyz = tilt * (c * face.byz - along * face.bxz) + rise * sy * face.bnz;
     pl.lying = h === 0 && length > 0;
   }
-  if (world) uprightBasis(pl);
   return pl;
 }
 
@@ -981,27 +980,30 @@ function textLayer(spec: TextSpec, def: EffectDef, look: Look, fallbackText: str
       const size = at(spec.size, u, 0.5) * END.s;
       if (alpha * END.o <= 0.003 || size <= 0) return;
       const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
-      // A part the game turned or stretched (PartStyle.rotation, stretch) turns and stretches its text too.
-      const rot = m.tf ? at(spec.rot, u, 0) + m.tf.rot : at(spec.rot, u, 0);
-      const c = Math.cos(rot);
-      const s = Math.sin(rot);
+      const baseRot = at(spec.rot, u, 0);
       const k = size * 0.5;
-      const ku = m.tf ? k * m.tf.sx : k;
-      const kv = m.tf ? k * m.tf.sy : k;
       const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
       if (spatial) {
         const pl = orientedPlace(run, spec, m, pos);
+        const c = Math.cos(baseRot);
+        const s = Math.sin(baseRot);
         const z = pos.length === 3 ? pos[2]! : 0;
         item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * z);
         item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * z);
         item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * z);
-        const us = ku * pl.s, vs = kv * pl.s;
-        item.u[0] = (pl.fxx * c + pl.fyx * s) * us; item.u[1] = (pl.fxy * c + pl.fyy * s) * us; item.u[2] = (pl.fxz * c + pl.fyz * s) * us;
-        item.v[0] = (pl.fyx * c - pl.fxx * s) * vs; item.v[1] = (pl.fyy * c - pl.fxy * s) * vs; item.v[2] = (pl.fyz * c - pl.fxz * s) * vs;
+        const ks = k * pl.s;
+        item.u[0] = (pl.fxx * c + pl.fyx * s) * ks; item.u[1] = (pl.fxy * c + pl.fyy * s) * ks; item.u[2] = (pl.fxz * c + pl.fyz * s) * ks;
+        item.v[0] = (pl.fyx * c - pl.fxx * s) * ks; item.v[1] = (pl.fyy * c - pl.fxy * s) * ks; item.v[2] = (pl.fyz * c - pl.fxz * s) * ks;
         item.lying = pl.lying;
         item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
         item.floor = pl.floor;
       } else {
+        // A part the game turned or stretched (PartStyle.rotation, stretch) turns and stretches its text too.
+        const rot = m.tf ? baseRot + m.tf.rot : baseRot;
+        const c = Math.cos(rot);
+        const s = Math.sin(rot);
+        const ku = m.tf ? k * m.tf.sx : k;
+        const kv = m.tf ? k * m.tf.sy : k;
         const pl = placed(run, false, false, m);
         const su = ku * pl.s, sv = kv * pl.s;
         // Text keeps the host's own upright, whatever way the effect is turned.
@@ -1031,8 +1033,7 @@ function lightLayer(spec: LightSpec, def: EffectDef, look: Look, m: Mods): Layer
       if (intensity <= 0.003) return;
       const spatial = spec.pos?.length === 3 && spatialDepth(run);
       const world = spatial && !clock.ground && floorView(run.view);
-      const pl = placed(run, clock.ground || world, false, m);
-      if (world) uprightBasis(pl);
+      const pl = placed(run, clock.ground, false, m, world);
       const x = spec.pos?.[0] ?? 0;
       const y = spec.pos?.[1] ?? 0;
       const z = spatial ? (spec.pos?.[2] ?? 0) : 0;

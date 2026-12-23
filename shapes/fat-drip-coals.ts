@@ -109,7 +109,7 @@ vec4 shape(vec2 uv) {
   float heart = fillw(dHeart, 0.16);
   vec3 base = mix(c0, c2, isSide);
   vec3 col = mix(base, c1, clamp(core * 0.92 + heart * 0.9 + spot * 0.9, 0.0, 1.0));
-  float edgeFade = 1.0 - smoothstep(0.88, 1.0, max(abs(uv.x), abs(uv.y)));
+  float edgeFade = 1.0 - smoothstep(0.78, 0.95, max(abs(uv.x), abs(uv.y)));
   float flame = fill(d) * edgeFade;
   vec3 painted = inked(col, d);
   float bloom = EDGE * 0.5 * halo(max(d, 0.0), 0.17) * edgeFade;

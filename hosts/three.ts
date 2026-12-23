@@ -190,12 +190,13 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const forced = volumes === true || typeof volumes === 'object';
   const copyHeat = !!THREE.FramebufferTexture && !sceneColor && options.heatHaze !== false && ground !== 'screen';
   const surface = ground === 'screen' ? undefined : worldProjection(THREE, scene, plane, quality, !!sceneColor || copyHeat);
-  const depth = depthTest === false || depthBias === 0 ? undefined : objectDepth();
+  const depthEnabled = depthTest !== false && depthBias !== 0;
+  const depth = objectDepth();
   const renderer = createThreeRenderer(THREE, {
     copyHeat, brightestLights: () => ground !== 'screen' && quality.world,
     renderOrder, depthTest, depthBias, maxLights, lightScale, toneMapped, lights: options.lights === true,
     volumes, softParticles, sceneColor, emissiveGain, progressive: { webgl, admit: quality.upload },
-  }, depth?.pulls);
+  }, depthEnabled ? depth.pulls : undefined);
   const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }],
     webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined), reach.path);
   const game = { ...vfxOptions, sceneImage: !!sceneColor, lights: options.lights || options.sixWay === true || options.quality === 'best',
@@ -258,7 +259,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       const projection = surface?.begin();
       const frame = vfx.frame(view, false, {
         reach: layout ? reach : undefined,
-        projection: depth?.begin(projection, quality.preset !== 'lite') ?? projection,
+        projection: depth.begin(projection, depthEnabled && quality.preset !== 'lite') ?? projection,
         contact: world && quality.groundContact ? plane : undefined,
         volumes: enabled && remaining > 0 && (volumeCap > 0 || (quality.adaptive && short >= 200)),
         volumeCeiling: remaining, volumeCap, volumeQuality: [steps, divisor], fieldScale, flatParticles: quality.initial || !quality.spatial,
@@ -270,7 +271,11 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       for (const item of frame.items) if (item.kind === 'volume') {
         drawn++;
         // The march reads its paint from the shape. Never change the layer's reusable fallback.
-        if (quality.preset !== 'lite' && item.smokePaint) item.fallback = { ...item.fallback, c: item.smokePaint };
+        if (quality.preset !== 'lite' && item.smokePaint) {
+          const pull = depth.pulls.get(item.fallback);
+          item.fallback = { ...item.fallback, c: item.smokePaint };
+          if (pull !== undefined) depth.pulls.set(item.fallback, pull);
+        }
       }
       quality.spend(drawn, used);
       if (projection) surface?.finish(frame);

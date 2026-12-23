@@ -56,7 +56,7 @@ function stain(play: ProjectedPlay, plane: GroundContact, drawn: readonly LayerU
   const { primary, secondary, accent } = play.look.rgb;
   const dark: Rgb = [secondary[0]*.13, secondary[1]*.13, secondary[2]*.13];
   const burnt = mark === 'scorch';
-  const a = play.opacity * Math.min(1, play.intensity) * .88 * decalAlpha(age);
+  const a = play.opacity * play.env * play.rise * Math.min(1, play.intensity) * .88 * decalAlpha(age);
   return quad(play, burnt ? scorch : residue, pos, r, a,
     burnt ? [.88, .34*Math.max(0, 1-age/.65), 13] : [mark === 'soot' ? 0 : mark === 'wet' ? 1 : 2], [accent, primary, dark]);
 }
@@ -121,18 +121,30 @@ export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: Groun
         if (quality.contactShadows && smoke) dense.add(x, y, z, size, a);
         if (heat) hot.add(x, y, z, size, a);
       };
+      let hasVolume = false;
       for (let i = start; i < frame.items.length; i++) {
         const item = frame.items[i]!;
         if (item.kind === 'volume') {
           const b = item.box;
           add(b[12]!, b[13]!, b[14]!, Math.hypot(b[0]!, b[1]!, b[2]!), item.density * item.fallback.t[3]);
-          return;
+          if (item.sheet) hasVolume = true;
+        } else if (item.kind === 'shape') {
+          add(...item.pos, Math.max(Math.hypot(...item.u), Math.hypot(...item.v)), item.t[3]);
         }
-        if (item.kind === 'shape') add(...item.pos, Math.max(Math.hypot(...item.u), Math.hypot(...item.v)), item.t[3]);
       }
       const m = frame.marks;
-      for (let i = first * MARK_FLOATS; i < frame.markCount * MARK_FLOATS; i += MARK_FLOATS)
+      for (let idx = first; idx < frame.markCount; idx++) {
+        if (hasVolume) {
+          let covered = false;
+          for (let j = start; j < frame.items.length; j++) {
+            const s = frame.items[j];
+            if (s?.kind === 'volume' && s.sheet && idx >= s.sheet.first && idx < s.sheet.first + s.sheet.count) { covered = true; break; }
+          }
+          if (covered) continue;
+        }
+        const i = idx * MARK_FLOATS;
         add(m[i]!,m[i+1]!,m[i+2]!,Math.hypot(m[i+4]!,m[i+5]!,m[i+6]!),m[i+15]!);
+      }
     },
     draw(play) {
       if (owner !== play) return;

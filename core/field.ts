@@ -91,10 +91,6 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
     v[52] = fade; v[53] = size * k.level.size; v[55] = upright ?? 0;
     v.set([p.ox, p.oy, p.oz, p.s, p.bxx, p.bxy, p.bxz, 0, p.byx, p.byy, p.byz, 0,
       p.bnx, p.bny, p.bnz, 0, p.fxx, p.fxy, p.fxz, 0, p.fyx, p.fyy, p.fyz, 0], 56);
-    if (world) {
-      // The floor's axes are X, -Z, Y. Remap positions, never billboard axes.
-      v.set([p.bnx, p.bny, p.bnz, 0, -p.byx, -p.byy, -p.byz], 64);
-    }
     const path = !run.frame.deferSpatial && !run.frame.skipPaths && s.path ? run.fieldPaths?.[s.path] : undefined;
     if (spatial) {
       const flat = run.frame.flatParticles && !path && !(s.path && run.frame.lazyPaths);

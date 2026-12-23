@@ -230,13 +230,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       if (flat && fl < 0.16) return 0;
       return flashRad * (0.28 + 0.92 * Math.sqrt(fl));
     },
-    rot: (u) => cadence(u * 5, calm).knockIdx * 0.65,
+    rot: (u) => cadence(u * 5, calm).knockIdx * 0.65 + 0.2,
     color: 'accent', color2: 'core', glow: 1.0,
     alpha: (u) => {
       const fl = cadence(u * 5, calm).flash;
       return flat ? (fl < 0.16 ? 0 : 1) : Math.min(1, fl * 1.2);
     },
-    p: { rays: 6, sharp: 3.1, core: 0.34, spin: 0.2 },
+    p: { spikes: 6, sharp: 3.1, inner: 0.34 },
     close: { alpha: shutQuick, size: shutQuick },
   });
   fx.light({

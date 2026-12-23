@@ -48,8 +48,8 @@ export function modsOf(p: PartMods): Mods {
 }
 
 /** Where a layer is placed: the play's place, moved, turned and stretched as its part asks. */
-export function placed(run: Run, ground: boolean, flat: boolean, m: Mods): Place {
-  const pl = run.place(ground, flat);
+export function placed(run: Run, ground: boolean, flat: boolean, m: Mods, upright = false): Place {
+  const pl = run.place(ground, flat, upright);
   const t = m.tf;
   return t ? pl.shift(t.dx, t.dy, t.rot, t.sx, t.sy) : pl;
 }

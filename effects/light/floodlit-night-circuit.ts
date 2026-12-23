@@ -247,7 +247,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color2: 'core',
       alpha: flat ? 1 : fall(0.25, ease.out),
       glow: soft ? 1 : 0.35,
-      p: { rays: 6, inner: 0.24, sharp: 2.0 },
+      p: { spikes: 6, inner: 0.24, sharp: 2.0 },
     });
   }
 

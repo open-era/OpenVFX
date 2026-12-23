@@ -39,7 +39,7 @@ import { through } from './lib/backdrop-probe.ts';
 import { textureProbe } from './lib/backdrop-texture.ts';
 import { warmAdded } from './lib/warm.ts';
 import type { Vfx } from '../core/player.ts';
-import type { VfxOptions } from '../core/types.ts';
+import type { Handle, VfxOptions } from '../core/types.ts';
 import { createGl2Renderer } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
 import { frameClock } from './lib/clock.ts';
@@ -174,12 +174,10 @@ export function transformFrame(frame: Frame, m: Affine): Frame {
       const ox = fd[56]!, oy = fd[57]!;
       fd[56] = a * ox + c * oy + e;
       fd[57] = b * ox + d * oy + f;
-      fd[58] = fd[58]! * k;
       for (const o of [60, 64, 68, 72, 76]) {
         const vx = fd[o]!, vy = fd[o + 1]!;
         fd[o] = a * vx + c * vy;
         fd[o + 1] = b * vx + d * vy;
-        fd[o + 2] = fd[o + 2]! * k;
       }
       item.data = fd;
     } else if (item.kind === 'text') {
@@ -247,6 +245,12 @@ function mean(m: Affine): number {
  * this wrapper's own play and cue.
  */
 export function withCamera(vfx: Vfx, matrix: () => Affine): ReturnType<typeof createVfx> {
+  const groups = new Set<Handle>();
+  const keep = (h: Handle): Handle => {
+    if (groups.size >= 64) for (const g of groups) if (!g.alive) groups.delete(g);
+    if (h.alive) groups.add(h);
+    return h;
+  };
   const seen: ReturnType<typeof createVfx> = {
     play: (effect, options) => vfx.play(effect, options),
     cue: (event, options) => vfx.cue(event, options),
@@ -258,9 +262,13 @@ export function withCamera(vfx: Vfx, matrix: () => Affine): ReturnType<typeof cr
       const m = matrix();
       return transformFrame(vfx.frame(view, seamless, { ...options, probe: through(options.probe, m) }), m);
     },
-    clear: () => vfx.clear(),
-    sequence: (steps, shared) => sequence(seen, steps, shared),
-    compose: (steps, shared) => compose(seen, steps, shared),
+    clear() {
+      for (const g of groups) g.kill();
+      groups.clear();
+      vfx.clear();
+    },
+    sequence: (steps, shared) => keep(sequence(seen, steps, shared)),
+    compose: (steps, shared) => keep(compose(seen, steps, shared)),
     has: (effect) => vfx.has(effect),
     // A player made before add() existed cannot take effects later: nothing is added.
     add: (defs) => vfx.add?.(defs) ?? [],
@@ -503,7 +511,7 @@ export function mountPageOverlay(options: PageOverlayOptions): OverlayHost {
   // A fixed, invisible box the size of the window for the overlay to cover.
   const sizer = document.createElement('div');
   sizer.setAttribute('aria-hidden', 'true');
-  sizer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;visibility:hidden;margin:0;padding:0;border:0;';
+  sizer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none;visibility:hidden;margin:0;padding:0;border:0;';
   document.body.appendChild(sizer);
   const host = mountGameOverlay(sizer, rest);
   host.canvas.style.zIndex = '2147483647';

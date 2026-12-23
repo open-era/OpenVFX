@@ -72,7 +72,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     const flareSizeX = pulse(FLARE_WINDOW, (t) => flareW * keys([0, 0.34], [0.46, 1.12], [0.68, 0.98], [1, 0.42])(t));
     const flareSizeY = pulse(FLARE_WINDOW, (t) => flareH * keys([0, 0.3], [0.42, 1.16], [0.66, 0.94], [1, 0.38])(t));
-    const flareAlpha = pulse(FLARE_WINDOW, (t) => keys([0, 0.14], [1, 1], [0.36, 0.86], [0.68, 0.46], [1, 0])(t));
+    const flareAlpha = pulse(FLARE_WINDOW, (t) => keys([0, 0.14], [0.1, 1], [0.36, 0.86], [0.68, 0.46], [1, 0])(t));
     fx.shape(greaseFlare, {
       name: 'flare',
       at: hitT,

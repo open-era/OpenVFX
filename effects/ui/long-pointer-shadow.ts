@@ -59,7 +59,7 @@ function paint(fx: Fx<Keys>, calm: boolean): void {
   const hover: Placement = { facing: [-0.16, 0.08, 0.984], pos: [0, 0, -lift] };
   const close = { size: (u: number) => ease.smooth(clamp01(1 - u * 2.6)) };
   const shared = {
-    px: -0.34, py: 0.28, spin: tilt, tail, lx: -0.9, ly: 0.62,
+    px: -0.34, py: 0.28, spin: tilt, tail,
     length, width, softness, depth, sweep: sw, cycles: Math.max(1, Math.round(cycles)),
     phase, glowA: glow, size: 0.25 * size,
   };

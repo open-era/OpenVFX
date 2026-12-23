@@ -6,12 +6,14 @@ import { CONTACT, CONTACT_INPUT } from './glsl-contact.ts';
 
 function fieldInput(spatial: boolean, contact = false): string {
   return `
-uniform vec4 uField[${FIELD_FLOATS / 4}];${spatial ? PATH_INPUT : ''}${contact ? CONTACT_INPUT : ''}
+uniform highp vec4 uField[${FIELD_FLOATS / 4}];${spatial ? PATH_INPUT : ''}${contact ? CONTACT_INPUT : ''}
 float fieldRand(uint seed, uint lane) {
-  uint h = seed + lane * 2654435761u;
+  highp uint h = seed + lane * 2654435761u;
   h = (h ^ (h >> 16u)) * 2246822507u;
   h = (h ^ (h >> 13u)) * 3266489909u;
-  return float((h ^ (h >> 16u)) >> 8u) / 16777216.0;
+  highp float r = float((h ^ (h >> 16u)) >> 8u);
+  highp float inv = 16777216.0;
+  return r / inv;
 }
 // Curl of a travelling sum of three oblique sine potentials. Each velocity is perpendicular
 // to its wave vector, so the field stirs without piling particles up at stationary sinks.
@@ -22,8 +24,9 @@ vec2 fieldCurl(vec2 p, float t) {
 vec2 fieldDir(float a) { return vec2(cos(a), sin(a)); }
 void fieldMark(int id, out vec4 a0, out vec4 a1, out vec4 a2, out vec4 a3, out vec4 a4) {
   a0 = vec4(0.0); a1 = a0; a2 = a0; a3 = a0; a4 = a0;
-  vec4 clockF = uField[0], keyF = uField[1];
-  uint seed = (uint(keyF.x) | (uint(keyF.y) << 16u)) ^ (uint(id) * 747796405u);
+  highp vec4 clockF = uField[0], keyF = uField[1];
+  highp uint kx = uint(keyF.x), ky = uint(keyF.y), uid = uint(id);
+  highp uint seed = (kx | (ky << 16u)) ^ (uid * 747796405u);
   // Hash the birth phase so any prefix (adaptive budget or Canvas) covers the whole window.
   float birth = clockF.w * fieldRand(seed, 0u);
   float phaseBirth = birth;
@@ -34,7 +37,8 @@ void fieldMark(int id, out vec4 a0, out vec4 a1, out vec4 a2, out vec4 a3, out v
     birth += cycleF * clockF.z;
     if (keyF.z > 0.0) cycleF = mod(cycleF, keyF.z);
   } else if (birth > clockF.y) return;
-  seed ^= uint(cycleF) * 2891336453u;
+  highp uint cyc = uint(cycleF);
+  seed ^= cyc * 2891336453u;
   vec4 launch = uField[4], cone = uField[5], forceF = uField[6], flow = uField[7];
   float life = mix(launch.x, launch.y, fieldRand(seed, 1u));
   if (clockF.z > 0.0) life = min(life, clockF.z);
