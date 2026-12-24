@@ -146,6 +146,7 @@ export default defineEffect({
       const back = row / 3;
       const name = row >= 2 ? 'farGrass' : 'blades';
       const body = own(name, row >= 2 ? 'secondary' : 'primary', 'good');
+      const stemBase = row === 0 ? own(name, 'secondary', 'good') : body;
       const head = own(name, 'accent', 'gold');
       const pale = own(name, 'core', strawPale);
       const dim = row >= 2 && !fx.recoloured(name) ? 0.72 : 1;
@@ -163,7 +164,7 @@ export default defineEffect({
         const base = section === 0 ? 0 : section === 1 ? 0.5 : 0.7;
         const end = section === 0 ? 0.54 : section === 1 ? 0.8 : 1;
         fx.sprites({
-          ...rank, name, sprite: 'disc', color: section === 2 ? head : body,
+          ...rank, name, sprite: 'disc', color: section === 2 ? head : section === 0 ? stemBase : body,
           size: section === 0 ? 0.098 : section === 1 ? 0.066 : 0.072, glow: 0,
           each(p) {
             const root = roots[p.i % count]!;
@@ -180,7 +181,7 @@ export default defineEffect({
             p.rot = Math.atan2(dy, dx);
             p.aspect = (section === 0 ? 0.61 : 0.7) * Math.hypot(dx, dy) / p.size;
             const light = ease.smooth(clamp01((lean - 0.35) / 0.55)) * (section === 2 ? 0.45 : 1);
-            const shade = dim * (section === 0 ? 0.68 : 1);
+            const shade = dim * (section === 0 ? (row === 0 && fx.recoloured(name) ? 0.88 : 0.68) : 1);
             for (let c = 0; c < 3; c++) p.rgb[c] = p.rgb[c]! * shade * (1 - light) + fx.look.rgb[pale][c]! * light;
           },
         });

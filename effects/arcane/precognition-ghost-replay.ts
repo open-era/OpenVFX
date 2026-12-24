@@ -284,6 +284,8 @@ export default defineEffect({
   id: 'arcane.precognition-ghost-replay',
   title: 'Precognition Ghost Replay',
   category: 'arcane',
+  kind: 'echo',
+  objects: ['seerOutline', 'futureDouble'],
   source: 'precognition-ghost-replay/vesper-tallow-double',
   use: 'A translucent precognitive double steps ahead of a seated seer whenever the chapel candle gutters, repeats her coming gesture, and melts back into her outline. Place it on a seer or telegraphing boss and stop it when foresight ends.',
   find: {

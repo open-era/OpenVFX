@@ -334,6 +334,8 @@ export default defineEffect({
   id: 'vehicle.exhaust-overrun-pops',
   title: 'Exhaust Overrun Pops',
   category: 'vehicle',
+  kind: 'flame',
+  objects: ['tailpipe'],
   use: 'A motorsport car lifts off the throttle at the end of a straight: the tailpipe fires a reactive ladder of sharp overrun flame pops, pressure shock rings and arcing sparks that fade as revs drop. Place at the tailpipe pointing along +x.',
   find: {
     en: ['exhaust pops', 'overrun bangs', 'backfire', 'tailpipe flame', 'anti-lag', 'rally exhaust', 'exhaust sparks', 'lift-off pop'],

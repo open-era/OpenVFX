@@ -272,6 +272,8 @@ export default defineEffect({
   id: 'ui.clapperboard-snap-sync',
   title: 'Clapperboard Snap Sync',
   category: 'ui',
+  kind: 'jolt',
+  objects: ['slate', 'arm'],
   use: 'Mark a take, scene start, cutscene cue or confirm action: a striped clapperboard arm lifts, blurs into a grey band as it swings down in a pale light arc, and snaps shut with sync sparks.',
   find: {
     en: ['clapperboard', 'slate', 'snap sync', 'film take', 'action cue', 'director slate', 'movie clap', 'scene start'],

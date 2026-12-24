@@ -346,6 +346,8 @@ export default defineEffect({
   id: 'vehicle.dyno-roller-run',
   title: 'Dyno Roller Run',
   category: 'vehicle',
+  kind: 'jolt',
+  objects: ['rollers', 'wheel'],
   source: 'dyno-roller-run/ramp-onto-dyno-rollers',
   use: 'A car wheel creeps up a low garage ramp and settles between two flush steel dyno rollers with a damped rock, wheel-seat groove glow, metallic sparks and bay dust. Place at the roller pit center.',
   find: {
