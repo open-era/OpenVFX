@@ -324,6 +324,8 @@ export default defineEffect({
   id: 'buff.power-gather-stance-aura',
   title: 'Power Gather Stance Aura',
   category: 'buff',
+  kind: 'glow',
+  objects: ['heelPrint'],
   use: 'A fighter presses their rear heel into packed earth to root a power-gathering stance, seeping warm light from beneath the sandal up to the ankle. Play it at the fighter\'s rear foot.',
   find: {
     en: [

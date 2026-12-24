@@ -298,6 +298,8 @@ export default defineEffect({
   id: 'ui.cooldown-ring-sweep',
   title: 'Cooldown Ring Sweep',
   category: 'ui',
+  kind: 'hud',
+  objects: ['dialRim', 'needle'],
   use: 'An ability is on cooldown: a graduated brass sextant dial and sweeping needle wipe clockwise over the icon, uncovering the revealed arc while shading the remaining wait, then snap bright when stopped.',
   find: {
     en: ['cooldown ring', 'cooldown sweep', 'clock wipe', 'ability cooldown', 'sextant dial', 'radial timer', 'recharge ring', 'skill cooldown'],

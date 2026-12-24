@@ -187,6 +187,18 @@ export default defineEffect({
       speed: 0.55,
       colors: ['#2dd4bf', '#134e4a', '#ccfbf1'],
     },
+    goldenSlackline: {
+      about: 'Golden rim light outlines a taut slackline as a long soft glow slides along it.',
+      colors: ['#ffd700', '#a86a12', '#fff3b0'],
+      speed: 0.85, glow: 1.15,
+      params: { span: 7, sag: 0.1, thickness: 0.3, turns: 10, travel: 0.74, tail: 0.65, flare: 0.42 },
+      parts: {
+        rope: { colors: { primary: '#d99b12', secondary: '#8f5d0b', accent: '#ffd84a' }, glow: 0.8 },
+        wake: { colors: { primary: '#ffe469', secondary: '#ffd13d', accent: '#fff5bd', core: '#fffbe6' }, glow: 1.6 },
+        pulse: { off: true },
+        arrival: { off: true },
+      },
+    },
   },
   build: fx => send(fx, false),
   reduced: fx => send(fx, true),

@@ -271,6 +271,8 @@ export default defineEffect({
   id: 'ice.ice-speedway-bike-slide',
   title: 'Ice Speedway Bike Slide',
   category: 'ice',
+  kind: 'trace',
+  objects: ['icePatch', 'tyre'],
   use: 'A studded rear speedway tyre grinds continuously across a frozen ice patch, carving bright scratch grooves and throwing an arcing roost of glittering ice chips and frost mist until stopped.',
   find: {
     en: ['ice speedway', 'studded tyre', 'ice slide', 'bike drift', 'ice chips', 'frost roost', 'ice groove', 'tire spray'],

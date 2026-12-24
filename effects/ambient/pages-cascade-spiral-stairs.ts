@@ -260,6 +260,11 @@ export default defineEffect({
       colors: ['#ff7fd0', '#6a2bff', '#7dfcff'],
       params: { pages: 8, pageSize: 0.3, spin: 1.55, dwell: 0.16, hop: 0.42, turns: 1.38, flutter: 0.35 },
     },
+    confetti: {
+      about: 'Tiny bright party confetti slides and skitters quickly down the stairs with low bounces and barely any rest.',
+      colors: ['#ff3b7f', '#ffd23f', '#3bceff', '#7dff5c'],
+      params: { pages: 8, pageSize: 0.28, spin: 1.6, dwell: 0.15, hop: 0.12, flutter: 0.15 },
+    },
   },
   build: fx => build(fx, false),
   reduced: fx => build(fx, true),

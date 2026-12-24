@@ -74,7 +74,7 @@ export default defineEffect({
     zh: ['滚动文字颗粒定格', '胶片字幕暂停', '片尾字幕滚动定格', '带噪点的停帧文字'],
   },
   events: ['level.complete', 'ui.ready'], needs: ['text'], timing: 'once', duration: 2.4,
-  extent: 2.08, kind: 'glyph', objects: [],
+  extent: 2.08, kind: 'glyph', objects: ['film'],
   params: {
     freezeAt: { default: 1.12, min: 0.72, max: 1.52, about: 'Seconds of scrolling before the caption stops.' },
     advance: { default: 3, min: 2, max: 5, about: 'Number of lines to feed through the frame.' },
@@ -90,6 +90,7 @@ export default defineEffect({
     newsreel: { about: 'A coarse monochrome print stops early and crackles slowly.', colors: ['#bed0d7', '#586273', '#f4e8d5'], params: { freezeAt: 0.78, grainSize: 0.03, grain: 0.31, boil: 6, holes: 6 } },
     microfilm: { about: 'A fine amber reader speeds through tightly spaced lines.', colors: ['#ffa531', '#b75928', '#ffec9a'], params: { advance: 5, letterSize: 0.6, spacing: 0.82, holes: 15, gauge: 0.09, grainSize: 0.01 } },
     slowCredits: { about: 'Two wide-spaced credits drift into a clean hold without a pause icon.', speed: 0.79, params: { advance: 2, spacing: 1.18, freezeAt: 1.5, grain: 0.09 }, parts: { pause: { off: true } } },
+    holesOnly: { about: 'Just two wide perforated film edges scroll past and freeze, with no caption, grain or pause mark.', speed: 1.15, params: { freezeAt: 1.52, advance: 5, holes: 15, gauge: 0.18, spacing: 1.19 }, parts: { caption: { off: true }, echoes: { off: true }, grain: { off: true }, pause: { off: true } } },
   },
   build: roll, reduced: roll,
 });

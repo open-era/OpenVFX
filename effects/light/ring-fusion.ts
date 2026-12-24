@@ -33,6 +33,10 @@ export default defineEffect({
       params: { gap: 1.2, width: 0.33, contact: 0.26, swell: 1.85, sparks: 25, spin: 1.16 } },
     compact: { about: 'A small, quick pair of close rings closes into a tight outline without debris.',
       scale: 0.7, speed: 1.45, params: { gap: 0.45, swell: 1.22, width: 0.28 }, parts: { sparks: { off: true } } },
+    runnerSwarm: { about: 'A dense swarm of fast bright runners and tight spinning loops rushes together into one compact white-hot knot.',
+      colors: ['#2ee6ff', '#ff3b9d', '#ffd166', '#fff8e8'], speed: 1.25, scale: 0.96, intensity: 1.15, glow: 1.02, particleSize: 1.16,
+      params: { radius: 0.8, gap: 0.66, width: 0.28, contact: 0.42, swell: 1.2, spin: 1.25, sparks: 26 },
+      parts: { sparks: { density: 1.4, size: 1.12, glow: 1.15 } } },
   },
   build(fx) {
     const { radius, gap, width, contact, swell, spin, sparks } = fx.p as Record<

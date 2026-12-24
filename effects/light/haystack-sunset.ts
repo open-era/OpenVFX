@@ -28,6 +28,11 @@ export default defineEffect({
       colors: ['#ff8565', '#53325c', '#ffd19f', '#fff5cd'], params: { sunX: 1.23, sunSize: 0.6, count: 4, spacing: 0.66, chaff: 6 } },
     windy: { about: 'Chaff blows across a broad field as the light races over low haystacks.',
       params: { chaff: 26, delay: 0.1, breadth: 2.85, height: 0.89, spacing: 0.94 }, wind: 1.2, speed: 1.3 },
+    harvestStubble: { about: 'Bare cut stubble furrows catch the low sun after the haystacks have been carried off.',
+      colors: ['#e8b345', '#d9b98a', '#ffe6a8', '#fff8dc'],
+      parts: { haystacks: { off: true } },
+      params: { count: 4, breadth: 2.85, height: 0.86, spacing: 0.94, sunlight: 1, delay: 0.1, sunSize: 1, chaff: 6 },
+      speed: 0.9 },
   },
   build(fx) {
     const { count, breadth, height, spacing, sunlight, delay, sunSize, sunX, chaff } = fx.p as Record<

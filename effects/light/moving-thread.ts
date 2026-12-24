@@ -124,6 +124,12 @@ export default defineEffect({
       colors: ['#e6f7ff', '#16305e', '#ffd27d', '#ffffff'], speed: 1.5, glow: 1.3,
       params: { count: 7, wings: 1, slack: 0.015, sway: 1.18, length: 5.2, radius: 0.29, width: 0.072, passes: 2 },
     },
+    harborLanterns: {
+      about: 'Warm amber lanterns sway slowly on sagging cords strung between dark boat hulls.',
+      colors: ['#ffd36e', '#a5521c', '#fff5cc', '#fffdf7'], speed: 0.5, glow: 1.28,
+      params: { count: 6, length: 5.8, sway: 0.44, slack: 0.3, width: 0.076, radius: 0.36, passes: 1, wings: 0 },
+      parts: { clasps: { colors: ['#ffd36e', '#1d3557', '#fff5cc'], size: 1.35 } },
+    },
   },
   build(fx) { stringLights(fx, false); },
   reduced(fx) { stringLights(fx, true); },

@@ -246,6 +246,8 @@ export default defineEffect({
   id: 'earth.clay-golem-drying-cracks',
   title: 'Clay Golem Drying Cracks',
   category: 'earth',
+  kind: 'creep',
+  objects: ['shell'],
   source: 'clay-golem-drying-cracks/clay-golem-sheen-dims-at-dusk',
   use: 'A wet clay golem torso dims patch by patch as dusk air draws out its glossy sheen, opening branching hairline cracks that shed dry clay crumbs.',
   find: {

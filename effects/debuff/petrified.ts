@@ -312,6 +312,8 @@ export default defineEffect({
   id: 'debuff.petrified',
   title: 'Petrified',
   category: 'debuff',
+  kind: 'creep',
+  objects: [],
   use: 'A character is turned to stone: play it at their feet while petrified and stop it when they break free.',
   find: {
     en: ['petrified', 'petrify', 'turned to stone', 'stone curse', 'statue', 'gorgon', 'medusa', 'rock shell', 'fossilize'],

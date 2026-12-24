@@ -221,6 +221,19 @@ export default defineEffect({
       speed: 1.12,
       params: { chips: 24, thaw: 0.46, pool: 0.75, mist: 5, rim: 0.04, wipe: 0.42 },
     },
+    warmingColours: {
+      about: 'A frozen turret that thaws slowly and warms from icy blue-white into glowing gold, peach and rose.',
+      colors: [
+        { at: 0, color: '#eaf9ff' },
+        { at: 0.22, color: '#45b6ff' },
+        { at: 0.5, color: '#ffb84a' },
+        { at: 0.78, color: '#ff7c40' },
+        { at: 1, color: '#ff4f80' },
+      ],
+      speed: 0.76,
+      glow: 1.05,
+      params: { thaw: 0.62, wipe: 0.6, pool: 1.12, rim: 0.062, drips: 32, mist: 22, chips: 9 },
+    },
   },
   build(fx) { draw(fx); },
 });

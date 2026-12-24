@@ -178,6 +178,8 @@ export default defineEffect({
   id: 'ice.welcome-ice-bucket',
   title: 'Hotel Welcome Ice Bucket',
   category: 'ice',
+  kind: 'grains',
+  objects: ['bucket'],
   use: 'Crushed ice pours into a polished silver hotel bucket, clinking and flashing specular glints across the metal walls before settling quietly in a chilled frost mist.',
   find: {
     en: ['ice bucket', 'silver bucket', 'ice cubes', 'ice pour', 'champagne bucket', 'hotel welcome', 'ice clink', 'frost bucket'],

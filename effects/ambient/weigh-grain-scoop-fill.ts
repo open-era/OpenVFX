@@ -251,6 +251,8 @@ export default defineEffect({
   id: 'ambient.weigh-grain-scoop-fill',
   title: 'Grain Scoop Measure Fill',
   category: 'ambient',
+  kind: 'grains',
+  objects: ['measure', 'scoop'],
   use: 'A market trader measures out dry grain: a worn ashwood scoop lifts and tips toward a hooped wooden bushel tub as a rattling ribbon of pale kernels pours in and settles into a small golden heap.',
   source: 'weigh-grain-scoop-fill/ashwood-scoop-tilt',
   find: {
@@ -300,6 +302,12 @@ export default defineEffect({
       about: 'Luminous cyan-silver crystal grain: narrow precise ribbon pouring into an oversize glowing measure.',
       colors: ['#67e8f9', '#1e3a5f', '#e0f2fe'],
       params: { measureSize: 1.4, ribbonWidth: 0.14, spillSpread: 0.25, heapFill: 1.2, kernelCount: 32 },
+    },
+    goldenSyrup: {
+      about: 'A wooden scoop tipping thick golden syrup: slow heavy amber ribbon pouring into a brimming tub with almost no dry dust.',
+      colors: ['#ffd700', '#8a4b00', '#fff3b0'],
+      speed: 0.85,
+      params: { tiltAngle: 0.55, ribbonWidth: 0.4, spillSpread: 0.2, kernelCount: 10, chaffDust: 0, heapFill: 1.2 },
     },
   },
   build(fx) {

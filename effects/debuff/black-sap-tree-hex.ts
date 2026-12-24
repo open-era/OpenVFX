@@ -277,6 +277,8 @@ export default defineEffect({
   id: 'debuff.black-sap-tree-hex',
   title: 'Black Sap Tree Hex',
   category: 'debuff',
+  kind: 'creep',
+  objects: ['ashTrunk', 'wardSeal'],
   use: 'Show a dark-folklore blight creeping up a cursed trunk or warded target as a ragged glossy sap stripe climbs from the roots until halted by a bound pale cloth.',
   find: {
     en: ['black sap', 'tree hex', 'bark curse', 'creeping blight', 'sap drip', 'ward cloth', 'dark rot', 'corrupted tree'],

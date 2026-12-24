@@ -165,6 +165,7 @@ export default defineEffect({
     pearl: { about: 'A heavy pearl of water hangs low on broad rose flutes.', params: { radius: 0.22, ribs: 7, slide: 1.22, trail: 0.83 }, parts: { shell: { colors: ['#ffe2ac', '#763355', '#ed8876'] } } },
     quickDrip: { about: 'A small bead slips quickly off a finely ribbed shell.', speed: 1.24, params: { ribs: 15, slide: 0.78, radius: 0.12, bend: -0.11, fall: 1.13 } },
     fruitRain: { about: 'Small rain beads slide down broad ripe fruit-coloured flutes and drip from the base.', params: { count: 5, ribs: 7, radius: 0.124, slide: 1.02, trail: 0.5, fall: 0.98, bend: 0.16 }, parts: { shell: { colors: ['#ffd766', '#9e2332', '#f26a2e'] } } },
+    coverDrip: { about: 'Drops run down a broad silver-rimmed cover and drip from its edge.', params: { span: 1.18, ribs: 7, count: 4, radius: 0.165, slide: 0.9, trail: 0.62, fall: 1.08, bend: 0 }, parts: { shell: { colors: ['#e8edf2', '#3f4a56', '#8a97a3'] } } },
   },
   build: runoff(false), reduced: runoff(true),
 });

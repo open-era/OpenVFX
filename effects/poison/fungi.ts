@@ -13,6 +13,8 @@ export default defineEffect({
   id: 'poison.fungi',
   title: 'Spore dust plume',
   category: 'poison',
+  kind: 'vapour',
+  objects: ['cap'],
   use: 'A ripe mushroom is tapped, stepped on or struck: play it on the cap and a dense plume of spores bursts from the gills, specks catching the light, and rolls away.',
   find: {
     en: ['spore plume', 'mushroom puff', 'spore cloud', 'puffball', 'fungus burst', 'mushroom tap', 'dust plume', 'spores', 'toadstool'],

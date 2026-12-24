@@ -349,6 +349,20 @@ export default defineEffect({
         sunBar: { off: true }, stepLight: { off: true }, hoistRope: { off: true },
       },
     },
+    blindSlit: {
+      about: 'A thin blade of morning light slipping under a lowered wide blind as it lifts off the threshold.',
+      colors: ['#ffd98c', '#2a2f3a', '#ffab5e'],
+      params: {
+        shutterCount: 1, hoistSpeed: 0.62, ropeSlack: 0.1, frameWidth: 3.8, shutterHeight: 2.45,
+        beamReach: 1.9, rattleDust: 0, sunMotes: 10,
+      },
+      speed: 0.92,
+      glow: 0.95,
+      parts: {
+        sunBar: { stretch: [1, 0.26], offset: [0, -1.023] },
+        stepLight: { stretch: [1.55, 0.22], offset: [0, 0.746], opacity: 0.82 },
+      },
+    },
   },
   build(fx) {
     shopShutterRise(fx, false);

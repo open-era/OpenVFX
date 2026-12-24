@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'once', duration: 2.25, extent: 2.22, extentMax: 3.12,
-  center: [0, -0.64], kind: 'spray', objects: ['spring', 'polish'], elemental: true,
+  center: [0, -0.64], kind: 'drops', objects: ['spring', 'polish'], elemental: true,
   params: {
     turns: { default: 5, min: 3, max: 7, about: 'Number of turns that collect and shed water.' },
     span: { default: 3.36, min: 2.75, max: 4.6, about: 'Length of the spring along its axis.' },
@@ -29,6 +29,9 @@ export default defineEffect({
       params: { turns: 7, radius: 0.5, gauge: 0.12, bead: 0.1, gather: 0.3 } },
     silver: { about: 'Three broad silver loops release slow beads of condensation.', colors: ['#a1c5dd', '#344756', '#ebf9ff'],
       params: { turns: 3, radius: 0.93, span: 3.8, gather: 0.58, pull: 7 }, speed: 0.8 },
+    wetRope: { about: 'A thick coiled rope hangs soaked and lets slow drops fall from each loop.', colors: ['#b89c6c', '#5c4a30', '#e8d9b0'],
+      parts: { drops: { colors: '#6fc8e8' }, beads: { colors: '#6fc8e8' } },
+      params: { turns: 3, gauge: 0.24, radius: 0.88, bead: 0.168, gather: 0.52, pull: 9 }, speed: 0.9 },
   },
   build(fx) {
     const { turns, span, radius, gauge, bead, gather, pull } = fx.p as Record<

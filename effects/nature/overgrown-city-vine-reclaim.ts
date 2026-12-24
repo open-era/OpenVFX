@@ -326,6 +326,8 @@ export default defineEffect({
   id: 'nature.overgrown-city-vine-reclaim',
   title: 'Overgrown City Vine Reclaim',
   category: 'nature',
+  kind: 'growth',
+  objects: ['towerFrame'],
   use: 'Ivy climbs a dead rusted gasworks iron tower in a slow spiral, flashing pale green as each leaf unfurls while rust flakes fall away. Place it at the base of a structure or bound target and stop it when the overgrowth recedes.',
   find: {
     en: ['overgrown vines', 'ivy spiral', 'gasworks tower', 'vine reclaim', 'climbing ivy', 'rusted lattice', 'nature overgrowth', 'entangle vines'],

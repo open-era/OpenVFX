@@ -213,6 +213,16 @@ export default defineEffect({
       about: 'Only the springs: no drawer, no gear and no dust.',
       parts: { drawer: { off: true }, gear: { off: true }, dust: { off: true }, bench: { off: true } },
     },
+    hazeSettle: {
+      about: 'A drawer tips slowly open and a pale haze billows and parts around the springs as they settle gently in place.',
+      colors: { primary: '#b79667', secondary: '#9e9583', accent: '#d8cbb0', core: '#f7efdc' },
+      speed: 0.68,
+      params: { springCount: 20, drawerTilt: 38, bounceKeep: 0.22, springSize: 0.85, rollDrag: 3.8, gearSize: 0.85, pourTime: 0.9, heap: 0.65 },
+      parts: {
+        dust: { size: 5.2, density: 4, opacity: 0.75, glow: 3, offset: [0.3, 1.1], brightness: 1.2, delay: -0.1, speed: 0.85, stretch: [1.3, 1] },
+        springs: { density: 0.6 },
+      },
+    },
   },
   build(fx) {
     spill(fx, false);

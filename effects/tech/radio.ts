@@ -74,6 +74,8 @@ export default defineEffect({
   id: 'tech.radio',
   title: 'Radio dial',
   category: 'tech',
+  kind: 'hud',
+  objects: ['dial'],
   use: 'A radio, scanner or signal tuner is searching for a station. Play it over the device and stop it when the player locks on or turns it off.',
   find: {
     en: ['radio', 'tuner', 'dial', 'scanning', 'station', 'static', 'signal search', 'frequency'],

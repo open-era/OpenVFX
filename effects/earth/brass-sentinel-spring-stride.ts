@@ -406,6 +406,8 @@ export default defineEffect({
   id: 'earth.brass-sentinel-spring-stride',
   title: 'Brass Sentinel Spring Stride',
   category: 'earth',
+  kind: 'jolt',
+  objects: ['ratchet', 'coils'],
   source: 'brass-sentinel-spring-stride/brass-sentinel-mainspring-squat',
   use: 'A clockwork golem or spring-legged automaton compresses its coiled mainspring legs and launches off flagstones in a powerful stride. Place at the character\'s feet.',
   find: {

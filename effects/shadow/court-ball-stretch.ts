@@ -31,6 +31,9 @@ export default defineEffect({
       params: { length: 1.46, angle: 0.21, depth: 0.75, radius: 0.63, travel: 0.37, stripe: 0.05 }, speed: 1.3 },
     street: { about: 'A small bright ball casts a narrow shadow directly onto the game surface.',
       parts: { court: { off: true } }, params: { radius: 0.4, depth: 0.43, angle: -0.29, channel: 0.063 }, colors: ['#ef6134', '#372455', '#ffda7c'] },
+    bronzeChime: { about: 'A large smooth bronze orb gleams in low sunset light while its long shadow stretches across warm boards.',
+      colors: ['#d18e3f', '#4a2516', '#ffe0a0'],
+      params: { radius: 0.64, length: 2.9, depth: 0.7, angle: -0.26, travel: 0.72, boards: 13, stripe: 0.038, channel: 0.026 }, speed: 0.62 },
   },
   build(fx) {
     const { radius, length, depth, angle, travel, boards, stripe, channel } = fx.p as Record<

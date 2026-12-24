@@ -259,6 +259,8 @@ export default defineEffect({
   id: 'ui.map-ping',
   title: 'Map ping',
   category: 'ui',
+  kind: 'rings',
+  objects: ['pin'],
   use: 'A player pings a spot on the map to alert teammates: place it at the pinged point on the ground.',
   find: {
     en: ['map ping', 'ping', 'alert pin', 'callout', 'teammate ping', 'tactical marker', 'signal beacon', 'spot ping'],

@@ -269,6 +269,8 @@ export default defineEffect<Params>({
   id: 'earth.cairn-stone-stack-rises',
   title: 'Cairn Stone Stack Rises',
   category: 'earth',
+  kind: 'debris',
+  objects: ['pebbles'],
   source: 'cairn-stone-stack-rises/shore-pebble-sort-tide',
   use: 'When river pebbles roll down a sloping shore into sorted cairn piles and catch the wet rim light before the next wave covers them.',
   find: {

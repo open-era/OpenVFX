@@ -386,6 +386,8 @@ export default defineEffect({
   id: 'reward.treasure-chest-open-glow',
   title: 'Treasure Chest Open Glow',
   category: 'reward',
+  kind: 'glow',
+  objects: ['hinges'],
   use: 'A treasure chest lid shivers at its hinges and bursts open with warm treasure light: place it on the chest lip when the player opens it.',
   find: {
     en: ['treasure chest', 'chest open', 'loot box', 'reward glow', 'lid tremor', 'gold burst', 'hinge', 'jackpot'],

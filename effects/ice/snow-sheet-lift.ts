@@ -79,6 +79,13 @@ export default defineEffect({
       particleSize: 1.18,
       parts: { sheet: { off: true }, powder: { size: 1.28, offset: [0.1, -0.18] } },
     },
+    risingSlabs: {
+      about: 'Thick snow slabs heave straight upward off the ridge in a clean, steep lift with almost no curl or sideways drift.',
+      colors: ['#ffffff', '#b8d8f5', '#3d5f8a', '#eaf7ff'],
+      params: { width: 2.7, height: 1.5, lift: 1.6, curl: 0.45, peel: 0.36, flakes: 30, drift: 0.4, shell: 0, heave: 0 },
+      speed: 0.9,
+      glow: 0.85,
+    },
   },
   build(fx) {
     const { width, height, lift, curl, peel, flakes, drift, shell, heave } = fx.p as Record<Params, number>;

@@ -90,6 +90,8 @@ export default defineEffect({
   id: 'holy.byzantine-sacred',
   title: 'Gold ground glow',
   category: 'holy',
+  kind: 'glow',
+  objects: ['border', 'figure', 'lamp'],
   use: 'A gilded icon panel whose gold turns from dull ochre to a sheet of light as the view shifts; mark a shrine, an objective or a blessed target with it.',
   find: {
     en: ['gold leaf', 'icon', 'byzantine', 'gilded panel', 'gold glow', 'golden light', 'shrine', 'relic', 'mosaic', 'blessed', 'halo', 'objective marker'],

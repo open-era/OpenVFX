@@ -51,6 +51,13 @@ export default defineEffect({
       colors: ['#af66e0', '#392163', '#ffbf53', '#fffbe0'],
       params: { radius: 1.91, glint: .34, count: 7, ribs: 8 }, speed: 1.28,
     },
+    dancingBead: {
+      about: 'A tight cluster of bright white-gold beads flashes quick star points like one dancing bead of light.',
+      colors: ['#ffd75e', '#e0721c', '#fff7cc', '#ffffff'],
+      parts: { shell: { off: true }, glints: { size: 1.4 } },
+      params: { radius: 1.14, count: 4, bead: .18, glint: .34, sweep: .48, spread: .8, ribs: 8 },
+      speed: 1.75, glow: 2.2,
+    },
   },
   build(fx) {
     const { radius, ribs, count, bead, glint, sweep, spread } = fx.p;

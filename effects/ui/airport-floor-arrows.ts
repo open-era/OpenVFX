@@ -146,6 +146,8 @@ export default defineEffect({
   id: 'ui.airport-floor-arrows',
   title: 'Airport Floor Arrows',
   category: 'ui',
+  kind: 'glyph',
+  objects: ['lane', 'guide'],
   source: 'airport-floor-arrows/ochre-arrow-stencil-fill',
   use: 'Directional wayfinding arrows stencil onto the floor one after another from tip to tail, catch a thin dry sheen and scuff lightly along the edges; point along the route.',
   find: {

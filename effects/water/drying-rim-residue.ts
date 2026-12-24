@@ -32,6 +32,7 @@ export default defineEffect({
     caramelApple: { about: 'Thick golden caramel drips set around a round apple.', colors: ['#f2ae3c', '#8a4a13', '#ffe9a6'], params: { radius: 1.14, depth: 0.56, band: 0.22, run: 0.28, count: 6, dryTime: 0.62, grain: 0.32 } },
     condensation: { about: 'Pale cold dew beads gather around the lip and shrink away as they evaporate.', colors: ['#a8eeff', '#1f6480', '#f5feff'], params: { count: 8, radius: 1.62, depth: 0.6, band: 0.21, run: 0.09, dryTime: 0.38, grain: 0.25 }, parts: { crust: { off: true } } },
     inkRing: { about: 'Dark blue-black ink dries into a broad grainy ring inside a wide bowl with no drips down the side.', colors: ['#263b73', '#0c1229', '#5a78b8'], params: { radius: 1.86, depth: 0.74, band: 0.22, grain: 1.35, dryTime: 0.6, run: 0.09, count: 3 }, parts: { runs: { off: true } } },
+    cocoaStain: { about: 'A matte cocoa-brown ring darkens slowly inside a mug with no drips down the outside.', colors: ['#5c2e17', '#211008', '#87552f'], params: { radius: 1.72, depth: 0.68, band: 0.22, grain: 1.3, dryTime: 0.66 }, parts: { runs: { off: true } } },
   },
   build(fx) {
     const { radius, depth, band, dryTime, count, run, grain } = fx.p as Record<Control, number>;

@@ -41,6 +41,17 @@ export default defineEffect({
       },
       params: { height: 0.21, spread: 0.84, roll: 0.25, speed: 0.6, radius: 1.95, depth: 0.59, grain: 2, count: 16 },
     },
+    puddleRoll: {
+      about: 'Cold blue rain puddles slosh and roll across wet planks in a low spreading sheet.',
+      parts: {
+        boards: { colors: ['#4a3626', '#7a5a3c', '#a67e55'] },
+        bank: { colors: ['#1c5f8f', '#4fb0d4', '#e2f7fc'], brightness: 1.12, saturation: 1.15 },
+        eddies: { colors: ['#123f63', '#2f86ad', '#a9e0ef'], brightness: 1.08 },
+        wisps: { colors: ['#d8f2fb', '#7cc4e4', '#f4fcff'], size: 1.0 },
+      },
+      params: { height: 0.23, spread: 0.84, roll: 1.65, speed: 1.2, count: 12, depth: 0.52 },
+      speed: 1.05,
+    },
   },
   build(fx) {
     const { radius, depth, grain, spread, height, roll, speed } = fx.p;

@@ -215,6 +215,8 @@ export default defineEffect({
   id: 'vehicle.push-start-crew-run',
   title: 'Push Start Crew Run',
   category: 'vehicle',
+  kind: 'spray',
+  objects: [],
   use: 'Four pit-crew members plant their shoulders into a racing car bumper on warm tarmac, kicking staggered heel dust and grit back toward the pit wall as the wheels roll forward. Place behind the rear bumper facing travel.',
   find: {
     en: [

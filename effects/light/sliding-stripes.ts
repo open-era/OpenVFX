@@ -69,6 +69,16 @@ export default defineEffect({
       speed: 0.45,
       glow: 0.8,
     },
+    moire: {
+      about: 'Two angled sets of blind slats slide across each other, forming drifting moire interference bands.',
+      colors: ['#ffdf9c', '#10131c', '#e0a85a', '#fff3d0'],
+      params: { count: 8, tilt: 0.18, width: 0.46, smear: 0.18, travel: 1, widen: 0, radius: 2.2 },
+      parts: {
+        shadows: { rotation: 0.16, speed: 2 },
+        afterglow: { off: true },
+        stripes: { rotation: -0.12, speed: 1, opacity: 0.66 },
+      },
+    },
   },
   build(fx) { project(fx, false); },
   reduced(fx) { project(fx, true); },

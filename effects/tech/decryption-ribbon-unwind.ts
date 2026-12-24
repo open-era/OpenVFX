@@ -219,6 +219,8 @@ export default defineEffect({
   id: 'tech.decryption-ribbon-unwind',
   title: 'Decryption Ribbon Unwind',
   category: 'tech',
+  kind: 'orbit',
+  objects: ['spoolCore'],
   source: 'decryption-ribbon-unwind/vellum-sigil-helix-coil',
   use: 'A sigil-printed strip of pale vellum winds and tightens in a helix around a spinning spool until its symbols merge into one unified spiral cipher band.',
   find: {

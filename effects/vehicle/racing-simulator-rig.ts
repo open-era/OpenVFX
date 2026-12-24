@@ -355,6 +355,8 @@ export default defineEffect({
   id: 'vehicle.racing-simulator-rig',
   title: 'Racing Simulator Rig',
   category: 'vehicle',
+  kind: 'jolt',
+  objects: ['basePlate', 'actuators', 'seatFrame'],
   use: 'Play on a racing simulator cockpit or hydraulic vehicle seat while braking: the frame dips forward over telescoping actuators with a servo whine, then rocks back in a damped wobble on release.',
   find: {
     en: ['racing simulator', 'sim rig', 'motion platform', 'brake pitch', 'hydraulic actuator', 'cockpit dip', 'damped wobble', 'bucket seat'],

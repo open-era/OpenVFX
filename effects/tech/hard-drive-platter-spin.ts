@@ -308,6 +308,8 @@ export default defineEffect({
   id: 'tech.hard-drive-platter-spin',
   title: 'Hard Drive Platter Spin',
   category: 'tech',
+  kind: 'orbit',
+  objects: ['platter', 'readArm'],
   source: 'hard-drive-platter-spin/platter-first-motor-kick',
   use: 'A magnetic hard-drive platter jolts as its motor engages, sweeps a sheen around its rim, steps faster and faster until its ring tracks smear, and swings its read arm onto the disc. Play it on terminal boots, data caches or tech locks.',
   find: {

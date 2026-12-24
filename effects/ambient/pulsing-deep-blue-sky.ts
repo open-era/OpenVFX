@@ -61,6 +61,8 @@ export default defineEffect({
       colors: ['#20e6d2', '#3245ae', '#a2ffd7', '#f7ffff'], params: { horizon: -0.48, stars: 0.9, pulse: 0.48 }, parts: { clouds: { off: true } } },
     stormfront: { about: 'Rapid violet swells behind tall banks of cloud for approaching bad weather.',
       colors: ['#987aff', '#4b32ae', '#ff9edf'], params: { beats: 3, pulse: 1, clouds: 0.64, drift: 0.46, stars: 0.18 } },
+    billowWaves: { about: 'Tall sea-blue billow clouds roll in slow waves under sparse stars for a ship deck at night.',
+      colors: ['#4aa8ff', '#0e2a5c', '#8ff0d8', '#f2fff6'], params: { beats: 1, pulse: 1, reach: 1.9, horizon: -0.62, clouds: 0.66, stars: 0.16, drift: 0.48 } },
   },
   build: sky(false), reduced: sky(true),
 });

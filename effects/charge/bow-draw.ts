@@ -291,6 +291,13 @@ export default defineEffect({
       shake: 0,
       zoom: 0,
     },
+    guideflash: {
+      about: 'A bright arrow-shaft guide line flash: long, tightly paired crimson rails sweep back fast from a compact white tip glint with no halo.',
+      colors: ['#ff3b60', '#9e0b36', '#fff0f2'],
+      params: { starSize: 0.42, fillTime: 0.35, shaftLength: 2.8, sightSpread: 0.08, sharpness: 1.2, motes: 14, pulseSize: 0.55 },
+      parts: { glow: { off: true }, sight: { size: 1.8 } },
+      speed: 1.25,
+    },
   },
   build(fx) {
     make(fx, false);

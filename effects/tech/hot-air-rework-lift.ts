@@ -358,6 +358,8 @@ export default defineEffect({
   id: 'tech.hot-air-rework-lift',
   title: 'Hot Air Rework Lift',
   category: 'tech',
+  kind: 'shimmer',
+  objects: ['nozzleThroat'],
   use: 'A hot-air rework nozzle warms over a circuit board, bathing the bench in glowing heat and drifting embers until stopped.',
   find: {
     en: ['hot air rework', 'soldering nozzle', 'heat gun', 'heater coil', 'throat ember', 'pcb rework', 'thermal jet', 'workbench'],

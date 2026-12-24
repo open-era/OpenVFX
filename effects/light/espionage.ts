@@ -80,6 +80,12 @@ export default defineEffect({
         glow: { offset: [0, -1.5], stretch: [1.1, 1.25] },
       },
     },
+    greenGlass: {
+      about: 'A secret message shows through a translucent pane of green glass, dark emerald ink standing out on frosted mint panes under a pale green lamp.',
+      colors: ['#0a3d2b', '#7fe0b6', '#d8fff0', '#2c8a64'],
+      params: { warmth: 0.5, reveal: 0.45, inkDepth: 0.8, sheet: 1.1, pen: 1.1, tilt: -0.04, haze: 16 },
+      parts: { paper: { opacity: 0.62 }, glow: { opacity: 0.35 } },
+    },
   },
   build(fx) {
     const S = fx.p.sheet;

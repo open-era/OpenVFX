@@ -104,6 +104,7 @@ export default defineEffect({
     sleeve: { about: 'A narrow strip of drenched sleeve twists under a tug.', stretch: [1, 0.56], params: { bow: 0.36, folds: 2.7, reach: 1.3 }, colors: ['#369ca6', '#123950', '#94efe2'] },
     ironedRings: { about: 'Dense circular wrinkles in damp linen flatten as a slow pressing pass smooths them away.', speed: 0.7, params: { folds: 4.2, bow: 0.37, amplitude: 0.038, travelSpeed: 1.1, sheen: 0.4, reach: 1.5 }, colors: ['#ded5c2', '#6e6455', '#fbf5e6'] },
     wetsuitSheen: { about: 'Bright wet highlights sweep fast across a taut, dark neoprene wetsuit panel.', speed: 1.25, stretch: [0.64, 1.28], params: { folds: 2.8, bow: 0.04, amplitude: 0.035, sheen: 1, travelSpeed: 3.8 }, colors: { primary: '#102436', secondary: '#040a10', accent: '#aee6ff', core: '#ffffff' }, parts: { beads: { off: true } } },
+    stripedShirt: { about: 'Bright wet glints run down the bold vertical stripes of a taut, soaked shirt.', speed: 1.12, stretch: [0.84, 1.22], params: { reach: 1.5, folds: 5, bow: 0.05, amplitude: 0.05, travelSpeed: 2.8, sheen: 1 }, colors: { primary: '#eefaff', secondary: '#0f3557', accent: '#8ff2ff', core: '#ffffff' }, parts: { beads: { off: true } } },
   },
   build(fx) { drape(fx, false); },
   reduced(fx) { drape(fx, true); },

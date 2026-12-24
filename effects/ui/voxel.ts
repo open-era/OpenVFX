@@ -217,6 +217,8 @@ export default defineEffect({
   id: 'ui.voxel',
   title: 'Ghost cube preview',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   source: 'voxel/ghost-cube-preview',
   use: 'A translucent cube hovers over the cell the player is aiming at, tints green where a block fits and hops to the next cell with a flash; aim it with handle.aim and set fit to 0 where it does not.',
   find: {

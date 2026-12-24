@@ -119,6 +119,17 @@ export default defineEffect({
       },
       glow: 1.25, intensity: 1.05, speed: 1.15,
     },
+    warmUplights: {
+      about: 'Three warm amber stage lights slowly rise from the floor and fan upward through drifting haze.',
+      colors: ['#ff9d3d', '#9c3f18', '#ffc978', '#ffe8bd'],
+      params: { count: 3, spacing: 1.42, sweep: 1.18, width: 0.7, haze: 1.72, depth: 0.48 },
+      parts: {
+        shafts: { rotation: Math.PI, offset: [0, 4], glow: 0.95 },
+        flares: { offset: [0, -4], size: 1.7, glow: 1.1 },
+        pools: { rotation: Math.PI, size: 0.62, opacity: 0.46 },
+      },
+      glow: 1.15, speed: 0.4, intensity: 1.0,
+    },
     ventUplight: {
       about: 'A single beam rises from a glowing floor vent and sways up through thick vent haze.',
       colors: ['#8ff5cf', '#1e6f66', '#d6fff2', '#f4fffb'],

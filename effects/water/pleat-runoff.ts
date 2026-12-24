@@ -106,6 +106,16 @@ export default defineEffect({
       colors: ['#7f9fc9', '#1c2a4a', '#b9d3f2', '#eef6ff'],
       params: { folds: 8, span: 1.1, flare: 0.08, count: 8, radius: 0.125, slide: 1.57, trail: 0.18, bend: -0.06 },
     },
+    whiteBlock: {
+      about: 'Glistening clear beads slide down a wide straight chalk-white block with a few faint vertical flutes.',
+      speed: 1.1,
+      colors: ['#ffffff', '#e8eeef', '#ffffff', '#ffffff'],
+      parts: {
+        droplets: { colors: ['#e9f8ff', '#5d9bc2', '#ffffff'], size: 1.06 },
+        tracks: { colors: ['#eaf6fc', '#9cc9dd', '#ffffff'], opacity: 0.85 },
+      },
+      params: { folds: 5, span: 1.96, flare: 0.08, count: 6, radius: 0.24, slide: 1.25, trail: 0.28, bend: 0 },
+    },
   },
   build: slideDown(false), reduced: slideDown(true),
 });

@@ -255,6 +255,11 @@ export default defineEffect({
       colors: ['#b8bfc4', '#8f5f68', '#ffc98a', '#fff7ea'],
       params: { sweepSpeed: 1.05, markGlow: 1.6, notchCount: 9, rodLength: 3.35, clothWidth: 1.02, slideTravel: 0.7, glintCount: 28, lintCount: 6 },
     },
+    glowVeins: {
+      about: 'A dark heartwood rod threaded with luminous green-gold veins that glow along the grain as the carved notches light in turn.',
+      colors: ['#8a5630', '#331d10', '#c8ff5a', '#f4ffd0'],
+      params: { sweepSpeed: 0.68, markGlow: 1.8, notchCount: 11, rodLength: 3.55, clothWidth: 0.85, slideTravel: 0.35, glintCount: 12, lintCount: 2 },
+    },
   },
   build(fx) {
     measureRodSweep(fx, false);

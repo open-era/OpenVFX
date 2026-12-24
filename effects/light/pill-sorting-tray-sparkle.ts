@@ -139,6 +139,8 @@ export default defineEffect({
   id: 'light.pill-sorting-tray-sparkle',
   title: 'Pill Sorting Tray Sparkle',
   category: 'light',
+  kind: 'rim',
+  objects: ['tray', 'compartment'],
   use: 'A daily routine begins: the Monday compartment at the left end of a seven-slot plastic organiser tray warms from dark into a steady glow that creeps around the inner lid rim while the other six stay dim.',
   find: {
     en: [

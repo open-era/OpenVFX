@@ -287,6 +287,8 @@ export default defineEffect({
   id: 'impact.spinning-back-kick-slipstream',
   title: 'Spinning Back Kick Slipstream',
   category: 'impact',
+  kind: 'vortex',
+  objects: [],
   source: 'spinning-back-kick-slipstream/pivot-heel-grip-spark',
   use: 'A fighter plants their pivot foot into the mat to launch a spinning back kick, kicking up flaring grit specks and a rotational slipstream around the exact turn point.',
   find: {

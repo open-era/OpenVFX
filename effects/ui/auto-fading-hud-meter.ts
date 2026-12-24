@@ -56,6 +56,19 @@ export default defineEffect({
       colors: ['#b46bff', '#402a7a', '#f2dcff'],
       params: { cells: 10, level: 0.5, span: 4.4, height: 0.58, gap: 0.16, marker: 0.24, idle: 1.4 },
     },
+    batteryDrain: {
+      about: 'An upright green battery stack whose segments drain from top to bottom as its charge runs out.',
+      colors: ['#9dff4f', '#1f5c36', '#f1ffc4'],
+      reverse: true, speed: 0.62,
+      parts: {
+        frame: { speed: 0.13, rotation: Math.PI / 2 },
+        track: { speed: 0.13, rotation: Math.PI / 2 },
+        charge: { speed: 0.13, rotation: Math.PI / 2 },
+        pointer: { speed: 0.13, rotation: Math.PI / 2 },
+        timer: { speed: 0.13, rotation: Math.PI / 2 },
+      },
+      params: { cells: 10, level: 1, span: 3.8, height: 0.6, gap: 0.18, idle: 1.6, marker: 0.2 },
+    },
   },
   build(fx) {
     const { level, cells, span, height, gap, idle, marker } = fx.p as Record<

@@ -44,6 +44,13 @@ export default defineEffect({
       parts: { stitches: { off: true } },
       stretch: [0.28, 1],
     },
+    roseVeil: {
+      about: 'A soft rose dye diffuses evenly up smooth pale veil cloth with no binding or stitches.',
+      colors: ['#e987a1', '#9c3355', '#ffc2d4', '#fbe6ea'],
+      opacity: 0.82,
+      params: { pleats: 2, drape: 0.045, reach: 1.12, speed: 0.65, fray: 0.08, soak: 0.76 },
+      parts: { binding: { off: true }, stitches: { off: true } },
+    },
   },
   build(fx) {
     const { radius, pleats, drape, reach, speed, fray, soak, stitches } = fx.p as Record<

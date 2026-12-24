@@ -225,6 +225,8 @@ export default defineEffect({
   id: 'ui.eye-chart-letter-reveal',
   title: 'Eye Chart Letter Reveal',
   category: 'ui',
+  kind: 'glyph',
+  objects: ['woodenTable', 'letterCard'],
   use: 'Play when revealing a vision check, optotype card or graded inspection list: a printed card with shrinking rows of capitals settles into crisp focus as a soft lamp light glides across it.',
   find: {
     en: ['eye chart', 'snellen', 'letter card', 'optotype', 'shrinking rows', 'lamp sweep', 'vision test', 'wooden table'],

@@ -16,8 +16,8 @@ export default defineEffect({
   release: 0.65,
   extent: 4,
   extentMax: 5.5,
-  kind: 'fog',
-  objects: ['stars', 'starlight'],
+  kind: 'shimmer',
+  objects: [],
   params: {
     radius: { default: 4, min: 2.5, max: 5.5, about: 'Half the span of the sky in world units.' },
     count: { default: 6, min: 4, max: 8, about: 'Number of faint star cells per sky radius.' },
@@ -43,6 +43,12 @@ export default defineEffect({
       colors: ['#63b7ed', '#474cbd', '#b6f4ff', '#f1faff'],
       params: { ripple: 8.5, count: 8, depth: 0.23, size: 0.8, travel: 0.65 },
       speed: 0.72,
+    },
+    warmFade: {
+      about: 'A slow golden amber haze rolls up and fades away to clear the night stars.',
+      colors: ['#ffc069', '#d9742e', '#ffe4ad', '#fffaf0'],
+      params: { depth: 0.34, travel: 0.58, ripple: 3.9, count: 5, size: 1.05, bend: 1.1 },
+      speed: 0.5,
     },
   },
   build(fx) { sky(fx, false); },

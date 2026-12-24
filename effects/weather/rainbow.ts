@@ -483,6 +483,11 @@ export default defineEffect({
       about: 'A compact rainbow over a fountain or garden, about half the size with slender bands.',
       params: { radius: 2, width: 0.75, mist: 0.5, sparkles: 6 },
     },
+    village: {
+      about: 'A broad, bright classic rainbow arching full horizon to horizon over a village skyline after rain, with soft mist at its feet.',
+      colors: ['#ff5a4e', '#ffd23f', '#38d39f'], glow: 1.05,
+      params: { radius: 4.8, span: 1, width: 1.1, strength: 1.05, doubleArc: 0.7, shimmer: 1.3, sparkles: 14, mist: 1.2 },
+    },
   },
   build(fx) {
     make(fx, false);

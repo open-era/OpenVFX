@@ -263,6 +263,8 @@ export default defineEffect({
   id: 'trail.jab-cross-rhythm-streaks',
   title: 'Jab Cross Rhythm Streaks',
   category: 'trail',
+  kind: 'trail',
+  objects: [],
   use: 'A shadowboxing combination snaps out along +x, stacking glowing jab-and-cross streaks into a rhythmic rising ladder that dissolves and repeats.',
   find: {
     en: ['jab cross rhythm streaks', 'boxing jab trail', 'shadowbox ladder', 'punch streaks', 'combo trails', 'boxing glove flash', 'martial rhythm'],

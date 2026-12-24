@@ -280,6 +280,8 @@ export default defineEffect({
   id: 'light.will-o-wisp-lure-lights',
   title: 'Will-o-Wisp Lure Lights',
   category: 'light',
+  kind: 'glow',
+  objects: ['reeds'],
   use: 'A ghostly marsh lure light hovers and bobs over dusk reeds or swamp water to guide or tempt the player; play over the water surface and stop it when the wisp vanishes.',
   find: {
     en: [
@@ -384,6 +386,14 @@ export default defineEffect({
       about: 'A vivid emerald fen swarm: oversized dancing flame orb with three orbiting twins and dense rising spores.',
       colors: ['#66ff9e', '#145940', '#b8ff52'],
       params: { wispSize: 0.82, companions: 3, motes: 38, bobHeight: 0.88, swayWidth: 0.95 },
+    },
+    gentleGhost: {
+      about: 'A pale spectral ghost-light drifting slowly and gently bobbing in place over bare ground with a soft steady glow.',
+      colors: ['#e6f4ff', '#9cc2e6', '#ffffff'],
+      speed: 0.7,
+      params: { bobHeight: 0.5, swayPeriod: 2, glowDim: 0.08, swayWidth: 0.22, wispSize: 0.66, reedHeight: 0.72, companions: 0, motes: 8 },
+      parts: { reeds: { off: true } },
+      volume: 0.8,
     },
   },
   build(fx) {

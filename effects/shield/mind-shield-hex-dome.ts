@@ -296,6 +296,8 @@ export default defineEffect({
   id: 'shield.mind-shield-hex-dome',
   title: 'Mind Shield Hex Dome',
   category: 'shield',
+  kind: 'wave',
+  objects: [],
   source: 'mind-shield-hex-dome/psyward-brow-comb-unfold',
   use: 'Pale hexagons unfold cell by cell across a curved brow visor with crisp ticks of light, lock with a psychic arc, and sink smoothly beneath the skin.',
   find: {

@@ -234,6 +234,8 @@ export default defineEffect({
   id: 'ice.ice-skylight-ocean-pit',
   title: 'Ice skylight ocean pit',
   category: 'ice',
+  kind: 'creep',
+  objects: ['well'],
   use: 'A round skylight opening cut into pack ice over deep glowing water, with crystalline frost creeping inward from the rim and bubbles rising from below. Place it on the ice surface and stop it when the hole seals.',
   find: {
     en: ['ice skylight', 'ocean pit', 'ice hole', 'frost creep', 'rime rim', 'frozen lake hole', 'pack ice', 'glacial well', 'ice opening'],

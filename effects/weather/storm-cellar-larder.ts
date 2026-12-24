@@ -279,6 +279,8 @@ export default defineEffect({
   id: 'weather.storm-cellar-larder',
   title: 'Storm Cellar Larder',
   category: 'weather',
+  kind: 'drops',
+  objects: ['pickleJar'],
   use: 'A quart preserving jar holds a miniature rain cloud behind the glass while droplets drift up the walls and rain falls into the bottom pool.',
   find: {
     en: ['rain jar', 'storm jar', 'weather jar', 'pickle jar', 'cellar larder', 'cloud in a jar', 'bottled rain', 'terrarium rain'],

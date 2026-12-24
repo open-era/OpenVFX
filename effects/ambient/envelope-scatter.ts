@@ -33,6 +33,10 @@ export default defineEffect({
     fabricScraps: { about: 'Several small cloth offcuts in sage, dusty rose and plum twist down in a slow scatter and settle softly on the floor.',
       colors: ['#9db7a5', '#4f3d5c', '#d18b7f', '#f4ebd8'], speed: 0.88,
       params: { count: 9, size: 0.44, height: 2.85, spread: 2.08, stagger: 0.92, flutter: 1, skid: 0.16, seal: 0.08 } },
+    flutteringCard: { about: 'A single pale card flutters down slowly and settles flat on the floor.',
+      colors: ['#f4e9d0', '#e2d2b0', '#b8563f', '#fffaf0'], speed: 0.64,
+      params: { count: 3, size: 0.65, height: 3.4, spread: 1.05, stagger: 0.38, flutter: 1, skid: 0.12, seal: 0.08 },
+      parts: { envelopes: { off: true }, scuffs: { off: true }, shadows: { off: true } } },
   },
   build(fx) {
     const { count, size, height, spread, stagger, flutter, skid, seal } = fx.p as Record<

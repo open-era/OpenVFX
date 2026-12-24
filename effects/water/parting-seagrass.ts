@@ -42,6 +42,12 @@ export default defineEffect({
       params: { height: 2.6, sway: 0.27, breadth: 0.15, count: 7, parting: 1.34, bubbles: 26, hold: 0.52 },
       parts: { shortLeaves: { offset: [0, -2.45] }, tallLeaves: { offset: [0, -2.45] }, veins: { offset: [0, -2.45] }, bubbles: { offset: [0, -1.35] } },
     },
+    grassClump: {
+      about: 'A dense clump of short meadow grass opens slowly to either side, with sunlit straw tips and no water bubbles.',
+      colors: ['#579b33', '#295022', '#ecdf8c'], speed: 0.62,
+      params: { count: 11, height: 1.95, breadth: 0.22, bed: 0.72, parting: 0.92, sway: 0.13, hold: 0.6 },
+      parts: { bubbles: { off: true } },
+    },
   },
   reduced(fx) {
     const { count, height, breadth, bed, parting, sway, hold, bubbles } = fx.p as Record<'count' | 'height' | 'breadth' | 'bed' | 'parting' | 'sway' | 'hold' | 'bubbles', number>;

@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'water.aquifer-recharge-well-field',
   title: 'Aquifer Recharge Well Field',
   category: 'water',
+  kind: 'drops',
+  objects: ['standpipe'],
   source: 'aquifer-recharge-well-field/standpipe-rain-barrel-fill',
   use: 'A tall steel recharge standpipe takes a steady clear stream from a rain-barrel hose while rings of drips slide down its casing and soak into a reviving grassy pad at its foot.',
   find: {

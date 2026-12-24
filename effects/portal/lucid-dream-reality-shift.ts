@@ -227,6 +227,8 @@ export default defineEffect({
   id: 'portal.lucid-dream-reality-shift',
   title: 'Lucid Dream Reality Shift',
   category: 'portal',
+  kind: 'rings',
+  objects: [],
   source: 'lucid-dream-reality-shift/sleeper-ochre-command-ring',
   use: 'A spoken command sends concentric rings of warm pigment sweeping outward across a dreamed plain, awakening textured ground behind the wave before thinning away at the horizon; place it at the dreamer\'s feet.',
   find: {

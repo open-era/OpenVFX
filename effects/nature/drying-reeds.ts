@@ -11,7 +11,7 @@ export default defineEffect({
       'wetland grass drying out', 'gold spreading down seed heads and curling leaves'],
     zh: ['芦苇慢慢干枯变金黄', '苇丛由绿转黄', '秋日芦苇荡', '湿地禾草枯黄', '芦花随风摇曳'],
   },
-  events: ['pickup.item'], kind: 'creep', objects: ['roots', 'stalks', 'blades', 'plumes'],
+  events: ['pickup.item'], kind: 'strips', objects: [],
   timing: 'once', duration: 5, center: [0, 1.55], extent: 1.96, extentMax: 2.8,
   params: {
     count: { default: 7, min: 3, max: 10, about: 'Number of seed-bearing stems in the clump.' },
@@ -30,6 +30,8 @@ export default defineEffect({
       params: { count: 10, height: 2.98, spread: 1.37, plume: 0.47, sway: 0.06, dryTime: 3.6 }, speed: 0.8 },
     featherGrass: { about: 'A narrow tuft carries oversized plumes above fine short leaves.',
       params: { count: 5, spread: 0.64, blade: 0.47, plume: 0.88, curl: 0.25 }, scale: 0.8 },
+    heatCurl: { about: 'Tall still reeds fold and curl their leaf tips sharply in a dry heat wave.',
+      params: { count: 6, spread: 0.95, height: 2.75, blade: 1.1, plume: 0.54, sway: 0.03, dryTime: 2.6, curl: 0.85 } },
   },
   build(fx) {
     const { count, spread, height, blade, plume, sway, dryTime, curl } = fx.p as Record<Control, number>;

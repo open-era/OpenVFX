@@ -393,6 +393,8 @@ export default defineEffect({
   id: 'poison.hydrothermal-vent-shimmer',
   title: 'Hydrothermal Vent Shimmer',
   category: 'poison',
+  kind: 'shimmer',
+  objects: ['chimney'],
   source: 'hydrothermal-vent-shimmer/sulfide-spire-slow-growth',
   use: 'A toxic seafloor sulfide chimney grows layer by layer, venting wavering heat shimmer, mineral plumes and rising bubbles until stopped. Place at the seafloor base.',
   find: {

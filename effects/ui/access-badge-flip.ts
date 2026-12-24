@@ -260,6 +260,8 @@ export default defineEffect({
   id: 'ui.access-badge-flip',
   title: 'Access badge flip',
   category: 'ui',
+  kind: 'jolt',
+  objects: ['lanyard', 'badgeCard'],
   source: 'access-badge-flip/lanyard-badge-half-turn',
   use: 'A pale plastic access badge swings on its lanyard, flips half a turn in the air while catching window light along its edge, and lands face-down on a desk with a soft clack and fading shadow. Place it at the UI card or desk spot.',
   find: {

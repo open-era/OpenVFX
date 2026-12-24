@@ -138,6 +138,11 @@ export default defineEffect({
       params: { clumps: 3, chunk: 0.105, crumbs: 58, weight: 1.8, tumble: 2, dust: 0.22, spread: 0.5 },
       speed: 1.1,
     },
+    uprooted: {
+      about: 'A wide uprooted root plate of thick bark sheds dense dry soil in a heavy, dusty cascade.',
+      colors: ['#93744f', '#3b2a1c', '#c2a174', '#e9d9b8'],
+      params: { span: 1.82, girth: 1.35, clumps: 11, chunk: 0.19, spread: 1.15, weight: 3, tumble: 2.2, crumbs: 42, dust: 0.22, sway: 0.9 },
+    },
   },
   build(fx) { mudFall(fx, false); },
   reduced(fx) { mudFall(fx, true); },

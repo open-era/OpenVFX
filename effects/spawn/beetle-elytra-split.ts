@@ -260,6 +260,8 @@ export default defineEffect({
   id: 'spawn.beetle-elytra-split',
   title: 'Beetle Elytra Split',
   category: 'spawn',
+  kind: 'peel',
+  objects: ['shell', 'wings'],
   use: 'A shapeshifter or insectoid creature splits its wing cases open along a glowing hairline seam and unfurls buzzing wings; play centred on the character torso.',
   find: {
     en: ['beetle elytra split', 'wing case crack', 'shapeshift', 'insect wings', 'carapace split', 'chitin crack', 'shell open', 'metamorphosis'],

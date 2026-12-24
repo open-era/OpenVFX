@@ -139,6 +139,12 @@ export default defineEffect({
       parts: { corners: { off: true } },
       speed: 0.55,
     },
+    amberBeat: {
+      about: 'An amber vignette pulsing evenly to the beat: warm amber light swells in from the screen edges on two steady pulses behind a subtle breathing rim, with no corner brackets.',
+      colors: ['#ffbf00', '#c25700', '#ffd45c', '#fff3cc'],
+      params: { beats: 2, decay: 0, pulseStrength: 1.2, glowFalloff: 1.8, depth: 0.24, rimWidth: 0.009, breath: 0.35, inset: 0.02, roundness: 0.14 },
+      parts: { corners: { off: true } },
+    },
   },
   source: 'esports/pulse-edge',
   build(fx) {

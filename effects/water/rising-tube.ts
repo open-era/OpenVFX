@@ -176,6 +176,13 @@ export default defineEffect({
       parts: { bubbles: { off: true } },
       colors: ['#ff2d95', '#4a1fa8', '#5ffbf1', '#fff7e0'],
     },
+    warmGauge: {
+      about: 'A glass gauge fills with warm amber fluid and bright bubbles until the column glows nearly full.',
+      params: { radius: 0.36, height: 0.8, level: 0.92, fillTime: 0.58, ripple: 0.038, count: 5, bubbleSize: 0.062, current: 23 },
+      speed: 1.06,
+      colors: ['#f07a24', '#7a2406', '#ffd35c', '#fff4d2'],
+      parts: { bubbles: { colors: ['#ffe07a', '#ff9a3c', '#fff9e6'], blend: 'add' } },
+    },
   },
   build(fx) { fillTube(fx, false); },
   reduced(fx) { fillTube(fx, true); },

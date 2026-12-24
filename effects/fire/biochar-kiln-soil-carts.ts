@@ -245,6 +245,8 @@ export default defineEffect({
   id: 'fire.biochar-kiln-soil-carts',
   title: 'Smouldering kiln mouth ring',
   category: 'fire',
+  kind: 'glow',
+  objects: [],
   source: 'biochar-kiln-soil-carts/smouldering-kiln-mouth-ring',
   use: 'An earthen kiln or charcoal pit smoulders through its open mouth: glowing coals under a cracked ash skin with rising embers and pale smoke. Place on the ground over the kiln mouth and stop it when quenched.',
   find: {

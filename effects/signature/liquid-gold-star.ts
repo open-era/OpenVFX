@@ -348,6 +348,8 @@ export default defineEffect({
   id: 'signature.liquid-gold-star',
   title: 'Liquid gold coin',
   category: 'signature',
+  kind: 'liquid',
+  objects: ['coinBead', 'star'],
   use: 'A collected coin melts into a bead of liquid gold that splashes up into a crown of droplets, coalesces into a star, drops onto the floor and glints once.',
   find: {
     en: ['liquid gold', 'melting coin', 'coin to star', 'gold splash', 'molten coin', 'golden star', 'signature pickup', 'liquid crown'],

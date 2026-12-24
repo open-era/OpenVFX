@@ -409,6 +409,8 @@ export default defineEffect({
   id: 'summon.griffin-dive-feather-gust',
   title: 'Griffin Dive Feather Gust',
   category: 'summon',
+  kind: 'trail',
+  objects: [],
   source: 'griffin-dive-feather-gust/eagle-lion-stoop-tuck-streak',
   use: 'A winged mythic beast stoops steeply from above and pulls out over a target, shedding pinion feathers and kicking up a wing downdraft dust gust. Place at the ground pull-out point.',
   find: {

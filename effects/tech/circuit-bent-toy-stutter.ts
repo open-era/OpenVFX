@@ -294,6 +294,8 @@ export default defineEffect({
   id: 'tech.circuit-bent-toy-stutter',
   title: 'Circuit-Bent Toy Stutter',
   category: 'tech',
+  kind: 'branch',
+  objects: ['pad', 'lead'],
   use: 'A thin jumper lead presses onto a bare circuit pad inside a rewired toy, throwing a sharp contact flash, jagged stutter arcs and sparks while the pad glows warm and cools. Place it on the contact pad.',
   find: {
     en: [

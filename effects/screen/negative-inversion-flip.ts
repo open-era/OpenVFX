@@ -144,6 +144,8 @@ export default defineEffect({
   id: 'screen.negative-inversion-flip',
   title: 'Negative Inversion Flip',
   category: 'screen',
+  kind: 'transition',
+  objects: ['filmGate', 'shutterBlades'],
   source: 'negative-inversion-flip/leaf-shutter-snap-negative',
   use: 'A mechanical leaf shutter snaps closed and flips the whole frame into a colour-inverted film negative for a beat, then snaps back with a crisp white edge rim.',
   find: {

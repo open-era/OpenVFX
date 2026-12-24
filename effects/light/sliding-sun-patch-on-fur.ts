@@ -141,6 +141,13 @@ export default defineEffect({
       parts: { coat: { off: true } },
       speed: 0.9,
     },
+    studioCanvas: {
+      about: 'A broad warm window sun patch drifts slowly across a bare stretched canvas with the fur coat switched off.',
+      colors: ['#f7c873', '#b59b7a', '#ffe7b0', '#fffdf6'],
+      params: { span: 1.75, height: 1.16, locks: 16, slant: 0.24, dapple: 0.3, patchSize: 0.68, slide: 0.9, halo: 0.68, motes: 6 },
+      parts: { coat: { off: true } },
+      speed: 0.62,
+    },
   },
   build(fx) { make(fx, false); },
   reduced(fx) { make(fx, true); },

@@ -88,6 +88,7 @@ export default defineEffect({
     jackpot: { about: 'Tall piles rock wildly under a shower of glints for a big payout.', params: { count: 9, lean: 0.49, damping: 0.78, glints: 26, thickness: 0.38 } },
     pocketChange: { about: 'A few small copper coins give a quick shake for a minor reward.', colors: ['#ec8944', '#762d20', '#ffe3a5'], speed: 1.27, params: { count: 4, radius: 0.43, glints: 5 } },
     silver: { about: 'A slowly swaying silver hoard for a second-place prize.', colors: ['#bad4ea', '#425379', '#f9ffff'], speed: 0.85, params: { cycles: 1.8, thickness: 0.26, stamp: 0.66 } },
+    glowingCopper: { about: 'A full pile of hot copper coins glowing molten orange with bright warm highlights and a dense shower of sparkles.', colors: ['#ff9438', '#a34618', '#fff0bd'], glow: 2, edge: 0.95, saturation: 1.22, brightness: 1.1, params: { count: 8, radius: 0.62, thickness: 0.34, glints: 26 }, parts: { glints: { glow: 2.4, size: 1.6, density: 1.5, colors: ['#ffd27a', '#fff0c0', '#ffab45'] } } },
   },
   build: pile(false), reduced: pile(true),
 });

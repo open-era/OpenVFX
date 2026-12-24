@@ -236,6 +236,8 @@ export default defineEffect({
   id: 'light.floodlit-night-ski-run',
   title: 'Floodlit Night Ski Run',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['masts', 'haulCable'],
   source: 'floodlit-night-ski-run/lift-tower-lamp-warmup',
   use: 'A row of steel ski-run floodlight masts strikes up one at a time at dusk, each lamp flickering twice before settling its light cone across the snow; play for night-run openings, stage lights, or slope checkpoints.',
   find: {

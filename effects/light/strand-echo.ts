@@ -28,6 +28,7 @@ export default defineEffect({
     liveCable: { about: 'A heavy cable carries a broad flare and a strong afterpulse.', params: { width: 0.118, train: 0.62, radius: 0.46, echo: 0.73 }, hue: 85 },
     rapidPulse: { about: 'One bright white-cyan pulse races quickly down a long shallow strand like light rushing through whitewater.', colors: ['#dffbff', '#17698f', '#72f2e6'], speed: 1.28, params: { span: 4.8, sag: 0.3, width: 0.066, train: 0.64, radius: 0.44, delay: 0.39, echo: 0.34 }, parts: { echo: { off: true } } },
     redThenWhite: { about: 'A broad red alarm flash sweeps the strand, then its strong echo washes it stark white.', colors: ['#f02222', '#ff8a8a'], speed: 1.1, params: { span: 5, sag: 0.38, width: 0.108, train: 0.64, radius: 0.47, delay: 0.5, echo: 0.76 }, parts: { flash: { colors: ['#ff2020', '#d01010', '#ff5a3a', '#ff8a6a'] }, echo: { colors: ['#ffffff', '#e8eef8', '#ffffff', '#ffffff'] }, glint: { colors: ['#ffe0e0', '#ffbdbd', '#fff0f0'], size: 0.78 } } },
+    silverTaut: { about: 'A fine silver strand pulls dead taut and snaps a bright metallic pulse along its length.', colors: ['#c2cfdf', '#5b6e85', '#eef6ff', '#ffffff'], speed: 1.18, params: { span: 5.2, sag: 0.04, width: 0.072, train: 0.58, radius: 0.38, delay: 0.39, echo: 0.42 } },
   },
   build(fx) {
     const { span, sag, width, train, radius, delay, echo } = fx.p as Record<

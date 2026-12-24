@@ -301,6 +301,8 @@ export default defineEffect({
   id: 'ui.colour-picker-gradient-drag',
   title: 'Colour picker gradient drag',
   category: 'ui',
+  kind: 'hud',
+  objects: ['bezel'],
   use: 'A reactive paint-interface saturation square with a sliding ring crosshair, trailing illumination halo, snap-radius reticle and side accent strip. Drive it live with inputs x and y (-1..1) during a colour drag and stop it on release.',
   find: {
     en: ['colour picker', 'color picker', 'gradient drag', 'saturation square', 'crosshair slide', 'hue picker', 'swatch drag', 'paint ui', 'palette selector'],

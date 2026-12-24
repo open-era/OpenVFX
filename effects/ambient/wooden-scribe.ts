@@ -18,7 +18,7 @@ export default defineEffect({
     zh: ['木偶书写黑色字母', '木头人写字', '木偶蘸墨写字', '卷轴上的手写字母'],
   },
   events: ['hit.heavy'], timing: 'once', duration: 4, extent: 2.25, extentMax: 2.9,
-  kind: 'glyph', objects: ['scribe', 'arm', 'brush', 'scroll'],
+  kind: 'glyph', objects: ['scribe', 'scroll', 'arm', 'brush'],
   params: {
     radius: { default: 1, min: .68, max: 1.25, about: 'Size of the puppet and its writing desk together.' },
     width: { default: .107, min: .085, max: .143, about: 'Half-width of the brush under pressure.' },
@@ -33,6 +33,7 @@ export default defineEffect({
     copperplate: { about: 'A small meticulous hand forms tall fine italic letters.', speed: .8, params: { head: .45, width: .085, slant: .27, height: 1.12, pace: .72, count: 2 } },
     stamp: { about: 'A big-headed toy dashes off squat, heavy strokes of vermilion.', speed: 1.34, params: { head: .65, width: .142, height: .8, pace: .48, count: 14 }, parts: { letters: { colors: '#a5212b' }, drops: { colors: '#b02439' } } },
     nightSchool: { about: 'A moonlit puppet draws luminous writing on a midnight scroll.', colors: ['#78c6ec','#5f5899','#e2efff'], parts: { scroll: { colors: ['#22213b','#303467','#6d97bb'] }, letters: { colors: '#94fff6' } }, params: { reach: 1.22, slant: -.16, count: 10 } },
+    neonLetters: { about: 'Hot magenta neon letters glow inside an aqua tube frame on a black sign board, for a night-market sign or arcade marquee.', colors: ['#ff2d95', '#7a00ff', '#00e5ff', '#fff0fb'], speed: 1.1, params: { width: .143, height: 1.02, slant: .12, pace: .68, count: 12 }, parts: { scribe: { colors: ['#a13cff', '#3b0d6b', '#ff4fd8'] }, arm: { colors: ['#a13cff', '#3b0d6b', '#ff4fd8'] }, brush: { colors: ['#a13cff', '#3b0d6b', '#ff4fd8'] }, scroll: { colors: ['#070714', '#10102c', '#00e5ff'] }, letters: { colors: ['#ff2d95', '#fff2ff'], blend: 'add' }, drops: { colors: ['#00e5ff', '#ff2d95'], blend: 'add' } } },
   },
   build(fx) {
     const { radius, width, height, slant, pace, head, count, reach } = fx.p as Record<

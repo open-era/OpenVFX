@@ -103,6 +103,17 @@ export default defineEffect({
     terracotta: { about: 'Warm clay and a broad golden shaft for a desert burrow.', colors: ['#eb914e', '#903b28', '#ffc15b', '#fff6cc'], params: { width: 0.23, depth: 0.71, bounces: 2 } },
     moonshaft: { about: 'A thin silver ray threads a tall, quiet passage at night.', colors: ['#859ede', '#343571', '#83dee8', '#e6fdff'], params: { gap: 1.1, width: 0.1, dust: 4, travel: 0.83 } },
     crawlspace: { about: 'Many quick reflections skim a low, dusty tunnel.', params: { bounces: 5, travel: 0.47, gap: 0.5, dust: 13, pool: 0.37 } },
+    caveSpark: {
+      about: 'A quick golden spark light bounces between the dark walls of a wide cave.',
+      colors: ['#ffc24d', '#241f33', '#ffe08a', '#fffbe8'],
+      params: { bounces: 4, gap: 0.96, depth: 0.74, width: 0.12, travel: 0.5, pool: 0.42, dust: 17 },
+      parts: {
+        dust: { density: 2, glow: 2.2, size: 2.4 },
+        reflection: { glow: 1.35, size: 0.9 },
+        sun: { glow: 1.4, size: 1.1 },
+        ray: { glow: 1.4 },
+      },
+    },
   },
   build: castRay(false),
   reduced: castRay(true),

@@ -90,6 +90,17 @@ export default defineEffect({
       params: { length: 6, sway: 1.2, thickness: 1.35, coils: 2, height: 1, haze: 0.5 },
       colors: ['#6a5cff', '#1fb7b0', '#b46bff', '#e8fbff'],
     },
+    pastelWisps: {
+      about: 'Soft pastel pink, lilac and pale blue wisps blend gently together for a moonlit sky.',
+      params: { length: 5.5, sway: 1.1, thickness: 0.68, coils: 3, height: 0.7, haze: 1.8, drift: 1 },
+      colors: ['#f2a9d4', '#a78bf0', '#a9dcff', '#fff0fa'],
+      glow: 1,
+    },
+    ivoryBand: {
+      about: 'One long rolling band of mist thins out into warm ivory as it drifts across.',
+      params: { length: 6.5, sway: 1.15, thickness: 0.45, coils: 1, height: 0.5, haze: 0.35, drift: 1 },
+      colors: ['#f2e6cd', '#d9cbae', '#fff6e2', '#fffdf6'],
+    },
   },
   build(fx) { mist(fx, false); },
   reduced(fx) { mist(fx, true); },

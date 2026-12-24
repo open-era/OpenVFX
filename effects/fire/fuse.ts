@@ -322,6 +322,8 @@ export default defineEffect({
   id: 'fire.fuse',
   title: 'Lit fuse',
   category: 'fire',
+  kind: 'pathpulse',
+  objects: [],
   use: 'A sputtering spark runs along a fuse from origin to target (or along +x), leaving a darkened burnt line and a thread of smoke before ending in a small pop.',
   find: {
     en: ['lit fuse', 'fuse', 'bomb fuse', 'burning fuse', 'spark trail', 'powder trail', 'dynamite fuse', 'sputtering spark'],

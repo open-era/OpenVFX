@@ -291,6 +291,8 @@ export default defineEffect({
   id: 'status.confused',
   title: 'Confused',
   category: 'status',
+  kind: 'orbit',
+  objects: [],
   use: 'A character is confused and may act erratically; place at their head and stop it when the confusion clears so the marks fly apart.',
   find: {
     en: ['confused', 'confusion', 'dizzy', 'bewildered', 'question marks', 'disoriented', 'confuse debuff', 'muddled'],

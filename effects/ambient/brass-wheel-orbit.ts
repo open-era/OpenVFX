@@ -67,7 +67,7 @@ export default defineEffect({
     en: ['brass ringed wheels orbit dust', 'orbiting brass wheels', 'clockwork flywheel aura', 'dusty spinning spoked wheels'],
     zh: ['黄铜轮环绕飞尘', '旋转的双环铜轮', '发条护盾', '尘埃中的辐条轮'],
   },
-  kind: 'orbit', objects: ['wheels'], events: ['buff.defense'],
+  kind: 'orbit', objects: [], events: ['buff.defense'],
   timing: 'loop', duration: 4, release: 0.56, extent: 2.5, extentMax: 3.15,
   params: {
     count: { default: 3, min: 2, max: 5, about: 'Number of wheels spaced along the orbit.' },
@@ -84,6 +84,7 @@ export default defineEffect({
     twin: { about: 'Two heavy flywheels roll slowly around a narrow ellipse.', params: { count: 2, wheel: 0.91, depth: 0.57, spin: 0.5, rim: 0.21 }, speed: 0.75 },
     quicksilver: { about: 'Five small silver wheels sweep a full circle at speed.', colors: ['#ccedff', '#35455f', '#76cded', '#ffffff'], params: { count: 5, wheel: 0.54, depth: 1, dust: 24 }, speed: 1.35 },
     sandstorm: { about: 'Wide copper rims cut short wakes through dense red dust.', colors: ['#ffb451', '#9e4026', '#fd7636', '#ffe2ae'], params: { dust: 98, wake: 0.45, spokes: 4, rim: 0.2, radius: 1.76 } },
+    dustHalo: { about: 'A thin-rimmed eight-spoke wheel rolls a full circle inside a thick halo of pale dust.', colors: ['#e8d9b0', '#756a52', '#fff1cc', '#ffffff'], params: { count: 2, wheel: 0.91, radius: 1.52, spokes: 8, rim: 0.1, spin: 2.5, depth: 1, dust: 98, wake: 0.95 }, speed: 0.85 },
   },
   build, reduced: build,
 });

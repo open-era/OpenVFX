@@ -248,6 +248,8 @@ export default defineEffect({
   id: 'ice.fat-tyre-snow-bike',
   title: 'Fat Tyre Snow Bike',
   category: 'ice',
+  kind: 'spray',
+  objects: ['tyre'],
   use: 'A wide studded fat-bike tyre rolls over packed snow, kicking repeating fans of ice crystals and powder behind the wheel; place at the rear wheel and stop when the bike halts.',
   find: {
     en: ['fat bike', 'snow bike', 'studded tyre', 'snow spray', 'tyre fan', 'winter bike', 'snow trail', 'ice studs'],

@@ -238,6 +238,8 @@ export default defineEffect({
   id: 'ui.damage-number-float',
   title: 'Damage Number Float',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'Floating combat figures click into a ruled brass ledger column, nudging older numbers up a row until the oldest slides off the top as a settled tally.',
   find: {
     en: ['damage number', 'floating combat text', 'damage stack', 'ledger column', 'hit counter', 'floating number', 'tally stack', 'combat numbers'],

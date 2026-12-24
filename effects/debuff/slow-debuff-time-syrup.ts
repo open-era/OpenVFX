@@ -286,6 +286,8 @@ export default defineEffect({
   id: 'debuff.slow-debuff-time-syrup',
   title: 'Slow Debuff Time Syrup',
   category: 'debuff',
+  kind: 'liquid',
+  objects: [],
   source: 'slow-debuff-time-syrup/treacle-blue-halo-ring',
   use: 'A thick, glossy ring of time-syrup circles a slowed character waist, sagging slowly toward the knees and rising back up; play centred on the slowed unit and stop when the slow ends.',
   find: {

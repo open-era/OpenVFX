@@ -374,6 +374,14 @@ export default defineEffect({
       params: { flakeCurl: 0.85, scaleCount: 24, ochreTint: 1.5, plateSize: 1.15, fallSpread: 1.75, dustRate: 26, glintRate: 5, jointCreak: 0.7 },
       parts: { cuirass: { off: true }, floorDrift: { off: true } },
     },
+    driedMudCrack: {
+      about: 'Dry cracked mud crust flakes and curls off a dust-caked breastplate in heavy earthy clods and pale dirt puffs, with no metallic glints.',
+      colors: ['#977450', '#3d332b', '#d8c6a6'],
+      speed: 0.88,
+      glow: 0.04,
+      params: { flakeCurl: 1.85, scaleCount: 22, ochreTint: 1.65, fallSpread: 0.7, dustRate: 24, glintRate: 0, jointCreak: 0.3 },
+      parts: { bareGlints: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

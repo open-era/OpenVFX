@@ -271,6 +271,8 @@ export default defineEffect({
   id: 'light.call-response-light-volley',
   title: 'Call Response Light Volley',
   category: 'light',
+  kind: 'glow',
+  objects: ['lantern'],
   use: 'A hanging bell-shaped lantern flares as a musical call rings out across a plaza, lifting a ring of sparks off its glass to hang in the air like a held breath waiting for a reply.',
   find: {
     en: [

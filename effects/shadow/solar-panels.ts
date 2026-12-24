@@ -80,6 +80,13 @@ export default defineEffect({
       about: 'A small cloud grazes the upper edge of a compact solar collector.',
       params: { track: 0.31, radius: 0.38, rows: 3, depth: 0.6, span: 1.9 }, speed: 1.4,
     },
+    leafShade: {
+      about: 'A tiny bank of fine solar cells dims under a small, ragged leaf-green shade drifting across the glass.',
+      scale: 0.35, speed: 0.8,
+      colors: { primary: '#e6f6ff', secondary: '#274b73', accent: '#a5d6ff', core: '#ffffff' },
+      params: { rows: 7, radius: 0.9, roundness: 0.05, tilt: 0.24, track: 0.04, depth: 0.94 },
+      parts: { shadow: { colors: '#448f34' } },
+    },
   },
   build: (fx) => draw(fx),
   reduced: (fx) => draw(fx, true),

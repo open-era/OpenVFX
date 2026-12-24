@@ -240,6 +240,8 @@ export default defineEffect({
   id: 'vehicle.airstair-door-swing',
   title: 'Airstair Door Swing',
   category: 'vehicle',
+  kind: 'peel',
+  objects: ['frame', 'panel'],
   source: 'airstair-door-swing/airstair-door-lift-arc',
   use: 'An aircraft cabin door panel lifts off its rubber seat and swings outward on its hinge arm while casting a thin sliding shadow across the illuminated threshold; play at the fuselage doorway.',
   find: {

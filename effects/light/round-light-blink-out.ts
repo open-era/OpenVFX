@@ -477,6 +477,28 @@ export default defineEffect({
         specks: { size: 1.18 },
       },
     },
+    tinyEyeBlink: {
+      about: 'A tiny bright blink for the head of a small creature, flashing pale green-white and vanishing in a moment.',
+      colors: ['#c8ff8a', '#0fdc9e', '#ffffff'],
+      scale: 0.4,
+      speed: 1.35,
+      glow: 1.6,
+      intensity: 1.15,
+      params: {
+        radius: 0.6,
+        haloSpread: 2.2,
+        blinkDip: 0.8,
+        outAt: 0.54,
+        glintSize: 1.25,
+        breakup: 0.04,
+        speckCount: 8,
+        speckSpread: 0.7,
+      },
+      parts: {
+        specks: { size: 0.72 },
+        halo: { brightness: 1.3 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

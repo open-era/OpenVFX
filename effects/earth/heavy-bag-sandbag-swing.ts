@@ -270,6 +270,8 @@ export default defineEffect({
   id: 'earth.heavy-bag-sandbag-swing',
   title: 'Heavy Bag Sandbag Swing',
   category: 'earth',
+  kind: 'jolt',
+  objects: ['chain', 'heavyBag'],
   use: 'A hanging canvas sandbag takes a side push, lifts on its steel chain through a wide pendulum arc and leaves a faint smear of dust and falling grit. Place it at the resting centre of the bag.',
   find: {
     en: ['heavy bag', 'sandbag swing', 'punching bag', 'pendulum bag', 'training hall bag', 'canvas sandbag', 'bag push dust'],

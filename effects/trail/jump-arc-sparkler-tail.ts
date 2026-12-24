@@ -41,6 +41,7 @@ export default defineEffect({
     highVault: { about: 'A high ice blue vault with a long fine arc for a boosted jump.', colors: ['#279bea', '#4242b8', '#23cdbb'], params: { height: 2.75, tail: 0.86, width: 0.15, scatter: 1.4 } },
     firework: { about: 'A broad shower of gold and orange sparks for a celebratory leap.', colors: ['#ffbe38', '#ff5e18', '#fff4a1'], params: { count: 9, flare: 0.45, scatter: 3.4, ember: 0.078, reach: 4.5 } },
     seaRoute: { about: 'Stars trace a long, low route over deep ocean blue for a sea crossing by night.', speed: 0.82, glow: 1.1, colors: ['#2b9de0', '#0f2f6e', '#ffe3a1', '#fffdf0'], params: { reach: 4.75, height: 1.12, tail: 0.88, width: 0.14, flare: 0.48, count: 5, scatter: 1.15, ember: 0.086 } },
+    glowArc: { about: 'A clean neon glowing arc hops over pieces with a bright star tip and landing ring.', glow: 2.1, brightness: 1.12, colors: ['#39e6ff', '#2f6bff', '#fff6a8'], params: { height: 1.72, tail: 0.74, width: 0.25, flare: 0.48, count: 2, scatter: 1.1, ember: 0.06 }, parts: { sparks: { off: true }, glints: { off: true }, arc: { size: 1.12 }, star: { size: 1.2 }, landing: { size: 1.25 } } },
   },
   build(fx) {
     const { reach, height, tail, width, flare, count, scatter, ember } = fx.p as Record<'reach' | 'height' | 'tail' | 'width' | 'flare' | 'count' | 'scatter' | 'ember', number>;

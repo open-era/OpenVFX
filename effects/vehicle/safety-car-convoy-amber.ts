@@ -168,6 +168,8 @@ export default defineEffect({
   id: 'vehicle.safety-car-convoy-amber',
   title: 'Safety Car Convoy Amber',
   category: 'vehicle',
+  kind: 'sweep',
+  objects: ['dome'],
   source: 'safety-car-convoy-amber/rotating-beacon-quartz-dome',
   use: 'A rotating quartz-dome safety car roof beacon sweeping hard amber light bands across wet tarmac and following convoy cars; attach to a lead vehicle roof and stop when the convoy clears.',
   find: {

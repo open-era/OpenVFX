@@ -157,6 +157,8 @@ export default defineEffect({
   id: 'light.peg-board-light-pegs',
   title: 'Peg board light pegs',
   category: 'light',
+  kind: 'glow',
+  objects: ['pegBoard', 'lightPeg'],
   use: 'A glowing domed light peg presses down into a dark perforated pegboard pinhole, flashing brightly as it clicks into its socket and settling into a warm steady glow.',
   find: {
     en: ['peg board', 'light peg', 'lite peg', 'glowing peg', 'pinhole board', 'thumb press', 'peg seat', 'socket flash', 'grid peg'],

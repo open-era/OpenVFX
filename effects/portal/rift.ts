@@ -308,6 +308,11 @@ export default defineEffect({
       params: { height: 3.0, width: 1.5, jaggedness: 1.75, rim: 0.48, crackle: 0.8, motes: 6, fragments: 0, burst: 4 },
       parts: { void: { off: true }, fragments: { off: true } },
     },
+    crescent: {
+      about: 'A wide, low dark crescent gap: a smooth broad curved tear that opens wide like a dark horizon with a thin pale silver rim.',
+      colors: ['#cfe0ff', '#0a0e24', '#ffffff'], stretch: [1, 1.6], speed: 0.9,
+      params: { height: 1.0, width: 1.8, jaggedness: 0.15, crackle: 0.8, rim: 1.05, motes: 8, fragments: 4, burst: 10 },
+    },
   },
   build(fx) {
     make(fx, false);

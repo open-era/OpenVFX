@@ -127,6 +127,11 @@ export default defineEffect({
       params: { count: 5, size: 0.5, gap: 0.06, amplitude: 0.19, frequency: 32, travel: 0.62, ticks: 0.44, brace: 0.12 },
       colors: ['#a36a38', '#3c2412', '#f4d29a'],
     },
+    timberLimb: {
+      about: 'A shock from a blow ripples down a long narrow limb of pale timber.',
+      params: { count: 5, size: 0.39, gap: 0.02, amplitude: 0.24, frequency: 32, travel: 0.4, ticks: 0.71, brace: 0.06 },
+      stretch: [1.6, 0.85], colors: ['#d6aa72', '#5e3a1d', '#fff1d2'],
+    },
   },
   build(fx) { rattle(fx, false); },
   reduced(fx) { rattle(fx, true); },

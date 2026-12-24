@@ -291,6 +291,8 @@ export default defineEffect({
   id: 'debuff.swollen-door-jam-hex',
   title: 'Swollen Door Jam Hex',
   category: 'debuff',
+  kind: 'deform',
+  objects: ['hinge'],
   source: 'swollen-door-jam-hex/swollen-hinge-knuckle-bulge',
   use:
     'A brass cottage door hinge bulges outward into a ripe-plum knuckle as rusty patina creeps across the metal, ' +

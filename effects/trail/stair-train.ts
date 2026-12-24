@@ -66,6 +66,12 @@ export default defineEffect({
       parts: { silk: { rotation: -1.0 }, embroidery: { rotation: -1.0 } },
       params: { bounce: 0.68, height: 1.75, lag: 1.15, length: 1.6, folds: 7, trim: 0.1 },
     },
+    canopy: {
+      about: 'A broad teal canvas canopy folds flat down over the steps in wide pleats with a gold hem.',
+      colors: ['#5fc4bf', '#1c4553', '#f6cf7a', '#e8fff9'],
+      parts: { silk: { rotation: 0.34 }, embroidery: { rotation: 0.34 } },
+      params: { height: 1.15, length: 2.8, bounce: 0.16, lag: 1.31, folds: 8, trim: 0.15, beat: 0.44 },
+    },
   },
   build, reduced: build,
 });

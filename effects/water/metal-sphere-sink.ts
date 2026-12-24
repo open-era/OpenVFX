@@ -232,6 +232,13 @@ export default defineEffect({
       },
       speed: 0.9,
     },
+    pebble: {
+      about: 'A small matte green river pebble sinking gently through bright bubbles, for ponds, cenotes and nature scenes.',
+      colors: ['#22dd55', '#0e3d22', '#9cf5a8', '#eafff0'],
+      params: { radius: 0.54, sink: 1.6, bubbles: 10, bubbleSize: 0.82, rise: 2.7, spread: 0.8, fizz: 10, glints: 0, shine: 0.4, turns: 0, wake: 0.75 },
+      glow: 0.8,
+      speed: 0.88,
+    },
   },
   build(fx) {
     make(fx, false);

@@ -291,6 +291,13 @@ export default defineEffect({
       speed: 0.5,
       params: { birdScale: 1.06, stoneSize: 1.12, wingLift: 0.05, sway: 0.08, lightAngle: -0.12, softness: 0.40, beamWidth: 0.08, dust: 3 },
     },
+    ravenLanding: {
+      about: 'A large jet-black raven silhouette with wings fanned high as it drops onto a broad grey boulder in crisp cool daylight.',
+      colors: ['#7d7a73', '#07080d', '#c6d2e2'],
+      speed: 1.15,
+      params: { birdScale: 1.36, stoneSize: 1.28, wingLift: 0.96, lightAngle: 0.34, sway: 0.44, softness: 0.09, beamWidth: 0.17, dust: 14 },
+      parts: { stone: { colors: ['#7f7a72', '#46423c', '#b8b2a6'] } },
+    },
   },
   build(fx) {
     make(fx, false);

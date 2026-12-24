@@ -54,6 +54,13 @@ export default defineEffect({
       params: { tiles: 3, density: 0.55, bead: 0.25, flare: 0.29, linger: 0.3 },
       parts: { sparkles: { size: 1.12, brightness: 1.15 } },
     },
+    smaltiTray: {
+      about: 'Gold, green and blue glazed tiles flash in slow sweeping waves across a shallow tray.',
+      colors: ['#e8b54a', '#2f8f6b', '#2f6fd0'],
+      speed: 0.72, glow: 1.8,
+      params: { tiles: 4, density: 0.9, bead: 0.23, flare: 0.39, linger: 0.31 },
+      parts: { sparkles: { size: 1.3, brightness: 1.25 } },
+    },
   },
   build(fx) { wetPatch(fx, false); },
   reduced(fx) { wetPatch(fx, true); },

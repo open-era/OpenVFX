@@ -167,6 +167,8 @@ export default defineEffect({
   id: 'tech.transformer-coil-hum',
   title: 'Transformer Coil Hum',
   category: 'tech',
+  kind: 'rings',
+  objects: ['coreStack'],
   source: 'transformer-coil-hum/silicon-steel-sheet-shimmer',
   use: 'A humming laminated silicon-steel transformer core whose sheet grain shimmers upward in a slow loop while electromagnetic hum rings and corona motes drift off it.',
   find: {

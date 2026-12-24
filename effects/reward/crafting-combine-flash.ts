@@ -309,6 +309,8 @@ export default defineEffect({
   id: 'reward.crafting-combine-flash',
   title: 'Crafting Combine Flash',
   category: 'reward',
+  kind: 'orbit',
+  objects: ['bowl'],
   source: 'crafting-combine-flash/saffron-thread-orbit-ring',
   use: 'Luminous saffron crafting threads orbit a shallow gleaming bowl trailing buoyant sparkles while ingredients combine, then pop into a bright combine flash when stopped; place on the crafting bowl or workbench.',
   find: {

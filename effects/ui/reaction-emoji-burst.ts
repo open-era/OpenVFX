@@ -248,6 +248,8 @@ export default defineEffect({
   id: 'ui.reaction-emoji-burst',
   title: 'Dimpled lozenge reaction pop',
   category: 'ui',
+  kind: 'jolt',
+  objects: ['lozengeFace'],
   source: 'reaction-emoji-burst/dimpled-lozenge-pop',
   use: 'An avatar sends a quick expressive reaction: a plump dimpled lozenge with two dot eyes pops up from the crown of their head, snaps to full size, holds for a breath and vanishes.',
   find: {

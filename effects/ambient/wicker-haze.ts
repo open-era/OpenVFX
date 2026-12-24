@@ -69,6 +69,7 @@ export default defineEffect({
     nightLight: { about: 'A small close weave with a slow honey glow for a bedside lamp.', scale: 0.74, colors: ['#ffa942', '#762e18', '#ffc867'], params: { rows: 7, pulses: 1, depth: 0.32, dust: 6 } },
     brazier: { about: 'A squat open basket with quick copper pulses and thick swirling dust.', colors: ['#ff8837', '#702212', '#ffcf53'], params: { rows: 3, reed: 0.16, pulses: 4, dust: 27, curl: 0.49, bend: 0.6 } },
     moonMist: { about: 'Cool mist spreads far from a tightly bound blue lantern.', colors: ['#71bdff', '#39388e', '#9afbe9'], params: { diffusion: 2.21, reed: 0.29, bend: 0.12, pulses: 1 }, parts: { dust: { off: true } } },
+    seamGlow: { about: 'Warm amber haze seeping through the narrow seams of a tight, straight cane weave.', colors: ['#ffb347', '#7a3410', '#ffe8a3'], scale: 1.12, params: { rows: 7, reed: 0.31, bend: 0.1, pulses: 2, depth: 0.95, diffusion: 1.74, curl: 0.11, dust: 5 } },
   },
   build: breathing(false), reduced: breathing(true),
 });

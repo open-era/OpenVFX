@@ -188,6 +188,8 @@ export default defineEffect({
   id: 'pickup.token-bucket-refill',
   title: 'Token bucket first drop',
   category: 'pickup',
+  kind: 'drops',
+  objects: ['bucketBase'],
   source: 'token-bucket-refill/token-bucket-first-drop',
   use: 'A rate-limit bucket, energy meter or charge slot receives a fresh drop: a single bead gathers at the lip, plunges into the empty tin base with a splash crown and sends bright rings out to the wall. Play at the bucket base.',
   find: {

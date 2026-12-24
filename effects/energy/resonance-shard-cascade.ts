@@ -293,6 +293,8 @@ export default defineEffect({
   id: 'energy.resonance-shard-cascade',
   title: 'Resonance Shard Cascade',
   category: 'energy',
+  kind: 'rings',
+  objects: ['tuningAnvil', 'strikeHammer'],
   source: 'resonance-shard-cascade/tuning-anvil-first-strike',
   use: 'A forging hammer strikes a horned bronze tuning anvil, sending concentric harmonic rings and a wide fan of shimmering embers and resonant shards upward that hang suspended for a heartbeat before fading.',
   find: {

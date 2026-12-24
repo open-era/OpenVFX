@@ -298,6 +298,8 @@ export default defineEffect({
   id: 'portal.door-in-the-sea-dream',
   title: 'Door in the Sea Dream',
   category: 'portal',
+  kind: 'reflect',
+  objects: ['frame'],
   source: 'door-in-the-sea-dream/sea-door-frame-in-shallows',
   use: 'A freestanding weathered timber door frame stands upright in lapping knee-deep shallows with a surreal sky glowing inside; place at the waterline and stop when the doorway closes.',
   find: {

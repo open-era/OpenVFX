@@ -358,6 +358,8 @@ export default defineEffect({
   id: 'ice.ski-cross-bumping-pack',
   title: 'Ski Cross Bumping Pack',
   category: 'ice',
+  kind: 'flock',
+  objects: ['skierPack', 'startGate'],
   source: 'ski-cross-bumping-pack/pack-start-shoulder-jostle',
   use: 'A tight pack of ski-cross racers crouched shoulder to shoulder behind a steel start gate, jostling as shoves ripple down the line, poles clashing and kicking puffs of snow powder until stop() drops the gate.',
   find: {

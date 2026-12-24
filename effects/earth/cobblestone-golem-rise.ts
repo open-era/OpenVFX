@@ -282,6 +282,8 @@ export default defineEffect({
   id: 'earth.cobblestone-golem-rise',
   title: 'Cobblestone Golem Rise',
   category: 'earth',
+  kind: 'deform',
+  objects: ['settRing', 'golemCore'],
   use: 'A ring of street paving setts heaves and tilts upward around glowing mortar seams as a cobblestone construct stirs and grit cascades from the joints.',
   find: {
     en: [

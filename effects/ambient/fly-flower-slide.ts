@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.8, extent: 2.08, extentMax: 2.55,
-  kind: 'figure', objects: ['stem', 'bloom', 'hairs', 'fly'],
+  kind: 'figure', objects: ['stem', 'bloom', 'fly'],
   params: {
     height: { default: 2.75, min: 2.25, max: 3.3, about: 'Length of the stem the fly slides down.' },
     bend: { default: 0.46, min: 0.13, max: 0.8, about: 'How far the flower bows to the left.' },
@@ -33,6 +33,7 @@ export default defineEffect({
     wildRose: { about: 'A big pink blossom on a short curved stem with a small visitor.', colors: ['#ff658c','#602050','#ffcb59'], params: { height: 2.3, flowerSize: 1.09, flySize: 0.54, bend: 0.76 } },
     thistle: { about: 'A tall violet thistle with a thick comb of long hairs and a gradual slip.', colors: ['#a180ff','#284769','#57cbab'], params: { height: 3.2, length: 0.5, hairs: 21, flowerSize: 0.66, slide: 0.61 } },
     scramble: { about: 'A heavy fly scrambles down sparse hairs in a shower of pollen.', speed: 1.28, params: { flySize: 0.87, hairs: 9, pollen: 17, slide: 0.36, bend: 0.2 } },
+    climb: { about: 'A fly grips the hairs and creeps up the stalk toward the blossom, played in reverse.', reverse: true, speed: 0.92, colors: ['#9be564','#2e5e3a','#ffe066'], params: { slide: 0.61, hairs: 20, length: 0.46, pollen: 13 } },
   },
   build(fx) {
     const { height, bend, flowerSize, hairs, length, flySize, span, slide, pollen } = fx.p;

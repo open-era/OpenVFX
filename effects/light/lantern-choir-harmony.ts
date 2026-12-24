@@ -585,6 +585,18 @@ export default defineEffect({
       speed: 2.8,
       glow: 1.15,
     },
+    rattleBeat: {
+      about: 'Tightly strung amber-and-rose string lights shaking hard on every rapid beat, rattling wide on a taut cord with bright scattered sparks.',
+      colors: ['#ffe08a', '#ff4d6d', '#a8f0ff'],
+      params: { pairGap: 2.0, glowSwell: 1.85, answerDelay: 0.18, lanternSize: 0.56, swayArc: 0.32, ropeSag: 0.18, motes: 8, chimeSparks: 26 },
+      parts: {
+        rope: { colors: ['#c8a67d', '#8c6a4a'] },
+        answerLantern: { offset: [0.02, 0.03], stretch: [0.94, 1.06] },
+        leadLantern: { offset: [-0.02, 0.03], stretch: [0.94, 1.06] },
+      },
+      speed: 3.3,
+      glow: 1.05,
+    },
   },
   build(fx) {
     make(fx, false);

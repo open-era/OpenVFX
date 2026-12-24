@@ -60,6 +60,8 @@ export default defineEffect({
   id: 'tech.clockpunk',
   title: 'Ticking escapement',
   category: 'tech',
+  kind: 'orbit',
+  objects: ['dial', 'wheel'],
   use: 'A clockwork mechanism is running: a countdown, a bomb timer, an ancient machine or a puzzle engine. Place it on the mechanism and stop it when the timer ends.',
   find: {
     en: ['clockwork', 'escapement', 'ticking clock', 'clockpunk', 'gear', 'countdown', 'timer', 'steampunk', 'pallet', 'crown wheel'],
@@ -99,6 +101,10 @@ export default defineEffect({
     bomb: {
       about: 'A countdown bomb: a red, quick tick with a sharp, wide shadow and no dial marks.',
       colors: ['#ff3b30', '#7a0f0f', '#ffd9a0'], params: { ticks: 10, shadow: 2.2, marks: 4, swing: 0.2 }, parts: { filings: { off: true } },
+    },
+    ratchet: {
+      about: 'A steel toothed wheel that clicks and rattles sharply: many teeth, a hard snap and filings jumping loose.',
+      colors: ['#b9c7d6', '#465262', '#f4f9ff'], params: { ticks: 8, teeth: 24, spokes: 8, swing: 0.4, recoil: 1, shadow: 1.2, marks: 20, filings: 18 },
     },
   },
   source: 'clockpunk/pallet-heartbeat',

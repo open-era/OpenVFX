@@ -388,6 +388,8 @@ export default defineEffect({
   id: 'text.glitch-text',
   title: 'Glitch text',
   category: 'text',
+  kind: 'glyph',
+  objects: ['plate'],
   use: 'A word scrambles through random characters, locks in left to right with sideways slice tears and chromatic edge splits, holds steady, then glitches out. Place over a terminal, HUD alert or haunted prompt and pass the word as text.',
   find: {
     en: ['glitch text', 'decode text', 'hacking text', 'cyberpunk text', 'scramble text', 'corrupted label', 'horror text', 'sci-fi readout'],

@@ -219,6 +219,8 @@ export default defineEffect({
   id: 'fire.fire-juggler-torch-arc',
   title: 'Fire juggler torch arc',
   category: 'fire',
+  kind: 'trace',
+  objects: ['cobbles', 'torch'],
   source: 'fire-juggler-torch-arc/juggler-chalk-ring-pitch',
   use: 'A grainy chalk ring is traced across market-square cobbles by a pacing fire juggler torch arc, catching warm lamplight at the tip before settling cool; place on the ground to mark a performance pitch, arena boundary or fire circle.',
   find: {

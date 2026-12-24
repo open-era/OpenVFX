@@ -54,7 +54,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'], elemental: true,
   timing: 'once', duration: 1.4, extent: 2.85, extentMax: 4.15,
-  kind: 'vapour', objects: [],
+  kind: 'rings', objects: [],
   params: {
     radius: { default: 2.15, min: 1.4, max: 2.95, about: 'Distance the vapor front travels from the center.' },
     thickness: { default: 0.19, min: 0.11, max: 0.24, about: 'Thickness of the fog bank relative to its reach.' },
@@ -68,6 +68,13 @@ export default defineEffect({
     dryIce: { about: 'A thick slow spill of fog from a cold vent without flying ice.', speed: 0.72, params: { thickness: 0.24, expansion: 1.65, folds: 2.6 }, parts: { rime: { off: true } }, colors: ['#91c5da', '#4c72ae', '#d9faff'] },
     snapFreeze: { about: 'A thin, fast wave that throws a shower of bright ice crystals.', speed: 1.38, params: { expansion: 3.9, thickness: 0.12, count: 66, fleckSize: 0.09 }, colors: ['#52dcff', '#2464df', '#bfffff'] },
     ghostMist: { about: 'A violet chill with a turbulent edge for a spectral arrival.', scale: 0.8, params: { folds: 6.4, roll: 2.2, count: 15 }, colors: ['#bc95ff', '#673cbe', '#83fff0'] },
+    iceCoreRings: {
+      about: 'Bright white and pale-blue rings snap open and settle as clean concentric bands of glowing ice.',
+      speed: 0.82, glow: 1.45, saturation: 1.15,
+      params: { radius: 2.35, thickness: 0.2, folds: 2, roll: 0.3, expansion: 3.9, count: 20, fleckSize: 0.05 },
+      colors: ['#e4fbff', '#1f94ff', '#ffffff'],
+      parts: { wisps: { size: 0.86 }, rime: { size: 0.8 } },
+    },
   },
   build(fx) { exhale(fx, false); },
   reduced(fx) { exhale(fx, true); },

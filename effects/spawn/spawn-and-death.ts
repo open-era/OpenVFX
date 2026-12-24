@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'spawn.spawn-and-death',
   title: 'Ink drop arrival',
   category: 'spawn',
+  kind: 'rings',
+  objects: ['figure'],
   source: 'spawn-and-death/ink-drop-arrival',
   use: 'A character, boss or pickup arrives through a dark pool: a drop of ink lands, rings of ink spread and a figure rises out of the centre. Play it where the arrival stands; show the character on the arrived signal.',
   find: {

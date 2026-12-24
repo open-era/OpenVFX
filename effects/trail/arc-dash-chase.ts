@@ -80,7 +80,7 @@ export default defineEffect({
   duration: 1,
   extent: 2.65,
   extentMax: 3.65,
-  kind: 'pathpulse',
+  kind: 'trail',
   objects: [],
   params: {
     span: { default: 4.6, min: 3.2, max: 6.3, about: 'Distance between the two ends of the arc.' },
@@ -100,6 +100,11 @@ export default defineEffect({
       colors: ['#24dafa', '#3761ef', '#98fff2'], speed: 0.6, glow: 1.3,
       params: { pace: 0.5, span: 3.8, rise: 2.1, count: 7, length: 0.69, width: 0.31 },
       parts: { track: { size: 2.8 }, tips: { size: 1.1 }, dashes: { off: true }, echoes: { off: true } },
+    },
+    goldScurry: {
+      about: 'A small, fast golden streak glows along a shallow arc for a quick scurrying dash.',
+      colors: ['#ffd700', '#a85e00', '#fff4b0'], speed: 1.5, scale: 0.95, glow: 2.2, intensity: 1.15,
+      params: { rise: 0.78, span: 3.9, count: 9, width: 0.28, length: 0.62, pace: 1.4, offset: 0.16 },
     },
   },
   build(fx) { chase(fx, false); },

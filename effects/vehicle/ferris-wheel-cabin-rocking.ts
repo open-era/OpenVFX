@@ -66,6 +66,9 @@ export default defineEffect({
       params: { width: 0.7, panes: 2, height: 1.12, swing: 0.56, cadence: 0.82, drop: 0.79 } },
     moonlit: { about: 'A long blue glass pod hangs close to a sparsely lit rim.',
       colors: ['#5382ec', '#292463', '#87ffe2'], params: { height: 1.55, drop: 0.42, bulbs: 7, panes: 4 } },
+    level: { about: 'A stabilised sightseeing gondola sways on its hangers while the cabin stays almost level.',
+      speed: 0.68, intensity: 0.25,
+      params: { swing: 0.12, cadence: 0.05, panes: 4 } },
   },
   build: ride(false), reduced: ride(true),
 });

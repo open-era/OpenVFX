@@ -116,6 +116,14 @@ export default defineEffect({
       params: { count: 6, height: 3.5, spread: 1.9, width: 0.27, sway: 0.05, radius: 0.22, shine: 3.8, linger: 0.21 },
       parts: { grass: { brightness: 0.92, saturation: 0.9 }, dew: { brightness: 1 }, glints: { brightness: 1.05, saturation: 0.85 } },
     },
+    frostMoonlight: {
+      about: 'Stiff frozen grass and its icy beads gleam slowly in pale silver-blue moonlight.',
+      colors: ['#7fc6e8', '#223f7a', '#d6f4ff', '#ffffff'],
+      speed: 0.6,
+      glow: 1.25,
+      params: { count: 4, height: 3.9, spread: 1.75, width: 0.17, sway: 0.05, radius: 0.22, shine: 4, linger: 0.17 },
+      parts: { grass: { brightness: 0.9, saturation: 1.05 }, dew: { brightness: 1.1 }, glints: { brightness: 1.25, saturation: 0.7 } },
+    },
     crystalNeedles: {
       about: 'Slender icy needles sway in the cold air while sharp white glints flash along their tips.',
       colors: ['#5fb8e8', '#2a4f9e', '#a9e4ff', '#ffffff'],

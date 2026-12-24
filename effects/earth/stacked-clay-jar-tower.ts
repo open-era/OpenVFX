@@ -245,6 +245,8 @@ export default defineEffect({
   id: 'earth.stacked-clay-jar-tower',
   title: 'Stacked clay jar tower',
   category: 'earth',
+  kind: 'vapour',
+  objects: ['gateArch'],
   use: 'A laden caravan files under the high arched gate of a dusty roadside caravanserai flanked by stacked clay jars, kicking up a pale sunlit dust plume that hangs and slowly settles.',
   find: {
     en: ['clay jar tower', 'caravanserai gate', 'dust plume', 'roadside inn', 'archway dust', 'donkey caravan', 'sunlit dust'],

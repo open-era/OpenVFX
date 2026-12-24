@@ -215,6 +215,8 @@ export default defineEffect({
   id: 'tech.iron-tip-tinning',
   title: 'Iron Tip Tinning',
   category: 'tech',
+  kind: 'creep',
+  objects: ['tip'],
   source: 'iron-tip-tinning/dull-oxide-veil-on-iron-tip',
   use: 'A worn soldering iron tip sits under a bench lamp with a patchy matte oxide veil flaking away along its bevel edges: play on the tip and stop when wiped clean or shelved.',
   find: {

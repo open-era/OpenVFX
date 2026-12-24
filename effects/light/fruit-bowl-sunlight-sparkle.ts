@@ -348,6 +348,13 @@ export default defineEffect({
       params: { beamGlow: 1.8, beamAngle: 0.16, rimWidth: 1.55, trailArc: 3, crawlSpeed: 1, glintCount: 4, moteRate: 10 },
       speed: 0.8,
     },
+    branchShiver: {
+      about: 'Rapid shivering leaf-green and gold glints flicker around a slender sunlit fruit bowl, as if light trembles through a leafy fruit branch.',
+      colors: ['#58ad36', '#1f5220', '#ffc23a', '#fff9dd'],
+      params: { crawlSpeed: 4, rimWidth: 0.95, trailArc: 1.1, glintCount: 20, bowlSize: 0.8, beamAngle: 0.62, beamGlow: 1, moteRate: 12 },
+      speed: 1.4,
+      particleSize: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

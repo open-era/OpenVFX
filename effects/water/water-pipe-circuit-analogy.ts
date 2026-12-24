@@ -317,6 +317,8 @@ export default defineEffect({
   id: 'water.water-pipe-circuit-analogy',
   title: 'Water Pipe Circuit Analogy',
   category: 'water',
+  kind: 'spray',
+  objects: ['housing', 'impeller'],
   source: 'water-pipe-circuit-analogy/brass-impeller-cell-pump',
   use: 'A brass impeller spins inside a cell-shaped housing, pushing glowing pressurized water out a horizontal pipe stub in rhythmic pulses like a battery cell driving current.',
   find: {

@@ -221,6 +221,8 @@ export default defineEffect({
   id: 'light.approach-light-bar-rush',
   title: 'Approach Light Bar Rush',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['saltpan', 'guideRails'],
   use: 'A rising perspective ladder of horizontal approach lamp bars brightens calmly in turn across a dark saltpan toward the camera and repeats cleanly.',
   find: {
     en: ['approach light bar rush', 'runway approach lights', 'lamp ladder', 'saltpan strip', 'landing lights', 'corridor sweep', 'beacon bars'],

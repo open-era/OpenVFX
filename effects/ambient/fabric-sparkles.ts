@@ -46,6 +46,7 @@ export default defineEffect({
     moonVeil: { about: 'A broad, slow veil of silver glints for a moonlit scene.', colors: ['#8197db', '#302462', '#b1eeff'], speed: 0.7, params: { breadth: 0.43, pleats: 2, tempo: 2 } },
     festival: { about: 'A narrow fluttering sash with dense golden embroidery for a celebration.', colors: ['#ec3d67', '#821445', '#ffca49'], params: { breadth: 0.23, columns: 10, billow: 0.22, tempo: 5 } },
     looseGlitter: { about: 'Show only the drifting sparkle points over a costume drawn by the game.', parts: { silk: { off: true }, hem: { off: true } }, params: { jewel: 0.11, columns: 9 } },
+    starchedEdge: { about: 'A crisp white starched cloth whose stiff hem catches sharp white-blue glints.', colors: ['#eaf3ff', '#6a7f97', '#ffffff', '#cfe6ff'], speed: 0.55, params: { breadth: 0.22, billow: 0.06, drift: 0.025, pleats: 5, columns: 8, jewel: 0.095, tempo: 4 }, parts: { hem: { glow: 1.9 }, sparkles: { glow: 1.5 } } },
   },
   build(fx) {
     const { span, breadth, billow, drift, pleats, columns, jewel, tempo } = fx.p;

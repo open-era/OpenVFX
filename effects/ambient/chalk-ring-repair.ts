@@ -14,7 +14,7 @@ export default defineEffect({
   events: ['checkpoint'],
   timing: 'once', duration: 2.2,
   extent: 2.52, extentMax: 3.66,
-  kind: 'trace', objects: [],
+  kind: 'trace', objects: ['tips'],
   params: {
     radius: { default: 1.55, min: 1, max: 2.1, about: 'Radius of the chalk line in floor units.' },
     width: { default: 0.148, min: 0.095, max: 0.21, about: 'Main chalk stroke width as a fraction of the radius.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     playground: { about: 'A wide pink pavement stripe with a big footprint and a messy spray of dust.', colors: ['#ff94a9', '#b94c81', '#ffe6aa'], params: { width: 0.205, grain: 1.45, printSize: 0.68, gap: 0.71, crumbs: 61 } },
     quickStep: { about: 'A little toe scuff that closes almost immediately on a fine circle.', speed: 1.25, params: { radius: 1.12, width: 0.1, gap: 0.37, printSize: 0.41, repair: 0.38, crumbs: 14 } },
     saltWard: { about: 'A broad pale ward slowly gathers its scattered salt back into place.', colors: ['#ebe9d6', '#77999b', '#fff7d3'], params: { radius: 1.95, gap: 0.75, grain: 1.5, repair: 0.9, width: 0.18 } },
+    streetSmudge: { about: 'Pastel sidewalk chalk with a wide boot-smeared gap, heavy loose powder and a slow mending line.', colors: ['#ffd95e', '#44b9e6', '#fff3d1'], speed: 0.85, parts: { footprint: { colors: ['#44b9e6', '#eaf7ff'] }, powder: { size: 1.25 } }, params: { radius: 1.4, width: 0.21, grain: 1.55, gap: 0.78, printSize: 0.69, repair: 0.9, crumbs: 68 } },
   },
   build(fx) {
     const { radius, width, grain, gap, printSize, repair, crumbs } = fx.p as Record<

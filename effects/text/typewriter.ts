@@ -368,6 +368,8 @@ export default defineEffect({
   id: 'text.typewriter',
   title: 'Typewriter text',
   category: 'text',
+  kind: 'glyph',
+  objects: ['plate'],
   use: 'Reveals a dialogue line or terminal readout one letter at a time with a blinking caret block; pass the line as text.',
   find: {
     en: ['typewriter', 'typing text', 'dialogue text', 'terminal text', 'caret', 'cursor text', 'letter by letter', 'teletype'],

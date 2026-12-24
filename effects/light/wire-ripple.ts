@@ -111,7 +111,7 @@ export default defineEffect({
   extent: 3.8,
   extentMax: 4.9,
   kind: 'pathpulse',
-  objects: ['wire', 'contacts'],
+  objects: ['contacts'],
   params: {
     span: { default: 6, min: 4, max: 7.6, about: 'Distance between the fixed contacts.' },
     sag: { default: 0.46, min: 0, max: 1.3, about: 'Depth of the resting wire, with 0 for a taut string.' },
@@ -135,6 +135,12 @@ export default defineEffect({
     harp: {
       about: 'A soft violet glint rolls slowly across a short, fine harp string.',
       colors: '#af56ff', params: { span: 5, sag: 0.04, gauge: 0.13, waves: 4.7, flare: 0.54 }, speed: 0.76,
+    },
+    towbar: {
+      about: 'A rigid steel towbar carries a thick flash and tight ripple out from the hitch.',
+      colors: { primary: '#ff4a12', secondary: '#6d7a88', accent: '#ffab52', core: '#fff0d0' },
+      params: { span: 6.8, sag: 0, pluck: 0.06, waves: 5, gauge: 0.21, streak: 0.28, travel: 0.52, flare: 0.56 },
+      speed: 1.1, intensity: 1.25,
     },
   },
   build(fx) { wire(fx, false); },

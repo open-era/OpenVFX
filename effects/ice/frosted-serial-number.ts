@@ -27,6 +27,7 @@ export default defineEffect({
     deepFreeze: { about: 'Thick rime and overlapping ice flowers for a deep chill.', params: { flowers: 18, spread: 0.43, weight: 0.14, grain: 0.115, freeze: 1.2 } },
     engraving: { about: 'A thin, tightly spaced stamp on a small piece of glass.', scale: 0.76, params: { spacing: 0.65, height: 0.54, weight: 0.08, flowers: 4, spread: 0.22 } },
     hiddenCode: { about: 'A quick reveal directly on an existing window without a separate pane.', parts: { glass: { off: true } }, params: { freeze: 0.4, height: 0.8, spacing: 0.86 }, speed: 1.25 },
+    gaugeFrost: { about: 'Bold gauge numerals frosted straight onto a dial face with no glass slip, the ice creeping across slowly.', scale: 1.1, parts: { glass: { off: true }, crystals: { off: true } }, params: { spacing: 0.66, height: 0.81, weight: 0.145, freeze: 1.25, grain: 0.115 } },
   },
   build(fx) {
     const { serial, spacing, height, weight, freeze, flowers, spread, grain } = fx.p as Record<

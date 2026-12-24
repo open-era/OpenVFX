@@ -146,7 +146,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 3.2,
   kind: 'strips',
-  objects: ['bay', 'car'],
+  objects: ['car', 'bay'],
   params: {
     strips: { default: 9, min: 5, max: 12, about: 'Number of hanging wash strips across the bay; rounded to a whole number.' },
     length: { default: 2.05, min: 1.3, max: 2.75, about: 'How long each wash strip hangs from the rail, in units.' },
@@ -183,6 +183,14 @@ export default defineEffect({
       params: { strips: 6, length: 1.5, width: 0.16, swing: 0.9, wave: 0.35, whip: 0.8, spray: 14, mist: 6 },
       scale: 0.7,
       speed: 1.1,
+    },
+    cloth: {
+      about: 'Bare hanging cloth strips on their own, with no car or bay and no water, flicking up hard in warm fabric dyes.',
+      objects: false,
+      colors: ['#e0b06a', '#9b4f2c', '#fbeccb', '#ffffff'],
+      params: { strips: 8, length: 1.55, width: 0.32, swing: 1.8, wave: 0.45, whip: 1.8, spray: 0, mist: 0 },
+      parts: { spray: { off: true }, mist: { off: true } },
+      sounds: { splash: false, water: false, drip: false },
     },
   },
   build(fx) {

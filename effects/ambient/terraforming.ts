@@ -132,6 +132,16 @@ export default defineEffect({
         bank: { offset: [0, -1.75], size: 1.2, stretch: [1.15, 0.8], opacity: 0.9, colors: ['#f2a896', '#b85a68', '#ffd8a8', '#fff0db'] },
       },
     },
+    spraySwirl: {
+      about: 'Two squat cooling towers spraying dense pale blue-white water mist that rises fast and sweeps off downwind, with their fans at full spin under a heavy drifting bank.',
+      colors: ['#7fd9ff', '#23557f', '#d8f6ff', '#ffffff'],
+      glow: 0.85,
+      params: { fans: 2, spacing: 2, towerHeight: 1.3, plumeDensity: 14, plumeSize: 0.95, plumeRise: 1.3, windTilt: 0.8, bank: 12, fanSpin: 10 },
+      parts: {
+        plumes: { colors: ['#eafaff', '#9fe3ff', '#ffffff', '#c4efff'], opacity: 0.9 },
+        bank: { colors: ['#c4efff', '#ffffff', '#7fd9ff', '#eafaff'], opacity: 0.85, offset: [0, -0.45] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

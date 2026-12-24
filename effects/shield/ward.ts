@@ -335,6 +335,8 @@ export default defineEffect({
   id: 'shield.ward',
   title: 'Ward circle',
   category: 'shield',
+  kind: 'glyph',
+  objects: [],
   use: 'A protective rune ring on the floor guards an area with a low standing curtain of light; play it centred on the guarded spot, send hit input when struck, and stop it when the ward expires.',
   find: {
     en: ['ward', 'ward circle', 'protective circle', 'rune ward', 'sanctuary', 'barrier ring', 'magic ward', 'ground shield', 'glyph ring'],

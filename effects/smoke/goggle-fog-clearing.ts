@@ -268,6 +268,8 @@ export default defineEffect({
   id: 'smoke.goggle-fog-clearing',
   title: 'Goggle Fog Clearing',
   category: 'smoke',
+  kind: 'fog',
+  objects: ['goggles'],
   source: 'goggle-fog-clearing/ski-lens-breath-veil',
   use: 'Warm breath condenses into a breathing grey fog veil across the inside of mirrored ski goggles, holding until stopped when the top airflow vents wipe the lens gleaming clear.',
   find: {

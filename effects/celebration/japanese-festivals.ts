@@ -73,6 +73,8 @@ export default defineEffect({
   id: 'celebration.japanese-festivals',
   title: 'Matsuri and Obon',
   category: 'celebration',
+  kind: 'jolt',
+  objects: ['poles', 'bearers', 'shrine', 'lanterns'],
   source: 'japanese-festivals/mikoshi-rock',
   use: 'A festival street scene: a gilded portable shrine carried on poles rocks with each chant while lanterns on its roof swing in a wave. Place it on the street where the procession passes and stop it when it moves on.',
   find: {

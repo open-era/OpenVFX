@@ -331,6 +331,8 @@ export default defineEffect({
   id: 'vehicle.sidecar-racing-lean',
   title: 'Sidecar Racing Lean',
   category: 'vehicle',
+  kind: 'shadow',
+  objects: ['pod'],
   use: 'A sidecar racing outfit leans hard into a wet banked corner with stretched slope shadow, streaming scarf ribbons, rooster spray and low boot sparks: play on the vehicle while cornering and stop when it tucks upright.',
   find: {
     en: ['sidecar', 'racing lean', 'banked turn', 'drift', 'wet bank', 'rooster spray', 'shadow stretch', 'motorcycle', 'cornering'],

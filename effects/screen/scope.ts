@@ -163,6 +163,8 @@ export default defineEffect({
   id: 'screen.scope',
   title: 'Sniper scope',
   category: 'screen',
+  kind: 'hud',
+  objects: ['bezel'],
   use: 'Looking down a rifle scope: a dark optical mask surrounds a swaying clear view with a rangefinder crosshair and drifting lens glint. Drive "sway" and "zoom" live with handle.set and stop when lowering the scope.',
   find: {
     en: ['sniper scope', 'rifle scope', 'scope', 'aim down sights', 'ads', 'crosshair', 'reticle', 'binoculars', 'zoom view', 'sniper overlay'],

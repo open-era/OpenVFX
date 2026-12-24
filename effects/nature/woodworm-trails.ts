@@ -102,7 +102,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration, extent: 2.4, extentMax: 2.4,
-  kind: 'trace', objects: ['wood'],
+  kind: 'trace', objects: ['wood', 'larvae'],
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of grubs cutting separate channels.' },
     radius: { default: 0.068, min: 0.05, max: 0.08, about: 'Thickness of each grub relative to the timber.' },
@@ -125,6 +125,13 @@ export default defineEffect({
     underBark: {
       about: 'Play the slow winding cuts over existing bark without drawing the board.',
       parts: { wood: { off: true } }, params: { bend: 0.114, pace: 0.8, radius: 0.078 }, speed: 0.8,
+    },
+    lullaby: {
+      about: 'Pale ivory grubs glide slowly and softly through pale timber to a low hum.',
+      colors: { primary: '#c9b99b', secondary: '#7c6d56', accent: '#efe3ca', core: '#fffbe9' },
+      params: { bend: 0.064, pace: 0.78, radius: 0.074, width: 1.18, reach: 1.34 },
+      speed: 0.55, saturation: 0.86, brightness: 1.04,
+      sounds: { hit: 'hum' }, volume: 0.45, pitch: 0.7,
     },
   },
   build(fx) { burrow(fx, false); },

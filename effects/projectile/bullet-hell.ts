@@ -77,6 +77,8 @@ export default defineEffect({
   id: 'projectile.bullet-hell',
   title: 'Bullet hell pinwheel',
   category: 'projectile',
+  kind: 'orbit',
+  objects: [],
   use: 'A boss or turret that fires a turning ring of bullets with curved tails, with every few bullets dropping out to leave a gap. Play it on the shooter, stop it when the pattern ends.',
   find: {
     en: ['bullet hell', 'pinwheel', 'bullet pattern', 'danmaku', 'spiral shot', 'boss attack', 'shoot em up', 'shmup', 'rotating bullets', 'arcade shooter'],

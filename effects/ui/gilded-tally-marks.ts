@@ -64,7 +64,7 @@ export default defineEffect({
   },
   events: ['score.gain', 'combo'],
   timing: 'once', duration: 2, extent: 1.78, extentMax: 2.17,
-  kind: 'sweep', objects: ['paper'],
+  kind: 'hud', objects: ['paper'],
   params: {
     spacing: { default: 0.46, min: 0.37, max: 0.58, about: 'Distance between tally strokes on the slip.' },
     height: { default: 0.77, min: 0.54, max: 1.02, about: 'Half the height of the upright brush strokes.' },
@@ -92,6 +92,12 @@ export default defineEffect({
       about: 'A compact, heavy count flashes from cherry to lemon for a quick bonus.',
       colors: { primary: '#ff4264', secondary: '#481934', accent: '#ffe260' }, speed: 1.42,
       params: { height: 0.54, weight: 0.115, cascade: 0.08, flecks: 8, ruling: 0 },
+    },
+    preserveJar: {
+      about: 'Luminous honey-amber tallies glow in space with the paper slip hidden, for tallying preserves on a jar.',
+      colors: { primary: '#f59324', secondary: '#8a2b46', accent: '#d94352', gold: '#f7c93c', core: '#fff2c8' },
+      parts: { paper: { off: true } }, speed: 0.9, glow: 1.3, scale: 1.08,
+      params: { height: 1.0, weight: 0.112, spacing: 0.52, cascade: 0.18, flicker: 0.26, flecks: 6 },
     },
   },
   build(fx) { gild(fx, false); },

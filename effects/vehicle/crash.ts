@@ -222,6 +222,8 @@ export default defineEffect({
   id: 'vehicle.crash',
   title: 'Vehicle crash',
   category: 'vehicle',
+  kind: 'debris',
+  objects: [],
   use: 'Two vehicles, or a vehicle and a wall, collide: play it at the point of contact for a hard crunch with flying glass, scrap, tumbling parts and lingering hood smoke.',
   find: {
     en: ['vehicle crash', 'car crash', 'collision', 'wreck', 'fender bender', 'metal crunch', 'smash', 'car smash', 'hubcap'],

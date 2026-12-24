@@ -192,6 +192,8 @@ export default defineEffect({
   id: 'light.capillary-light-network',
   title: 'Capillary Light Network',
   category: 'light',
+  kind: 'branch',
+  objects: ['silhouette'],
   use: 'A dark standing silhouette fills with fine branching capillary lines that trace its outline and breathe in a rolling wave of light from feet to crown.',
   find: {
     en: [

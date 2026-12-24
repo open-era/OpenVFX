@@ -279,6 +279,8 @@ export default defineEffect({
   id: 'earth.flying-jump-kick-comet',
   title: 'Flying Jump Kick Comet',
   category: 'earth',
+  kind: 'rings',
+  objects: [],
   use: 'A fighter crouches low on a dry mat before a leap: loose grit lifts in a ring around the heels and tightens inward while a warm glow builds in the mat cracks.',
   find: {
     en: ['crouch dust', 'flying jump kick', 'coil stance', 'heel grit', 'mat cracks', 'leap charge', 'earth gather', 'martial arts crouch'],

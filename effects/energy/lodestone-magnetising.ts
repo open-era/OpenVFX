@@ -455,6 +455,8 @@ export default defineEffect({
   id: 'energy.lodestone-magnetising',
   title: 'Lodestone Magnetising',
   category: 'energy',
+  kind: 'sweep',
+  objects: ['bar', 'stone'],
   use: 'A dark lodestone strokes along a soft iron bar in one direction, shedding luminous specks that settle into an even magnetic shimmer. Use for enchanting, imbuing, charging tools or compass needles.',
   find: {
     en: [

@@ -27,6 +27,7 @@ export default defineEffect({
     firstPlace: { about: 'A narrow gold number one snaps up at the finish line.', colors: ['#ffbd35', '#73322a', '#ffee9a'], params: { number: 1, span: 0.38, flip: 0.25, trim: 0.085 } },
     pitLane: { about: 'A broad red pit number unfolds slowly from a deep socket.', colors: ['#ff5233', '#31243e', '#ffd367'], params: { number: 48, span: 0.56, depth: 0.46, flip: 0.69 } },
     mini: { about: 'A low blue marker with a fine rim fits a small puzzle square.', colors: ['#78ddff', '#214bb5', '#8dffee'], params: { number: 5, height: 1.4, trim: 0.028, teeth: 2 } },
+    poolLane: { about: 'A wide white pool-deck tile with a lane-blue rim and a deep blue number flips up quickly.', colors: ['#26b0ff', '#e9f8ff', '#04215e'], brightness: 1.35, params: { number: 6, height: 1.4, span: 0.56, depth: 0.38, flip: 0.28, glyph: 1.05, trim: 0.085, teeth: 3 } },
   },
   build(fx) {
     const { number, height, span, depth, flip, glyph, trim, teeth } = fx.p as Record<

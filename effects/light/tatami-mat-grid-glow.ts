@@ -148,6 +148,8 @@ export default defineEffect({
   id: 'light.tatami-mat-grid-glow',
   title: 'Tatami Mat Grid Glow',
   category: 'light',
+  kind: 'glow',
+  objects: ['tatamiFloor', 'lantern'],
   use: 'A quiet traditional room or training hall lit by a low paper floor lantern: warm light picks out the woven grid along each tatami mat seam and fades smoothly toward the far wall until stopped.',
   find: {
     en: [

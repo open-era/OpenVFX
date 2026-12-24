@@ -221,6 +221,8 @@ export default defineEffect({
   id: 'ui.cooldown-ready',
   title: 'Ability ready',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'A skill or ability comes off cooldown and can be used again: play centred on its HUD icon slot so the closing ring snaps shut, flashes, bursts outward and sweeps a shine across it.',
   find: {
     en: ['ability ready', 'cooldown ready', 'skill ready', 'cooldown finish', 'cooldown complete', 'hotbar ready', 'icon flash', 'ui ready', 'spell ready'],

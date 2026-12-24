@@ -38,6 +38,13 @@ export default defineEffect({
         tips: { offset: [0.5, 0.1], rotation: 0.52 },
       },
     },
+    tornLeaves: {
+      about: 'Torn shards of autumn leaf rain down in a slow, fluttering shower.',
+      colors: ['#c06a2a', '#7a4a1e', '#e6c04a'],
+      params: { count: 64, span: 3.3, length: 1.25, width: 1.4, fall: 0.68, flutter: 1.6, tumble: 1.4 },
+      speed: 0.84,
+      particleSize: 1.2,
+    },
   },
   build(fx) {
     const { count, span, length, width, fall, flutter, tumble } = fx.p as Record<'count' | 'span' | 'length' | 'width' | 'fall' | 'flutter' | 'tumble', number>;

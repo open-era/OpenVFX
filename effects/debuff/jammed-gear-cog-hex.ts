@@ -358,6 +358,8 @@ export default defineEffect({
   id: 'debuff.jammed-gear-cog-hex',
   title: 'Jammed Gear Cog Hex',
   category: 'debuff',
+  kind: 'orbit',
+  objects: ['cog'],
   source: 'jammed-gear-cog-hex/jammed-cog-hex-half-turn',
   use: 'A brass cogwheel locks halfway through a turn as a glowing hexagonal seal clamps its axle while teeth shudder against a stopped pinion, spitting sparks and oil drips until stopped.',
   find: {

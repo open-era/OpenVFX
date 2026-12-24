@@ -242,6 +242,8 @@ export default defineEffect({
   id: 'ui.camcorder-viewfinder-rec',
   title: 'Camcorder Viewfinder Rec',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   source: 'camcorder-viewfinder-rec/corner-bracket-frame-lock',
   use: 'A retro camcorder viewfinder snaps onto a target or shot: four corner brackets slide inward, lock with a pale flash and light the corner REC tally before clearing.',
   find: {

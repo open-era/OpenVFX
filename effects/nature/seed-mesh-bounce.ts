@@ -160,6 +160,7 @@ export default defineEffect({
     springy: { about: 'A quick handful rebounds high from taut green wires.', colors: ['#3cab91', '#37718e', '#cced6e'], params: { bounce: 0.74, height: 2.4, pour: 0.2, width: 4.2 } },
     glitterShaker: { about: 'A quick shake scatters fine glittering gold seeds in a wide, sparkling spray.', colors: ['#ffd94a', '#c98a2e', '#fffbe8'], glow: 2.6, params: { count: 26, size: 0.076, height: 1.7, pour: 0.16, bounce: 0.73, width: 4.4, cells: 10, wire: 0.03 } },
     sieveSpirit: { about: 'A glowing spectral sieve sifts fine luminous grains in a long, shimmering drift.', colors: ['#70f4ff', '#7b5cff', '#eaffff'], glow: 2.6, speed: 0.82, intensity: 1.15, particleSize: 1.1, params: { count: 20, size: 0.094, height: 2.35, pour: 0.58, bounce: 0.64, width: 3.9, cells: 16, wire: 0.034 } },
+    birdseedGrass: { about: 'Small gold birdseed scatters and bounces across thin green grass blades on the ground instead of a glowing wire sieve.', colors: ['#f0c85e', '#b9843b', '#fff1c4'], parts: { mesh: { colors: { primary: '#63b84a', secondary: '#274a20' }, glow: 0.45 }, rim: { off: true } }, params: { count: 26, size: 0.08, height: 1.95, pour: 0.45, bounce: 0.62, width: 4.6, cells: 16, wire: 0.029 } },
   },
   build(fx) { pour(fx, false); },
   reduced(fx) { pour(fx, true); },

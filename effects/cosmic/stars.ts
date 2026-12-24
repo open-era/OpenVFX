@@ -23,6 +23,8 @@ export default defineEffect({
   id: 'cosmic.stars',
   title: 'Dust pillar glow',
   category: 'cosmic',
+  kind: 'fog',
+  objects: ['pillar'],
   use: 'A young star switches on inside a dark pillar of gas, carves a bright rim into it and the column crumbles away: play it where the pillar stands, for a space scene or a creation moment.',
   find: {
     en: ['star birth', 'pillar of gas', 'nebula pillar', 'dust pillar', 'stellar nursery', 'star ignition', 'young star', 'space cloud', 'cosmic dust', 'new star'],

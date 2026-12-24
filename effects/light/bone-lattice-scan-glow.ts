@@ -227,6 +227,8 @@ export default defineEffect({
   id: 'light.bone-lattice-scan-glow',
   title: 'Bone Lattice Scan Glow',
   category: 'light',
+  kind: 'sweep',
+  objects: ['frame'],
   use: 'A cool-white scan bar glides evenly across a pale framed lattice grid, brightening each crossed line and joint with a seamless repeating sweep.',
   find: {
     en: ['bone lattice scan glow', 'scan bar', 'grid sweep', 'clinical scan', 'lattice glow', 'hologram grid', 'telemetry sweep'],

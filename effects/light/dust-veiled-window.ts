@@ -94,7 +94,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: 6, release: 0.9, attack: 0.4,
   extent: 3.05, extentMax: 4.5,
-  kind: 'lightcast', objects: [],
+  kind: 'fog', objects: [],
   params,
   variants: {
     thickVeil: {
@@ -114,6 +114,13 @@ export default defineEffect({
       colors: ['#ffe4c2', '#8b6a5a', '#fff0d8', '#fffdf6'],
       params: { radius: 1.55, height: 1.02, panes: 2, lean: 0.08, drift: 0.95, soften: 0.55, motes: 18, curl: 0.55 },
       speed: 1.35,
+    },
+    flourHaze: {
+      about: 'Pale warm flour dust hangs as a wide backlit haze behind a kitchen work space.',
+      colors: ['#fff1d8', '#cbb08a', '#fff8ea', '#fffef8'],
+      params: { radius: 2.55, height: 1.04, panes: 4, lean: 0.1, drift: 0.55, veil: 1.4, soften: 1, curl: 1.35, motes: 52, grain: 0.042 },
+      parts: { reflection: { off: true }, wisps: { glow: 0.7 } },
+      speed: 0.85,
     },
   },
   build: veiled(false),

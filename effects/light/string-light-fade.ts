@@ -55,6 +55,11 @@ export default defineEffect({
       parts: { lights: { off: true }, aureole: { off: true } },
       colors: ['#e2f0ff', '#8fb3d4', '#e8f4ff', '#ffffff'],
     },
+    stitch: {
+      about: 'A row of small gold stitches dims along a broad, nearly straight strap with the faintest glow.',
+      params: { count: 10, span: 3, sag: 0.2, radius: 0.09, halo: 0.28, width: 0.11, strands: 1, stagger: 0.58 },
+      colors: ['#ffd700', '#b37b1a', '#ffe45c', '#fff2b0'],
+    },
   },
   build(fx) {
     const { span, sag, count, radius, halo, width, strands, stagger } = fx.p;

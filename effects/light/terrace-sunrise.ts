@@ -51,6 +51,7 @@ export default defineEffect({
     reflections: { about: 'Three shallow bands sweep quickly across existing scenery without drawing the banks or sun.', objects: false, parts: { sun: { off: true }, rays: { off: true } }, params: { count: 3, depth: 0.74, pace: 1.5, bend: 0.5 } },
     quarrySteps: { about: 'Pale dawn light climbs down straight slate quarry benches, lighting each rock shelf in turn.', colors: ['#e6b072', '#3f4d5c', '#9cc8e6', '#fff6e0'], params: { count: 5, bend: 0.36, depth: 1.04, breadth: 0.56, sun: 0.16, pace: 1.5 } },
     copperDawn: { about: 'A cold blue terraced hillside turns copper as sunrise light floods down each flooded step.', colors: ['#c97233', '#3a7fe8', '#ffa55a', '#ffe9c2'], params: { count: 6, bend: 0.95, depth: 1.04, breadth: 0.68, sun: 0.25, pace: 1.4 } },
+    steppedMould: { about: 'Amber light sweeps quickly down seven straight graphite mould ledges, lighting each hard step in turn.', colors: ['#ff9d3c', '#363d48', '#ffc96a', '#fff6e0'], params: { count: 7, bend: 0.35, depth: 1.04, breadth: 0.64, sun: 0.15, pace: 1.6 } },
   },
   build: morning(false),
   reduced: morning(true),

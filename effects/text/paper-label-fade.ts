@@ -48,6 +48,11 @@ export default defineEffect({
       colors: ['#8e2b22', '#2b2f3a', '#d9523c', '#f7ecd2'], parts: { cord: { off: true } },
       speed: 0.85, params: { radius: 1.86, height: 0.34, hole: 0.05, stub: 0.32, weight: 0.019, bars: 12, print: 1.04, hold: 0.2, stagger: 0.25 },
     },
+    rollingPrice: {
+      about: 'A warm cream price label turns right round on its red string while its number rolls over one digit at a time.',
+      colors: { primary: '#a83226', secondary: '#6e241b', accent: '#d69a3f', core: '#f2e2b6' }, spin: 2.85, speed: 0.9,
+      params: { radius: 1.68, height: 0.49, hole: 0.06, stub: 0.29, weight: 0.016, bars: 10, print: 1.05, hold: 0.16, stagger: 0.25 },
+    },
   },
   build(fx) {
     const { radius, height, hole, stub, weight, bars, print, hold, stagger } = fx.p as Record<Control, number>;

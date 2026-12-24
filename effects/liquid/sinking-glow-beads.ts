@@ -162,7 +162,7 @@ export default defineEffect({
   center: [0, 0],
   elemental: true,
   kind: 'motes',
-  objects: ['flask', 'tonic'],
+  objects: ['flask'],
   params: {
     beads: { default: 6, min: 2, max: 8, about: 'Number of glowing beads that sink through the tonic.' },
     size: { default: 0.095, min: 0.065, max: 0.135, about: 'Radius of each glowing bead, in units.' },
@@ -193,6 +193,12 @@ export default defineEffect({
       about: 'A crowded green brew with many small glowing beads and strong light rising from the base.',
       colors: ['#8cf24a', '#18753b', '#f4ffae'],
       params: { beads: 8, size: 0.078, fill: 0.7, sinkRate: 1.2, sway: 0.075, glow: 1.2 },
+    },
+    flowerTube: {
+      about: 'Blossom nectar in a nearly full flask: rose-pink glowing liquid where a few large golden beads sink slowly with long light trails.',
+      colors: ['#ff8fc7', '#a1216f', '#ffd76a'],
+      speed: 0.85,
+      params: { beads: 4, size: 0.11, sink: 1, sinkRate: 0.72, sway: 0.025, wake: 0.5, fill: 0.82, glow: 1.5 },
     },
   },
   build: makeBeads(false),

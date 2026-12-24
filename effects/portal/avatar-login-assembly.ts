@@ -312,6 +312,8 @@ export default defineEffect({
   id: 'portal.avatar-login-assembly',
   title: 'Avatar login assembly',
   category: 'portal',
+  kind: 'growth',
+  objects: ['avatarFigure', 'gateFrame'],
   source: 'avatar-login-assembly/login-gate-frame-rise',
   use: 'Play when an avatar or player logs in or spawns in a virtual lobby: a tall rectangular gate frame draws up from the floor, locks its top bar, illuminates its inner field, and reveals a waiting wireframe figure behind it.',
   find: {

@@ -73,6 +73,8 @@ export default defineEffect({
   id: 'tech.sonar',
   title: 'Radar sweep',
   category: 'tech',
+  kind: 'hud',
+  objects: ['scope'],
   use: 'A radar, sonar or detector screen is running. Play it over the scope or map and stop it when the scan ends; returns flare as the arm passes them.',
   find: {
     en: ['radar', 'sonar', 'radar sweep', 'scanner', 'scope', 'detector', 'echolocation', 'ping', 'minimap scan', 'blip'],

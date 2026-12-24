@@ -154,6 +154,8 @@ export default defineEffect({
   id: 'fire.reel-edge-film-burn',
   title: 'Reel Edge Film Burn',
   category: 'fire',
+  kind: 'creep',
+  objects: [],
   source: 'reel-edge-film-burn/nitrate-corner-creep',
   use: 'A burning celluloid film frame whose nitrate corner scorch creeps unevenly inward with bubbling emulsion blisters, rising embers and falling ash until stopped.',
   find: {

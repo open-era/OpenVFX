@@ -126,7 +126,7 @@ export default defineEffect({
     en: ['chandelier swaying in breeze', 'swinging crystal chandelier', 'hanging candle lights', 'wind rocking a ceiling candelabra'],
     zh: ['微风中摇摆的吊灯', '摇晃的水晶吊灯', '风吹烛光吊灯', '悬挂的多臂烛台'],
   },
-  kind: 'glow', objects: ['spindle', 'arms', 'garlands', 'crystals', 'candles'],
+  kind: 'flame', objects: ['spindle', 'crystals', 'garlands', 'arms', 'candles'],
   events: ['fire.burn'], timing: 'loop', duration: 5, release: 0.55,
   center: [0, -1.65], extent: 2.41, extentMax: 3.3,
   params: {
@@ -147,6 +147,9 @@ export default defineEffect({
     chapel: { about: 'Tall blue flames burn on a narrow, low-hanging iron fixture.',
       colors: ['#5086bb', '#333670', '#7de8ff'], params: { span: 1.24, chain: 1.38, flame: 0.63, scroll: 0.23 },
       parts: { crystals: { off: true } } },
+    windChains: { about: 'Bare steel chains and arms sway gently and slowly in a cool breeze, with no candles.',
+      colors: ['#c7d2dd', '#4f5b68', '#eef5ff'], params: { chain: 1.4, swing: 0.085, beats: 1, span: 1.4 },
+      parts: { candles: { off: true }, flames: { off: true }, crystals: { off: true } } },
   },
   build: chandelier(false), reduced: chandelier(true),
 });

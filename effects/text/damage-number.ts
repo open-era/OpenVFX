@@ -260,6 +260,13 @@ export default defineEffect({
       },
       glow: 1.45, gravity: 0.38, speed: 0.76, volume: 0.9,
     },
+    casting: {
+      about: 'A slow steady number floating straight up in molten brass as the mould fill level rises, with no burst, trail or sparks.',
+      colors: ['#ffb444', '#8a4b12', '#fff3c9'],
+      params: { rise: 2.2, arc: 0.25, arcDir: 0.06, drop: 0.1, numberSize: 1.75, popScale: 1.0, burst: 0.4, sparks: 0 },
+      parts: { impact: { off: true }, arc: { off: true }, glints: { off: true }, droplets: { off: true } },
+      speed: 0.72, gravity: 0, glow: 1.45, volume: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

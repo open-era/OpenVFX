@@ -68,6 +68,8 @@ export default defineEffect({
   id: 'light.sahel-architecture',
   title: 'Toron beam lights',
   category: 'light',
+  kind: 'shadow',
+  objects: ['wall', 'beams'],
   use: 'The low sun of dusk catches a row of beam ends on an earthen wall and throws their shadows across it. Play it over a wall, a mosque front or a village gate, and stop it when night falls.',
   find: {
     en: ['dusk', 'sunset', 'low sun', 'long shadows', 'mud wall', 'adobe', 'mosque', 'earth architecture', 'beam ends', 'golden hour', 'sahel', 'wall light'],

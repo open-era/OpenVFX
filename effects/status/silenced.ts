@@ -188,6 +188,8 @@ export default defineEffect({
   id: 'status.silenced',
   title: 'Silenced',
   category: 'status',
+  kind: 'glyph',
+  objects: ['rune', 'bar'],
   use: 'A character is silenced and cannot cast spells: a floating speech-bubble rune with a diagonal silence bar hovers over their head, jolting and fizzling every 1.33 s until the bar snaps in two on stop. Place at the character origin.',
   find: {
     en: ['silenced', 'silence', 'mute', 'muted', 'spell lock', 'no magic', 'gagged', 'cannot cast', 'speech bubble slash'],

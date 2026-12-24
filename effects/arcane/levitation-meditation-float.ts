@@ -335,6 +335,8 @@ export default defineEffect({
   id: 'arcane.levitation-meditation-float',
   title: 'Levitation Meditation Float',
   category: 'arcane',
+  kind: 'orbit',
+  objects: ['cushion'],
   use: 'A character lifts into a serene psychic hover off the floor; play at their feet or cushion as levitation begins.',
   find: {
     en: [

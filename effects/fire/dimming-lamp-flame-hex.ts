@@ -293,6 +293,14 @@ export default defineEffect({
       colors: ['#ff9e3d', '#4a2a14', '#ffd27a'],
       params: { smokeCurl: 1.75, sootMotes: 30, flameHeight: 1.2, brassTarnish: 0.5, tarnishFlakes: 3 },
     },
+    slowOilFlicker: {
+      about: 'A plain honey-gold oil lamp flame breathes in a slow, steady flicker with faint tarnish, a slim wisp of smoke and few falling flecks.',
+      colors: ['#ffbe6b', '#5c3418', '#ff8a2a'],
+      speed: 0.5,
+      glow: 0.72,
+      volume: 0.72,
+      params: { lampSize: 1.2, brassTarnish: 0.35, sheenSpeed: 0.5, tintDrift: 0.45, flameHeight: 1.1, smokeCurl: 0.5, sootMotes: 6, tarnishFlakes: 2 },
+    },
   },
   build(fx) {
     make(fx, false);

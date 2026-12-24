@@ -261,6 +261,8 @@ export default defineEffect({
   id: 'light.cabin-reading-light-click',
   title: 'Cabin Reading Light Click',
   category: 'light',
+  kind: 'lightcast',
+  objects: ['lamp'],
   source: 'cabin-reading-light-click/tiny-spotlight-beam-seat-twelve',
   use: 'An overhead cabin reading lamp clicks on, casting a narrow spotlight beam that softens as it warms onto a pale armrest oval before clicking cleanly off. Play it at the illuminated spot.',
   find: {

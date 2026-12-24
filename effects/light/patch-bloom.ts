@@ -77,6 +77,13 @@ export default defineEffect({
       stretch: [0.34, 2.6], speed: 0.8, glow: 0.7,
       parts: { heart: { opacity: 0.7 } },
     },
+    whiteHalo: {
+      about: 'A round lamp bursts once into a wide white halo that fills the air before fading out.',
+      colors: ['#ffffff', '#e9f0ff', '#ffffff', '#fffdf6'],
+      params: { count: 1, radius: 1.55, height: 0.99, grain: 0.18, peak: 0.09, startLight: 0.05, halo: 1.6, heart: 0.5 },
+      speed: 1.2, glow: 1.45, brightness: 1,
+      parts: { heart: { brightness: 1.06, glow: 1.35 }, haze: { opacity: 0.85 } },
+    },
   },
   build(fx) {
     const p = fx.p;

@@ -144,6 +144,16 @@ export default defineEffect({
       colors: ['#e8fbff', '#267fbe', '#bdf6ff'],
       params: { count: 4, spread: 1.05, radius: 0.79, thickness: 1.5, meltTime: 0.82, dropSize: 0.24, slide: 0.86 },
     },
+    wireDrip: {
+      about: 'Thin white rime stretches along a bare wire and its heavy beads run off and drip.',
+      colors: ['#e6f6ff', '#3c8fc4', '#ffffff'],
+      parts: {
+        frost: { colors: ['#f4fbff', '#a8d2e6', '#ffffff'], stretch: [1.2, 0.25], size: 0.78 },
+        filigree: { off: true },
+        droplets: { colors: ['#8fd2f2', '#ffffff', '#e8fbff'] },
+      },
+      params: { count: 11, spread: 1.4, radius: 0.48, thickness: 0.96, meltTime: 0.95, dropSize: 0.24, slide: 1.32 },
+    },
   },
   build(fx) { thaw(fx, false); },
   reduced(fx) { thaw(fx, true); },

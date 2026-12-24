@@ -42,6 +42,21 @@ export default defineEffect({
         echo: { size: 1.8, opacity: 0.4 },
       },
     },
+    leaperWake: {
+      about: 'A pale narrow wake of air ripples tears along behind a leaper with no obstacle drawn at its centre.',
+      colors: ['#d8f2ff', '#8fcdea', '#3f86ad'],
+      saturation: 0.75,
+      glow: 0.9,
+      speed: 1.15,
+      params: { radius: 0.22, reach: 2.8, span: 1, bend: 0.12, width: 0.11, count: 3, delay: 0.095 },
+      parts: {
+        post: { off: true },
+        slipstream: { size: 0.95, opacity: 0.85 },
+        wisps: { size: 0.9, opacity: 0.75 },
+        front: { size: 1.2 },
+        echo: { size: 0.9, opacity: 0.75 },
+      },
+    },
   },
   build(fx) {
     const { radius, reach, span, bend, width, count, delay } = fx.p as Record<

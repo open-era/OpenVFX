@@ -374,6 +374,15 @@ export default defineEffect({
       params: { count: 68, height: 0.9, spread: 2.2, sway: 0.2, sporeSize: 1.35, fall: 1.8, podSize: 0.85, puff: 4 },
       parts: { spores: { size: 1.12 }, twinkles: { size: 0.78 }, drift: { size: 1.2 } },
     },
+    goldFlecks: {
+      about: 'A sunlit golden cap sheds small gold flecks that blow sideways off swaying vines in a strong warm breeze.',
+      colors: ['#ffd700', '#b8791b', '#fff3b0'],
+      wind: 2.4,
+      speed: 0.88,
+      glow: 1.1,
+      params: { count: 52, height: 1.45, spread: 1.9, sway: 2, sporeSize: 0.92, fall: 0.45, podSize: 1.05, puff: 4 },
+      parts: { twinkles: { sprite: 'diamond', size: 0.85 }, drift: { sprite: 'diamond', size: 0.9 } },
+    },
   },
   build(fx) {
     make(fx, false);

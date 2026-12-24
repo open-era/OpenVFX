@@ -70,6 +70,19 @@ export default defineEffect({
       },
     },
     sunrise: { about: 'A warm fan of light quickly fills four broad steps.', colors: ['#ffad43', '#992f37', '#ffe486'], params: { count: 4, travel: 0.25, tread: 0.61, run: 0.78, feather: 0.16 } },
+    moonTiers: {
+      about: 'Cold moonlight traces the bright rim of every wide receding step while the wash stays faint.',
+      colors: ['#a8d8ff', '#1b335f', '#f4fcff', '#ffffff'],
+      saturation: 0.82, brightness: 1.04, glow: 1.25,
+      params: { count: 9, run: 0.8, tread: 0.6, gap: 0.17, spread: 0.44, travel: 0.26, feather: 0.04 },
+      parts: {
+        stairs: { opacity: 0.8, brightness: 0.55 },
+        spill: { opacity: 0.35, brightness: 0.7 },
+        bounce: { opacity: 0.35 },
+        reflections: { glow: 2.8, brightness: 1.7 },
+        doorlight: { glow: 0.75, brightness: 0.9 },
+      },
+    },
   },
   build(fx) {
     const { count, run, tread, gap, spread, travel, feather } = fx.p as Record<'count' | 'run' | 'tread' | 'gap' | 'spread' | 'travel' | 'feather', number>;

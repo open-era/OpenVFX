@@ -229,6 +229,8 @@ export default defineEffect({
   id: 'tech.reed-switch-magnet-close',
   title: 'Reed Switch Snap',
   category: 'tech',
+  kind: 'glow',
+  objects: ['capsule', 'blades'],
   source: 'reed-switch-magnet-close/reed-capsule-gas-glint',
   use: 'A sealed glass magnetic reed switch snaps closed with a subtle spark and holds an energized inert-gas glow until stopped; place on the switch or sensor.',
   find: {

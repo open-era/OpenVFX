@@ -232,6 +232,8 @@ export default defineEffect({
   id: 'vehicle.race-transporter-trailers',
   title: 'Race Transporter Trailers',
   category: 'vehicle',
+  kind: 'peel',
+  objects: ['ramp'],
   use: 'The rear ramp of an open race transporter lowers smoothly on hydraulic arms, venting a puff of cold vapour at the hinge and settling onto the tarmac with edge light; play at tarmac level.',
   find: {
     en: ['race transporter', 'trailer ramp', 'hydraulic ramp', 'loading ramp', 'paddock trailer', 'hydraulic sigh', 'vapour vent', 'aluminium ramp'],

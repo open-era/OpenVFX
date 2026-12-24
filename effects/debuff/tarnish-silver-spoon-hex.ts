@@ -268,6 +268,8 @@ export default defineEffect({
   id: 'debuff.tarnish-silver-spoon-hex',
   title: 'Tarnish Silver Spoon Hex',
   category: 'debuff',
+  kind: 'creep',
+  objects: ['silverSpoon'],
   source: 'tarnish-silver-spoon-hex/spoon-hex-bowl-dull-patch',
   use: 'An heirloom silver teaspoon loses its bright sheen as dull hex patches widen across the bowl until only a thin bright rim survives; place over a cursed item, rusted gear debuff or blighted relic.',
   find: {

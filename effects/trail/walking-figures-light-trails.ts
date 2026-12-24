@@ -108,6 +108,7 @@ export default defineEffect({
     loneTraveler: { about: 'One tall pedestrian leaves a long amber exposure on an empty street.', colors: ['#ffb447', '#c14b26', '#ffe082'], params: { count: 1, height: 2.48, length: 2.4 } },
     rushHour: { about: 'Three close pedestrians hurry across with short, thin streaks.', speed: 1.25, params: { count: 3, gap: 1.2, distance: 4, length: 1.05, width: 0.115 } },
     moonwalk: { about: 'A slow passage with broad blue bands and no light on the pavement.', colors: ['#64dbff', '#5141bc', '#b28bff'], speed: 0.74, params: { width: 0.22, wave: 0.2, stride: 0.43 }, parts: { footlight: { off: true } } },
+    smearFocus: { about: 'A single crisp, hard-edged walker drags a long, broad smear of pale light behind it.', edge: 0.12, glow: 1.05, colors: ['#dff2ff', '#243a7a', '#ffffff', '#ffffff'], params: { count: 1, height: 2.36, distance: 4, stride: 0.42, length: 2.45, width: 0.225, wave: 0.21 }, parts: { lightTrails: { size: 1.3 }, wristTrails: { size: 1.25 } } },
   },
   build: crossing(false), reduced: crossing(true),
 });

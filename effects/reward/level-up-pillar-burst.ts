@@ -195,6 +195,8 @@ export default defineEffect({
   id: 'reward.level-up-pillar-burst',
   title: 'Level-Up Pillar Burst',
   category: 'reward',
+  kind: 'glow',
+  objects: [],
   use: 'A hero levels up or earns a rank promotion: place at the character\'s boots where a bright light column climbs overhead, crowns with a starburst and settles in sparkle rain.',
   find: {
     en: ['level up', 'rank up', 'pillar burst', 'light column', 'hero levelup', 'ascension', 'promotion', 'fanfare', 'reward burst'],

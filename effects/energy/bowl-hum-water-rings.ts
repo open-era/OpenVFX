@@ -329,6 +329,8 @@ export default defineEffect({
   id: 'energy.bowl-hum-water-rings',
   title: 'Bowl Hum and Water Rings',
   category: 'energy',
+  kind: 'rings',
+  objects: ['bowlRim'],
   source: 'bowl-hum-water-rings/hollowmere-bowl-first-strike',
   use: 'A resonant singing bowl or sound-magic chime is struck over water, sending harmonic standing waves, dancing micro-droplets and warm specks outward.',
   find: {

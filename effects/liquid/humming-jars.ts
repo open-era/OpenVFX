@@ -101,7 +101,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.8,
   extentMax: 4.3,
-  kind: 'liquid',
+  kind: 'grains',
   objects: ['jars'],
   params: {
     count: { default: 3, min: 1, max: 4, about: 'Number of jars across the shelf.' },
@@ -136,6 +136,13 @@ export default defineEffect({
       colors: ['#7be6c9', '#1d7e78', '#e8fff2'],
       params: { settle: 0.5, strata: 3, level: 0.28, hum: 0.55, specks: 4 },
       parts: { specks: { off: true } },
+    },
+    paintSwirl: {
+      about: 'Two jars of cloudy paint that keep churning in bright milky swirls without settling.',
+      colors: ['#ff5d73', '#4b3cff', '#fff6ee'],
+      params: { count: 2, size: 1.05, level: 0.26, settle: 0.35, strata: 2, hum: 1.2, freq: 3.6, specks: 10 },
+      glow: 1.15,
+      speed: 1.2,
     },
   },
   build(fx) { paint(fx, false); },

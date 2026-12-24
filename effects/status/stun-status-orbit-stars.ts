@@ -372,6 +372,8 @@ export default defineEffect({
   id: 'status.stun-status-orbit-stars',
   title: 'Stun Status Orbit Stars',
   category: 'status',
+  kind: 'orbit',
+  objects: [],
   use: 'A character is stunned or dazed: play it just above their head and stop it when the stun wears off.',
   find: {
     en: ['stun stars', 'dizzy stars', 'orbiting stars', 'stun status', 'dazed', 'knockout', 'star halo', 'confused'],

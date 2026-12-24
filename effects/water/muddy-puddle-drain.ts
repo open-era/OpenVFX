@@ -42,6 +42,11 @@ export default defineEffect({
       colors: ['#8f9e41', '#344225', '#c8b455', '#fff5bb'],
       params: { roughness: 0.14, radius: 2.9, spread: 0.87, spin: 5.8 },
     },
+    clearInward: {
+      about: 'A smooth sheet of murky grey-brown water clears evenly from its rim inward into a still central drain.',
+      colors: ['#7c6842', '#332b1f', '#cdbd93', '#f2ead6'], speed: 0.85,
+      params: { radius: 3, depth: 0.8, spread: 0.94, roughness: 0.025, grit: 5.5, mergeTime: 0.32, spin: 1 },
+    },
   },
   build(fx) {
     const { radius, depth, spread, roughness, grit, mergeTime, spin } = fx.p as Record<

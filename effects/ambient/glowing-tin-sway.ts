@@ -335,6 +335,13 @@ export default defineEffect({
       parts: { glints: { off: true }, motes: { colors: ['#ffd9a0', '#ffb45c', '#ff8f3a'] } },
       params: { size: 1.04, drop: 0.58, sway: 0.6, bob: 0.12, beats: 6, glow: 1.7, ripple: 1.6, motes: 14, rise: 1.3 },
     },
+    porch: {
+      about: 'A high golden porch lamp glowing warm and steady over broad amber ripples that light the steps below.',
+      colors: ['#ffc56e', '#7a3a0b', '#fff0c8', '#fffdf4'],
+      speed: 0.94,
+      parts: { steps: { colors: ['#ffd98f', '#ffb35a', '#ff9c3c', '#ffe8b8'] }, motes: { colors: ['#ffd59c', '#ffb65e', '#ff9c3c'] } },
+      params: { size: 1.05, drop: 0.68, sway: 0.22, bob: 0.06, beats: 5, glow: 1.7, ripple: 1.5, glints: 2, motes: 26, rise: 1.65 },
+    },
   },
   build(fx) {
     play(fx as Fx<Param>, false);

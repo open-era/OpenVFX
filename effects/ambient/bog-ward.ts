@@ -43,6 +43,11 @@ export default defineEffect({
       colors: ['#f8ac59', '#604674', '#ffdb93', '#fffbe5'], speed: 0.8,
       params: { stoneSize: 1.21, radius: 2.9, linger: 0.31, curl: 0.33 },
     },
+    kelp: {
+      about: 'A low bank of kelp-green sea mist parts widely around the ward as the tide fog lifts.',
+      colors: ['#4e8a78', '#1f3a3d', '#c2cf7d', '#eef7ea'], speed: 0.92,
+      params: { stoneSize: 0.88, radius: 2.72, depth: 1.3, curl: 0.5, linger: 0.21, aura: 1.22, count: 10 },
+    },
   },
   build(fx) {
     const { stoneSize, radius, depth, curl, linger, aura, count } = fx.p as Record<

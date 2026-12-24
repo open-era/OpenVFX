@@ -115,6 +115,7 @@ export default defineEffect({
     trickle: { about: 'A few large, slow blue charges leak across a narrow gap.', colors: ['#489bff', '#364abc', '#4df5ef'], params: { count: 8, radius: 0.13, speed: 1, gap: 2.7 } },
     current: { about: 'A tight amber stream races between live contacts.', colors: ['#ffad23', '#f65a16', '#fff685'], params: { speed: 4, count: 21, spread: 0.4, curl: 0.065, radius: 0.073 } },
     plasma: { about: 'Violet particles weave through a broad turbulent field.', colors: ['#bf65ff', '#6244fb', '#ff75cb'], params: { spread: 1.17, curl: 0.38, wake: 0.87, gap: 4.8, rim: 0.15 } },
+    reversal: { about: 'Mint ions run backward along the broad magnetic arcs, returning from the positive pole to the negative.', reverse: true, colors: ['#63f5c8', '#2a5cd8', '#f4fff8'], params: { count: 11, speed: 1, gap: 4.6, spread: 1.08, curl: 0.38, wake: 0.9, radius: 0.12, rim: 0.13 } },
   },
   build(fx) { drift(fx, false); },
   reduced(fx) { drift(fx, true); },

@@ -18,7 +18,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'], elemental: true,
   timing: 'once', duration, extent: 1.85, extentMax: 2.55,
-  kind: 'glow', objects: ['bevel'],
+  kind: 'glints', objects: ['bevel', 'edge'],
   params: {
     length: { default: 2.95, min: 1.8, max: 3.9, about: 'Length from the heel to the point in units.' },
     width: { default: 0.21, min: 0.13, max: 0.34, about: 'Width of the polished bevel behind the cutting edge.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     scalpel: { about: 'A short fine edge with three quick pinpricks for a small knife.', params: { length: 1.85, width: 0.13, radius: 0.29, count: 3, cycles: 7 }, speed: 1.2 },
     greatsword: { about: 'A long heavy bevel rings slowly after a hard block.', params: { length: 3.84, width: 0.33, cycles: 3, amplitude: 0.19, radius: 0.63 }, speed: 0.82 },
     liveWire: { about: 'Closely spaced electric glints and wide echoes for a powered blade.', params: { count: 7, cycles: 7.5, echo: 1.62 }, colors: ['#5bdeff', '#6549db', '#b1ffda'] },
+    warmWire: { about: 'A long thin wire hums with a dense amber shimmer and glowing gold echoes.', params: { length: 3.7, width: 0.13, amplitude: 0.18, cycles: 8, count: 6, radius: 0.38, echo: 1.45 }, colors: ['#ffc46b', '#ff6a1a', '#ffe9b0'], speed: 1.18 },
   },
   build(fx) {
     const { length, width, amplitude, cycles, count, radius, echo } = fx.p as Record<

@@ -207,6 +207,12 @@ export default defineEffect({
       objects: false,
       params: { peels: 8, seam: 0.95, flakes: 84 },
     },
+    filmEdge: {
+      about: 'A thin clear film lifts and curls off the seam while its bright edge catches the light.',
+      colors: { primary: '#cfeeff', secondary: '#5b86cf', accent: '#fffbe6' },
+      glow: 1.8,
+      params: { peels: 7, film: 0.3, reach: 1.5, curl: 0.38, peelTime: 1.1, seam: 0.6, flakes: 36, drift: 0.7 },
+    },
   },
   build(fx) {
     make(fx, false);

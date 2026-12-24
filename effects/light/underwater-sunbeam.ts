@@ -94,6 +94,18 @@ export default defineEffect({
       },
       speed: 0.8,
     },
+    streetlampPillar: {
+      about: 'A tall column of warm amber lamp light sways above a streetlamp, wrapped in drifting mist motes.',
+      colors: ['#ffd27a', '#ff9b3d', '#fff3cf'],
+      params: { span: 0.68, fan: 0.58, sway: 0.29, flecks: 28, ripple: 0.9 },
+      parts: {
+        caustics: { off: true },
+        ripples: { off: true },
+        rays: { glow: 1.25 },
+        plankton: { size: 1.5, opacity: 0.92, glow: 1.35, colors: ['#fff1c9', '#ffc570', '#ffe6b0'] },
+      },
+      speed: 0.82,
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

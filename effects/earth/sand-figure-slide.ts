@@ -19,7 +19,7 @@ export default defineEffect({
   elemental: true,
   timing: 'once', duration: 1.8,
   extent: 3.25, extentMax: 4.2, center: [0, 0.53],
-  kind: 'figure', objects: ['figure', 'dune'],
+  kind: 'trail', objects: ['dune', 'figure'],
   params: {
     run: { default: 3.9, min: 2.6, max: 5.2, about: 'Distance the feet slide along the dune.' },
     slope: { default: 0.49, min: 0.25, max: 0.72, about: 'Downhill angle in radians.' },
@@ -34,6 +34,7 @@ export default defineEffect({
     sandstone: { about: 'A heavy ochre figure cuts a deep track into a sunlit bank.', colors: ['#efba65', '#934124', '#ffda8c'], params: { size: 1.3, thickness: 0.74, grit: 1.4 }, speed: 0.84 },
     plunge: { about: 'A steep, fast drop throws a high plume of sand.', params: { slope: 0.71, run: 4.9, count: 15, spray: 3.5 }, speed: 1.22 },
     drift: { about: 'A little sand figure glides gently down a shallow drift.', params: { size: 0.78, run: 3.1, slope: 0.27, spray: 1.4, count: 5, acceleration: 1.1 }, speed: 0.88 },
+    tinklingSlide: { about: 'A plain band of bright glittering dune grains spills down the slope with no figure above them.', colors: ['#fff7d6', '#e6b45c', '#ffffff'], glow: 0.9, speed: 1.1, params: { run: 4.4, slope: 0.44, size: 0.82, thickness: 0.72, acceleration: 1.6, count: 16, spray: 2.2, grit: 1.2 }, parts: { figure: { off: true }, grains: { size: 2.3, density: 2, glow: 1 } } },
   },
   build(fx) {
     const { run, slope, size, thickness, acceleration, count, spray, grit } = fx.p as Record<

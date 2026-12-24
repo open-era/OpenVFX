@@ -220,6 +220,8 @@ export default defineEffect({
   id: 'light.light-string-dead-bulb',
   title: 'Light String Dead Bulb',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['strand'],
   use: 'A row of mini porch bulbs loses its middle bulb with a sharp glass crack and fizzle, leaving a dark gap where the neighbouring glow stops short; play centred on the string.',
   find: {
     en: ['light string dead bulb', 'blown bulb', 'cracked bulb', 'fairy lights', 'porch lights', 'string lights', 'short circuit', 'dead socket'],

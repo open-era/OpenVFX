@@ -111,6 +111,18 @@ export default defineEffect({
         sunbeams: { size: 1.17, offset: [0, -1.7], glow: 2.2, colors: { accent: '#ff8838' } },
       },
     },
+    sunsetMagenta: {
+      about: 'Slow sunset clouds drift past warm golden sunbeams while their banks deepen from orange-pink into magenta.',
+      colors: [
+        { at: 0, color: '#ffb95e' }, { at: 0.25, color: '#ff8a52' }, { at: 0.5, color: '#ff4f8a' },
+        { at: 0.75, color: '#db2fb8' }, { at: 1, color: '#a81fd6' },
+      ],
+      speed: 0.8, glow: 1.1,
+      params: { banks: 4, width: 1.66, billow: 0.78, gap: 0.92, shafts: 6, spread: 0.47, lean: 0.28 },
+      parts: {
+        sunbeams: { glow: 1.7, colors: [{ at: 0, color: '#ffdc8c' }, { at: 1, color: '#ff9444' }] },
+      },
+    },
   },
   build(fx) { sky(fx, false); },
   reduced(fx) { sky(fx, true); },

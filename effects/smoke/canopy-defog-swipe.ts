@@ -217,6 +217,8 @@ export default defineEffect({
   id: 'smoke.canopy-defog-swipe',
   title: 'Canopy Defog Swipe',
   category: 'smoke',
+  kind: 'creep',
+  objects: ['canopyFrame'],
   source: 'canopy-defog-swipe/taildragger-breath-fog-bloom',
   use: 'A pilot exhales against a cold aircraft bubble canopy, spreading a pale condensation bloom from the frame inward until the runway ahead softens to a gentle glow.',
   find: {

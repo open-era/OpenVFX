@@ -44,6 +44,12 @@ export default defineEffect({
       colors: { gold: '#ffcf86', secondary: '#b16631', accent: '#9c562c', core: '#50200e' },
       params: { ring: 0.69, height: 1.13, fallTime: 0.67, count: 255, toast: 0.65 }, speed: 1.14,
     },
+    icing: {
+      about: 'Large, slow flakes of white icing drift down in a wide scatter over a golden loaf.',
+      colors: { gold: '#e6b475', secondary: '#9a6138', accent: '#cfe2ff', core: '#fbfdff' },
+      params: { count: 125, grain: 0.065, ring: 0.58, scatter: 0.14, fallTime: 1.18, height: 1.82, toast: 0.72, scoring: 1.06 },
+      speed: 0.8, glow: 1.25, particleSize: 1.2,
+    },
   },
   build(fx) {
     const { radius, height, ring, count, grain, scatter, fallTime, scoring, toast } = fx.p as Record<Knob, number>;

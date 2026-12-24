@@ -181,6 +181,8 @@ export default defineEffect({
   id: 'transition.dream-fog-memory-island',
   title: 'Dream Fog Memory Island',
   category: 'transition',
+  kind: 'fog',
+  objects: ['bay', 'lanterns'],
   use: 'Change scenes or dream regions: fog rolls over a grey bay as a ferry swings its lantern across the water, leaving a pale reflection wake; swap scenes on the "covered" signal.',
   find: {
     en: ['fog transition', 'dream transition', 'ferry lantern', 'mist wipe', 'memory island', 'water transition', 'scene change', 'bay fog'],

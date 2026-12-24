@@ -239,6 +239,8 @@ export default defineEffect({
   id: 'vehicle.rally-stage-start-ramp',
   title: 'Rally Stage Start Ramp',
   category: 'vehicle',
+  kind: 'spray',
+  objects: ['rampDeck'],
   use: 'A rally tyre rolls onto a painted timber start ramp, pressing a gravel bite ring outward as loose pebbles bounce and settle into a neat crescent along the ramp edge.',
   find: {
     en: ['rally ramp', 'gravel bite', 'tyre launch', 'start ramp', 'gravel crescent', 'rally start', 'loose grit', 'timber ramp', 'wheel spin'],

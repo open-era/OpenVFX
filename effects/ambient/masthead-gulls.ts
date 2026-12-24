@@ -117,6 +117,7 @@ export default defineEffect({
     sunset: { about: 'A low warm flight over violet spars with long amber pennants.', colors: ['#df8756', '#492d65', '#ffca58', '#fff3dd'], params: { height: 1.06, pennant: 1.28, approach: 0.49 } },
     roost: { about: 'A dark flock of crows wheels in a tight circle and settles on the spars together.', colors: ['#262b34', '#4a5364', '#b58a48', '#1c2027'], params: { count: 4, span: 0.72, radius: 2.2, height: 1.56, spacing: 1.72, beats: 15, approach: 0.61 }, speed: 0.92 },
     powerLines: { about: 'Pale gulls wheel down and settle one by one along a line of tall steel poles with wide crossbars and no pennants, like birds landing on power lines.', colors: ['#8b98a3', '#1b2127', '#d7ccb2', '#f4f1e8'], params: { count: 4, span: 0.66, radius: 1.9, height: 1.5, spacing: 1.94, beats: 12, approach: 0.58, yard: 0.97, pennant: 0.52 }, parts: { pennants: { off: true } }, speed: 0.95 },
+    orangeFloats: { about: 'Gulls wheel down and settle on a pair of short orange channel buoys with stubby caps and no pennants.', colors: ['#ff7f00', '#9c3a00', '#ffd58a', '#fffaf0'], params: { count: 2, span: 0.72, radius: 1.5, height: 1.12, spacing: 1.2, beats: 8, approach: 0.54, yard: 0.56, pennant: 0.52 }, parts: { pennants: { off: true } }, speed: 0.9 },
   },
   build, reduced: build,
 });

@@ -22,6 +22,8 @@ export default defineEffect({
   id: 'nature.overgrowth',
   title: 'Ivy curtain',
   category: 'nature',
+  kind: 'growth',
+  objects: ['wall'],
   use: 'Ivy climbs a building front, storey by storey, in a ruined or abandoned place. Play it with its foot on the ground in front of the wall and stop it when the place is cleared.',
   find: {
     en: ['ivy', 'overgrowth', 'vines climbing', 'ivy curtain', 'creeper', 'nature reclaiming ruins', 'overgrown wall', 'climbing plant', 'facade vines'],

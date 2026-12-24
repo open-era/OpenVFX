@@ -165,6 +165,11 @@ export default defineEffect({
       params: { gap: 2.48, height: 0.96, fronts: 2, spacing: 0.1, bend: 0.12, thickness: 0.11, passes: 5, cup: 0 },
       parts: { radiance: { size: 1.9, brightness: 1.18 }, reflection: { size: 1.4 }, crest: { size: 0.8 }, echoes: { size: 0.55 } },
       glow: 1.3, intensity: 1.12 },
+    torchMirror: { about: 'A warm torch beam strikes a mirror and throws a broad patch of golden firelight onto the opposite wall.',
+      colors: ['#ff9a3c', '#7a2f0e', '#ffd27a', '#fff7dc'],
+      params: { gap: 3.2, height: 1.12, fronts: 2, spacing: 0.095, bend: 0.15, thickness: 0.15, passes: 2, cup: 0 },
+      parts: { radiance: { size: 1.18, brightness: 1.16 }, reflection: { size: 1.55 }, crest: { size: 1.1 }, echoes: { size: 0.75 } },
+      glow: 1.25, intensity: 1.12 },
   },
   build: draw, reduced: draw,
 });

@@ -289,6 +289,8 @@ export default defineEffect({
   id: 'weather.pegasus-cloud-gallop',
   title: 'Pegasus Cloud Gallop',
   category: 'weather',
+  kind: 'vapour',
+  objects: ['cloudBank'],
   source: 'pegasus-cloud-gallop/winged-horse-bank-launch',
   use: 'A winged takeoff off the lip of a cumulus bank: the cloud dips under the crouch, bursts into a scalloped puff ring and sweeping wing vapour arcs, and settles back down. Place at the launch spot on the cloud edge.',
   find: {

@@ -84,6 +84,7 @@ export default defineEffect({
     mangrove: { about: 'A dark green mangrove channel where thick pale foam curls and lingers around low root-like stones.', params: { radius: 0.14, width: 0.52, strands: 9, speed: 3, foam: 1.3, spray: 7 }, colors: ['#2f7a5a', '#123c35', '#9fe0b0', '#f2f5e4'], parts: { boulders: { colors: ['#a5804f', '#5c452b', '#dcc48f'] } } },
     earthThreads: { about: 'Bright colored strands of current separate into many thin lanes and sweep around an ocean-blue and green earthlike globe stone.', params: { radius: 0.245, strands: 10, speed: 3, foam: 0.23, spray: 9 }, colors: ['#38e0b0', '#3a5bd9', '#ffd34d', '#f4fff7'], parts: { boulders: { colors: ['#5fd27a', '#3aa8ff', '#f4fcff'] } } },
     spillway: { about: 'A broad fast spillway current carries loose broken foam patches downstream past low dark stones.', params: { reach: 4.2, radius: 0.135, width: 0.74, strands: 7, speed: 8, foam: 0.85, spray: 6 }, colors: ['#2f7d86', '#123a45', '#9fd8d4', '#f8fffd'] },
+    rainThreads: { about: 'Thin pale silver rain threads race fast between dark wet stones, shedding fine spray.', params: { strands: 10, width: 0.54, radius: 0.2, speed: 8, foam: 0.22, spray: 22 }, colors: ['#87b6d4', '#27445c', '#e2f3ff', '#f7fdff'], parts: { boulders: { colors: ['#667a8b', '#3a4855', '#aebfcc'] } } },
   },
   build: channelBuilder(false),
   reduced: channelBuilder(true),

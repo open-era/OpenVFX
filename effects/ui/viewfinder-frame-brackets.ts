@@ -293,6 +293,8 @@ export default defineEffect({
   id: 'ui.viewfinder-frame-brackets',
   title: 'Viewfinder Frame Brackets',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'Frame and acquire a subject in photo mode, scan mode or HUD lock-on: four corner brackets fly in from the edges, snap shut with a brief overshoot and hold cleanly.',
   find: {
     en: ['viewfinder', 'frame brackets', 'corner brackets', 'focus lock', 'camera reticle', 'target lock', 'photo mode'],

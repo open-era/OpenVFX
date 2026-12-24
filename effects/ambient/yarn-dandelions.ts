@@ -36,6 +36,13 @@ export default defineEffect({
       colors: ['#f7d98b', '#6f8f4a', '#fff0c2', '#fffbe8'], speed: 0.92,
       params: { count: 9, span: 4.2, thickness: 0.1, sag: 0.38, tuft: 1.35, breeze: 0.95, loft: 1.35, stagger: 1.05 },
       parts: { yarn: { off: true }, twist: { off: true } } },
+    greenDrift: { about: 'Bright green seed fluff floats gently by across an open field with no strand in sight.',
+      colors: ['#2ee65c', '#1a8a3f', '#6bff8f', '#e6ffee'], speed: 0.9, glow: 1.8, brightness: 1.15,
+      params: { count: 10, span: 4.1, thickness: 0.1, sag: 0.4, tuft: 1.22, breeze: 1.34, loft: 1.72, stagger: 0.96 },
+      parts: { yarn: { off: true }, twist: { off: true } } },
+    lightLift: { about: 'Glowing pale-gold fluff rises high off a bright strand as if lifted by a beam of light.',
+      colors: ['#ffe49a', '#c79b56', '#fff3c4', '#fffdf0'], speed: 0.86, glow: 2.2, brightness: 1.1,
+      params: { count: 8, tuft: 1.16, breeze: 0.52, loft: 2.64, stagger: 0.48 } },
   },
   build(fx) {
     const { count, span, thickness, sag, tuft, breeze, loft, stagger } = fx.p as Record<

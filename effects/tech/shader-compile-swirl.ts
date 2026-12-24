@@ -193,6 +193,8 @@ export default defineEffect({
   id: 'tech.shader-compile-swirl',
   title: 'Shader Compile Swirl',
   category: 'tech',
+  kind: 'orbit',
+  objects: ['latticeFrame'],
   use: 'A looping lattice of ring-patterned permutation tiles spins and locks into place during shader warm-up, loading, or calibration; place it where the compile indicator sits.',
   find: {
     en: ['shader compile', 'loading swirl', 'permutation tiles', 'turnstile lattice', 'calibration grid', 'warm up spinner', 'tech loader', 'tile spin'],

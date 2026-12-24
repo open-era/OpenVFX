@@ -312,6 +312,8 @@ export default defineEffect({
   id: 'ui.boss-intro-title-card',
   title: 'Boss Intro Title Card',
   category: 'ui',
+  kind: 'transition',
+  objects: ['sigil'],
   use: 'Announce a boss encounter: cinema letterbox bars slam in to frame a slashed heraldic sigil and branching cracks, hold a tense beat, then retract cleanly.',
   find: {
     en: ['boss intro', 'title card', 'letterbox', 'cinema bars', 'boss reveal', 'sigil slash', 'boss entrance'],

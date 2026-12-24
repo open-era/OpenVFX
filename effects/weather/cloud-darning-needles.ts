@@ -509,6 +509,7 @@ export default defineEffect({
   id: 'weather.cloud-darning-needles',
   title: 'Cloud Darning Needles',
   category: 'weather',
+  objects: ['needles'],
   kind: 'trace',
   source: 'cloud-darning-needles/cloud-tear-fringe-curl',
   use: 'Luminous sewing threads and darning needles stitch across a frayed tearing cloud seam, curling soft vapour fringes and shedding drifting flakes until sealed on stop.',

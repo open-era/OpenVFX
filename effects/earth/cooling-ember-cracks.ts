@@ -129,6 +129,26 @@ export default defineEffect({
       glow: 0.32,
       speed: 0.85,
     },
+    coolingCeramic: {
+      about: 'Hairline blue-grey crack lines cool and settle across a pale glazed ceramic surface.',
+      colors: ['#63b3d2', '#cbbfa9', '#efe7d6', '#f2fdff'],
+      parts: {
+        stone: { colors: { primary: '#fffaf0', secondary: '#ded6c6', accent: '#f2ebdd' } },
+      },
+      params: { radius: 2.35, grain: 3.8, width: 0.062, heat: 1.3, ripple: 0, embers: 0, cooling: 0.5 },
+      glow: 0.7,
+      speed: 0.75,
+    },
+    blueJointFlash: {
+      about: 'A sharp electric-blue flash races along broad cooling joints and dies quickly to dark seams.',
+      colors: ['#2f8fff', '#1b3a66', '#70c8ff', '#eaf9ff'],
+      parts: {
+        stone: { colors: ['#5a6a80', '#2e3a4a', '#8a9eb8'] },
+      },
+      params: { radius: 2.6, grain: 1.8, width: 0.15, heat: 1.7, ripple: 0, embers: 0, cooling: 0.3 },
+      glow: 1.25,
+      speed: 1.35,
+    },
   },
   build(fx) { paint(fx, false); },
   reduced(fx) { paint(fx, true); },

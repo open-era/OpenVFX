@@ -137,6 +137,11 @@ export default defineEffect({
       params: { count: 1, length: 4.2, width: 0.52, curl: 0.64, flutter: 0.22, waves: 1.9, pace: 2.4, unroll: 0.64 },
       speed: 1.05, colors: ['#ffc300', '#e5383b', '#4ea8de'],
     },
+    solderCoil: {
+      about: 'A single thin silvery solder wire pays out taut and winds into loose bright coils.',
+      params: { count: 1, length: 4.7, width: 0.21, curl: 0.68, flutter: 0.18, waves: 0.72, pace: 2.2, unroll: 0.64 },
+      speed: 1.1, colors: ['#e9eff7', '#5f6d80', '#ffffff'],
+    },
   },
   build(fx) { paper(fx, false); },
   reduced(fx) { paper(fx, true); },

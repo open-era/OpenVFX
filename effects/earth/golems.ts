@@ -12,6 +12,8 @@ export default defineEffect({
   id: 'earth.golems',
   title: 'Golem kindling',
   category: 'earth',
+  kind: 'glow',
+  objects: [],
   use: 'A stone construct, statue or golem wakes: play it on its chest when the animating rune is lit, before it moves. Place it at the middle of the torso.',
   find: {
     en: ['golem awakening', 'golem', 'stone construct', 'statue wakes', 'rune ignite', 'animated statue', 'cracks glow', 'core kindling', 'stone heart', 'living stone'],

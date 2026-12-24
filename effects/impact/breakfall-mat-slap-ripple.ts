@@ -149,6 +149,8 @@ export default defineEffect({
   id: 'impact.breakfall-mat-slap-ripple',
   title: 'Breakfall Mat Slap Ripple',
   category: 'impact',
+  kind: 'wave',
+  objects: ['matTiles'],
   use: 'A practitioner slaps a padded dojo foam mat on landing, dipping the nearest tiles and sending a lifting pressure ring outward until the surface settles flat.',
   find: {
     en: ['breakfall mat', 'ukemi ripple', 'foam tile impact', 'dojo mat slap', 'padded floor ripple', 'judo landing', 'mat shockwave'],

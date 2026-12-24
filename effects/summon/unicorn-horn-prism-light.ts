@@ -302,6 +302,8 @@ export default defineEffect({
   id: 'summon.unicorn-horn-prism-light',
   title: 'Unicorn Horn Prism Light',
   category: 'summon',
+  kind: 'lightcast',
+  objects: ['horn'],
   use: 'A spiral unicorn horn ignites ridge by ridge and splits into a radiant prism fan; play at the horn base on summon or blessing.',
   find: {
     en: [

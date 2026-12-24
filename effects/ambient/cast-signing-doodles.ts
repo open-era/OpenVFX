@@ -426,6 +426,7 @@ export default defineEffect({
   id: 'ambient.cast-signing-doodles',
   title: 'Cast Signing Doodles',
   category: 'ambient',
+  objects: ['plasterCast', 'markerPen'],
   use: 'A felt-tip marker draws looping cursive doodles across a pale plaster cast, leaving a glossy wet trail that dries to a matte finish; place it for friendly sign-offs, recovery or whimsical notes.',
   find: {
     en: [
@@ -476,6 +477,14 @@ export default defineEffect({
       speed: 1.3,
       params: { loopCount: 2, castLength: 2.0, penScale: 0.80, inkSpecks: 0 },
       parts: { inkSpecks: { off: true } },
+    },
+    breezyDryCast: {
+      about: 'A pale chalky plaster arm drying in a steady side breeze, ink setting matte quickly while dust and specks stream sideways.',
+      colors: ['#e6edf2', '#4a7696', '#9bd9ee', '#ffffff'],
+      wind: 15,
+      speed: 1.1,
+      intensity: 1.25,
+      params: { trailFade: 1.75, inkOpacity: 0.82, inkSpecks: 24, loopWidth: 0.9, castLength: 3.05 },
     },
   },
   build(fx) {

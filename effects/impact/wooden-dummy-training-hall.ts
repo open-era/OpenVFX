@@ -198,6 +198,8 @@ export default defineEffect({
   id: 'impact.wooden-dummy-training-hall',
   title: 'Wooden Dummy Training Hall',
   category: 'impact',
+  kind: 'glow',
+  objects: [],
   source: 'wooden-dummy-training-hall/camphor-post-grain-flush',
   use: 'A palm strike lands on a camphor-wood training post, flushing the timber grain warm from within before fading back to rest. Place it at the point of contact on the post.',
   find: {

@@ -31,6 +31,7 @@ export default defineEffect({
     bridge: { about: 'A long, low bridge casts a broad shadow that takes its time to settle.', params: { span: 5.3, bow: 0.82, spread: 1.5, settle: 0.74, count: 8 } },
     horseshoe: { about: 'A compact high arch with three heavy brass cuffs snaps into alignment.', colors: ['#ca7332', '#63354a', '#ffce68'], params: { span: 3.2, bow: 1.78, depth: 0.44, count: 3, settle: 0.44 } },
     wire: { about: 'A fine silver bow hangs well above its narrow footprint.', colors: ['#9cdbea', '#405486', '#e1f5ff'], params: { gap: 1.36, depth: 0.24, spread: 0.86, count: 4 }, speed: 0.8 },
+    tapeCrease: { about: 'A thin tan tape strip with a low crease snaps its narrow shadow flat close to the ground.', colors: ['#c99a63', '#3b241e', '#ffe2b0'], params: { span: 4.8, bow: 0.85, depth: 0.24, gap: 0.78, spread: 0.85, settle: 0.46, count: 3 }, speed: 1.1 },
   },
   build(fx) {
     const { span, bow, depth, gap, spread, settle, count } = fx.p as Record<'span' | 'bow' | 'depth' | 'gap' | 'spread' | 'settle' | 'count', number>;

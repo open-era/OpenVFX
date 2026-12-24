@@ -269,6 +269,8 @@ export default defineEffect({
   id: 'fire.candle-smoke-cut-break',
   title: 'Candle Smoke Cut Break',
   category: 'fire',
+  kind: 'flame',
+  objects: ['candle'],
   source: 'candle-smoke-cut-break/marrowlamp-wick-dims',
   use: 'A tall tallow candle in a bone dish burns brightly until a swift slash snuffs the flame down to a glowing ember bead, severing a curling thread of smoke and scattering dawn sparks as a curse breaks.',
   find: {

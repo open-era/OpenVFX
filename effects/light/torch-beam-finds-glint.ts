@@ -264,6 +264,16 @@ export default defineEffect({
       speed: 0.82,
       params: { search: 0.68, scan: 2.05, spread: 0.72, focus: 0.34, flare: 0.8, metalSize: 0.4, dust: 56, haze: 0.75 },
     },
+    sequin: {
+      about: 'A tight iridescent spotlight snaps onto a sequin patch and swims with a dense shimmer of pearly sparkles.',
+      colors: ['#ffb8e0', '#7a5cff', '#ffe9a8', '#ffffff'],
+      intensity: 2.4,
+      particleSize: 1.1,
+      glow: 1.2,
+      speed: 1.05,
+      parts: { glint: { density: 2, glow: 1.5 }, beamDust: { density: 1.5, size: 0.9 } },
+      params: { search: 0.42, scan: 1.0, spread: 0.36, focus: 0.7, haze: 0.4, flare: 0.72, metalSize: 0.4, dust: 24 },
+    },
   },
   build(fx) {
     paint(fx, false);

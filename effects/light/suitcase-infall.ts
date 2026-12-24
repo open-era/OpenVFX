@@ -39,6 +39,7 @@ export default defineEffect({
     attic: { about: 'A dusty stripe of amber sun enters a deep old trunk.', colors: ['#ffb754', '#623443', '#ffde91'], params: { dust: 32, depth: 0.36, spread: 0.22, opening: 0.56, panes: 2 } },
     moonlight: { about: 'A narrow silver shaft crosses a small case from almost overhead.', colors: ['#65c3ff', '#323585', '#b0e7ff'], params: { slant: 0.24, breadth: 0.71, spread: 0.17, dust: 6, lift: 0.38 }, speed: 0.78 },
     inspection: { about: 'The lid snaps wide under a broad bank of inspection lights.', params: { opening: 0.3, lift: 0.72, panes: 7, breadth: 0.9, spread: 0.46, slant: 0.45 }, speed: 1.32, parts: { dust: { off: true } } },
+    streetlamp: { about: 'A sodium-orange streetlamp drops a steady overhead shaft into the opened case against a cold blue night.', colors: ['#ff8a1e', '#22395c', '#ffd88a'], params: { breadth: 0.73, depth: 0.32, opening: 0.38, lift: 0.46, spread: 0.3, slant: 0.3, panes: 3, dust: 12 }, speed: 0.9, glow: 1.2, parts: { suitcase: { colors: ['#2f5b8c', '#16294a', '#93bce6'] } } },
   },
   build(fx) {
     const { size, breadth, depth, opening, lift, spread, slant, panes, dust } = fx.p as Record<

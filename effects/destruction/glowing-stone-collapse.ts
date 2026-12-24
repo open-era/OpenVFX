@@ -117,6 +117,19 @@ export default defineEffect({
         grit: { glow: 1, blend: 'add', size: 1.35, density: 1.6, colors: ['#ffd24d', '#fff4bd'] },
       },
     },
+    glowingMask: {
+      about: 'A pale porcelain mask splits along glowing violet seams and breaks into bright shards.',
+      colors: ['#6f22ff', '#f4f3f0', '#ff20a8', '#ffd9ff'],
+      speed: 0.94, glow: 1, stretch: [0.79, 1.28],
+      params: { radius: 1.26, seam: 0.04, delay: 0.5, chunks: 20, heft: 0.13, kick: 1.85, sparks: 30 },
+      parts: {
+        stone: { colors: ['#f7f6f4', '#d8d7de', '#ffffff'], brightness: 1.28 },
+        cracks: { colors: ['#6f22ff', '#ff20a8', '#ffd9ff'], glow: 0.9 },
+        rubble: { colors: ['#f8f7f5', '#d9d8df', '#c9c8d2'], size: 0.72 },
+        sparks: { colors: ['#6f22ff', '#ff4fc0', '#ffd9ff'], size: 0.92 },
+        grit: { colors: ['#ecebf0', '#b47bff'], size: 1.35 },
+      },
+    },
   },
   build(fx) {
     const { radius, seam, delay, chunks, heft, kick, sparks, gauge } = fx.p;

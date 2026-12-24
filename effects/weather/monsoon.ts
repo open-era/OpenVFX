@@ -186,6 +186,18 @@ export default defineEffect({
         splash: { colors: ['#f2f6e8', '#cbd5b8', '#8fa074'], size: 1.1 },
       },
     },
+    rustSpread: {
+      about: 'Drops land on a weathered cracked grey rock slab and each opens a spreading orange rust stain that creeps along the cracks until the whole surface blooms with oxide.',
+      colors: { primary: '#8b8172', secondary: '#b84a1a', accent: '#e88a35', core: '#ffe2b0' },
+      params: { drops: 14, spread: 1.15, area: 6, pace: 1.8, grow: 1.15, darkness: 0.58, rim: 1.3, cracks: 1.4, plate: 1.35, splash: 4, dust: 2 },
+      parts: {
+        ground: { colors: ['#8b8172', '#3f362c', '#a89d8b'] },
+        wet: { colors: ['#b84a1a', '#e88a35'] },
+        impact: { colors: ['#ffd08a', '#f5933a'], size: 0.7 },
+        splash: { colors: ['#ffcf8a', '#e88a35', '#a84317'], size: 0.9 },
+        dust: { colors: ['#b0a28c', '#8a7a66'] },
+      },
+    },
   },
   build(fx) {
     monsoon(fx, false);

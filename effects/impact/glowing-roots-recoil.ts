@@ -16,7 +16,7 @@ export default defineEffect({
   duration: 1.55,
   extent: 2.05,
   extentMax: 3,
-  kind: 'growth',
+  kind: 'jolt',
   objects: [],
   elemental: true,
   params: {
@@ -47,6 +47,17 @@ export default defineEffect({
       about: 'A heavy, larger root network wrenching back with a broad soil burst.',
       scale: 1.35,
       params: { reach: 2.0, girth: 0.35, count: 10, fork: 0.45, recoil: 0.56, settle: 0.9, clods: 20 },
+    },
+    fireflies: {
+      about: 'Glowing specks linger among calm luminous roots while the shockwave and soil stay hidden.',
+      colors: ['#8e7dff', '#40299e', '#ffe96b', '#ffffff'], speed: 0.8, glow: 1.35, density: 1.4,
+      params: { count: 10, reach: 1.75, girth: 0.2, bend: 0.12, recoil: 0.22, curl: 0.16, fork: 0.48, whip: 0.34, settle: 1.05, clods: 4, beads: 40 },
+      parts: {
+        shock: { off: true },
+        knuckles: { off: true },
+        soil: { off: true },
+        beads: { size: 3.0, glow: 1.8, brightness: 1.15, speed: 0.55, delay: 0.08 },
+      },
     },
   },
   build(fx) {

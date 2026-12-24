@@ -292,6 +292,8 @@ export default defineEffect({
   id: 'debuff.lodestone-misdirection-hex',
   title: 'Lodestone Misdirection Hex',
   category: 'debuff',
+  kind: 'hud',
+  objects: ['compassDial', 'needle'],
   source: 'lodestone-misdirection-hex/ferrow-needle-sideways-pull',
   use: 'A brass compass needle swings sideways away from true north under a magnetic hex, trembling along a glowing wrong-bearing thread; play it for confusion, disorientation or curse states and stop it when cleansed.',
   find: {

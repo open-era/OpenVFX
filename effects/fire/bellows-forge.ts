@@ -148,6 +148,12 @@ export default defineEffect({
       colors: ['#e8791c', '#7d2411', '#ffd28a'],
       params: { pumps: 1, height: 0.76, width: 1.05, tongues: 3, breath: 0.6, embers: 6, smoke: 0.45, draft: 0.7 },
     },
+    stoveBurner: {
+      about: 'Tall narrow warm flames surging straight up from a stove burner, with no forge nozzle.',
+      colors: ['#ff9a2e', '#c4450d', '#ffecb0'],
+      params: { pumps: 2, height: 1.35, width: 0.80, tongues: 5, breath: 1.25, embers: 5, draft: 1.35, smoke: 0.12 },
+      parts: { bellows: { off: true } },
+    },
   },
   build: fx => forge(fx, false),
   reduced: fx => forge(fx, true),

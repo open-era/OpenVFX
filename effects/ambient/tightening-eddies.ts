@@ -85,7 +85,7 @@ export default defineEffect({
     en: ['tightening eddies in warm haze', 'contracting vapor spirals', 'swirling golden mist', 'hot air curls'],
     zh: ['暖雾中收紧的涡流', '热气漩涡', '金色薄雾', '旋转收拢的蒸汽'],
   },
-  kind: 'vapour', objects: [], events: ['charge.release'], elemental: true,
+  kind: 'vortex', objects: [], events: ['charge.release'], elemental: true,
   timing: 'once', duration: 2.7, extent: 2.08, extentMax: 2.82,
   params: {
     radius: { default: 0.89, min: 0.64, max: 1.1, about: 'Outer radius of the largest loose curl.' },
@@ -104,6 +104,10 @@ export default defineEffect({
       speed: 0.73, params: { spread: 1.3, turns: 1, pinch: 0.41, drift: 0.5 } },
     incense: { about: 'Thin, closely spaced threads of smoke twist in a narrow draft.',
       params: { width: 0.12, spread: 0.79, radius: 0.67, count: 13, drift: 1.5 }, parts: { crests: { off: true } } },
+    brownWash: { about: 'Broad brown clouds drift loosely across neon-lit air like a slow warm wash.',
+      colors: ['#9c6636', '#5e3a1f', '#e0b07a'], speed: 0.72, glow: 0.8,
+      params: { radius: 1.08, spread: 1.36, turns: 0.94, pinch: 0.36, width: 0.24, count: 42, mist: 0.54, drift: 0.55 },
+      parts: { eddies: { off: true }, crests: { off: true } } },
   },
   build: eddies, reduced: eddies,
 });

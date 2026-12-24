@@ -69,6 +69,19 @@ export default defineEffect({
       speed: 0.55,
       glow: 1.15,
     },
+    spinningFringe: {
+      about: 'A spinning fringe of glass beads flashes bead by bead like the hem of a dancer\'s skirt.',
+      stretch: [1, 0.4],
+      params: { count: 12, length: 1.75, breadth: 0.5, slope: 0, radius: 0.19, rays: 1.7, linger: 0.1 },
+      parts: {
+        leaf: { off: true },
+        dew: { size: 1.2, colors: ['#9fe8ff', '#2a6a8a', '#ffffff'] },
+        sparkles: { size: 1.35, glow: 1.3, colors: ['#d9f6ff', '#ffffff'] },
+      },
+      spin: 2.0943951023931953,
+      speed: 0.8,
+      glow: 1.15,
+    },
   },
   build(fx) {
     const { count, length, breadth, slope, radius, rays, linger } = fx.p as Record<'count' | 'length' | 'breadth' | 'slope' | 'radius' | 'rays' | 'linger', number>;

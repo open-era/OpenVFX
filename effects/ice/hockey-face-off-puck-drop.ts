@@ -346,6 +346,8 @@ export default defineEffect({
   id: 'ice.hockey-face-off-puck-drop',
   title: 'Hockey Face-Off Puck Drop',
   category: 'ice',
+  kind: 'rings',
+  objects: ['faceoffDot', 'puck'],
   source: 'hockey-face-off-puck-drop/referee-glove-drop-hush',
   use: 'Play at the centre face-off dot when a referee releases the puck to start or restart play on ice.',
   find: {

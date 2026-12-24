@@ -116,6 +116,16 @@ export default defineEffect({
       colors: ['#a87a42', '#6f5130', '#ffe09a', '#fff8e3'], speed: 1.08, glow: 1.25, intensity: 1.03, brightness: 1, saturation: 1.08,
       params: { radius: 1.4, tilt: 0.58, width: 0.15, span: 1.46, travel: 1.95, glide: 0.66, bevel: 0.09, facets: 4 },
     },
+    faceRim: {
+      about: 'A warm half-moon crescent of light curves down one side of an upright oval like a profile rim light on a face.',
+      colors: ['#ffbf8f', '#8a4b57', '#ffe4b8', '#fffaf0'], speed: 0.86, glow: 1.55, intensity: 1.05, brightness: 1.04, saturation: 1.06,
+      stretch: [1, 1.18],
+      params: { radius: 1.38, tilt: 0.94, width: 0.165, span: 1.34, travel: 1.24, glide: 0.58, bevel: 0.2, facets: 1 },
+      parts: {
+        rim: { off: true }, returnLight: { off: true }, flecks: { off: true },
+        sheen: { rotation: -Math.PI / 2 }, innerLip: { rotation: -Math.PI / 2 }, highlight: { rotation: -Math.PI / 2 },
+      },
+    },
   },
   build: build(1),
   reduced: build(0.09),

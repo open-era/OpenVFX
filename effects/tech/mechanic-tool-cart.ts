@@ -200,6 +200,8 @@ export default defineEffect({
   id: 'tech.mechanic-tool-cart',
   title: 'Mechanic Tool Cart',
   category: 'tech',
+  kind: 'jolt',
+  objects: ['caster', 'brakeLever'],
   source: 'mechanic-tool-cart/cart-caster-brake-tick',
   use: 'A rolling tool cart brake lever snaps down onto a swivel caster wheel, stopping it with a crisp metallic rim glint while a puff of concrete shop dust lifts and drifts away.',
   find: {

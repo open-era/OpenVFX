@@ -128,6 +128,8 @@ export default defineEffect({
   id: 'spawn.morphing',
   title: 'Chrome key',
   category: 'spawn',
+  kind: 'liquid',
+  objects: [],
   use: 'A key, a tool or a prize forms out of liquid metal: play it where the item should stand, and show the real item as the chrome finishes.',
   find: {
     en: ['chrome key', 'liquid metal', 'mercury', 'morph', 'metal pool', 'rebuild', 'forming', 'key appears', 'quicksilver', 'shapeshift', 'item spawn'],

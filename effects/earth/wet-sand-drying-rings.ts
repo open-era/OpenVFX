@@ -70,6 +70,11 @@ export default defineEffect({
       about: 'Close pale crusts settle across a broad shallow salt pan.',
       colors: ['#edcc9b', '#ad7465', '#fcf7da', '#fff4e3'], params: { bands: 6, depth: 0.9, gloss: 0.54, grain: 66 },
     },
+    softPanCrust: {
+      about: 'A pale pan crust boundary shifts softly across the damp sand in one broad, gentle ring.',
+      colors: ['#ecdab4', '#bda27e', '#f7edd6', '#fffaef'],
+      params: { radius: 3.05, depth: 0.48, bands: 2, grain: 72, gloss: 0.88, drift: 3.6, drying: 0.58 },
+    },
     blackSand: {
       about: 'A pair of silver tide lines linger on coarse volcanic sand.',
       colors: ['#766867', '#28273a', '#91b4bd', '#f1ead8'], params: { bands: 2, grain: 24, radius: 2, drying: 0.82 },

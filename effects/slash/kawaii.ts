@@ -13,6 +13,8 @@ export default defineEffect({
   id: 'slash.kawaii',
   title: 'Blush swipe',
   category: 'slash',
+  kind: 'sweep',
+  objects: [],
   use: 'A cute, affectionate swipe: a plump pink crescent pats across the target and leaves a warm blush that spreads out from the cheek. Place it on the attacker, pointing the way they face.',
   find: {
     en: ['blush', 'cheek pat', 'cute swipe', 'kawaii attack', 'blush swipe', 'love tap', 'cute slash', 'pat', 'flustered', 'cheek warm'],

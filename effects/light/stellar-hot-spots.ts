@@ -20,7 +20,7 @@ export default defineEffect({
   events: ['fire.burn'],
   timing: 'loop', duration: 3, release: 0.48,
   extent: 2.1, extentMax: 3,
-  kind: 'glow', objects: ['star'], elemental: true,
+  kind: 'glints', objects: ['star'], elemental: true,
   params: {
     radius: { default: 1.45, min: 0.9, max: 1.95, about: 'Radius of the stellar surface in world units.' },
     count: { default: 5, min: 3, max: 7, about: 'Number of active regions sharing the three-second cycle.' },
@@ -35,6 +35,7 @@ export default defineEffect({
     redGiant: { about: 'Broad slow blooms spread over a swollen red sun.', colors: ['#ff802e', '#a51d32', '#ffce58', '#fffbc1'], params: { radius: 1.85, count: 3, patch: 0.45, cooling: 0.92, grain: 3.5 } },
     whiteDwarf: { about: 'A small blue star flashes with sharp narrow rays.', colors: ['#56caff', '#364abe', '#84fffa', '#f7fffe'], params: { radius: 0.95, cooling: 0.37, rays: 0.7, patch: 0.25 } },
     solarMaximum: { about: 'Many bright regions erupt in overlapping showers of sparks.', params: { count: 7, cooling: 0.81, ejecta: 21, fringe: 0.29, grain: 9 }, colors: ['#ffb12d', '#bc3d15', '#ffdd72', '#fffde8'] },
+    rhythmBeat: { about: 'Hot spots flare on a crisp even beat across a dark star, faster and punchier for rhythm and music cues.', speed: 1.5, colors: ['#6d28d9', '#150a3d', '#ff2d95', '#fffbe6'], params: { count: 5, cooling: 0.4, patch: 0.44, rays: 0.74, grain: 4.5, ejecta: 13 } },
   },
   build(fx) {
     const { radius, count, patch, cooling, rays, fringe, grain, ejecta } = fx.p as Record<'radius' | 'count' | 'patch' | 'cooling' | 'rays' | 'fringe' | 'grain' | 'ejecta', number>;

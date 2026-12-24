@@ -238,6 +238,8 @@ export default defineEffect({
   id: 'tech.race-telemetry-wall',
   title: 'Race Telemetry Wall',
   category: 'tech',
+  kind: 'hud',
+  objects: ['monitorWall'],
   use: 'A pit-wall bank of twelve monitors powers on left-to-right, flickering through static before settling into crisp telemetry grids with scrolling scan lines and a live speed trace. Play it on a race start, garage boot or tech activation.',
   find: {
     en: ['race telemetry wall', 'pitwall screens', 'monitor bank', 'telemetry grid', 'screen power on', 'scanline wall', 'motorsport console', 'data monitors'],

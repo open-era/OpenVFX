@@ -318,6 +318,8 @@ export default defineEffect({
   id: 'earth.carbon-scrubber-cones-desert',
   title: 'Desert Carbon Scrubber Cones',
   category: 'earth',
+  kind: 'creep',
+  objects: ['duneApron', 'coneShell'],
   source: 'carbon-scrubber-cones-desert/dune-scrubber-cone-shell-weathering',
   use: 'Place on an arid dune field, terraform outpost or desert landmark: a tall ribbed carbon-scrubber cone tower weathers in blown sand as its ribs sharpen, its shell warms and fine dust lifts off the crown edge in each gust.',
   find: {

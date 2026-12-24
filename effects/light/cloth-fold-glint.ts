@@ -139,6 +139,14 @@ export default defineEffect({
         selvedge: { off: true },
       },
     },
+    rulerPleats: {
+      about: 'A pale measuring strip with dark graduations runs along the hem while the cloth opens into even pleats.',
+      colors: ['#e8dec6', '#8f8168', '#355f8c', '#ffffff'],
+      params: { span: 0.88, length: 0.84, folds: 4.4, billow: 0.15, gather: 0, beam: 0.36, crossing: 0.7, hem: 0.18 },
+      parts: {
+        selvedge: { colors: ['#f2dfa0', '#2e2b26', '#fff6cf', '#ffffff'] },
+      },
+    },
   },
   build(fx) { drape(fx, false); },
   reduced(fx) { drape(fx, true); },

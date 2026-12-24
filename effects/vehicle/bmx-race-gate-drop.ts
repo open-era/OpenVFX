@@ -280,6 +280,8 @@ export default defineEffect({
   id: 'vehicle.bmx-race-gate-drop',
   title: 'BMX Race Gate Drop',
   category: 'vehicle',
+  kind: 'jolt',
+  objects: ['gateFrame'],
   use: 'A BMX race start gate snaps open at the start line: play it on the hinge line at race launch.',
   find: {
     en: ['bmx gate drop', 'start gate', 'race start', 'holeshot', 'gate release', 'pin snap', 'launch flash', 'dirt grit'],

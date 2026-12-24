@@ -164,6 +164,8 @@ export default defineEffect({
   id: 'light.game-show-buzzer-flash',
   title: 'Game show buzzer flash',
   category: 'light',
+  kind: 'glow',
+  objects: ['bezel', 'pad'],
   source: 'game-show-buzzer-flash/buzzer-pad-first-press',
   use: 'A contestant presses a round retro desk buzzer: the domed pad flashes warm white with a gentle star flare and desk ring, then settles over half a second into a steady lit amber until reset. Place on the podium or button spot.',
   find: {

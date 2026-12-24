@@ -96,6 +96,11 @@ export default defineEffect({
       colors: ['#63ffb0', '#1f8f6f', '#f0fff8'], glow: 1.8, speed: 0.9,
       params: { corner: 1, loops: 4.5, loopSize: 0.95, length: 3, width: 0.06, strands: 0, drawTime: 0.75, bloom: 1.7 },
     },
+    cinchedKnot: {
+      about: 'A single warm cord pulls tight into a short row of small loops like a slack string cinching itself shut.',
+      colors: ['#ffd27a', '#b06a2a', '#fff6e0'], glow: 1.4, speed: 0.85,
+      params: { loops: 4.5, loopSize: 0.4, length: 3, width: 0.07, corner: 0, drawTime: 0.78, strands: 0, bloom: 1.6 },
+    },
   },
   build(fx) { trace(fx, false); },
   reduced(fx) { trace(fx, true); },

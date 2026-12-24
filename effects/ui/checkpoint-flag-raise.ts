@@ -311,6 +311,8 @@ export default defineEffect({
   id: 'ui.checkpoint-flag-raise',
   title: 'Checkpoint Flag Raise',
   category: 'ui',
+  kind: 'strips',
+  objects: ['pole'],
   source: 'checkpoint-flag-raise/tamarack-pole-pennant-climb',
   use: 'A player activates a checkpoint or save station; place it at the foot of the pole on the ground.',
   find: {

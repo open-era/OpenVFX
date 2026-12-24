@@ -64,6 +64,11 @@ export default defineEffect({
     paneShadow: { about: 'A cold slate window pane mirrors a pale shadow that lags a beat behind and slowly grows a snout.',
       colors: { primary: '#c2d4ea', secondary: '#33445f', accent: '#7188b4', core: '#eef5ff' },
       params: { size: 1.74, lag: 0.69, reach: 0.45, depth: 0.118, change: 0.98, bevel: 0.04, flutes: 8, nod: 0.33 }, speed: 0.82 },
+    lateGhost: { about: 'A pale mint ghost of a reflection mimics the visitor a long beat late while sitting closer to the middle of the glass.',
+      colors: ['#eafff6', '#3f7a6e', '#9bffdc'],
+      params: { size: 1.62, lag: 0.69, reach: 0.43, depth: 0.128, change: 1.04, bevel: 0.055, flutes: 12, nod: 0.22 },
+      speed: 0.7,
+      parts: { reflection: { offset: [-0.14, 0], size: 1.06, brightness: 1.1 } } },
   },
   build(fx) {
     const { size, lag, nod, reach, depth, change, bevel, flutes } = fx.p as Record<

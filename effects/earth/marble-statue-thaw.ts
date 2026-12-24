@@ -194,6 +194,8 @@ export default defineEffect({
   id: 'earth.marble-statue-thaw',
   title: 'Marble Statue Thaw',
   category: 'earth',
+  kind: 'vapour',
+  objects: ['marbleShoulder'],
   use: 'A sculptor rasp drags across a veined gypsum-marble statue shoulder, lifting a fine white dust veil that hangs softly in warm studio lamp light before settling onto the workbench.',
   find: {
     en: ['marble statue thaw', 'gypsum dust veil', 'sculptor rasp', 'stone dust', 'carrara marble', 'statue awakening', 'workshop dust'],

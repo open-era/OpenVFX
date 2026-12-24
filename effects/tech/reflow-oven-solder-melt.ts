@@ -226,6 +226,8 @@ export default defineEffect({
   id: 'tech.reflow-oven-solder-melt',
   title: 'Reflow Oven Solder Melt',
   category: 'tech',
+  kind: 'sweep',
+  objects: ['rails', 'board'],
   use: 'Show electronics fabrication, crafting or tech upgrades: a circuit board slides along steel rails into a reflow tunnel as a warm heat wave melts its solder pads into gleaming domes.',
   find: {
     en: ['reflow oven', 'solder melt', 'circuit board', 'pcb craft', 'tech forge', 'solder paste', 'thermal wave'],

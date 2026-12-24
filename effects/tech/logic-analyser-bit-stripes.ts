@@ -238,6 +238,8 @@ export default defineEffect({
   id: 'tech.logic-analyser-bit-stripes',
   title: 'Logic Analyser Bit Stripes',
   category: 'tech',
+  kind: 'hud',
+  objects: ['frame'],
   source: 'logic-analyser-bit-stripes/eight-lane-bit-stripe-scroll',
   use: 'Stacked horizontal square-wave probe lanes scroll smoothly left across an instrument readout with a sweeping time cursor and edge glints until stopped. Place on a console, monitor or HUD panel.',
   find: {

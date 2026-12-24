@@ -77,6 +77,11 @@ export default defineEffect({
       colors: ['#1a4763', '#0c2738', '#286785'], speed: 1.45, scale: 1.2,
       params: { count: 1, depth: 0.48, radius: 0.275, travel: 0.23, feather: 0.035, curl: 0.015, merge: 0.19 },
     },
+    sunriseClouds: {
+      about: 'Warm sunrise light is dimmed again and again as soft cloud shadows pass across it.',
+      colors: ['#ffd27d', '#ff9b5a', '#7d568f'], speed: 1.2,
+      params: { count: 4, radius: 0.26, depth: 0.82, travel: 0.21, feather: 0.09, curl: 0.06, merge: 0.38 },
+    },
   },
   build: fx => drift(fx, false),
   reduced: fx => drift(fx, true),

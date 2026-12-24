@@ -248,6 +248,8 @@ export default defineEffect({
   id: 'ui.g-force-gauge-rings',
   title: 'G-Force Gauge Rings',
   category: 'ui',
+  kind: 'hud',
+  objects: ['dialBase'],
   source: 'g-force-gauge-rings/brake-dive-ring-tilt',
   use: 'A racing dashboard G-force ring gauge tilts forward under braking as its tick marks slide toward the top, then rocks back past rest twice on release. Drive brake and lateral load live with handle.set().',
   find: {

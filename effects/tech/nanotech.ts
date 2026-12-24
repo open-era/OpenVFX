@@ -305,6 +305,8 @@ export default defineEffect({
   id: 'tech.nanotech',
   title: 'Nanotech sheet print',
   category: 'tech',
+  kind: 'growth',
+  objects: [],
   use: 'A nano-scale machine builds a hexagonal sheet row by row, each finished row locking with a flash; play it over a fabricator or upgrading machine and stop it when done.',
   find: {
     en: ['nanotech', 'nanotechnology', 'nano printer', '3d print', 'atom lattice', 'graphene', 'molecular assembly', 'fabricator', 'crafting', 'smart matter', 'build sheet'],

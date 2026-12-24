@@ -231,6 +231,8 @@ export default defineEffect({
   id: 'ice.freeze-status-ice-crust',
   title: 'Freeze Status Ice Crust',
   category: 'ice',
+  kind: 'creep',
+  objects: [],
   use: 'Play when a target begins to freeze: a rime seed bead forms and opens into a glittering hexagonal frost rosette over an ice crust, shedding cold rime specks.',
   find: {
     en: ['ice crust', 'freeze status', 'rime bloom', 'frost star', 'ice rosette', 'frostbite', 'crystal freeze', 'chill onset'],

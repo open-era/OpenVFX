@@ -314,6 +314,8 @@ export default defineEffect({
   id: 'impact.critical-hit-number-pop',
   title: 'Critical Hit Number Pop',
   category: 'impact',
+  kind: 'spray',
+  objects: [],
   source: 'critical-hit-number-pop/anvil-spark-crit-launch',
   use: 'A hammer-hard critical strike throws a fan of bright anvil sparks and launches a bold damage numeral upward to hang at its peak before dropping into place; pass the damage string as text and play at the hit point.',
   find: {

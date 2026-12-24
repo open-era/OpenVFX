@@ -91,6 +91,10 @@ export default defineEffect({
       colors: ['#f48276', '#952a50', '#ffe69d'], params: { depth: 0.58, span: 1.55, fibers: 25, length: 0.16, tearTime: 0.27 } },
     notebook: { about: 'A tall blue notebook leaf tears into a handful of coarse tufts.',
       colors: ['#86c4e3', '#2f517b', '#e85877'], params: { depth: 1.03, fibers: 8, corner: 0.31, curl: 0.4, length: 0.39 } },
+    glowingCut: { about: 'A quick slash opens a wide seam along the paper edge that glows like hot embers with a few short fiber sparks.',
+      colors: { primary: '#e8d3a8', secondary: '#a9763f', accent: '#ff620e', core: '#ffd45e' },
+      glow: 3, params: { gap: 0.19, fibers: 7, length: 0.15, curl: 0.26, tearTime: 0.28, corner: 0.13 },
+      parts: { split: { blend: 'add' }, fibers: { blend: 'add' } } },
   },
   build: draw(false), reduced: draw(true),
 });

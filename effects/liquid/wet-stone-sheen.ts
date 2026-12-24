@@ -69,6 +69,17 @@ export default defineEffect({
       },
       speed: 1.55,
     },
+    wetRubber: {
+      about: 'A soft pale glint slides across a smooth dark sheet of wet rubber instead of stone.',
+      params: { radius: 1.75, depth: 0.68, grit: 0.3, spread: 1.36, peak: 0.58, shine: 1.75, drops: 4 },
+      colors: ['#33383c', '#15181b', '#8fa4ac'],
+      parts: {
+        stone: { colors: ['#3a3f42', '#181b1d', '#565f64'] },
+        water: { colors: ['#2b3235', '#121618', '#8da3aa'] },
+        sheen: { colors: ['#93a8b0', '#b9c9cf'], glow: 0.3, brightness: 0.72 },
+      },
+      speed: 1.1,
+    },
   },
   build(fx) {
     const { radius, depth, grit, spread, peak, shine, drops } = fx.p;

@@ -217,6 +217,8 @@ export default defineEffect({
   id: 'tech.ledger-block-seal',
   title: 'Ledger Block Seal',
   category: 'tech',
+  kind: 'rim',
+  objects: ['darkPlinth', 'slabColumn'],
   source: 'ledger-block-seal/plinth-slab-rising-column',
   use: 'Play on an archive terminal, vault pillar or record checkpoint: a slab of pale glass lifts from a dark plinth, slides into place atop a column of older slabs, and settles as internal edge light climbs its bevels.',
   find: {

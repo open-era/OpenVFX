@@ -31,6 +31,7 @@ export default defineEffect({
     drench: { about: 'A heavy, fast pass that soaks a broad lawn.', params: { reach: 2.9, height: 2.4, width: 0.15, strip: 0.91, drops: 22, wetness: 0.8, sweep: 1.15 } },
     meadow: { about: 'A soft blue shower over tall spring grass.', parts: { grass: { colors: ['#88ce48', '#3d893b', '#ceef60'] }, wetGrass: { colors: ['#47ac52', '#175b46', '#baf5bd'] } }, params: { tufts: 15, height: 2.3, sweep: 1.9, strip: 0.86 } },
     moss: { about: 'A low shower over dark moss whose sweeping trail deepens the green behind the spray.', parts: { grass: { colors: ['#5a7a42', '#2e4726', '#93ad6e'] }, wetGrass: { colors: ['#334f33', '#12281c', '#7aa982'] } }, params: { reach: 2.4, height: 1.5, width: 0.12, drops: 16, strip: 0.84, wetness: 0.83, tufts: 24, sweep: 1.85 } },
+    flatFan: { about: 'A low, wide fan of spray that skims flat across the whole lawn.', params: { reach: 2.75, height: 1, sweep: 1.5, width: 0.2, drops: 24, strip: 0.94, wetness: 0.5, tufts: 26 } },
   },
   build(fx) {
     const { reach, height, sweep, width, drops, strip, wetness, tufts } = fx.p as Record<'reach' | 'height' | 'sweep' | 'width' | 'drops' | 'strip' | 'wetness' | 'tufts', number>;

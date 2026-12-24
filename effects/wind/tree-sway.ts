@@ -115,6 +115,13 @@ export default defineEffect({
       intensity: 1.35,
       params: { trees: 5, height: 3.6, bend: 0.2, lag: 0.28, trunk: 0.2, lights: 5, spark: 0.08 },
     },
+    strongGust: {
+      about: 'Tall thick trunks bend hard and lean into a powerful gust.',
+      colors: ['#59713f', '#3a2b21', '#f4e39c'],
+      speed: 1.7,
+      intensity: 1.6,
+      params: { trees: 2, height: 4, crown: 1.4, bend: 0.2, lag: 0.32, trunk: 0.4, lights: 6, spark: 0.1 },
+    },
   },
   build(fx) { grove(fx, false); },
   reduced(fx) { grove(fx, true); },

@@ -59,6 +59,13 @@ export default defineEffect({
       speed: 0.82,
       parts: { beads: { off: true } },
     },
+    velvet: {
+      about: 'Deep wine velvet blooms dark under a slow soaking stain then lightens as its pile dries.',
+      colors: ['#74244f', '#3a1230', '#b85a86'],
+      params: { threads: 22, folds: 4.5, depth: 0.72, soak: 0.46, radius: 0.68, beads: 2 },
+      speed: 0.68,
+      parts: { beads: { off: true } },
+    },
   },
   build(fx) {
     const p = fx.p;

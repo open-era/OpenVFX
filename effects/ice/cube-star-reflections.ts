@@ -153,6 +153,12 @@ export default defineEffect({
       colors: ['#ffb347', '#8a4a1f', '#ffd98a', '#fff6e0'],
       params: { twinkle: 2, sparkles: 26 },
     },
+    kitchenFloor: {
+      about: 'Pale star glints spread wide and twinkle across a bright kitchen floor without any cubes.',
+      colors: ['#ffd27a', '#a05c28', '#fff1b8', '#fffbe8'],
+      params: { cubes: 6, cubeSize: 0.26, spread: 1.8, reach: 0.85, count: 16, size: 0.28, spikes: 4, twinkle: 2, sparkles: 36 },
+      parts: { iceCubes: { off: true }, glow: { off: true } },
+    },
   },
   build(fx) {
     cast(fx, 1);

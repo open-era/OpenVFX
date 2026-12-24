@@ -128,6 +128,11 @@ export default defineEffect({
       colors: ['#ff8ec4', '#5348b0', '#ffd07a', '#fff8e8'],
       params: { lowBands: 2, highBands: 2, thickness: 0.3, length: 0.7, sunHeight: 0.38, glow: 0.5, shafts: 13, drift: 0.9, climb: 0.45 },
     },
+    peachHorizon: {
+      about: 'A low sun casts broad peach light along the horizon beneath thin cloud bars stretching wide across the dawn sky.',
+      colors: ['#ff9378', '#5e3d76', '#ffb27c', '#fff2dc'],
+      params: { sunHeight: 0.12, sunSize: 0.135, glow: 0.95, lowBands: 6, highBands: 2, thickness: 0.42, length: 1.3, drift: 0.72, shafts: 10, climb: 0.7 },
+    },
   },
   build(fx) { sunrise(fx, false); },
   reduced(fx) { sunrise(fx, true); },

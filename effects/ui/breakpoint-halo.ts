@@ -365,6 +365,8 @@ export default defineEffect({
   id: 'ui.breakpoint-halo',
   title: 'Breakpoint Halo and Paused Time',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'A debugger or tactical pause halts execution on a line: a glowing pin sits in the left gutter with a breathing halo ring beside highlighted script lines until the game stops it.',
   source: 'breakpoint-halo/gutter-halo-amber-pin',
   find: {

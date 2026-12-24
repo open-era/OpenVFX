@@ -70,6 +70,9 @@ export default defineEffect({
     snowSap: { about: 'Thick amber sap creeps down frost-white bark to the snow-covered roots.',
       params: { girth: 0.72, coverage: 0.56, speed: 1, channels: 3, bend: 0.16 }, speed: 0.7,
       parts: { tree: { colors: ['#f6fbff', '#d8ecfa', '#b4d6ee'] }, film: { colors: ['#d27a18', '#81380a', '#ffcf4d'] }, glints: { off: true } } },
+    mudbrick: { about: 'Muddy rainwater runs down ready-made gullies in a sun-dried mudbrick wall.',
+      params: { girth: 1, coverage: 0.58, speed: 2, channels: 8, bend: 0.05, gloss: 1.2 }, speed: 0.85,
+      parts: { tree: { colors: ['#c9a074', '#966b43', '#e3c69d'] }, film: { colors: ['#7c5a38', '#442e18', '#ad885a'] }, glints: { colors: '#eae4d2' } } },
   },
   build, reduced: build,
 });

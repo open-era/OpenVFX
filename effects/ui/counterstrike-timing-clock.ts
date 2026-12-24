@@ -269,6 +269,8 @@ export default defineEffect({
   id: 'ui.counterstrike-timing-clock',
   title: 'Counter Timing Clock',
   category: 'ui',
+  kind: 'hud',
+  objects: ['dial'],
   use: 'A round brass timing dial sits in front of a fighter with a sweeping needle and pulsing rim arc that shows the exact counter window.',
   find: {
     en: ['counter timing clock', 'parry dial', 'riposte gauge', 'timing window', 'brass dial', 'needle sweep', 'counter prompt', 'qte clock'],

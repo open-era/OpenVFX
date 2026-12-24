@@ -49,7 +49,7 @@ export default defineEffect({
   events: ['buff.defense'],
   timing: 'loop', duration: 2, release: 0.48,
   extent: 2.35, extentMax: 3.4,
-  kind: 'rings', objects: [], elemental: true,
+  kind: 'orbit', objects: [], elemental: true,
   params: {
     radius: { default: 1.38, min: 0.8, max: 2, about: 'Radius of the luminous hoop in units.' },
     width: { default: 0.105, min: 0.065, max: 0.17, about: 'Thickness of the filament relative to its radius.' },
@@ -63,6 +63,15 @@ export default defineEffect({
     sheddingSparks: { about: 'A fast bright ring throws a shower of sparks as it spins up.', speed: 1.5, params: { sparks: 54, count: 3, width: 0.13, surge: 0.48 } },
     moonThread: { about: 'A fine blue thread carries one long crest slowly around a quiet target.', colors: ['#a6cfff', '#7973d3', '#eefaff'], speed: 0.62, params: { count: 1, width: 0.067, reach: 0.82, flare: 0.19 } },
     sunWheel: { about: 'Four short gold crests race around a thick rim for a fully charged spell.', colors: ['#ffc64a', '#e35e1e', '#fff5c3'], params: { width: 0.16, count: 4, reach: 0.44, flare: 0.36 }, speed: 1.25 },
+    enamelSun: {
+      about: 'A thick glossy turquoise-glazed hoop turns slowly under one broad golden sun sparkle with fine gilded glints.',
+      colors: ['#22b4e0', '#1244b0', '#ffe08a'], speed: 0.68, glow: 1.2, intensity: 1.08,
+      parts: {
+        glint: { colors: ['#ffc23a', '#ff8a1e', '#fff3bd'], glow: 1.25 },
+        sparks: { colors: ['#ffd25a', '#ff9d2e', '#fffbe0'], size: 0.9, glow: 1.15 },
+      },
+      params: { width: 0.17, count: 1, reach: 0.78, flare: 0.38, surge: 0.08, sparks: 32 },
+    },
   },
   build(fx) { spin(fx, false); },
   reduced(fx) { spin(fx, true); },

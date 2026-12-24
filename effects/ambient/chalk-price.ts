@@ -135,7 +135,7 @@ export default defineEffect({
     zh: ['白粉笔自动写价格', '黑板手写价钱', '菜单价格逐笔出现', '粉笔美元标价'],
   },
   events: ['ui.ready', 'ui.confirm'], timing: 'once', duration: 3.1, extent: 2.85, extentMax: 4.25,
-  kind: 'glyph', objects: [],
+  kind: 'trace', objects: [],
   params: {
     cents: { default: 250, min: 1, max: 9999, about: 'Price in whole cents, rounded to the nearest cent.' },
     height: { default: 1.55, min: 1.2, max: 1.8, about: 'Cap height of the dollar digits in units.' },
@@ -150,6 +150,7 @@ export default defineEffect({
     special: { about: 'A bold, quickly written daily special with a heavy dusting of chalk.', params: { cents: 495, weight: 1.34, writeTime: 1.32, dust: 15 } },
     fine: { about: 'A small upright shelf price written with a fine point.', params: { cents: 1250, height: 1.24, slant: 0, grain: 0.24, weight: 0.87 } },
     pastel: { about: 'A sloping three-colour ice cream menu price with tiny raised cents.', colors: ['#fff0cb', '#91e8dd', '#ffadbb'], params: { cents: 375, slant: 0.23, fraction: 0.59 } },
+    stone: { about: 'Thick, gritty white chalk digits scrawled wide with no dollar sign or underline, as if drawn across stone.', colors: ['#f7f2e6', '#e2dccb', '#fffaf0'], parts: { currency: { off: true }, underline: { off: true } }, params: { cents: 750, height: 1.7, weight: 1.4, slant: 0.06, fraction: 0.78, writeTime: 1.95, grain: 1, dust: 16 } },
   },
   build, reduced: build,
 });

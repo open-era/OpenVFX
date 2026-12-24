@@ -54,7 +54,7 @@ export default defineEffect({
     en: ['rotating clay smoothing band', 'pottery wheel smoothing', 'wet clay ridges flatten', 'spinning slip ring'],
     zh: ['旋转抹平陶泥', '拉坯泥纹消失', '陶轮刮平泥浆', '湿黏土抹平'],
   },
-  kind: 'sweep', objects: ['clay', 'grooves'], events: ['level.complete'],
+  kind: 'sweep', objects: ['clay'], events: ['level.complete'],
   timing: 'once', duration: 2.8, extent: 1.65, extentMax: 2.15,
   params: {
     radius: { default: 1.6, min: 1.12, max: 2.1, about: 'Size of the clay round and its working surface.' },
@@ -88,6 +88,12 @@ export default defineEffect({
       about: 'A thin bright edge turns slowly across fine grooves in a pale porcelain blank.',
       colors: ['#ced9e4', '#637996', '#f5ebd7', '#ffffff'],
       params: { ridges: 10, band: 0.065, depth: 0.88, pressure: 0.48, turns: 1.3 }, speed: 0.8,
+    },
+    crackedRings: {
+      about: 'Deep dry cracks in baked earth keep turning in rings on the wheel while a narrow band slowly wears them flat.',
+      colors: ['#8a6848', '#38271a', '#d3b07f', '#f0dfbb'],
+      params: { turns: 3.6, depth: 0.84, ridges: 11, band: 0.06, pressure: 1, finish: 0.86 },
+      parts: { slipBand: { off: true }, wetEdge: { off: true } },
     },
   },
   build: wheel(1), reduced: wheel(0.075),

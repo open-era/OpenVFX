@@ -216,6 +216,8 @@ export default defineEffect({
   id: 'status.lost',
   title: 'Lost track',
   category: 'status',
+  kind: 'glyph',
+  objects: [],
   use: 'An enemy loses sight of the player and starts searching. Play it above the character\'s head.',
   find: {
     en: ['lost track', 'question mark', 'stealth lost', 'enemy searching', 'huh', 'lost sight', 'suspicious', 'curious', 'who goes there'],

@@ -4,7 +4,7 @@ import { driftingQuill, marshRush, reedGleam } from '../../shapes/reed-feather-g
 export default defineEffect({
   id: 'light.reed-feather-glint',
   title: 'White feather glint across reeds',
-  category: 'light', kind: 'sweep', objects: ['reeds', 'feather'],
+  category: 'light', kind: 'glints', objects: ['reeds', 'feather'],
   use: 'Place at the centre of a reed bed as a passing feather catches the sun and leaves a few pinpricks of light.',
   find: {
     en: ['white feather glint across reeds', 'sunlit feather floating through cattails', 'marsh reed sparkle', 'gliding quill shine'],
@@ -38,6 +38,12 @@ export default defineEffect({
       about: 'A short golden feather skips briskly through sparse rushes with a shower of glints.',
       colors: ['#ffcb58', '#b56336', '#fff09e', '#fffde8'], speed: 1.27,
       params: { length: 0.54, reeds: 4, height: 1.29, bob: 0.36, count: 12, reach: 1.47 },
+    },
+    greyGust: {
+      about: 'A grey feather drives low and fast across wind-bent reeds on a cold gust.',
+      colors: ['#697178', '#3a4147', '#8f979e', '#b3bac0'], speed: 1.5, glow: 0.7,
+      params: { reach: 1.6, length: 0.56, bob: 0.08, reeds: 5, height: 1.42, count: 5, radius: 0.18, sheen: 0.05, linger: 0.24 },
+      parts: { shine: { off: true } },
     },
   },
   build(fx) {

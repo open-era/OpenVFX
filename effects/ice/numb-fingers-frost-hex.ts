@@ -301,6 +301,8 @@ export default defineEffect({
   id: 'ice.numb-fingers-frost-hex',
   title: 'Numb Fingers Frost Hex',
   category: 'ice',
+  kind: 'glyph',
+  objects: ['frostHand'],
   source: 'numb-fingers-frost-hex/numb-fingers-tip-glow',
   use: 'A sustained chill status curse: pale light gathers on cursed fingertips with creeping icy pallor, a breathing six-pointed frost-hex sigil and drifting rime. Play while chilled and stop on thaw.',
   find: {

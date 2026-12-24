@@ -461,6 +461,8 @@ export default defineEffect({
   id: 'tech.laser-tripwire',
   title: 'Laser tripwire',
   category: 'tech',
+  kind: 'lightcast',
+  objects: ['emitters'],
   use: 'Security lasers stretched across a passage from origin to target: place it on the wall emitter, aim at the opposite wall, and stop it when disarmed.',
   find: {
     en: ['laser tripwire', 'security laser', 'tripwire', 'laser alarm', 'laser beam', 'hallway laser', 'laser grid', 'stealth trap'],

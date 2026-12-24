@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['dash'],
   timing: 'once', duration: 1.05,
   extent: 3.55, extentMax: 4.55, center: [1.12, 0.64],
-  elemental: true, kind: 'figure', objects: ['bull'],
+  elemental: true, kind: 'spray', objects: ['bull'],
   params: {
     size: { default: 1.48, min: 1, max: 1.8, about: 'Scale of the bull and height of its trailing streaks.' },
     distance: { default: 3.3, min: 1.8, max: 4.1, about: 'Distance covered by the charge in game units.' },
@@ -28,6 +28,15 @@ export default defineEffect({
     inferno: { about: 'A long-horned red bull showers the ground with hot orange sparks.', colors: ['#ef4628', '#771643', '#ffcb37', '#fff8b5'], params: { horn: 1.32, count: 16, spread: 1.15 } },
     iceRush: { about: 'A small blue spirit sprints ahead with long icy slipstreams.', colors: ['#5aefff', '#2251c9', '#ddfffd'], speed: 1.3, params: { size: 1.15, wake: 2.14, distance: 4, stride: 1.28 } },
     heavyweight: { about: 'A massive slow bull makes a short rush with a low, tight spray.', speed: 0.8, params: { size: 1.8, distance: 2, stride: 0.64, speed: 3.3, spread: 0.4, wake: 0.92 } },
+    whiteEmber: {
+      about: 'A white bull charges through a wide, bright fan of orange sparks.',
+      colors: ['#ffffff', '#ffe2c0', '#ff9a2e'], glow: 1.35, intensity: 1.15,
+      params: { size: 1.56, horn: 1.2, count: 16, speed: 7, spread: 1.15, wake: 1.35 },
+      parts: {
+        sparks: { size: 1.35, colors: ['#ffe09a', '#ff6400', '#ff9a00'] },
+        cinders: { size: 1.25, colors: ['#ffe09a', '#ff6400', '#ff9a00'] },
+      },
+    },
   },
   build(fx) { charge(fx, false); },
   reduced(fx) { charge(fx, true); },

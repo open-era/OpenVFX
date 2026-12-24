@@ -361,6 +361,8 @@ export default defineEffect({
   id: 'impact.squash-stretch-bounce-gag',
   title: 'Squash Stretch Bounce Gag',
   category: 'impact',
+  kind: 'jolt',
+  objects: ['ball'],
   source: 'squash-stretch-bounce-gag/pancake-rubber-ball-landing',
   use: 'A cute slapstick landing or comic bounce: a glossy rubber ball drops onto a surface, flattens into a wide pancake disc, and springs back into a tall stretched oval with tabletop dust and impact lines. Place at the landing point.',
   find: {

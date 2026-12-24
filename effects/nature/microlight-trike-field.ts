@@ -256,6 +256,8 @@ export default defineEffect({
   id: 'nature.microlight-trike-field',
   title: 'Microlight Trike Field',
   category: 'nature',
+  kind: 'wave',
+  objects: ['meadow', 'wheels'],
   use: 'Two small microlight wheels roll across a flat hay meadow, pressing grass blades into a shallow parting fan that springs back upright once the tyres lift off.',
   find: {
     en: ['microlight', 'trike field', 'grass parting', 'hay meadow', 'wheel roll', 'takeoff strip', 'grass rebound', 'tyre wake'],

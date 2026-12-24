@@ -90,6 +90,12 @@ export default defineEffect({
       about: 'First light on the ridge: warm gold and rose flags in a slow, steady gust.',
       colors: ['#ffb347', '#ffe9a8', '#ff7a59', '#ffd166'], params: { gustSpeed: 7, swing: 0.9, ripple: 0.8 },
     },
+    sunset: {
+      about: 'Warm sunset light on the string: orange, rose and gold flags glowing in a slow evening breeze.',
+      colors: { primary: '#f2542d', core: '#ffd08a', accent: '#e03e6c', secondary: '#ffa33d', gold: '#ffc247' },
+      speed: 0.8, brightness: 1.1, saturation: 1.18,
+      params: { flagCount: 7, gustSpeed: 6.2, swing: 0.95, breeze: 0.32, ripple: 0.95, sag: 0.38, fray: 0.35 },
+    },
   },
   source: 'himalayan/five-colours-in-order',
   build(fx) {

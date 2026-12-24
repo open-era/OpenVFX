@@ -104,6 +104,7 @@ export default defineEffect({
     quickScan: { about: 'A compact green reader runs through fine ticks in a short sweep.', scale: 0.8, speed: 1.3, colors: ['#33ffc9', '#247399', '#bcff50'], params: { count: 32, weight: 0.066, sweep: 0.44, flare: 0.11 } },
     deepSpace: { about: 'A wide violet spiral winds slowly beneath a bright star.', colors: ['#bf85ff', '#593ba8', '#ff71b1'], params: { coil: 0.68, turns: 2.4, sweep: 0.69, flare: 0.21, length: 0.13 } },
     skyRating: { about: 'A wide ice-blue dial glows through dense tall ticks like a sky visibility rating.', scale: 1.12, speed: 0.9, glow: 2.5, colors: ['#6fdcff', '#2e7fd6', '#eafaff'], params: { count: 28, length: 0.21, weight: 0.072, turns: 1.4, coil: 0.62, sweep: 0.69, flare: 0.14 } },
+    goldDrain: { about: 'A gold spiral meter drains backwards, its bright spark head fading as the ticks go dark.', reverse: true, glow: 1.6, speed: 1.15, colors: ['#ffca3a', '#a86212', '#fff3b0'], params: { count: 16, length: 0.23, weight: 0.094, turns: 1.75, coil: 0.65, sweep: 0.68, flare: 0.2 }, parts: { pointer: { size: 1.7, glow: 1.6, colors: ['#fff8d0', '#ffb020'] }, heart: { size: 1.3, glow: 1.5 } } },
   },
   build, reduced: build,
 });

@@ -222,6 +222,8 @@ export default defineEffect({
   id: 'ui.boombox-equalizer-bars',
   title: 'Boombox Equalizer Bars',
   category: 'ui',
+  kind: 'hud',
+  objects: ['meterBezel'],
   use: 'Columns of retro LED equalizer segments light from the bottom up inside a smoked boombox faceplate while floating peak-hold markers linger above each dropping bar. Place it on a music player, speaker prop or rhythm HUD.',
   find: {
     en: [

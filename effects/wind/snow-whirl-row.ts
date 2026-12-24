@@ -101,6 +101,9 @@ export default defineEffect({
     diamondDust: { about: 'Large crystals turn slowly in slender silver-blue whirls for a frosty boundary.',
       colors: ['#87dcff', '#5574bf', '#cbb9ff', '#f3fdff'],
       params: { speed: 1, flakeSize: 0.236, radius: 0.31, snow: 10, ribbon: 0.105, height: 2.14 } },
+    sparklingPowder: { about: 'Dense bright powder snow lifts high in wide coils glittering with large sunlit ice crystals.',
+      colors: ['#bfe9ff', '#5f9fe0', '#ffe9a8', '#ffffff'],
+      params: { count: 5, spacing: 1.5, height: 2.1, radius: 0.44, turns: 1.9, speed: 4, ribbon: 0.115, snow: 42, flakeSize: 0.29 } },
   },
   build: whirls(false), reduced: whirls(true),
 });

@@ -56,6 +56,13 @@ export default defineEffect({
       speed: 0.85,
       params: { points: 26, width: 0.18, drops: 22, beadSize: 0.06, thaw: 0.26 },
     },
+    frozenSteelFracture: {
+      about: 'Wide spiky frost crystals crack and shatter off a cold steel plate with no meltwater.',
+      colors: { primary: '#cfe9ff', secondary: '#405064', accent: '#8fb3cf', core: '#eef8ff' },
+      parts: { water: { off: true } },
+      speed: 1.4,
+      params: { radius: 1.85, width: 0.18, points: 22, thaw: 0.2, drops: 8, beadSize: 0.05 },
+    },
   },
   build(fx) {
     const { radius, points, width, thaw, drops, beadSize, petal } = fx.p;

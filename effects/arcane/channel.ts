@@ -2,27 +2,33 @@ import { clamp01, defineEffect, ease, fade, keys, pulse, TAU } from '../../core/
 import type { Fx, Role } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { runeRing } from '../../shapes/rune-ring.ts';
+import { ripple } from '../../shapes/warp.ts';
 
 type Params =
-  | 'ringCount'
-  | 'ringSize'
+  | 'count'
+  | 'interval'
+  | 'speed'
+  | 'maxRadius'
+  | 'thickness'
+  | 'fade'
+  | 'squash'
+  | 'echoes'
+  | 'refraction'
+  | 'directionIn'
+  | 'spawnPoints'
+  | 'wobble'
   | 'moteRate'
   | 'glyphRate'
-  | 'spin'
-  | 'tilt'
   | 'runeDensity'
-  | 'pulse'
-  | 'bandWidth';
+  | 'pulse';
 
 const UP = Math.PI / 2;
 /** 2 s period: 30 drawings at 15 fps (toon) and 24 at 12 fps (pixel), and 3 beats = one pulse every 0.667 s. */
 const PERIOD = 2;
-/** Seconds the rings take to unfold at the start within their continuous loop. */
-const OPEN = 0.28;
 /** Seconds the spin-out and glyph break take after stop(). */
 const RELEASE = 0.65;
-/** Major radius of each rune ring inside its quad, leaving margin for band width and bloom. */
-const RING_R = 0.78;
+/** Major radius of each rune ring inside its quad, leaving margin for band width, wobble and bloom. */
+const RING_R = 0.76;
 
 interface RingLayout {
   rMul: number;
@@ -44,8 +50,12 @@ const RING_LAYOUTS: readonly RingLayout[] = [
   { rMul: 0.94, tiltMul: 0.96, roll: 0.78, dir: -1, runeMul: 1.0, color: 'secondary', color2: 'core', color3: 'primary', facing: [-0.58, 0.36, 0.73], zOff: -0.09 },
   // Outer descending diagonal ring crossing the middle ring
   { rMul: 1.24, tiltMul: 1.02, roll: -0.76, dir: 1, runeMul: 1.25, color: 'primary', color2: 'accent', color3: 'secondary', facing: [0.58, -0.34, 0.74], zOff: 0.12 },
-  // Optional fourth meridian ring for high-power rituals
+  // Fourth meridian ring for high-power rituals
   { rMul: 1.46, tiltMul: 0.82, roll: 1.46, dir: -1, runeMul: 1.45, color: 'accent', color2: 'core', color3: 'secondary', facing: [0.08, -0.62, 0.78], zOff: -0.14 },
+  // Fifth tight inner core ring
+  { rMul: 0.44, tiltMul: 0.92, roll: -1.18, dir: 1, runeMul: 0.65, color: 'accent', color2: 'core', color3: 'primary', facing: [-0.36, -0.52, 0.77], zOff: 0.16 },
+  // Sixth mid-outer counter-tilted ring
+  { rMul: 1.10, tiltMul: 0.78, roll: 2.15, dir: -1, runeMul: 1.12, color: 'secondary', color2: 'accent', color3: 'core', facing: [0.46, 0.52, 0.72], zOff: -0.18 },
 ];
 
 /** Close size for a standing ring: flares outward as it spins out, then collapses cleanly to zero. */
@@ -57,14 +67,24 @@ function ringCloseSize(e: number): number {
 
 /** Shared builder; `calm` is the reduced-motion version: rings hold steady, motes drift smoothly inward, no shake. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const R = fx.p.ringSize;
+  const R = fx.p.maxRadius;
   const k = Math.sqrt(fx.intensity);
-  const count = Math.round(fx.p.ringCount);
-  const baseSpin = calm ? 0 : Math.round(fx.p.spin);
-  const streamDir = baseSpin < 0 ? -1 : 1;
-  const tiltBase = fx.p.tilt;
+  const count = Math.round(fx.p.count);
+  const cycles = calm ? 0 : Math.round(fx.p.speed);
+  const dirIn = fx.p.directionIn;
+  const dirSign = dirIn >= 0.5 ? -1 : 1;
+  const baseSpin = cycles * dirSign;
+  const streamDir = dirSign;
+  const squashBase = fx.p.squash;
+  const interval = fx.p.interval;
+  const fadeAmt = fx.p.fade;
+  const echoes = fx.p.echoes;
+  const refraction = fx.p.refraction;
+  const spawnPoints = Math.round(fx.p.spawnPoints);
+  const wobble = calm ? 0 : fx.p.wobble;
   const runeBase = fx.p.runeDensity;
-  const bandScale = fx.p.bandWidth;
+  const hasRunes = runeBase >= 0.5;
+  const bandScale = fx.p.thickness;
   const pulseAmt = fx.p.pulse;
   const moteRate = fx.p.moteRate * fx.intensity;
   const glyphRate = fx.p.glyphRate * fx.intensity;
@@ -81,27 +101,53 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rimClose = keys([0, 1], [0.18, 0.9], [0.36, 0]);
   const glyphClose = keys([0, 1], [0.16, 1.15], [0.44, 0]);
 
-  // ---- 1. Soft focal pulse at the caster's hands (every 0.667 s) ----
+  const flatMode = interval > 0.35 && !hasRunes;
+
+  // Optional scene refraction wave driven by `refraction`; hosts without a scene image use the drawn rings.
+  const warpCyc = Math.max(1, cycles);
+  fx.post(ripple, {
+    name: 'rings',
+    anchored: true,
+    p: {
+      radius: (u) => {
+        const raw = (u * warpCyc + basePhase) % 1;
+        const t = dirIn >= 0.5 ? 1 - raw : raw;
+        return R * (0.20 + 0.78 * (interval > 0.05 ? t : 0.62 + 0.16 * Math.sin(u * TAU)));
+      },
+      width: Math.max(0.24, 0.34 * bandScale),
+      strength: (u) => {
+        if (refraction <= 0.005) return 0;
+        const raw = (u * warpCyc + basePhase) % 1;
+        const env = interval > 0.05 ? Math.sin(raw * Math.PI) : 0.75 + 0.25 * beat(u);
+        return refraction * 0.14 * env;
+      },
+    },
+    close: { alpha: keys([0, 1], [0.35, 0]), p: { strength: keys([0, 1], [0.35, 0]) } },
+    fallback: 'none',
+  });
+
+  // ---- 1. Soft focal pulse at the centre (every 0.667 s) ----
+  const pulseScale = flatMode ? 0.68 : 1;
   if (soft) {
     fx.shape(glow, {
       name: 'pulse',
       facing: 'camera',
       pos: [0, 0, -0.14 * R],
-      size: (u) => R * (0.48 + 0.5 * pulseAmt * beat(u)),
+      size: (u) => R * pulseScale * (0.48 + 0.5 * pulseAmt * beat(u)),
       color: 'primary',
       color2: 'core',
       glow: 1,
-      alpha: (u) => clamp01(0.24 + 0.42 * clamp01(pulseAmt * 0.65) * beat(u)),
+      alpha: (u) => clamp01((flatMode ? 0.18 : 0.24) + 0.42 * clamp01(pulseAmt * 0.65) * beat(u)),
       p: { power: 1.55 },
       close: { size: keys([0, 1], [0.44, 0]), alpha: keys([0, 1], [0.44, 0]) },
     });
   }
-  // Crisp focal halo ring between the hands so the 0.66 s pulse reads clearly in toon, pixel and on light backgrounds.
+  // Crisp focal halo ring so the pulse reads clearly in toon, pixel and on light backgrounds.
   fx.shape(ring, {
     name: 'pulse',
-    facing: 'upright',
+    facing: flatMode ? 'floor' : 'upright',
     pos: [0, 0, 0],
-    size: (u) => R * (0.24 + 0.2 * pulseAmt * beat(u)),
+    size: (u) => R * pulseScale * (0.24 + 0.2 * pulseAmt * beat(u)),
     color: 'primary',
     color2: 'core',
     glow: soft ? 1 : 0.2,
@@ -121,45 +167,57 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { alpha: keys([0, 1], [0.44, 0]) },
   });
 
-  // ---- 2. Tilted, crossing rune rings around the caster's hands ----
-  for (let i = 0; i < count; i += 1) {
-    const spec = RING_LAYOUTS[i];
-    if (spec) {
-      const radius = R * spec.rMul;
+  // ---- 2. Tilted, crossing or expanding concentric rings from one or multiple spawn points ----
+  const ringsPerPoint = spawnPoints === 1 ? count : Math.max(1, Math.min(count, Math.floor(8 / spawnPoints)));
+  const pointRadiusScale = spawnPoints === 1 ? 1 : 0.68;
+  const pointSpread = spawnPoints === 1 ? 0 : 0.42 * R;
+
+  for (let sp = 0; sp < spawnPoints; sp += 1) {
+    const spAng = basePhase * TAU + (sp * TAU) / spawnPoints;
+    const spX = pointSpread * Math.cos(spAng);
+    const spY = pointSpread * Math.sin(spAng) * Math.max(0.45, squashBase);
+    const spZ = spawnPoints === 1 ? 0 : Math.sin(sp * 2.1 + basePhase * TAU) * 0.28 * R;
+
+    for (let i = 0; i < ringsPerPoint; i += 1) {
+      const spec = RING_LAYOUTS[i % RING_LAYOUTS.length]!;
+      const radius = R * (flatMode ? 1.18 : spec.rMul) * pointRadiusScale;
       const quad = radius / RING_R;
-      const ringTilt = Math.min(0.95, Math.max(0.28, tiltBase * spec.tiltMul));
-      const runes = Math.max(5, Math.round(runeBase * spec.runeMul));
+      const ringTilt = flatMode
+        ? Math.min(1.0, Math.max(0.25, squashBase))
+        : Math.min(1.0, Math.max(0.25, squashBase * spec.tiltMul));
+      const runes = hasRunes ? Math.max(5, Math.round(runeBase * spec.runeMul)) : 6;
       const ringSpin = baseSpin * spec.dir;
-      const phase = (basePhase + i * 0.29) % 1;
+      const phase = (basePhase + i * 0.29 + sp * 0.37) % 1;
+      const wavePhase = (basePhase + (i / Math.max(1, ringsPerPoint)) * (0.25 + 0.75 * interval) + sp * 0.31) % 1;
       const bandW = (0.155 + (i === 0 ? 0.025 : 0)) * bandScale;
       const lineW = (soft ? 1.0 : 1.05 * chunk) * (0.85 + 0.15 * bandScale);
       const ringParams = {
-        radius: RING_R,
-        opening: OPEN,
-        winding: ringSpin === 0 ? 0 : 0.2 * spec.dir,
         width: bandW,
         tilt: ringTilt,
         runes,
         phase,
         rim: 1,
-        glyph: 1,
-        band: soft ? 0.18 : 0,
+        glyph: hasRunes ? 1 : 0,
         line: lineW,
-        bloom: soft ? 1 : 0,
+        expand: interval,
+        wavePhase,
+        fade: fadeAmt,
+        echoes,
+        refraction,
+        dirIn,
+        wobble,
       };
 
-      // Subtle periodic axis rocking so the armillary rings feel alive and suspended; exact match at u = 0 and u = 1.
-      const rockAmp = calm ? 0 : 0.065 * spec.dir;
-      const standRot = (u: number): number => spec.roll + rockAmp * Math.sin(u * TAU);
+      const rockAmp = calm || flatMode ? 0 : 0.065 * spec.dir;
+      const baseRoll = flatMode ? 0 : spec.roll;
+      const standRot = (u: number): number => baseRoll + rockAmp * Math.sin(u * TAU);
 
-      // A single band carries the opening and the full loop so a custom picture stays on it at every speed.
-      // Standing ring: turns continuously; on stop, accelerates outward and fractures as its rim and runes dissolve.
       const spinOut = (e: number): number =>
         1 + (calm ? 0 : (ringSpin !== 0 ? ringSpin : spec.dir) * (RELEASE / PERIOD) * (e + 2.4 * e * e));
       fx.shape(runeRing, {
         name: 'rings',
-        facing: spec.facing,
-        pos: [0, 0, spec.zOff * R],
+        facing: flatMode ? 'floor' : spec.facing,
+        pos: [spX, spY, spZ + spec.zOff * R * pointRadiusScale],
         size: quad,
         rot: standRot,
         color: spec.color,
@@ -169,7 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         p: { ...ringParams, spin: ringSpin, turn: 1 },
         close: {
           size: ringCloseSize,
-          p: { turn: spinOut, rim: rimClose, glyph: glyphClose },
+          p: { turn: spinOut, rim: rimClose, glyph: hasRunes ? glyphClose : 0 },
         },
       });
     }
@@ -179,9 +237,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (fx.p.moteRate > 0) {
     const ribbonW = (0.068 + 0.028 * Math.min(1, fx.p.moteRate / 24)) * Math.sqrt(R) * Math.min(1.4, chunk);
     const spiralTurn = streamDir * 2.6;
+    const streamCycles = calm ? 0 : Math.max(1, cycles) * 0.5;
     for (let arm = 0; arm < 3; arm += 1) {
       const armAngle = basePhase * TAU + (arm * TAU) / 3;
-      // Keep each arm on its own clock. Its half-turn may reset only when both ends meet at zero width.
       const offset = arm / 3;
       const localU = (u: number): number => (u + offset) % 1;
       const ribbonHead = (u: number): number => Math.min(1, localU(u) * 1.45);
@@ -192,9 +250,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         segments: 22,
         path: (s, u) => {
           const rad = R * (1.46 * (1 - s) + 0.10 * s);
-          const ang = armAngle + spiralTurn * s + (calm ? 0 : streamDir * localU(u) * TAU * 0.5);
+          const ang = armAngle + spiralTurn * s + (calm ? 0 : streamDir * localU(u) * TAU * streamCycles);
           const z = Math.sin(ang + arm * 2.094) * rad * 0.56 * (1 - 0.82 * s);
-          return [Math.cos(ang) * rad, Math.sin(ang) * rad * (0.74 + 0.26 * tiltBase), z];
+          return [Math.cos(ang) * rad, Math.sin(ang) * rad * (0.74 + 0.26 * squashBase), z];
         },
         head: calm ? 0.86 : ribbonHead,
         tail: calm ? 0.12 : ribbonTail,
@@ -205,12 +263,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
         color: ['secondary', 'primary', 'core'],
         alpha: flat ? 0.96 : 0.88,
         glow: soft ? 0.95 : 0.2,
-        // Width pinches to zero while opaque so flat themes see no grey fade, then alpha drops cleanly to zero.
         close: { size: keys([0, 1], [0.26, 0]), alpha: keys([0, 1], [0.26, 1], [0.28, 0]) },
       });
     }
 
     // Spiralling mote stream: born outside the rings, orbiting smoothly inward along curved paths to the hands.
+    const orbitScale = cycles === 0 ? 0.35 : cycles;
     fx.sprites({
       name: 'streams',
       sprite: 'mote',
@@ -219,7 +277,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       from: { shape: 'ring', r: R * 1.44 },
       depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * R * (1 - p.u ** 1.28),
       speed: 0,
-      orbit: calm ? 0 : [streamDir * 2.2, streamDir * 3.4],
+      orbit: calm ? 0 : [streamDir * 2.2 * orbitScale, streamDir * 3.4 * orbitScale],
       pull: { to: [0, 0], over: (u) => u ** 1.28 },
       size: [0.068, 0.115],
       sizeOver: keys([0, 0.18], [0.16, 1], [0.84, 0.72], [1, 0.2]),
@@ -245,7 +303,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [0.48 * rise, 0.82 * rise],
       gravity: -1.25 * rise,
       drag: 0.35,
-      wobble: calm ? undefined : { amp: 0.08, freq: 1.1 },
+      wobble: calm ? undefined : { amp: 0.08 + 0.08 * wobble, freq: 1.1 },
       size: [0.085, 0.135],
       aspect: [1.15, 1.55],
       rot: [-0.22, 0.22],
@@ -268,7 +326,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [0.52 * rise, 0.88 * rise],
       gravity: -1.15 * rise,
       drag: 0.3,
-      wobble: calm ? undefined : { amp: 0.06, freq: 0.95 },
+      wobble: calm ? undefined : { amp: 0.06 + 0.06 * wobble, freq: 0.95 },
       size: [0.078, 0.125],
       rot: [0, TAU],
       spin: calm ? 0 : [-1.8, 1.8],
@@ -356,69 +414,113 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'arcane.channel',
   kind: 'rings',
+  objects: [],
   title: 'Channeling',
   category: 'arcane',
-  use: 'A caster holds and concentrates a spell: play at the caster\'s hands while channelling and stop it when the spell finishes or breaks.',
+  use: 'A caster holds and concentrates a spell, or any concentric expanding/contracting rings and ripples: play while active and stop when finished.',
   find: {
-    en: ['channel', 'channeling', 'arcane channeling', 'spell focus', 'rune rings', 'casting loop', 'mana focus', 'ritual', 'concentrate'],
-    zh: ['引导施法', '奥术引导', '符文环', '蓄力施法', '持续吟唱', '法术专注'],
+    en: ['channel', 'channeling', 'arcane channeling', 'spell focus', 'rune rings', 'casting loop', 'mana focus', 'ritual', 'concentrate', 'expanding rings', 'water ripple', 'shock ring', 'sound echo', 'countdown inward', 'interference', 'afterglow'],
+    zh: ['引导施法', '奥术引导', '符文环', '蓄力施法', '持续吟唱', '法术专注', '扩散波纹', '水波纹', '冲击环', '声波回响'],
   },
   events: ['charge.gather'],
+  needs: ['scene-image'],
   timing: 'sustained',
   duration: PERIOD,
   release: RELEASE,
   attack: 0.25,
   extent: 2.35,
-  // At ringCount 4 and ringSize 2.0, the fourth ring quad reaches 2.92 / 0.78 = 3.74 and flares to ~4.7 on stop.
-  extentMax: 4.8,
+  // At count 4..6, maxRadius 2.0 and spawnPoints 1..4, outer ring quads flare to ~5.0 on stop.
+  extentMax: 5.0,
   elemental: true,
   params: {
-    ringCount: { default: 3, min: 1, max: 4, about: 'Number of tilted crossing rune rings turning around the hands; rounded to a whole number.' },
-    ringSize: { default: 1.15, min: 0.6, max: 2.0, about: 'Base radius of the rune rings in units; 1.15 frames a character\'s hands.' },
-    moteRate: { default: 18, min: 0, max: 48, about: 'Motes spiralling inward along curved streams per second; 0 removes the streams.' },
-    glyphRate: { default: 8, min: 0, max: 24, about: 'Arcane glyphs drifting upward off the rings per second, and how many break off on stop.' },
-    spin: {
+    count: { default: 3, min: 1, max: 6, about: 'Number of primary rings drawn around each centre; rounded to a whole number.' },
+    interval: { default: 0, min: 0, max: 1, about: 'Pulse expansion and stagger between consecutive rings: 0 holds standing concentric rings, 1 launches staggered expanding or contracting waves.' },
+    speed: {
       default: 1,
-      min: -2,
-      max: 2,
-      about: 'Full turns each ring makes every 2 s; 0 holds them still, negative turns them the other way. Rounded to a whole number.',
+      min: 0,
+      max: 3,
+      about: 'Cycle speed of ring rotation and ripple travel per 2 s period; 0 holds the rings still. Rounded to a whole number.',
     },
-    tilt: { default: 0.54, min: 0.3, max: 0.9, about: 'Perspective tilt of the rings: 0.3 is steeply angled edge-on, 0.9 nearly face-on.' },
-    runeDensity: { default: 12, min: 6, max: 20, about: 'Runes inscribed around the middle ring; inner and outer rings scale in proportion.' },
-    pulse: { default: 1, min: 0, max: 2, about: 'Strength of the soft focal light pulsing every 0.66 s at the hands; 0 holds it calm.' },
-    bandWidth: { default: 1, min: 0.5, max: 1.8, about: 'Width of the rune bands and size of their inscribed runes.' },
+    maxRadius: { default: 1.15, min: 0.6, max: 2.0, about: 'Maximum radius of the rings in units; 1.15 frames a character\'s hands.' },
+    thickness: { default: 1, min: 0.35, max: 1.8, about: 'Width of the ring bands, rails and inscribed runes.' },
+    fade: { default: 0.25, min: 0, max: 1, about: 'How strongly rings fade over wave travel and toward the far arc; 0 stays solid throughout.' },
+    squash: { default: 0.54, min: 0.25, max: 1.0, about: 'Perspective squash of the rings: 0.25 is steeply angled edge-on, 1.0 is a flat circle face-on.' },
+    echoes: { default: 0, min: 0, max: 3, about: 'Number of concentric trailing echo rings following each primary ring; 0 for no echoes.' },
+    refraction: { default: 0.25, min: 0, max: 1, about: 'Optical caustic rim separation and scene lensing strength around the rings; 0 for none.' },
+    directionIn: { default: 0, min: 0, max: 1, about: 'Ring travel and swirl direction: 0 expands and turns outward, 1 converges inward.' },
+    spawnPoints: { default: 1, min: 1, max: 4, about: 'Number of ring centres emitting overlapping waves; rounded to a whole number.' },
+    wobble: { default: 0, min: 0, max: 1, about: 'Organic multi-harmonic wave distortion around each ring circumference; 0 keeps crisp ellipses.' },
+    moteRate: { default: 18, min: 0, max: 48, about: 'Motes spiralling inward along curved streams per second; 0 removes the streams.' },
+    glyphRate: { default: 8, min: 0, max: 24, about: 'Arcane glyphs drifting upward off the rings per second, and how many break off on stop; 0 removes the rising stream.' },
+    runeDensity: { default: 12, min: 0, max: 20, about: 'Runes inscribed around the middle ring; 0 draws clean uninscribed rings for ripples and shockwaves.' },
+    pulse: { default: 1, min: 0, max: 2, about: 'Strength of the focal light pulsing every 0.66 s at the centre; 0 holds it calm.' },
   },
   variants: {
     eldritch: {
       about: 'Forbidden emerald-and-violet channeling: four steeply tilted, tightly inscribed rings turning backward with dense spiral streams.',
       colors: ['#2ef2a4', '#6d2bff', '#c8ffe8'],
-      params: { ringCount: 4, tilt: 0.36, spin: -2, runeDensity: 18, moteRate: 34, bandWidth: 1.25 },
+      params: { count: 4, squash: 0.36, speed: 2, directionIn: 1, runeDensity: 18, moteRate: 34, thickness: 1.25 },
     },
     holy: {
       about: 'A serene golden invocation: two broad, face-on rings turning slowly with abundant rising glyphs and a warm rhythmic pulse.',
       colors: ['#ffd447', '#ff9b26', '#fff7d6'],
       speed: 0.75,
       shapes: { mote: 'star' },
-      params: { ringCount: 2, tilt: 0.82, runeDensity: 8, bandWidth: 1.45, glyphRate: 18, pulse: 1.7 },
+      params: { count: 2, squash: 0.82, runeDensity: 8, thickness: 1.45, glyphRate: 18, pulse: 1.7 },
     },
     compact: {
       about: 'A tight cantrip focus between the hands: two small, fine-lined rings with light motes and no upward glyph drift.',
-      params: { ringCount: 2, ringSize: 0.68, bandWidth: 0.7, moteRate: 10, pulse: 0.6 },
+      params: { count: 2, maxRadius: 0.68, thickness: 0.7, moteRate: 10, pulse: 0.6 },
       parts: { glyphs: { off: true } },
       volume: 0.65,
     },
     grand: {
       about: 'A massive ritual summoning: four wide crimson-gold rune rings, dense spiralling streams and a bold focal pulse.',
       colors: ['#ff4a7a', '#8c1bff', '#ffe066'],
-      params: { ringCount: 4, ringSize: 1.85, moteRate: 40, glyphRate: 20, bandWidth: 1.5, pulse: 1.8 },
+      params: { count: 4, maxRadius: 1.85, moteRate: 40, glyphRate: 20, thickness: 1.5, pulse: 1.8 },
       pitch: 0.8,
     },
     still: {
       about: 'A calm scholar meditation: frozen, face-on rune rings holding steady around the hands with gentle rising glyphs and no inward streams.',
       colors: ['#6be0ff', '#3266d6', '#e0f8ff'],
-      params: { spin: 0, tilt: 0.76, pulse: 0.3, glyphRate: 14, moteRate: 0 },
+      params: { speed: 0, squash: 0.76, pulse: 0.3, glyphRate: 14, moteRate: 0 },
       parts: { streams: { off: true } },
       volume: 0.5,
+    },
+    waterRipple: {
+      about: 'Concentric ground-squashed water ripples expanding smoothly with organic wobble, trailing echoes and caustic refraction.',
+      colors: ['#63e6ff', '#1b7fd6', '#e6fbff'],
+      params: { count: 4, interval: 0.85, speed: 1, maxRadius: 1.5, thickness: 0.55, fade: 0.72, squash: 0.34, echoes: 2, refraction: 0.65, wobble: 0.45, runeDensity: 0, moteRate: 0, glyphRate: 0, pulse: 0.35 },
+      parts: { streams: { off: true }, glyphs: { off: true } },
+    },
+    shockRing: {
+      about: 'A bold fast-expanding shockwave ring with heavy optical refraction, crisp echo crest and bright kinetic pulse.',
+      colors: ['#ff9c42', '#ff4726', '#fff5d6'],
+      params: { count: 2, interval: 0.95, speed: 2, maxRadius: 1.75, thickness: 1.45, fade: 0.55, squash: 0.44, echoes: 1, refraction: 0.85, wobble: 0.12, runeDensity: 0, moteRate: 0, glyphRate: 12, pulse: 1.7 },
+      parts: { streams: { off: true } },
+    },
+    soundEcho: {
+      about: 'Face-on acoustic wave rings with three trailing echoes and harmonic circumference wobble.',
+      colors: ['#8ef5c8', '#22a699', '#edfff7'],
+      params: { count: 3, interval: 0.8, speed: 2, maxRadius: 1.6, thickness: 0.6, fade: 0.65, squash: 0.88, echoes: 3, refraction: 0.25, wobble: 0.55, runeDensity: 0, moteRate: 0, glyphRate: 0, pulse: 1.1 },
+      parts: { streams: { off: true }, glyphs: { off: true } },
+    },
+    countdownInward: {
+      about: 'Converging crimson countdown rings collapsing rapidly inward toward a pulsing focal centre.',
+      colors: ['#ff4d6d', '#9e1946', '#ffe3ec'],
+      params: { count: 4, interval: 0.9, speed: 2, maxRadius: 1.45, thickness: 0.9, fade: 0.35, squash: 0.78, echoes: 1, refraction: 0.2, directionIn: 1, runeDensity: 8, moteRate: 28, glyphRate: 0, pulse: 1.8 },
+      parts: { glyphs: { off: true } },
+    },
+    interference: {
+      about: 'Overlapping concentric waves radiating from three offset centres and crossing in shimmering interference patterns.',
+      colors: ['#9b7bff', '#38c7ff', '#f0eaff'],
+      params: { count: 3, interval: 0.85, speed: 1, maxRadius: 1.55, thickness: 0.58, fade: 0.48, squash: 0.62, echoes: 2, refraction: 0.45, spawnPoints: 3, wobble: 0.28, runeDensity: 0, moteRate: 0, glyphRate: 0, pulse: 0.6 },
+      parts: { streams: { off: true }, glyphs: { off: true } },
+    },
+    afterglow: {
+      about: 'Lingering warm halo rings with minimal fade, layered echoes, luminous refraction and slow drifting motes.',
+      colors: ['#ffd166', '#ef6c35', '#fff8e1'],
+      params: { count: 3, interval: 0.55, speed: 1, maxRadius: 1.4, thickness: 1.35, fade: 0.08, squash: 0.72, echoes: 2, refraction: 0.5, wobble: 0.18, runeDensity: 0, moteRate: 12, glyphRate: 14, pulse: 1.5 },
     },
   },
   build(fx) {

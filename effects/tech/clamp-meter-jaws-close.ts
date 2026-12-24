@@ -307,6 +307,8 @@ export default defineEffect({
   id: 'tech.clamp-meter-jaws-close',
   title: 'Clamp Meter Jaws Close',
   category: 'tech',
+  kind: 'jolt',
+  objects: ['jaws'],
   use: 'Two hinged clamp-meter jaws open into a wide V and snap shut around a wire while a warm light bead runs along the pivot pin and magnetic flux arcs lock inside.',
   find: {
     en: ['clamp meter', 'jaws close', 'hinged clamp', 'ammeter', 'electric clamp', 'wire sensor', 'ferrite clamp', 'magnetic lock'],

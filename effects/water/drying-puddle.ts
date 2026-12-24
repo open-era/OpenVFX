@@ -78,6 +78,11 @@ export default defineEffect({
       colors: { primary: '#f0e9db', secondary: '#c2b8a4', accent: '#ddd3bf', core: '#fcf8ee' },
       parts: { reflections: { off: true } },
     },
+    mudStain: {
+      about: 'A round mud puddle dries inward in three smooth concentric rings, leaving a dark earthy stain.',
+      params: { depth: 0.94, count: 3, width: 0.078, roughness: 0.05, dryTime: 0.61, shine: 0.035 },
+      colors: { primary: '#6a4c30', secondary: '#3d2a1b', accent: '#8f6f4b', core: '#b0906a' },
+    },
   },
   build: (fx) => dry(fx, false),
   reduced: (fx) => dry(fx, true),

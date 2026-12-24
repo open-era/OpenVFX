@@ -170,6 +170,8 @@ export default defineEffect({
   id: 'weather.polarizer-sky-darken',
   title: 'Polarizer Sky Darken',
   category: 'weather',
+  kind: 'wash',
+  objects: ['lensRing', 'detent'],
   use: 'A brass-edged camera polarizer ring turns a quarter circle with sliding tick marks, sending a wave of deep sky darkness across the frame while bright glare highlights thin out.',
   find: {
     en: ['polarizer', 'sky darken', 'camera filter', 'lens ring', 'glare reduce', 'filter dial', 'optical darken', 'polarized sky', 'sun filter'],

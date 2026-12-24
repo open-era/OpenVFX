@@ -400,6 +400,20 @@ export default defineEffect({
       speed: 0.72,
       params: { birds: 5, birdSize: 0.86, arcHeight: 0.48, flapRate: 2.2, trailWidth: 0.36, trailLength: 0.68, feathers: 10 },
     },
+    twistingDive: {
+      about: 'A flock of dark birds twists and plunges downward on long smoky wakes behind each wingbeat.',
+      colors: ['#8b9bd4', '#161a2c', '#dfe6ff'],
+      speed: 0.86,
+      spin: 0.55,
+      parts: {
+        airTrails: { rotation: -1.5707963267948966 },
+        vortexLines: { rotation: -1.5707963267948966 },
+        birds: { rotation: -1.5707963267948966 },
+        trailWisps: { rotation: -1.5707963267948966 },
+        feathers: { rotation: -1.5707963267948966 },
+      },
+      params: { birds: 5, flightSpan: 5.0, arcHeight: 1.15, birdSize: 0.78, flapRate: 4.8, trailWidth: 0.38, trailLength: 0.76, feathers: 12 },
+    },
   },
   build(fx) {
     make(fx, false);

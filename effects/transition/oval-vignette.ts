@@ -152,6 +152,7 @@ export default defineEffect({
     spotlight: { about: 'A soft warm spotlight vignette: a wide glowing oval that closes slowly with a broad feather and a long covered beat.', colors: ['#3c1a08', '#120602', '#ffcf7a'], speed: 0.9, params: { oval: 1.85, feather: 0.62, edgeGlow: 1, hold: 0.36, closing: 0.55, snap: 2.8 } },
     nightfall: { about: 'A deep blue nightfall: a tall leaning oval closes slowly and lingers on an indigo cover.', colors: ['#0d1230', '#03040d', '#6fa8ff'], speed: 0.78, params: { oval: 0.85, tilt: 0.18, feather: 0.5, hold: 0.42, closing: 0.6, snap: 3 } },
     offCentre: { about: 'An off-centre oval that closes around a subject to the left of the screen with a crisp bright rim.', colors: ['#1a1410', '#060403', '#ffb36b'], speed: 1.15, params: { shiftX: -0.24, shiftY: 0.1, oval: 1.3, feather: 0.2, edgeGlow: 0.9, snap: 3.2 } },
+    sunset: { about: 'A warm sunset fade: a round plum-and-violet oval closes gently around a ball with a glowing amber rim, like the sun sinking over the horizon.', colors: ['#5a2024', '#1b0a1a', '#ffa23f'], speed: 0.95, params: { oval: 1, feather: 0.4, edgeGlow: 1.0, hold: 0.26, closing: 0.55, snap: 2.6 } },
   },
   build(fx) {
     transition(fx, false);

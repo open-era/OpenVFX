@@ -115,6 +115,33 @@ export default defineEffect({
       },
       params: { radius: 1.62, corner: 0.06, bevel: 0.07, cooling: 0.95, grain: 0.04, reach: 0.23, count: 9, flakeSize: 0.08 },
     },
+    ember: {
+      about: 'A dark charred coal tile glows with ragged embers that cool from the edges inward while slow sparks drift up.',
+      gravity: 0.4,
+      colors: { primary: '#3a2116', secondary: '#100a07', accent: '#ff8a2a', core: '#ffe799' },
+      parts: {
+        tile: {
+          colors: { primary: '#3a2116', secondary: '#100a07', accent: '#ff8a2a' },
+          brightness: 0.8,
+        },
+        heat: {
+          colors: { bad: '#8a1a00', gold: '#ff5e0a', core: '#ffe27a' },
+          glow: 0.6,
+        },
+        aura: {
+          colors: { bad: '#a82400', gold: '#ff7a1a' },
+          glow: 0.9,
+          opacity: 0.82,
+          size: 1.05,
+        },
+        flakes: {
+          colors: { bad: '#a32400', gold: '#ff8420', core: '#ffe799' },
+          glow: 0.72,
+          size: 0.92,
+        },
+      },
+      params: { radius: 1.66, corner: 0.12, bevel: 0.14, cooling: 0.95, grain: 0.4, reach: 0.18, count: 24, flakeSize: 0.11 },
+    },
   },
   build(fx) {
     const { radius, corner, bevel, grain, cooling, reach, count, flakeSize } = fx.p;

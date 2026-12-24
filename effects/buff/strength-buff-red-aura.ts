@@ -417,6 +417,8 @@ export default defineEffect({
   id: 'buff.strength-buff-red-aura',
   title: 'Strength Buff Red Aura',
   category: 'buff',
+  kind: 'glow',
+  objects: [],
   use: 'A character has raised strength or attack power; play at their feet while the buff lasts and stop it when it expires.',
   find: {
     en: [

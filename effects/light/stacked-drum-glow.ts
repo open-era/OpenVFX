@@ -72,6 +72,12 @@ export default defineEffect({
       glow: 1.25, speed: 0.72,
       parts: { strike: { off: true } },
     },
+    coolEcho: {
+      about: 'Three blue drums echo a slow beat whose glow fades progressively softer and cooler.',
+      params: { count: 3, radius: 1.02, depth: 0.27, tilt: 0.36, ties: 6, decay: 0.72 },
+      colors: ['#5fa8e0', '#16305a', '#9bd8f5', '#d6f0ff'],
+      glow: 0.76, saturation: 0.88, speed: 0.58,
+    },
   },
   build(fx) {
     const { radius, depth, tilt, ties, decay, stamp } = fx.p;

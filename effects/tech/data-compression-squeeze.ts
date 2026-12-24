@@ -347,6 +347,8 @@ export default defineEffect({
   id: 'tech.data-compression-squeeze',
   title: 'Data compression squeeze',
   category: 'tech',
+  kind: 'deform',
+  objects: ['dataSlab', 'pressPlaten'],
   source: 'data-compression-squeeze/platen-drop-on-the-squash-tile',
   use: 'Play when data, inventory, or a bulky packet is compressed or archived: a heavy flat platen drops onto a wide striped slab, folds it inward into a dense square tile, and settles with a short dull knock.',
   find: {

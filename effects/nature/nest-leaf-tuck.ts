@@ -16,7 +16,7 @@ export default defineEffect({
     zh: ['树叶塞进鸟巢', '衔叶筑巢', '树叶编入巢边', '鸟窝铺叶'],
   },
   events: ['pickup.item'], timing: 'once', duration, extent: 2.12, extentMax: 2.85,
-  kind: 'flock', objects: ['cup', 'weave', 'twigs'], elemental: true,
+  kind: 'growth', objects: ['cup', 'weave', 'twigs'], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 8, about: 'Leaves placed along the front lip.' },
     radius: { default: 1.36, min: 1.05, max: 1.62, about: 'Half span of the woven cup.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     autumn: { about: 'Broad copper leaves settle into a deep straw nest.', colors: ['#d37c27', '#783633', '#ffd562', '#fff3ab'], params: { leafSize: 0.71, count: 4, depth: 1.16 } },
     willow: { about: 'Small green leaves flit into a shallow willow cradle.', colors: ['#8cc263', '#634b36', '#e6c674', '#f5ffbc'], params: { count: 8, leafSize: 0.43, depth: 0.73, flutter: 1.04 } },
     snug: { about: 'Three leaves tuck closely together with very little sway.', params: { count: 3, radius: 1.06, reach: 0.85, flutter: 0.16, thickness: 0.11 }, speed: 0.82 },
+    burrow: { about: 'Thin golden straw strands line a narrow, deep burrow as small blades tuck inside.', colors: ['#e9cd79', '#8a6a35', '#f7e9ab', '#fffbe2'], stretch: [0.64, 1.04], params: { count: 8, radius: 1.06, depth: 1.18, leafSize: 0.42, reach: 1.62, flutter: 0.44, thickness: 0.054 } },
   },
   build(fx) {
     const { count, radius, depth, leafSize, reach, flutter, stagger, thickness } = fx.p as Record<

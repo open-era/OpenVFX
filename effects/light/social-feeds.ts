@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'light.social-feeds',
   title: 'Petal ring',
   category: 'light',
+  kind: 'rings',
+  objects: ['card'],
   use: 'A tap, like or approval on a card or button: a ring of petals opens from the touch point and fades before the card edge.',
   find: {
     en: ['petal ring', 'like burst', 'tap burst', 'petals', 'flower burst', 'social like', 'heart tap', 'approval', 'favourite', 'card tap', 'blossom'],
@@ -56,6 +58,12 @@ export default defineEffect({
     spin: {
       about: 'A spinning wheel of petals that sweeps round as it opens, with no card behind.',
       params: { twist: 1.5, flutter: 0, petals: 18, burstRadius: 1.1 }, parts: { card: { off: true } },
+    },
+    violetInk: {
+      about: 'Violet ink spots: broad slow petals soaked in deep violet with bright lilac spots edging them, and no card behind.',
+      colors: ['#8a2be2', '#4b0082', '#e6ccff'],
+      params: { petals: 10, petalSize: 1.5, fadeSpeed: 0.75, glints: 24, twist: 0.45, flutter: 0.5 },
+      parts: { card: { off: true }, wave: { colors: '#7b2cff' }, glints: { colors: '#b388ff' } },
     },
   },
   build(fx) {

@@ -410,6 +410,17 @@ export default defineEffect({
         seatRing: { off: true },
       },
     },
+    steelCableDrum: {
+      about: 'Thick steel winch cable spools in eight dense round layers onto a steel drum with cold metallic glints and no sparks.',
+      colors: ['#7f8d9b', '#3b444e', '#c9d5e0', '#f2f7fb'],
+      speed: 0.85,
+      glow: 0.15,
+      params: { turns: 8, wrapPitch: 0.21, wireTension: 0.34, postSize: 1.15, wireWidth: 0.19, glintSpeed: 0.85, glints: 6, flecks: 0 },
+      parts: {
+        post: { colors: ['#5d6975', '#2b333b', '#93a1ad', '#dde6ee'] },
+        tool: { off: true }, seatRing: { off: true },
+      },
+    },
     seaweedSwirl: {
       about: 'A thick green kelp frond swirls loosely upward around a weathered wooden piling, drifting to rest with no metal glint or sparks.',
       colors: [

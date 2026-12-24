@@ -172,6 +172,8 @@ export default defineEffect({
   id: 'water.fountain',
   title: 'Fountain',
   category: 'water',
+  kind: 'spray',
+  objects: ['basin'],
   use: 'A decorative water fountain running steadily in a courtyard or plaza: a symmetric crown of thin jets arcs up and splashes into a rippling basin. Place it at the centre of the basin surface.',
   find: {
     en: ['fountain', 'water fountain', 'courtyard fountain', 'plaza fountain', 'water jets', 'ornamental water', 'basin', 'water feature'],

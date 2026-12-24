@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.85, center: [0, 0.94], extent: 2.42, extentMax: 3.15,
-  kind: 'spray', objects: ['mast', 'rigging'], elemental: true,
+  kind: 'spray', objects: ['rigging', 'mast'], elemental: true,
   params: {
     length: { default: 2.76, min: 2.2, max: 3.2, about: 'Length from broken heel to masthead.' },
     yard: { default: 0.71, min: 0.44, max: 0.9, about: 'Reach of the yardarm on either side of the spar.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     squall: { about: 'A tall rig slams down hard into rough green surf.', colors: ['#26eeb9', '#125681', '#ffb83f'], params: { length: 3.15, fallTime: 0.5, chop: 0.15, radius: 1, count: 40 } },
     skiff: { about: 'A short spar tips softly into sheltered shallows.', scale: 0.8, params: { length: 2.24, yard: 0.46, width: 1.89, count: 12, radius: 0.6, chop: 0.04 } },
     moonlit: { about: 'A slow silver fall in violet phosphorescence.', speed: 0.78, colors: ['#86ccff', '#623add', '#dbbeff'], params: { fallTime: 0.85, width: 2.57, yard: 0.87 } },
+    biolume: { about: 'A splash bursts into sparkling turquoise and cyan bioluminescent droplets.', colors: ['#5cffe4', '#1ea8ff', '#ecfffb'], speed: 1.1, glow: 1.5, density: 1.3, particleSize: 0.92, params: { count: 43, radius: 0.94, width: 2.42, chop: 0.12, fallTime: 0.66 }, parts: { droplets: { glow: 1.5, size: 1.05 }, surf: { glow: 1.35 }, phosphor: { glow: 1.2 } } },
   },
   build(fx) {
     const { length, yard, fallTime, width, chop, radius, count } = fx.p as Record<'length' | 'yard' | 'fallTime' | 'width' | 'chop' | 'radius' | 'count', number>;

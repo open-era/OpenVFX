@@ -255,6 +255,8 @@ export default defineEffect({
   id: 'heal.choral-healing-motes',
   title: 'Choral Healing Motes',
   category: 'heal',
+  kind: 'lamprow',
+  objects: ['reedRing', 'lanterns'],
   source: 'choral-healing-motes/ambermere-reed-singers-stand',
   use: 'A ring of marsh lanterns brightens one by one as choral voices join a healing chord, lifting green-gold motes, harmonic ribbons and soft healing glints upward. Place at the target or gathering circle.',
   find: {

@@ -192,6 +192,8 @@ export default defineEffect({
   id: 'text.miss-word',
   title: 'Miss',
   category: 'text',
+  kind: 'glyph',
+  objects: [],
   use: 'An attack misses, whiffs or is dodged: play it beside the target and pass MISS, DODGE or IMMUNE as text.',
   find: {
     en: ['miss', 'dodge', 'evade', 'immune', 'whiff', 'miss text', 'combat text', 'floating text', 'glancing'],

@@ -122,6 +122,8 @@ export default defineEffect({
   id: 'vehicle.brazilian-festivals',
   title: 'Carnaval float',
   category: 'vehicle',
+  kind: 'shadow',
+  objects: ['float'],
   use: 'A samba parade float rolls along an avenue in side view, its painted skirt hiding the wheels and a band of shade sliding over the asphalt beneath. Play it at the float\'s ground point and stop it when the float leaves.',
   find: {
     en: ['carnaval float', 'parade float', 'samba float', 'carnival float', 'festival float', 'skirted float', 'festa parade', 'rolling float', 'brazilian carnival'],

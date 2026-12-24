@@ -278,6 +278,8 @@ export default defineEffect({
   id: 'buff.telescope-swell-body',
   title: 'Telescope Swell Body',
   category: 'buff',
+  kind: 'rings',
+  objects: ['tubes'],
   source: 'telescope-swell-body/telescope-swell-torso-extension',
   use: 'Nested cylindrical brass rings telescope smoothly upward one out of the next with pneumatic steam hisses and lock-in flashes. Play it at a character feet or torso for comic growth, stretch or stature buffs.',
   find: {

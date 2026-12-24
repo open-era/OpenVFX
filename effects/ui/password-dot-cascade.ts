@@ -196,6 +196,8 @@ export default defineEffect({
   id: 'ui.password-dot-cascade',
   title: 'Password dot cascade',
   category: 'ui',
+  kind: 'hud',
+  objects: ['lockplate'],
   use: 'Each keystroke lights a masked dot on a brass lockplate that swells and settles into its slot, sweeping steadily left to right as the entry fills.',
   find: {
     en: ['password dots', 'lockplate', 'masked input', 'keystroke cascade', 'pin entry', 'ui input', 'dot fill'],

@@ -84,6 +84,12 @@ export default defineEffect({
       params: { radius: 1.85, depth: 0.7, reach: 0.44, length: 1.07, head: 0.21, curl: 7, richness: 0.96, gloss: 0.46, swing: 0.48 },
       parts: { garnish: { off: true }, bowl: { colors: ['#a8afb4', '#6f777d', '#e6edf0'] }, spoon: { colors: ['#d9a25d', '#8a5a2e', '#f5e2b8'] } },
     },
+    blackPepperBroth: {
+      about: 'Scatter coarse black pepper grains across a pale golden broth with barely any cream while the spoon turns slowly.',
+      colors: ['#dcae5c', '#6b421c', '#e4ded2', '#fff6e0'], speed: 0.72,
+      params: { richness: 0.12, count: 8, curl: 9, gloss: 0.78, reach: 0.43, swing: 0.36, head: 0.19 },
+      parts: { garnish: { colors: ['#0f0c09', '#2a1f17', '#3d2e21'], size: 0.98 }, spoon: { colors: ['#b07a3e', '#4f3016', '#ead3a8'] } },
+    },
   },
   build, reduced: build,
 });

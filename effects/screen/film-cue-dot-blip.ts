@@ -230,6 +230,8 @@ export default defineEffect({
   id: 'screen.film-cue-dot-blip',
   title: 'Film Cue Dot Blip',
   category: 'screen',
+  kind: 'transition',
+  objects: ['port', 'filmEdges'],
   source: 'film-cue-dot-blip/changeover-dot-booth-window',
   use: 'Through a round projection-booth port, a 35mm changeover cue dot blinks twice in the upper corner before the shutter closes dark. Play it for reel changeovers, film cutaways, camera focus cues or cinema alerts.',
   find: {

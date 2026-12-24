@@ -883,6 +883,11 @@ export default defineEffect({
       params: { area: 9, density: 1.7, stoneSize: 0.95, ringSize: 1.85, ringDuration: 0.68, bounce: 0.58, droplets: 4, mist: 0.25 },
       pitch: 1.06,
     },
+    dryPatter: {
+      about: 'Soft sparse patter of small warm dry pellets tapping the ground with barely a bounce, brief tiny rings and no mist or splash.',
+      colors: ['#e6b45a', '#9a6a2a', '#fff0c8'], params: { density: 0.84, stoneSize: 0.95, ringSize: 1.32, ringDuration: 0.52, bounce: 0.24, height: 4.6, area: 6.4, droplets: 0, mist: 0 },
+      edge: 0.8, intensity: 0.72, speed: 0.88, glow: 0.85, volume: 0.8, pitch: 1.35,
+    },
   },
   build(fx) {
     make(fx, false);

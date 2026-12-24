@@ -302,6 +302,8 @@ export default defineEffect({
   id: 'light.lens-hood-glare-cut',
   title: 'Lens Hood Glare Cut',
   category: 'light',
+  kind: 'lightcast',
+  objects: ['lensGlass', 'hoodPetals'],
   source: 'lens-hood-glare-cut/petal-tip-shadow-cut',
   use: 'Sun strikes an optical camera lens from above while a tulip petal sunshade cuts crisp shadow wedges across the glass and crops the flare ghosts; play until the glare passes.',
   find: {

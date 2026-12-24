@@ -360,6 +360,7 @@ export default defineEffect({
   id: 'tech.logic-gate-chain-flow',
   title: 'Logic gate chain flow',
   category: 'tech',
+  objects: ['gatePlate'],
   kind: 'pathpulse',
   use: 'Two input wires feed pulses into a phenolic AND-gate plate whose painted symbol lights brightly when both inputs coincide within the same beat and sends a surge down the output bus. Place it on a puzzle circuit node or control panel.',
   find: {

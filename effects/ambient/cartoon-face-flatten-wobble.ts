@@ -213,6 +213,7 @@ export default defineEffect({
     gentle: { about: 'A soft squash that melts flat and floats back with a slow, gentle jelly wobble.', params: { flatten: 0.44, spread: 0.16, springs: 1.35, damping: 6.2, hold: 0.06, faceSize: 1, nose: 0.85, puffs: 4, grin: 0.35, blush: 0.85 } },
     stretchy: { about: 'A rubbery face that springs tall and thin with long swings and a small nose.', params: { flatten: 0.56, spread: 0.12, springs: 2.0, damping: 2.9, hold: 0.09, faceSize: 1.16, nose: 0.7, puffs: 12, grin: 0.92, blush: 0.3 } },
     small: { about: 'A small close-up cartoon face with a quick little wobble.', params: { flatten: 0.6, spread: 0.3, springs: 1.8, damping: 5.2, hold: 0.1, faceSize: 0.8, nose: 0.9, puffs: 5, grin: 0.5, blush: 0.6 } },
+    springFlat: { about: 'The face card wobbles tall, springs back down flat like a card slapped on the table, and holds its squashed shape before it pops away.', reverse: true, params: { flatten: 0.74, spread: 0.13, springs: 3.8, damping: 3.2, hold: 0.22, faceSize: 1.04, nose: 0.8, puffs: 6, grin: 0.24, blush: 0.3 } },
   },
   build: face(false),
   reduced: face(true),

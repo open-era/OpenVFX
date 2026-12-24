@@ -57,7 +57,7 @@ function draw(fx: Fx<Knob>, calm: boolean) {
 export default defineEffect({
   id: 'light.pulse-wash',
   title: 'Pulsing light in a grey wash',
-  category: 'light', kind: 'glow', objects: ['flecks'],
+  category: 'light', kind: 'glow', objects: [],
   use: 'Place over a charging point or reward to let a bright pulse shine through a wash of grey mist.',
   find: {
     en: ['pulsing light in grey wash', 'gray haze glow', 'breathing silver light', 'pulsating mist', 'soft light pulse'],
@@ -107,6 +107,18 @@ export default defineEffect({
         wash: { size: 1.07 },
         light: { size: 0.62, glow: 1.7, stretch: [0.94, 0.68] },
         flecks: { size: 0.9, opacity: 0.7 },
+      },
+    },
+    tunnelFlicker: {
+      about: 'A warm yellow glow flickers fast and bright inside a dark tunnel.',
+      colors: ['#ffee00', '#484000', '#ffdd00', '#fffde0'],
+      params: { tint: 1, radius: 1.9, pulses: 4, depth: 1, texture: 0.65, flare: 0.6, count: 6, fleckSize: 0.075 },
+      speed: 2.4,
+      glow: 1.35,
+      parts: {
+        wash: { size: 0.98, opacity: 0.86, speed: 0.65 },
+        light: { size: 0.72, glow: 1.8, speed: 1.5, stretch: [0.88, 1.05] },
+        flecks: { size: 0.85, opacity: 0.75 },
       },
     },
   },

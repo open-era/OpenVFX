@@ -119,6 +119,13 @@ export default defineEffect({
       speed: 1.5, glow: 1.5, intensity: 1.1,
       parts: { centre: { off: true }, echo: { colors: '#ffdd70' } },
     },
+    haloDot: {
+      about: 'A single bright dot pulses at the centre with one soft rose halo expanding around it.',
+      colors: ['#ff5fb0', '#7a1fa8', '#ffd1e8', '#ffffff'],
+      params: { radius: 1.5, count: 8, fill: 0.52, width: 0.085, pulses: 4, twist: 0 },
+      speed: 0.9, glow: 1.5,
+      parts: { echo: { off: true }, lamps: { off: true } },
+    },
   },
   build: fx => draw(fx, false),
   reduced: fx => draw(fx, true),

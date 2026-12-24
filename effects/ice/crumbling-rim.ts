@@ -35,6 +35,10 @@ export default defineEffect({
       colors: ['#b8ecff', '#2076c4', '#dcf8ff', '#ffffff'], speed: 1.02,
       params: { radius: 1.52, count: 11, thickness: 0.26, height: 0.74, cascade: 0.43, tumble: 2.55, spray: 4.3, wake: 0.86 },
       parts: { ice: { speed: 1.3 }, chips: { size: 1.3, density: 0.5 }, spray: { size: 1.85, density: 1.35 }, ripples: { size: 1.2 } } },
+    cleanCrack: { about: 'A plain circular crack opens in the ice and its thin plates drop away quietly with no water, splash, chips or ripples.',
+      colors: ['#eef9ff', '#79b7db', '#123c60', '#ffffff'], speed: 0.85,
+      params: { radius: 1.72, count: 12, thickness: 0.24, height: 0.82, cascade: 0.52, tumble: 0.5 },
+      parts: { pool: { off: true }, chips: { off: true }, ripples: { off: true }, spray: { off: true } } },
   },
   build(fx) {
     const { radius, count, thickness, height, cascade, tumble, spray, wake } = fx.p as Record<

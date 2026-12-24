@@ -159,6 +159,8 @@ export default defineEffect({
   id: 'tech.silkscreen-label-print',
   title: 'Silkscreen Label Print',
   category: 'tech',
+  kind: 'sweep',
+  objects: ['mesh', 'lamp'],
   source: 'silkscreen-label-print/silkscreen-mesh-light-exposure',
   use: 'A silkscreen mesh stencil is exposed under a UV lamp to harden a sharp circuit legend: play over a board, console or crafting bench.',
   find: {

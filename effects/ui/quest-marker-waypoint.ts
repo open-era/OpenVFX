@@ -289,6 +289,8 @@ export default defineEffect({
   id: 'ui.quest-marker-waypoint',
   title: 'Quest Marker Waypoint',
   category: 'ui',
+  kind: 'hud',
+  objects: ['tag'],
   use: 'A hovering pewter waypoint tag bobs gently above a doorway or objective while its flagstone shadow tightens and softens beneath it. Place on the ground below the target and call stop() when reached.',
   find: {
     en: ['quest marker', 'waypoint', 'objective marker', 'goal marker', 'hover tag', 'pewter tag', 'beacon', 'floating pin', 'indicator'],

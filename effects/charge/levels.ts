@@ -394,6 +394,8 @@ export default defineEffect({
   id: 'charge.levels',
   title: 'Charge levels',
   category: 'charge',
+  kind: 'rings',
+  objects: [],
   use: 'A weapon or ability charges through three countable levels via the live "level" input (0 to 3), snapping a ring and sparks on each step and flashing on release.',
   find: {
     en: ['charge levels', 'tiered charge', 'power charge', 'charge ring', 'charged shot', 'level charge', 'step charge', 'weapon charge'],

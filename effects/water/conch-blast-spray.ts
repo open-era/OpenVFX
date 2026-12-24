@@ -25,6 +25,7 @@ export default defineEffect({
     whistle: { about: 'A quick, narrow call with a few long-reaching beads.', speed: 1.25, params: { spread: 0.8, speed: 14, count: 16, streams: 4, crest: 0.075 } },
     breakers: { about: 'A broad, frothy blast for a heavy sea horn.', params: { spread: 1.9, streams: 10, count: 54, bead: 0.12, crest: 0.19 }, colors: ['#23b8b1', '#105189', '#85ebdc', '#f7ffff'] },
     pearl: { about: 'A gentle pearlescent puff with large drops hanging in the air.', colors: ['#efbfea', '#836ac5', '#98edff', '#fff5e5'], params: { speed: 8, pull: 1.2, bead: 0.13, count: 20 }, speed: 0.82, parts: { echo: { off: true } } },
+    slurry: { about: 'Thick muddy slurry droplets fan outward in heavy brown clods that sink quickly.', colors: ['#6b4a2b', '#33210f', '#b28b54', '#d9c08c'], params: { speed: 9.5, spread: 1.6, count: 36, bead: 0.16, crest: 0.18, streams: 6, pull: 7 }, speed: 0.88, density: 1.15, glow: 0.75 },
   },
   build(fx) {
     const { count, spread, speed, bead, crest, streams, pull } = fx.p as Record<'count' | 'spread' | 'speed' | 'bead' | 'crest' | 'streams' | 'pull', number>;

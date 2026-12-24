@@ -27,6 +27,14 @@ export default defineEffect({
     sunshower: { about: 'A quick gust of warm mist leaves large drops on the pane.', colors: ['#ff7174', '#9340c7', '#ffda67'], params: { cells: 9, bead: 1.28, bands: 0.85, settle: 0.29 } },
     seaGlass: { about: 'Narrow cool ribbons curl over a thick glass edge.', colors: ['#40ead4', '#2169ae', '#bdff93'], params: { bands: 2.3, rim: 0.045, curl: 1.5 } },
     inwardFade: { about: 'A bright rainbow mist clears away band by band from the outer edge inward.', colors: ['#ff4d8d', '#ffd84a', '#4cc9ff'], speed: 0.55, glow: 1.2, params: { bands: 2.4, curl: 0.35, settle: 0.64, cells: 11, bead: 1.12 } },
+    rimGlow: {
+      about: 'A rainbow glow runs around the thick bevel of the glass rim, with the mist and dew cleared away.',
+      colors: ['#ff4fa3', '#4fd8ff', '#ffe066'],
+      glow: 1.4,
+      speed: 0.85,
+      params: { rim: 0.048 },
+      parts: { pane: { brightness: 1.2 }, mist: { off: true }, dew: { off: true } },
+    },
   },
   build(fx) {
     const { radius, rim, settle, curl, bands, cells, bead } = fx.p as Record<'radius' | 'rim' | 'settle' | 'curl' | 'bands' | 'cells' | 'bead', number>;

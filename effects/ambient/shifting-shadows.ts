@@ -77,6 +77,17 @@ export default defineEffect({
         crossShade: { rotation: -2.094, offset: [-0.2, -0.18] },
       },
     },
+    glowCurtain: {
+      about: 'A hanging curtain of pale glowing fronds drifts slowly across the ground.',
+      colors: ['#f2fff9', '#86f2d4', '#c4ffe9'],
+      speed: 0.4, spin: 0.03,
+      params: { reach: 2.8, breadth: 0.92, blade: 1, curl: 0.14, spacing: 0.22, sway: 0.16, softness: 2 },
+      parts: {
+        farShade: { rotation: -1.7402, offset: [-0.38, 0.16] },
+        nearShade: { rotation: -1.5708, offset: [0, -0.02] },
+        crossShade: { rotation: -1.4014, offset: [0.38, -0.14] },
+      },
+    },
   },
   build(fx) { cast(fx, 1); },
   reduced(fx) { cast(fx, 0.12); },

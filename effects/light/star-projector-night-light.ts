@@ -211,6 +211,8 @@ export default defineEffect({
   id: 'light.star-projector-night-light',
   title: 'Star projector night light',
   category: 'light',
+  kind: 'lightcast',
+  objects: ['canopy', 'projector'],
   source: 'star-projector-night-light/tin-shade-pinhole-turn',
   use: 'A rotating punched tin night-light shade turns gently around its bulb, sweeping shafts of light and pale sliding star dots across the ceiling that shrink to pinpoints when stopped; place on a bedside lamp or quiet room.',
   find: {

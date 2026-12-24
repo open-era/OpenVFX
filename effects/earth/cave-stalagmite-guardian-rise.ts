@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'earth.cave-stalagmite-guardian-rise',
   title: 'Cave Stalagmite Guardian Rise',
   category: 'earth',
+  kind: 'rings',
+  objects: ['caveFloor', 'columns'],
   use: 'A ring of fluted cave stalagmites hums around a flat limestone floor: glowing mineral veins rise and sink inside each column in time with the sound while ripples, drifting dust and falling drips wake the guardian.',
   find: {
     en: ['stalagmite', 'cave guardian', 'stone ring', 'calcite pillars', 'cavern hum', 'earth magic', 'subterranean shrine', 'rock columns', 'awakening stone'],

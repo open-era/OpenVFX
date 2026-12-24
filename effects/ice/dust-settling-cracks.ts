@@ -72,6 +72,19 @@ export default defineEffect({
         dust: { offset: [0, -0.11], delay: 0.07, speed: 0.82, size: 1.18, colors: ['#b8f2ff', '#4ba4ea', '#e6fbff'] },
       },
     },
+    paleFootstep: {
+      about: 'One heavy footfall splits pale white ice into a tight, bright web of cracks dusted with fine frost.',
+      colors: ['#e2f6ff', '#6d9fbd', '#b8ebff', '#ffffff'],
+      speed: 1.18,
+      glow: 0.15,
+      params: { reach: 1.34, depth: 0.62, width: 0.17, count: 5, grainSize: 0.034, height: 0.4, fallTime: 0.38, buildup: 0.13 },
+      parts: {
+        cracks: { size: 1.06 },
+        lip: { size: 1.35, colors: ['#ffffff', '#e2f6ff', '#f4fdff'] },
+        drifts: { colors: ['#e8f7ff', '#b4dcf0', '#f8feff'] },
+        dust: { size: 0.92, colors: ['#eaf9ff', '#aee6ff', '#ffffff'] },
+      },
+    },
   },
   build(fx) {
     const { reach, depth, width, count, grainSize, height, fallTime, buildup } = fx.p as Record<

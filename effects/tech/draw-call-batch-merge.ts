@@ -375,6 +375,8 @@ export default defineEffect({
   id: 'tech.draw-call-batch-merge',
   title: 'Draw call batch merge',
   category: 'tech',
+  kind: 'debris',
+  objects: ['conveyorBelt'],
   source: 'draw-call-batch-merge/tinplate-crate-drizzle',
   use: 'Dozens of bright square tinplate crates tumble off a feed chute onto a conveyor belt, nudging into a crowded queue before locking together into a single glowing batch.',
   find: {

@@ -17,6 +17,8 @@ export default defineEffect({
   id: 'arcane.sound-magic',
   title: 'Vowel lanterns',
   category: 'arcane',
+  kind: 'glow',
+  objects: [],
   use: 'A singer or caster holds a sung vowel: a warm disc of light blooms past the lips, snaps into a small ring that drifts up and dissolves. Play it at the mouth, facing right.',
   find: {
     en: ['vowel lantern', 'sung spell', 'song magic', 'singing', 'bard', 'sound magic', 'voice', 'chant', 'lantern bloom', 'sing'],

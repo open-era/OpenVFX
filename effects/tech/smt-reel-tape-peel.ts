@@ -321,6 +321,8 @@ export default defineEffect({
   id: 'tech.smt-reel-tape-peel',
   title: 'Component Reel Tape Peel',
   category: 'tech',
+  kind: 'peel',
+  objects: ['reelSpool', 'carrierStrip', 'coverTape'],
   use: 'Clear cover tape peels off an embossed SMT component reel strip with zip sparks; play on a workbench, feeder or tech craft.',
   find: {
     en: [

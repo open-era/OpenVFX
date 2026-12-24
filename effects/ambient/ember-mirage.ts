@@ -131,6 +131,16 @@ export default defineEffect({
       parts: { sparks: { off: true }, cinders: { off: true }, wisps: { brightness: 0.45 } },
       params: { spread: 2.2, curl: 1.25, shimmer: 1.15, plume: 1.1 },
     },
+    glowingLines: {
+      about: 'Bright luminous filaments drift slowly through shimmering haze with no embers.',
+      colors: ['#5de8ff', '#2b74c9', '#eafcff'], speed: 0.78, intensity: 1.05, glow: 0.85,
+      parts: {
+        sparks: { off: true }, cinders: { off: true },
+        wisps: { size: 2, brightness: 1.4, opacity: 1 },
+        plume: { size: 1.9, brightness: 0.85, opacity: 0.55 },
+      },
+      params: { spread: 2.6, curl: 1.5, shimmer: 1.45, plume: 1.9 },
+    },
   },
   build(fx) { column(fx, false); },
   reduced(fx) { column(fx, true); },

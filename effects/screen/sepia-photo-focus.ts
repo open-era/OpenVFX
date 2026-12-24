@@ -29,6 +29,7 @@ export default defineEffect({
     album: { about: 'A slowly developed, heavily vignetted album print.', speed: 0.78, params: { blur: 1.45, focusTime: 0.71, vignette: 1, grain: 0.85 } },
     cyanotype: { about: 'A deep blue sun print with a long exposure.', colors: ['#4282aa', '#142f51', '#c3eded'], params: { exposure: 0.49, tone: 0.72, grain: 0.2 } },
     proof: { about: 'A quick silver proof with light corners and little grain.', colors: ['#98948b', '#292527', '#f9f8ef'], speed: 1.4, params: { focusTime: 0.33, blur: 0.6, grain: 0.12, vignette: 0.32 } },
+    logbook: { about: 'Warm sepia ink on aged paper, slowly fading in like a logbook entry.', colors: ['#8f6034', '#3f2615', '#efe0c4'], speed: 0.78, params: { exposure: 0.46, tone: 0.72, vignette: 0.38, grain: 0.16, blur: 0.75, focusTime: 0.64 } },
   },
   build(fx) {
     const { blur, focusTime, exposure, tone, vignette, grain } = fx.p as Record<

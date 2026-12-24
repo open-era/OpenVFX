@@ -301,6 +301,8 @@ export default defineEffect({
   id: 'nature.leaf-cloak-sprouting',
   title: 'Leaf Cloak Sprouting',
   category: 'nature',
+  kind: 'growth',
+  objects: ['cloakHem'],
   use: 'Clover shoots poke out around a draped cloak hem one stitch at a time, each unrolling two small clover leaves until the whole hem is ringed in green.',
   find: {
     en: ['leaf cloak', 'clover shoots', 'hem sprouting', 'living cloak', 'foliage hem', 'nature mantle', 'sprout ring'],

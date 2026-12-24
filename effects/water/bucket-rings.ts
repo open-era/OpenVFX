@@ -149,6 +149,18 @@ export default defineEffect({
       parts: { bucket: { off: true }, water: { colors: { core: '#b3aea4' } }, glints: { off: true } },
       params: { count: 2, travel: 1.24, width: 0.1, film: 0.3, pitch: 0.6, glint: 0.055 },
     },
+    milkPail: {
+      about: 'Thick opaque white milk waves roll out to the rim and slop back inside a tall steel milk pail.',
+      colors: ['#fffdf5', '#e9e1cf', '#a9b6c0', '#ffffff'],
+      glow: 0.78,
+      parts: {
+        bucket: { colors: { accent: '#9fb0bc', secondary: '#5b6f7c', core: '#eaf0f3' } },
+        water: { brightness: 1.12, colors: { primary: '#fffdf6', secondary: '#efe9db', core: '#ffffff' } },
+        rings: { colors: { core: '#ffffff', secondary: '#ded6c4', accent: '#ffffff' } },
+        glints: { off: true },
+      },
+      params: { radius: 1.08, count: 2, travel: 1.06, width: 0.115, film: 0.75, glint: 0.055, pitch: 0.63, depth: 0.68, arch: 0.76 },
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

@@ -275,6 +275,8 @@ export default defineEffect({
   id: 'ice.ice-pack-frost-crackle',
   title: 'Ice Pack Frost Crackle',
   category: 'ice',
+  kind: 'sweep',
+  objects: ['gelPack'],
   use: 'A chilled blue gel pack rests on a counter while a soft pale sheen slides continuously along its sealed plastic seams, dimming gently as the room warms.',
   find: {
     en: ['ice pack', 'gel pack', 'frost crackle', 'seam sheen', 'cold pack', 'chill pad', 'cooling', 'frozen gel'],

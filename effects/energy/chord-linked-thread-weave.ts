@@ -344,6 +344,8 @@ export default defineEffect({
   id: 'energy.chord-linked-thread-weave',
   title: 'Chord Linked Thread Weave',
   category: 'energy',
+  kind: 'cord',
+  objects: ['bowls'],
   use: 'Two tuned bronze bowls hum in sympathy, weaving a pulsing golden strand of light between their rims that thickens as the notes lock and sags gently as they drift.',
   find: {
     en: ['chord thread', 'sympathetic string', 'singing bowl', 'golden weave', 'harmonic link', 'bronze bowl', 'tether', 'ally link', 'resonance'],

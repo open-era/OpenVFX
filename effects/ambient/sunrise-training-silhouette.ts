@@ -380,6 +380,14 @@ export default defineEffect({
         dewSettle: { offset: [0.16, -0.14], speed: 0.65, size: 0.92 },
       },
     },
+    pinkStageDawn: {
+      about: 'A rosy pink sunrise glowing behind a deep violet stage silhouette with bold backlit rim light and a clean figure.',
+      colors: ['#ff86bf', '#1a0e22', '#ff5fa8', '#ffe6f2'],
+      speed: 0.9,
+      glow: 0.42,
+      params: { sunSize: 1.5, rimGlow: 1.6, dewCount: 16, glintSize: 1.15, foldDepth: 1.05, rollSpeed: 0.85 },
+      parts: { spineRibbon: { off: true } },
+    },
   },
   build(fx) {
     compose(fx, false);

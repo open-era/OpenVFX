@@ -237,6 +237,8 @@ export default defineEffect({
   id: 'earth.sand-pour-figure',
   title: 'Sand Pour Figure',
   category: 'earth',
+  kind: 'grains',
+  objects: ['footDune', 'sandFigure'],
   source: 'sand-pour-figure/ashvel-shoulder-spill',
   use: 'Fine sand grains pour continuously off the shoulders and arms of a sand-bodied figure into a climbing foot dune. Place it on a desert sentinel or sand avatar and stop it when the figure settles.',
   find: {

@@ -228,6 +228,8 @@ export default defineEffect({
   id: 'tech.tripod-leg-spread',
   title: 'Tripod Leg Spread',
   category: 'tech',
+  kind: 'jolt',
+  objects: ['tripod'],
   source: 'tripod-leg-spread/tripod-leg-lock-click',
   use: 'A folded tripod swings its three legs open into a locked stance with a bright metal click, a running catch glint and small puffs of foot dust. Play it where a tripod, turret or field scanner deploys.',
   find: {

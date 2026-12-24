@@ -270,6 +270,8 @@ export default defineEffect({
   id: 'tech.datastream-river-merge',
   title: 'Datastream river merge',
   category: 'tech',
+  kind: 'pathpulse',
+  objects: ['gridFloor'],
   use: 'A glowing point of light wells up from a dark floor seam and slides outward along a recessed grid channel toward a swirling confluence node. Play for cybernetic conduits, data transfers or power-routing floor channels.',
   find: {
     en: ['datastream', 'river merge', 'cyber floor', 'glow seam', 'data channel', 'circuit conduit', 'tributary stream', 'grid flow'],

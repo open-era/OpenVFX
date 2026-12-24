@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'tech.holograms',
   title: 'Scanline roll hologram',
   category: 'tech',
+  kind: 'sweep',
+  objects: [],
   use: 'A hologram portrait floats above its emitter while a dark bar rolls slowly down it, tearing its scanlines until they settle into a steady grid. Play it over a console or comms table and leave it running.',
   find: {
     en: ['hologram', 'holographic display', 'scanlines', 'scanline roll', 'projected portrait', 'crt roll', 'signal glitch', 'hologram flicker', 'comms call', 'interference bar'],

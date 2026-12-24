@@ -32,6 +32,10 @@ export default defineEffect({
       colors: ['#cb59ff', '#423357', '#fe96cb', '#ffeaff'], params: { spread: 0.78, film: 0.1, radius: 2.1, burnTime: 2.05, bubbles: 14 } },
     seaFoam: { about: 'Turquoise foam strips a small stone with very little flying grit.',
       colors: ['#1edbc6', '#195375', '#7afaff', '#eeffff'], params: { radius: 1.19, pitting: 0.21, film: 0.26, bubbles: 46 }, parts: { grit: { off: true } } },
+    driedBubbles: { about: 'Chalky pale rings of dried bubbles crust a dusty stone with almost no wet sheen.',
+      colors: ['#e9e0cb', '#8a7f6a', '#fbf6e8', '#fffdf6'], glow: 0.35, gravity: 0.1,
+      params: { film: 0.09, bloom: 0.45, bubbles: 62, fizz: 0.17, burnTime: 2.05, pitting: 0.24, grit: 8, spread: 1.18 },
+      parts: { bubbles: { sprite: 'ring', size: 1.35 } } },
   },
   build(fx) {
     const { radius, spread, film, pitting, burnTime, bubbles, fizz, bloom } = fx.p;

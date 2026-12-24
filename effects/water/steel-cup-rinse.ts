@@ -24,6 +24,11 @@ export default defineEffect({
     pressureWash: { about: 'Broad, hard jets throw a dense spray over the lips.', params: { width: 0.29, speed: 4.1, count: 105, reach: 1.95, stagger: 0 } },
     shotCups: { about: 'A short pulse washes two small shallow cups.', params: { radius: 0.48, height: 1, reach: 1.1, width: 0.12 }, speed: 1.32 },
     gentle: { about: 'Thin streams rinse tall cups one valve at a time.', params: { height: 1.74, speed: 2.2, count: 26, width: 0.1, stagger: 0.23 }, speed: 0.82 },
+    cupToCup: {
+      about: 'The overhead jets are shut off and the splash leaps from one close cup into the other in turn.',
+      params: { radius: 0.46, height: 1, speed: 4.1, count: 110, width: 0.24, stagger: 0.23 },
+      parts: { nozzles: { off: true }, jets: { off: true }, overflow: { off: true }, spray: { size: 1.12 } },
+    },
   },
   build(fx) {
     const { radius, height, reach, width, count, speed, stagger } = fx.p as Record<

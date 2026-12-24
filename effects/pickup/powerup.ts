@@ -151,6 +151,7 @@ export default defineEffect({
   id: 'pickup.powerup',
   title: 'Power-up pickup',
   category: 'pickup',
+  objects: [],
   use: 'A player collects a power-up and gets charged by it: a bright ring contracts onto the body in 0.2 s, flaring up in a short light column while stars pop outward and sparks spiral around the player.',
   find: {
     en: ['powerup', 'power-up', 'pickup powerup', 'collect powerup', 'power charge', 'boost pickup', 'ability pickup', 'energize'],
@@ -208,6 +209,14 @@ export default defineEffect({
       scale: 0.75, speed: 1.25,
       params: { ringSize: 1, starCount: 5, sparks: 5, columnHeight: 1.2 },
       volume: 0.65, shake: 0.3, zoom: 0.3,
+    },
+    tubeLaunch: {
+      about: 'A firework launch tube firing straight up: a tall narrow violet flare column with dense sparks corkscrewing tightly around it.',
+      colors: ['#ff5ce1', '#8a3dff', '#fff0ff'],
+      shapes: { spark: 'streak' },
+      parts: { stars: { off: true } },
+      params: { ringSize: 0.8, columnHeight: 3.2, columnWidth: 0.16, sparks: 24, spiral: 2 },
+      pitch: 1.2, shake: 1.2, zoom: 1.2,
     },
   },
   build(fx) {

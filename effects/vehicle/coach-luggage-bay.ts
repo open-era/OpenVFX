@@ -234,6 +234,8 @@ export default defineEffect({
   id: 'vehicle.coach-luggage-bay',
   title: 'Coach Luggage Bay',
   category: 'vehicle',
+  kind: 'lightcast',
+  objects: ['hatch'],
   use: 'A parked touring coach rear hatch rises smoothly on its telescopic gas stay, spilling a wedge of warm bay light across the tarmac while its shadow slides off the bumper. Place at the rear bay sill facing +x.',
   find: {
     en: ['coach luggage bay', 'hatch lift', 'bus hatch', 'trunk open', 'gas stay', 'light spill', 'bay door', 'vehicle hatch', 'cargo bay'],

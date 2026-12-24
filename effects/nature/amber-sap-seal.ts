@@ -69,6 +69,12 @@ export default defineEffect({
       glow: 1.7,
       params: { gap: 0.14, bend: 1.1, bead: 0.22, flow: 1.02, bubbles: 10 },
     },
+    amberGlue: {
+      about: 'A thick glossy amber glue bead squeezes out along a straight joint seam and spreads into a wide band.',
+      colors: ['#ffab24', '#6b2802', '#ffe384'],
+      glow: 1.35,
+      params: { radius: 1.36, gap: 0.15, bend: 0.45, grain: 6, bead: 0.22, flow: 1.07, bubbles: 3 },
+    },
   },
   build(fx) {
     const { radius, gap, bend, grain, bead, flow, bubbles } = fx.p;

@@ -352,6 +352,8 @@ export default defineEffect({
   id: 'lightning.storm-field',
   title: 'Thunderstorm',
   category: 'lightning',
+  kind: 'branch',
+  objects: [],
   use: 'An area where lightning keeps striking: bolts drop onto different spots across a ground zone, leaving glowing scorch marks with faint static crackle between strikes. Play it centred on the area and stop it when the storm ends.',
   find: {
     en: ['thunderstorm', 'lightning storm', 'storm field', 'lightning area', 'lightning field', 'electric storm', 'call lightning', 'storm zone'],

@@ -17,8 +17,8 @@ export default defineEffect({
     zh: ['金属条堆叠扬起锈尘', '生锈方钢落下', '废铁堆', '铁锈碎屑飞溅'],
   },
   events: ['hit.heavy'],
-  kind: 'spray',
-  objects: ['bars'],
+  kind: 'debris',
+  objects: [],
   timing: 'once', duration: 1.85,
   extent: 2.1, extentMax: 2.85, center: [0, 0.82],
   params: {
@@ -43,6 +43,12 @@ export default defineEffect({
     copper: {
       about: 'Short thick copper bars knock green patina loose in rapid succession.',
       colors: ['#ffb579', '#772e26', '#49be94'], params: { thickness: 0.38, length: 2.1, cadence: 0.15, drop: 0.8 },
+    },
+    scrapFountain: {
+      about: 'Rust scraps and dust fountain up off the ground and settle back down with no bars dropping in.',
+      colors: ['#b9b5ad', '#9a8f83', '#d95a1c', '#f7e3c0'], speed: 0.8, gravity: 0.6, scale: 1.18,
+      parts: { bars: { off: true }, flakes: { size: 4.2, density: 3.4, glow: 0 }, rustDust: { size: 0.8, density: 0.4 } },
+      params: { bars: 4, length: 2.5, thickness: 0.26, cadence: 0.24, rust: 1, dust: 8, spread: 1.3 },
     },
   },
   build: stack(false),

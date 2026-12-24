@@ -389,6 +389,8 @@ export default defineEffect({
   id: 'signature.reverse-fireworks',
   title: 'Backward firework arrival',
   category: 'signature',
+  kind: 'spray',
+  objects: [],
   use: 'A traveller arrives out of a firework running backward: sparks high overhead draw their trails back into one point, drop like a rocket in reverse, and land in a pop of light and a floor ring. Play it at the arrival spot.',
   find: {
     en: ['reverse fireworks', 'backward firework', 'firework arrival', 'teleport in', 'spawn arrival', 'rewind firework', 'reverse rocket', 'dramatic spawn'],

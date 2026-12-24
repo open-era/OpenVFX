@@ -102,6 +102,11 @@ export default defineEffect({
       colors: ['#d6ecff', '#2f3a5c', '#ffd166'], speed: 0.86,
       params: { vessel: 0, radius: 0.23, rise: 0.62, reach: 0.64, depth: 0.17, travel: 0.42, separation: 0, drift: 0 },
     },
+    forwardStrike: {
+      about: 'A broad low shadow lunges far forward with a fast blow and snaps back as the blow settles.',
+      colors: ['#e8f1ff', '#1e2438', '#ff3b30'], speed: 1.35,
+      params: { vessel: 0, radius: 0.3, rise: 0.34, reach: 0.64, depth: 0.34, travel: 0.26, separation: 0, drift: 0 },
+    },
   },
   build(fx) { lift(fx, false); },
   reduced(fx) { lift(fx, true); },

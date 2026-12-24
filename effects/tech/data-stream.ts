@@ -184,6 +184,8 @@ export default defineEffect({
   id: 'tech.data-stream',
   title: 'Data stream',
   category: 'tech',
+  kind: 'glyph',
+  objects: [],
   use: 'Ordered columns of falling digital glyphs with bright heads and fading tails for a hacking terminal, cyber realm or computer world; play over the area and stop when the feed closes.',
   find: {
     en: ['data stream', 'matrix rain', 'code rain', 'digital rain', 'cyber stream', 'hacking screen', 'falling glyphs', 'terminal code'],

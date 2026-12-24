@@ -103,6 +103,15 @@ export default defineEffect({
         rain: { offset: [0, -1.1] },
       },
     },
+    rustStreaks: {
+      about: 'Rust-orange streaks and rust-tinted drips run down a bare grey steel sheet in steady rain.',
+      colors: ['#8a949b', '#57636b', '#d97a36', '#f6d7b0'],
+      params: { masonry: 0, courses: 7, count: 9, runStreak: 0.9, soak: 1.3, rate: 50, dropSize: 0.014, fallSpeed: 0.95 },
+      parts: {
+        wall: { colors: ['#8a949b', '#57636b', '#c3ccd2', '#eaf2f7'] },
+        stains: { colors: ['#b5652e', '#7a3514', '#e6a35c', '#ffe6c4'] },
+      },
+    },
   },
   build(fx) { runoff(fx, false); },
   reduced(fx) { runoff(fx, true); },

@@ -277,6 +277,16 @@ export default defineEffect({
         spot: { size: 0.85, colors: ['#ffb36b', '#ffe4b0', '#ff8a3d'] },
       },
     },
+    bobbingLeaves: {
+      about: 'A small, fast-bobbing torch beam in warm autumn colours lights drifting yellow and red leaves scattered over dark ground.',
+      colors: ['#ff9a2e', '#7a2c12', '#ffc94a', '#ffe8b0'],
+      params: { reach: 4.2, beamWidth: 0.36, sweepArc: 0.22, sweeps: 3, tilt: -0.22, hotCore: 0.34, dust: 130, flare: 1.15, linger: 0.4, drift: 0.7, sink: 1, lamp: 1.1 },
+      parts: {
+        beam: { colors: ['#ff9a2e', '#8a3214', '#ffe3a0'] },
+        spot: { colors: ['#ffd24a', '#ffe9b0', '#ff9a2e'] },
+        dust: { size: 1.5, colors: ['#c4631e', '#8a3410', '#ff9a2e', '#ffcf6e'] },
+      },
+    },
   },
   build(fx) {
     beam(fx);

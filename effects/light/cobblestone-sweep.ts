@@ -75,6 +75,12 @@ export default defineEffect({
       about: 'A small patch of closely laid cobbles appears briefly in a dark alley.',
       params: { radius: 2.1, rows: 8, stones: 10, trail: 0.54, rake: 0.08 }, speed: 1.35,
     },
+    paleTracks: {
+      about: 'A pale lime wash light leaves long wet pale tracks across tight, dark cobbles.',
+      colors: ['#e6edf0', '#3f525d', '#f2f8fa', '#ffffff'],
+      params: { gap: 0.018, trail: 1.65, beam: 0.25, rows: 6, stones: 8, rake: 0.04, crossing: 0.78 },
+      speed: 0.76, glow: 1.1,
+    },
   },
   build: sweep(false),
   reduced: sweep(true),

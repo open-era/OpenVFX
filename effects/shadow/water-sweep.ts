@@ -87,6 +87,11 @@ export default defineEffect({
       colors: ['#5268a8', '#0a0d1e', '#ffe3aa'], speed: 0.78,
       params: { lean: 0.8, span: 0.47, rows: 9, swell: 0.014, current: 1.5, crossing: 4.6 },
     },
+    feathery: {
+      about: 'Fine narrow shadows fray and riffle across bright ocean crests as the shade passes.',
+      colors: ['#6cc4e6', '#0a2a47', '#f2fdff'], speed: 1.04,
+      params: { rows: 17, swell: 0.045, span: 0.18, lean: 0.66, current: 5.2, crossing: 3.2 },
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

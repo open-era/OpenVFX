@@ -107,6 +107,18 @@ export default defineEffect({
         curls: { off: true },
       },
     },
+    glazedBuns: {
+      about: 'Gentle warm steam rises low and slow to glaze fresh buns under a soft amber light.',
+      colors: ['#fff0cf', '#ecc78c', '#fffdf6'],
+      params: { spread: 0.68, shade: 0.31, power: 0.72, breadth: 0.205, height: 0.84, curl: 0.08, radius: 0.2, count: 2, mist: 12 },
+      speed: 0.72,
+      glow: 1.12,
+      parts: {
+        curls: { off: true },
+        mist: { density: 1.3, size: 1.15, brightness: 1.05, glow: 1.3 },
+        lamp: { brightness: 0.95 },
+      },
+    },
   },
   build(fx) { steam(fx, false); },
   reduced(fx) { steam(fx, true); },

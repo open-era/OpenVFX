@@ -42,6 +42,13 @@ export default defineEffect({
       colors: ['#a085a9', '#75588b', '#629bc4', '#ebf8ff'],
       params: { count: 5, width: 0.043, length: 1.08, spread: 0.35, sweep: 0.8 }, speed: 0.8,
     },
+    shavingsOnWool: {
+      about: 'Short warm wood shavings catch all over a wide strip of pale fuzzy wool.',
+      colors: ['#e8dcc6', '#cfc1a8', '#b9824a', '#e8c58f'],
+      params: { count: 14, width: 0.1, curl: 0.13, spread: 0.74, length: 0.45, sweep: 0.46 },
+      parts: { grain: { size: 1.6 }, knot: { size: 1.5 } },
+      glow: 0.55,
+    },
   },
   build(fx) {
     const { span, spread, count, length, curl, width, sweep } = fx.p;

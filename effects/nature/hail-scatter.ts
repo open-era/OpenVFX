@@ -127,6 +127,20 @@ export default defineEffect({
         splinters: { sprite: 'petal', size: 2.4, density: 1.2, glow: 0.35 },
       },
     },
+    dustyBranch: {
+      about: 'A brown flock bursts off a dry branch in warm clouds of drifting dust instead of hail.',
+      params: { count: 10, wingspan: 1.02, beats: 4.0, reach: 2.66, curl: 0.6, stones: 30, pellet: 0.12, chips: 26 },
+      colors: ['#8f7350', '#4a3827', '#c2ab84', '#efe1c6'], speed: 0.9,
+      parts: {
+        hail: {
+          sprite: 'smoke', size: 2.2, speed: 0.55, glow: 0.08, density: 0.95, colors: ['#c4aa82', '#8a6f4a', '#d6c19d', '#e8d8b8'],
+        },
+        sleet: { off: true },
+        splinters: {
+          sprite: 'smoke', size: 2.2, speed: 0.7, glow: 0.08, density: 1, colors: ['#bfa47b', '#866b46', '#d1bc97', '#e4d3b2'],
+        },
+      },
+    },
   },
   build(fx) { scatter(fx, false); },
   reduced(fx) { scatter(fx, true); },

@@ -50,7 +50,7 @@ export default defineEffect({
     zh: ['襁褓自动裹紧', '包被自己折叠', '婴儿裹毯', '柔软的布包住宝宝', '掖紧被角'],
   },
   events: ['hit.heavy'], timing: 'once', duration: 2.2, extent: 1.67, extentMax: 1.82,
-  kind: 'deform', objects: ['sleeper'],
+  kind: 'peel', objects: ['hood', 'sleeper', 'pocket', 'underFold', 'overFold'],
   params: {
     radius: { default: 0.34, min: 0.275, max: 0.39, about: 'Half width of the padded roll before tightening.' },
     reach: { default: 0.51, min: 0.32, max: 0.56, about: 'Length of the loose corners on each side.' },
@@ -64,6 +64,7 @@ export default defineEffect({
     fleece: { about: 'A thick, broad blanket with a deep cuff and very few folds.', params: { radius: 0.39, hem: 0.08, pleats: 1.6, cinch: 0.06 }, colors: ['#e99c7e', '#824057', '#f7ce9f'] },
     muslin: { about: 'A light and finely pleated wrap that draws in quickly.', params: { foldTime: 0.5, hem: 0.025, pleats: 4.9, cinch: 0.2 }, colors: ['#91d7cb', '#31577d', '#c7e9ed'] },
     miniature: { about: 'A small doll blanket with short corners and a slow tuck.', scale: 0.68, params: { reach: 0.33, radius: 0.29, foldTime: 0.73, lint: 4 } },
+    ripple: { about: 'A wide lilac blanket with many soft waves that ripple slowly over the sleeping bundle.', speed: 0.75, params: { radius: 0.39, reach: 0.56, cinch: 0.21, pleats: 4.9, hem: 0.04, foldTime: 0.73, lint: 15 }, colors: ['#b9a3e3', '#4b3a7a', '#f2e8ff'] },
   },
   build: wrap(false), reduced: wrap(true),
 });

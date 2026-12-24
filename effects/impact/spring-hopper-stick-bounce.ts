@@ -294,6 +294,8 @@ export default defineEffect({
   id: 'impact.spring-hopper-stick-bounce',
   title: 'Spring Hopper Stick Bounce',
   category: 'impact',
+  kind: 'jolt',
+  objects: ['pad', 'stick', 'coil'],
   use: 'A retro spring hopper stick squashes its steel coil into a tight stack of rings and springs apart in an upward ripple. Drive live compression with handle.set("load", 0..1) and call stop() on launch.',
   find: {
     en: ['spring hopper', 'pogo stick', 'coil spring', 'spring bounce', 'coil squash', 'rebound ripple', 'hop', 'spring compress'],

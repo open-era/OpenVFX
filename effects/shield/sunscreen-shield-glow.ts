@@ -256,6 +256,8 @@ export default defineEffect({
   id: 'shield.sunscreen-shield-glow',
   title: 'Sunscreen Shield Glow',
   category: 'shield',
+  kind: 'creep',
+  objects: [],
   use: 'A dollop of protective cream lands and is worked in slow circles until a wet gloss settles into an even protective sheen; place it on a character activating a solar or barrier buff.',
   find: {
     en: [

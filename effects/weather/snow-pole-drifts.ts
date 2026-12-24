@@ -136,6 +136,18 @@ export default defineEffect({
       parts: { poles: { off: true }, eddies: { size: 1.55, density: 1.6 }, powder: { size: 1.15, density: 1.1 } },
       params: { span: 3.9, spacing: 1.35, crest: 0.24, depth: 0.5, speed: 3.7, flakes: 125, grain: 0.092 },
     },
+    iridescentMirror: {
+      about: 'Iridescent powder shifts through rainbow pastel hues as it blows past mirror-silver markers.',
+      colors: [{ at: 0, color: '#ff6fd0' }, { at: 0.28, color: '#37d6ff' }, { at: 0.52, color: '#9b6bff' }, { at: 0.76, color: '#ffe14d' }, { at: 1, color: '#45f2b4' }],
+      glow: 1.15, speed: 1.15,
+      parts: {
+        poles: { colors: { primary: '#eef7ff', secondary: '#4d6f9c', accent: '#f8fcff', core: '#7d9fc8' }, saturation: 0.5, brightness: 1.05, size: 1.25, glow: 0.7 },
+        snowCaps: { size: 1.12, glow: 1.3 },
+        powder: { density: 1.5, size: 1.55, saturation: 1.3, brightness: 1.02, glow: 0.8 },
+        eddies: { density: 1.35, size: 1.3, saturation: 1.2, brightness: 1.02, glow: 1 },
+      },
+      params: { span: 3.4, height: 2.6, crest: 0.42, depth: 0.56, speed: 3.3, flakes: 125, grain: 0.095 },
+    },
   },
   build: drifts(false),
   reduced: drifts(true),

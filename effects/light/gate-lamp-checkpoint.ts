@@ -256,6 +256,8 @@ export default defineEffect({
   id: 'light.gate-lamp-checkpoint',
   title: 'Gate lamp checkpoint',
   category: 'light',
+  kind: 'flame',
+  objects: ['wicketLamp', 'lightingTaper'],
   source: 'gate-lamp-checkpoint/ordun-wicket-lamp-kindling',
   use: 'Play when a player kindles a lantern, gate lamp, or warm checkpoint: a taper dips to touch the wick of a tin wicket lamp, tiny sparks drift off, and a steady warm flame glows inside a radiating halo.',
   find: {

@@ -124,6 +124,11 @@ export default defineEffect({
       colors: ['#71eaff', '#5358d5', '#f9d2ff'], speed: 0.74,
       params: { drop: -1.25, drift: 0.4, spread: 1.1, count: 70, grain: 0.76 }, parts: { powder: { off: true } },
     },
+    promptRise: {
+      about: 'A readable dialogue prompt stays almost upright as its letters break into fine rising dust.',
+      colors: ['#f7fbff', '#6fc8ff', '#ffd9a0'], speed: 0.85, glow: 1.3,
+      params: { letterSize: 1.2, drop: -1.32, stagger: 0.44, drift: 0.05, count: 96, spread: 1.15, grain: 0.82 },
+    },
     cinders: {
       about: 'Amber lettering falls quickly and throws wide fans of hot embers.',
       colors: ['#ff943c', '#9e3043', '#ffdf70'], speed: 1.28,

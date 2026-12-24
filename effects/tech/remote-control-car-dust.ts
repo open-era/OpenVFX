@@ -230,6 +230,8 @@ export default defineEffect({
   id: 'tech.remote-control-car-dust',
   title: 'Remote control handset glow',
   category: 'tech',
+  kind: 'glow',
+  objects: ['handsetBody', 'thumbStick'],
   source: 'remote-control-car-dust/brown-plastic-handset-thumb-glow',
   use: 'A chunky retro radio-control handset responds as a thumb pushes the stick: its warm amber indicator lamp brightens in step with the throw and eases back down when released.',
   find: {

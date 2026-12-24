@@ -307,6 +307,26 @@ export default defineEffect({
         innerArc: { colors: ['#34f5c5', '#38bdf8', '#f472b6'], blend: 'screen', size: 1.35 },
       },
     },
+    flaringFringe: {
+      about: 'A parade baton twirl wrapped in a wide flaring tassel fringe: blazing gold-orange sweep, thick glowing band and long streaming strands.',
+      colors: ['#ff9a1f', '#c2185b', '#fff0b8'],
+      params: {
+        trailLength: 0.84,
+        spinRate: 3,
+        glowCore: 1.35,
+        batonRadius: 1.35,
+        bandWidth: 1.5,
+        tilt: 0.28,
+        innerTrail: 1.75,
+        sparks: 20,
+      },
+      parts: {
+        baton: { colors: ['#f4d9a0', '#8a4b1f', '#fff7e0'] },
+        glowBand: { colors: ['#ff9a1f', '#d81b60', '#ffe9a8'], blend: 'screen', size: 1.0 },
+        outerArc: { colors: ['#ff7a00', '#ffd23f', '#fff9e0'], blend: 'screen', size: 1.4, rotation: 0.1 },
+        innerArc: { colors: ['#ff3d81', '#ffb347', '#fff2cc'], blend: 'screen', size: 1.6 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

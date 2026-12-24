@@ -166,6 +166,8 @@ export default defineEffect({
   id: 'ambient.electricity',
   title: 'Static spark',
   category: 'ambient',
+  kind: 'branch',
+  objects: [],
   use: 'A static shock: a thin blue thread of electricity jumps a small gap between two things, such as a fingertip and a doorknob, a switch, a rail or a sparking cable. Play it at the middle of the gap, lying along x.',
   find: {
     en: ['static spark', 'static shock', 'electric arc', 'doorknob spark', 'electricity', 'zap', 'short circuit', 'arc between two points', 'crackle'],
@@ -207,6 +209,11 @@ export default defineEffect({
       about: 'A sickly green arc with a lot of crooked forks, for a leaking cable or a poisoned machine.',
       colors: ['#7cff6b', '#1f9e3a', '#e6ff8a'],
       params: { branches: 5, jag: 1.5, sparks: 22 },
+    },
+    drumPulse: {
+      about: 'A pulse of sparks jumping between two drums: both ends flare wide and bright and a dense shower of embers crosses the gap.',
+      colors: ['#ff5a2a', '#b3120a', '#fff0b8'],
+      params: { gap: 2, branches: 4, jag: 1.3, width: 0.13, sparks: 32, flash: 0.2, glow: 1.4, charge: 0.2 },
     },
   },
   build(fx) {

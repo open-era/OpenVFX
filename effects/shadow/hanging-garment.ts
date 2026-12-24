@@ -88,6 +88,11 @@ export default defineEffect({
       params: { profile: 1, width: 1.12, length: 0.84, flutter: 1, swing: 0.21, throw: 0.26, softness: 0.072, depth: 0.88 },
       colors: ['#b9ad96', '#544c3e', '#f6eedc'],
     },
+    tent: {
+      about: 'A long coat sways slowly on a wide sunlit canvas tent wall, its crisp shadow rocking beside it.',
+      params: { radius: 2.7, width: 0.98, length: 1.08, swing: 0.18, throw: 0.24, softness: 0.045, depth: 0.88, cycles: 1, flutter: 0.68, profile: 0 },
+      colors: ['#cda05c', '#6b4a2c', '#f7e6bd'],
+    },
   },
   build(fx) {
     paint(fx, false);

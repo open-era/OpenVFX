@@ -308,6 +308,8 @@ export default defineEffect({
   id: 'ui.placement-denied',
   title: "Can't place here",
   category: 'ui',
+  kind: 'rings',
+  objects: ['sign'],
   use: 'The player tries to build, summon or move a unit onto an invalid tile; play it on the floor at the blocked spot.',
   find: {
     en: ['placement denied', 'cant place', 'invalid spot', 'blocked tile', 'no entry', 'prohibited', 'build error', 'invalid target', 'forbidden'],

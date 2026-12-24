@@ -233,6 +233,8 @@ export default defineEffect({
   id: 'tech.packet-convoy-lanes',
   title: 'Packet Convoy Lanes',
   category: 'tech',
+  kind: 'lamprow',
+  objects: ['dataLane', 'portBeacons'],
   use: 'A row of evenly spaced glowing data parcels slides along a straight floor-grid lane, lighting up at the start and sinking at the end. Play along +x along a data corridor or bus.',
   find: {
     en: ['packet convoy', 'data lane', 'glowing parcels', 'packet flow', 'data stream', 'conveyor grid', 'network traffic'],

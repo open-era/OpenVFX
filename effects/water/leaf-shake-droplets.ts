@@ -202,6 +202,17 @@ export default defineEffect({
       params: { shake: 0.36, shakes: 5.6, count: 6, bead: 0.13, fling: 4.2, weight: 10, fine: 46 },
       speed: 1.22,
     },
+    wheatGust: {
+      about: 'A gust of wind shakes a slender golden wheat blade, driving its drops sideways across the field.',
+      params: { span: 1.36, breadth: 0.3, shake: 0.4, shakes: 4.8, count: 8, bead: 0.13, fling: 4.0, weight: 10.5, fine: 40 },
+      speed: 1.12,
+      wind: 3,
+      parts: {
+        leaf: { colors: ['#efc24c', '#9b6b22', '#ffe9a3'] },
+        droplets: { colors: ['#d4efff', '#4f93cf', '#fffdf2'] },
+        spray: { colors: ['#edf9ff', '#b0dcff', '#fffbe6'] },
+      },
+    },
   },
   build(fx) { shakeLeaf(fx, false); },
   reduced(fx) { shakeLeaf(fx, true); },

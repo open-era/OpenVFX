@@ -376,6 +376,8 @@ export default defineEffect({
   id: 'ice.orbital-ice-cover-blanket',
   title: 'Orbital Ice Cover Blanket',
   category: 'ice',
+  kind: 'peel',
+  objects: ['drum', 'iceBed'],
   use: 'An orbital reflective sheet unrolls from a turning ice-shelf drum across a frozen sea; place it where the cover anchors and point it along the unroll direction.',
   find: {
     en: ['orbital ice cover', 'reflective blanket', 'ice sheet drum', 'thermal foil', 'unroll sheet', 'ice shelf', 'frozen sea cover', 'polar blanket'],

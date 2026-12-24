@@ -45,6 +45,12 @@ export default defineEffect({
       colors: ['#b4c6de', '#3a4763', '#eef3fa', '#fff2cf'], speed: 0.8,
       params: { radius: 3.1, depth: 0.72, curl: 3.7, breadth: 1.35, ripples: 5, chop: 0.012, drift: 0.5, starlight: 0.7 },
     },
+    stillStars: {
+      about: 'A calm dark pool of still water holds only gently twinkling star glints, with its clouds and ripples smoothed away.',
+      colors: ['#1d4a8a', '#0a1430', '#b8e4ff', '#fffaf0'], speed: 0.9,
+      params: { radius: 2.8, depth: 0.62, curl: 3.6, breadth: 1.4, ripples: 5, chop: 0.012, drift: 0.12, starlight: 1.3 },
+      parts: { sky: { opacity: 0.12 }, clouds: { off: true } },
+    },
   },
   build(fx) {
     const { radius, depth, curl, breadth, ripples, chop, drift, starlight } = fx.p as Record<

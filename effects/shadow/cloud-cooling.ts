@@ -99,6 +99,12 @@ export default defineEffect({
       params: { depth: 0.6, width: 0.4, softness: 0.09, billow: 0.1, track: 0.27, crossing: 0.74 },
       speed: 0.86,
     },
+    violetRoad: {
+      about: 'A broad violet cloud shadow slides over sunlit asphalt and turns the road shadows purple.',
+      colors: ['#f0e4d6', '#8800ff', '#ffc48a', '#fffaf0'],
+      params: { width: 0.88, depth: 0.8, softness: 0.21, billow: 0.18, track: -0.06, crossing: 1.02 },
+      speed: 0.78,
+    },
   },
   build: fx => draw(fx),
   reduced: fx => draw(fx, true),

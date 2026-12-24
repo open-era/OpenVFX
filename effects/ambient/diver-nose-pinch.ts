@@ -29,6 +29,9 @@ export default defineEffect({
       speed: 1.34, params: { reach: 0.25, depth: 0.89, opening: 0.25, count: 17, swell: 0.063 } },
     training: { about: 'A slow close-up with a bright pink glove and a deliberate squeeze for a tutorial.',
       speed: 0.74, colors: ['#92beff', '#332459', '#ff5485', '#fff4db'], params: { reach: 0.44, count: 4, lens: 0.85 } },
+    whiteFizz: { about: 'A dense rise of bright white fizzing bubbles as the diver pinches their nose and sinks.',
+      speed: 1.12, params: { count: 17, depth: 0.82, swell: 0.067 },
+      parts: { bubbles: { colors: '#f4feff', size: 2, density: 2, glow: 2, speed: 1.5 } } },
   },
   build(fx) {
     const { radius, reach, opening, depth, lens, swell, count } = fx.p as Record<

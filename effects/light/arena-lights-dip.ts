@@ -379,7 +379,7 @@ export default defineEffect({
   extent: 2.1,
   center: [0, 0],
   extentMax: 2.95,
-  kind: 'lamprow',
+  kind: 'lightcast',
   objects: ['rig'],
   params: {
     lampCount: {
@@ -459,6 +459,14 @@ export default defineEffect({
       colors: ['#a77dff', '#4b2bb5', '#f0e6ff'],
       params: { lampCount: 4, dipDepth: 0.65, dipTime: 0.34, sparks: 0, surgeBoost: 0.85 },
       parts: { flares: { size: 0.72 } },
+    },
+    tinyWindowSurge: {
+      about: 'A tiny warm two-light window that dips dark then snaps bright on a voltage surge.',
+      colors: ['#ffc94d', '#a86a1a', '#fff7dc'],
+      scale: 0.48,
+      glow: 1.25,
+      params: { lampCount: 2, rigWidth: 1.8, rigHeight: 1.05, beamSpread: 0.6, dipDepth: 0.96, dipTime: 0.22, surgeBoost: 1.9, sparks: 2 },
+      parts: { dimWash: { off: true }, flares: { size: 1.15 } },
     },
   },
   build(fx) {

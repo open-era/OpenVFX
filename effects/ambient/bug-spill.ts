@@ -26,6 +26,7 @@ export default defineEffect({
     stampede: { about: 'A dense wave of green beetles floods out all at once.', colors: ['#bcfa64', '#41916b', '#ffe17b'], params: { count: 40, size: 0.235, pour: 0.63, spread: 1.78 } },
     scouts: { about: 'Large copper scouts pick a winding route away from the nest.', colors: ['#ffa85a', '#c46539', '#ffe087'], speed: 0.78, params: { count: 22, size: 0.28, weave: 0.17, pour: 0.91, spread: 1.62 } },
     column: { about: 'A narrow file of runners streams from a gap in existing scenery.', parts: { crack: { off: true } }, params: { opening: 0.32, spread: 0.65, weave: 0.03, distance: 3.35 } },
+    crevice: { about: 'A dense swarm of stone-brown beetles seeps from a wide rock crevice.', colors: ['#d4ac70', '#776a58', '#ffe9ae'], parts: { crack: { size: 1.15, colors: ['#a89880', '#463d32', '#f0e2bf'] } }, params: { count: 40, size: 0.24, distance: 2.55, spread: 1.35, opening: 0.72, pour: 1.05, weave: 0.16 } },
   },
   build(fx) {
     const { count, size, distance, spread, opening, pour, weave } = fx.p as Record<'count' | 'size' | 'distance' | 'spread' | 'opening' | 'pour' | 'weave', number>;

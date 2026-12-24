@@ -179,6 +179,8 @@ export default defineEffect({
   id: 'heal.maori',
   title: 'Stamp line ripple',
   category: 'heal',
+  kind: 'rings',
+  objects: [],
   use: 'A row of performers or allies stamps in unison and a ring of healing light rolls across the floor to the lanterns beyond; play it on the line and let it run while the rhythm lasts.',
   find: {
     en: ['stamp', 'ripple', 'haka', 'kapa haka', 'shockwave line', 'rhythm heal', 'group stomp', 'dance', 'lanterns'],

@@ -268,6 +268,8 @@ export default defineEffect({
   id: 'light.backup-sync-pulse',
   title: 'Backup Sync Pulse',
   category: 'light',
+  kind: 'glow',
+  objects: ['lantern'],
   use: 'A save point or backup sync completes: a small brass checkpoint lantern wakes with a warm flare, orbits a sync ring, lifts thin embers from the wick and settles a soft light ring on the flagstones.',
   source: 'backup-sync-pulse/brass-checkpoint-lantern-flare',
   find: {

@@ -31,6 +31,7 @@ export default defineEffect({
     peaShoot: { about: 'A tender green shoot with three long runners and broad new leaves.', colors: ['#79d558', '#237855', '#d3f270'], params: { forks: 3, leafSize: 0.55, turns: 0.73, width: 0.1 } },
     bramble: { about: 'A dense burgundy thicket of short, tightly coiled shoots.', colors: ['#bf406d', '#652b5b', '#fc9853'], params: { forks: 7, height: 2.6, turns: 1.3, width: 0.16, leafSize: 0.28 } },
     moonFern: { about: 'A tall silver-blue fern opens slowly in a narrow space.', colors: ['#86d9fd', '#5653b7', '#f4efff'], params: { height: 3.48, spread: 0.88, width: 0.09, growth: 4.2 } },
+    slowTrails: { about: 'Bare glowing tendrils fork and creep out slowly like branching particle tracks.', colors: ['#7df7ff', '#3552d8', '#eaffff'], glow: 1.7, speed: 0.72, params: { forks: 7, growth: 4.24, width: 0.105, turns: 1.28, spread: 1.48 }, parts: { leaves: { off: true }, veins: { off: true } } },
   },
   build(fx) {
     const { forks, height, spread, width, turns, leafSize, growth } = fx.p as Record<

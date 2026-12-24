@@ -203,6 +203,8 @@ export default defineEffect({
   id: 'ui.arrival-curb-sign-wave',
   title: 'Arrival Curb Sign Wave',
   category: 'ui',
+  kind: 'jolt',
+  objects: ['placard'],
   source: 'arrival-curb-sign-wave/curb-placard-rise',
   use: 'A hand-lettered arrival placard lifts above the barrier, waves cheerfully from side to side in warm curb light and lowers back flat. Play it for greetings, NPC callouts, pickup notifications or arrival cues.',
   find: {

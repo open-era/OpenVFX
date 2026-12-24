@@ -111,6 +111,8 @@ export default defineEffect({
   id: 'transition.curtain',
   title: 'Curtain',
   category: 'transition',
+  kind: 'transition',
+  objects: [],
   use: 'Change scene or finish a stage: two halves slide in from the left and right edges, meet in the middle with a soft bump and bright seam, signal "covered", and part again to reveal the new scene.',
   find: {
     en: ['curtain transition', 'stage curtain', 'barn door', 'sliding doors', 'split transition', 'scene change', 'theatre curtain', 'close curtains'],

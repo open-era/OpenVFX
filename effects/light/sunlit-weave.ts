@@ -49,6 +49,11 @@ export default defineEffect({
       colors: ['#8fd4f0', '#26506e', '#ffe6b0', '#ffffff'], speed: 1.05,
       params: { span: 2.5, threads: 9, folds: 1.8, breeze: 0.34, sunlight: 0.28, openness: 0.1, sparkle: 1 },
     },
+    lampWool: {
+      about: 'Warm lamplight drifts slowly over dense wool, catching a fine glint on every yarn crossing.',
+      colors: ['#ffae55', '#241811', '#ffcc80', '#ffebc2'], speed: 0.55, glow: 1.35,
+      params: { threads: 19, folds: 3.6, breeze: 0.2, sunlight: 0.22, openness: 0.11, sparkle: 1 },
+    },
   },
   build(fx) {
     const { span, threads, folds, breeze, sunlight, openness, sparkle } = fx.p as Record<

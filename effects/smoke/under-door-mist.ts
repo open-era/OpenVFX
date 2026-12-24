@@ -28,6 +28,8 @@ export default defineEffect({
     poisonLeak: { about: 'A broad run of green gas curls around both doorposts.', colors: ['#b0da55', '#355944', '#f1ff9d'], params: { spread: 2.1, reach: 0.77, curl: 1.32, width: 2.1 } },
     hairline: { about: 'A few narrow, slow tendrils give away a poorly sealed door.', speed: 0.8, params: { count: 4, thickness: 0.3, spread: 1.05, speed: 0.72, curl: 0.6 } },
     ventSteam: { about: 'A doorless vent blasts a narrow jet of pale steam outward across the floor.', colors: ['#e8f2f5', '#7e97a8', '#ffffff'], params: { width: 1.3, spread: 0.9, reach: 1.62, thickness: 0.64, count: 4, curl: 0.48, speed: 1.5 }, parts: { door: { off: true } } },
+    floorExhale: { about: 'A broad, slow sheet of plain pale floor fog breathes out with no door in sight.', colors: ['#dbe2df', '#8a9692', '#f2f8f6'], speed: 0.9, params: { width: 2.2, spread: 1.9, reach: 1.32, thickness: 0.44, count: 8, curl: 0.48, speed: 0.8 }, parts: { door: { off: true } } },
+    creepingShadow: { about: 'A dark, slow shadow creeps out under the closed door and spreads across the floor.', speed: 0.74, params: { spread: 2.02, reach: 1.5, thickness: 0.52, count: 10, curl: 0.5 }, parts: { seep: { colors: { primary: '#242836', secondary: '#12141d', accent: '#434c64', core: '#7783a2' } }, banks: { colors: { primary: '#272b3a', secondary: '#151822', accent: '#49526c', core: '#7e8aa8' } }, wisps: { colors: { primary: '#2c3142', secondary: '#171a24', accent: '#515b76', core: '#8793b0' } } } },
   },
   build(fx) {
     const { width, latch, spread, reach, thickness, count, curl, speed } = fx.p as Record<

@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'light.ski-race-start-lights',
   title: 'Ski Race Start Lights',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['lampFrame'],
   use: 'Round alpine start-gate lamps in a vertical metal frame ignite in sequence from top to bottom, casting a spreading bloom across the snow below. Place above the start gate.',
   find: {
     en: [

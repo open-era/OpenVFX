@@ -25,6 +25,8 @@ export default defineEffect({
   id: 'footstep.hoarfrost-footprint-spread',
   title: 'Hoarfrost Footprint Spread',
   category: 'footstep',
+  kind: 'creep',
+  objects: ['bootPrint'],
   source: 'hoarfrost-footprint-spread/marrowfen-heel-rime',
   use: 'A cursed boot heel stamps into a damp floorboard plank and blooms into a six-pointed star of hoarfrost needles clipped neatly to the plank edges; place at the footstep contact point.',
   find: {

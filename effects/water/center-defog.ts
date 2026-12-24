@@ -54,6 +54,11 @@ export default defineEffect({
       colors: ['#dfeaf2', '#5d7d96', '#ffffff'], speed: 0.9, reverse: true,
       params: { radius: 2.15, height: 0.86, clearTime: 2, oval: 1.06, roughness: 0.26, feather: 0.27, grain: 5.8, dropSize: 0.27 },
     },
+    wordFog: {
+      about: 'A quick breath of soft uneven mist closes over the glass with fine beads, as if each spoken word fogs the cold window.',
+      colors: ['#dbe6ec', '#6c7f93', '#fff4e2'], speed: 1.85, reverse: true,
+      params: { radius: 2.25, height: 0.78, clearTime: 2.18, oval: 1.28, roughness: 0.3, feather: 0.36, grain: 7.2, dropSize: 0.18 },
+    },
   },
   build(fx) {
     const { radius, height, clearTime, oval, roughness, feather, grain, dropSize } = fx.p as Record<Controls, number>;

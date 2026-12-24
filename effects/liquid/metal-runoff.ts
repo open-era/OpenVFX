@@ -90,6 +90,18 @@ export default defineEffect({
       parts: { plate: { off: true }, film: { opacity: 0.84 } },
       colors: ['#3fbfee', '#0b5c8f', '#e6fbff'],
     },
+    mudslide: {
+      about: 'A heavy, slow layer of brown mud slips off a stone bridge pillar and sheds a few thick clods.',
+      speed: 0.55,
+      params: { span: 0.64, fingers: 3, depth: 0.29, lag: 0.14, gloss: 0.48, drops: 4, bead: 0.092 },
+      parts: {
+        plate: { colors: ['#847c6c', '#4c4740', '#a89d8a'], brightness: 0.9 },
+        film: { colors: ['#5e4024', '#2e1c0c', '#8c6a3c'] },
+        reflections: { colors: '#7d6138', brightness: 0.42 },
+        beads: { colors: ['#573b1b', '#2d1b0a', '#96733f'] },
+      },
+      colors: ['#5e4024', '#2e1c0c', '#8c6a3c'],
+    },
     tubSlosh: {
       about: 'A broad wave of pale water surges up over a white porcelain tub rim and slides back, leaving a few clinging drops.',
       speed: 0.68,

@@ -39,6 +39,13 @@ export default defineEffect({
       colors: ['#d28a42', '#703529', '#ffda86', '#fff4cd'], params: { width: 1.05, depth: 0.25, emission: 0.54, count: 23, buoyancy: 1.72 },
       speed: 1.3,
     },
+    hotPlate: {
+      about: 'Fast, curling white steam lifts off a wide heated metal plate.',
+      colors: ['#b85a35', '#57271f', '#ffc880', '#fff9ee'],
+      parts: { filings: { off: true }, fog: { size: 1.2, brightness: 1.1 }, veil: { size: 1.15 } },
+      params: { width: 1.86, depth: 0.21, count: 34, radius: 0.4, buoyancy: 1.76, drift: 0.29, emission: 0.95 },
+      speed: 1.15,
+    },
   },
   build(fx) {
     const p = fx.p;

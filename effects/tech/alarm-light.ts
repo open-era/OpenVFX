@@ -251,6 +251,8 @@ export default defineEffect({
   id: 'tech.alarm-light',
   title: 'Alarm light',
   category: 'tech',
+  kind: 'sweep',
+  objects: ['lamp'],
   use: 'A base, ship corridor or security room enters alert: place at the lamp fixture and stop it when the alarm clears.',
   find: {
     en: ['alarm light', 'siren light', 'warning lamp', 'klaxon', 'red alert', 'spinning beacon', 'security alarm', 'emergency light'],

@@ -220,6 +220,8 @@ export default defineEffect({
   id: 'energy.psychic-scream-wave',
   title: 'Psychic Scream Wave',
   category: 'energy',
+  kind: 'shimmer',
+  objects: [],
   source: 'psychic-scream-wave/psychic-scream-throat-cone',
   use: 'A psychic character unleashes a directional scream wave: a bright throat seam opens and pours out a warped cone of air with peeling concentric sonic rings along +x.',
   find: {

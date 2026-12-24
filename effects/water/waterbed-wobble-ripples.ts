@@ -314,6 +314,20 @@ export default defineEffect({
         lampGlow: { off: true },
       },
     },
+    glassyCalm: {
+      about: 'Open glassy clear water ripples slowly outward and settles flat into a quiet icy sheen with no bed frame.',
+      colors: ['#0e6d8c', '#084c63', '#6fd8ee', '#dff8ff'],
+      speed: 0.8,
+      glow: 0.22,
+      params: {
+        bedWidth: 2.4, bedDepth: 1.55, ringSpacing: 0.46, settleTime: 0.92,
+        dipDepth: 0.45, bounceStrength: 0.3, wobbleSpeed: 0.8, sheenGlints: 10,
+      },
+      parts: {
+        bedFrame: { off: true }, crescentDip: { off: true }, bounceCrests: { off: true },
+        lampGlow: { off: true }, glintBeads: { size: 0.38 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

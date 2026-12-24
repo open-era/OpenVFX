@@ -301,6 +301,8 @@ export default defineEffect({
   id: 'ui.heap-memory-blocks',
   title: 'Heap Memory Blocks',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'A thin scanning bar sweeps across a heap grid, pauses at the first wide-enough gap, and snaps an incoming memory block into a steady tint; place it on an allocation or memory HUD.',
   find: {
     en: ['heap memory', 'memory blocks', 'first fit', 'allocator scan', 'grid allocation', 'memory hud', 'block snap', 'free list'],

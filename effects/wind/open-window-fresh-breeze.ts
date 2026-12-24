@@ -355,6 +355,17 @@ export default defineEffect({
       parts: { windowFrame: { off: true }, sunlight: { off: true }, curtainCloth: { offset: [0, -0.12], size: 1.06 } },
       speed: 0.85,
     },
+    woolGoldenMotes: {
+      about: 'A heavy oatmeal wool curtain breathing in broad slow folds while bright golden motes drift through warm sunbeams and no petals fall.',
+      colors: ['#b9a382', '#584533', '#ffb21f', '#e9dcc4'],
+      params: { swellHeight: 0.6, gustPeriod: 2, hemWeight: 1.55, foldCount: 4, breezeRibbons: 0.5, petalRate: 0, sunlightGlow: 1.5 },
+      parts: {
+        sillPetals: { off: true },
+        curtainCloth: { saturation: 0.85, brightness: 0.95 },
+        morningMotes: { colors: ['#ffe27a', '#ffc400', '#fff6c2'], size: 1.4, density: 1.9, glow: 1.2 },
+      },
+      speed: 0.85,
+    },
   },
   build(fx) {
     openWindowBreeze(fx, false);

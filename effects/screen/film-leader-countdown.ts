@@ -228,6 +228,8 @@ export default defineEffect({
   id: 'screen.film-leader-countdown',
   title: 'Film Leader Countdown',
   category: 'screen',
+  kind: 'hud',
+  objects: [],
   source: 'film-leader-countdown/reel-leader-crosshair-spin',
   use: 'A 35mm cinema film-leader crosshair and concentric target ring fade up, spin into focus and hold sharp before a scene or round begins; play centred on the screen or focus point.',
   find: {

@@ -281,6 +281,8 @@ export default defineEffect({
   id: 'light.glow-in-dark-star-charge',
   title: 'Glow-in-Dark Star Charge',
   category: 'light',
+  kind: 'glow',
+  objects: ['starSheet', 'stars'],
   source: 'glow-in-dark-star-charge/desk-lamp-star-soak',
   use: 'A cool desk lamp shines onto a sheet of plastic stars until they soak up light, then switches off so their stored phosphor glow blooms brightly and settles.',
   find: {

@@ -184,7 +184,7 @@ export default defineEffect({
   extent: 1.25,
   extentMax: 1.55,
   center: [0, 0.6],
-  kind: 'growth',
+  kind: 'deform',
   objects: [],
   params: {
     peaks: { default: 5, min: 3, max: 6, about: 'Number of stiff peaks pulled up around the tallest one.' },
@@ -219,6 +219,12 @@ export default defineEffect({
       scale: 0.72,
       colors: ['#eef8ff', '#9db8cf', '#7fd0ff', '#ffffff'],
       params: { peaks: 4, height: 0.92, spread: 0.34, lean: 0.18, raise: 0.4, bubbles: 16, droplets: 12, glints: 6, swirl: 0.72 },
+    },
+    beatenCream: {
+      about: 'Smooth pale-gold beaten egg mix in a broad glossy cream dome, with no stiff peaks or sparkling tips.',
+      colors: ['#fff5dc', '#f1d6a1', '#ffd27a', '#fffdf2'],
+      params: { spread: 0.62, swirl: 1.15, bubbles: 28, droplets: 6 },
+      parts: { peaks: { off: true }, glints: { off: true } },
     },
   },
   build(fx) {

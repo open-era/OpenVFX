@@ -30,6 +30,16 @@ export default defineEffect({
     pinch: { about: 'A small pinch of flour pulls together quickly.', params: { spread: 1.48, radius: 0.91, height: 0.86, slide: 0.66, count: 42 } },
     sifted: { about: 'A broad drift of very fine flour gathers into a shallow heap.', params: { radius: 1.4, spread: 2.56, height: 0.7, count: 152, grain: 0.03, depth: 0.4 } },
     wholemeal: { about: 'Coarse brown meal trickles into a tall, narrow pile.', colors: ['#dba05f', '#81503a', '#f5ca81', '#fff1c7'], params: { radius: 0.9, height: 1.29, grain: 0.058, slide: 1.12 } },
+    discs: {
+      about: 'Scattered flat metal discs slide inward and stack into a small pile.',
+      colors: ['#c99442', '#6e4420', '#f7d78c', '#fff5d8'],
+      parts: {
+        grains: { sprite: 'disc', colors: ['#e9c16e', '#9a6326', '#fff0c4'], size: 2.4 },
+        sweeps: { sprite: 'disc', colors: ['#d9a84e', '#8a5a2b', '#ffe3a3'], size: 0.9 },
+        dusting: { off: true },
+      },
+      params: { spread: 2.28, radius: 1.06, height: 1.04, slide: 0.84, count: 68, grain: 0.06, depth: 0.38 },
+    },
   },
   build(fx) {
     const { spread, radius, height, slide, count, grain, depth } = fx.p as Record<'spread' | 'radius' | 'height' | 'slide' | 'count' | 'grain' | 'depth', number>;

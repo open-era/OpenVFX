@@ -51,6 +51,11 @@ export default defineEffect({
       params: { stops: 2, bend: 0, span: 5.8, width: 0.23, travel: 0.48 },
       parts: { markers: { off: true }, beacons: { off: true } },
     },
+    fareBack: {
+      about: 'A green-and-gold route highlights the cheapest fare by running backward from the last stop to the first.',
+      colors: ['#38e08a', '#0a5c40', '#ffd447', '#f2fff5'], reverse: true, speed: 0.95,
+      params: { stops: 2, bend: 0.62, markerSize: 0.68, width: 0.17, travel: 0.5 },
+    },
   },
   build(fx) { drawRoute(fx, false); },
   reduced(fx) { drawRoute(fx, true); },

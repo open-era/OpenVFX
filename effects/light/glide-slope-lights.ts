@@ -336,6 +336,8 @@ export default defineEffect({
   id: 'light.glide-slope-lights',
   title: 'Glide Slope Approach Lights',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['grassStrip', 'lampHousings'],
   source: 'glide-slope-lights/glide-slope-four-lamp-ladder',
   use: 'Place beside a runway, grass landing strip or sky dock: four square approach lamps shift one by one from high white to low red from outermost inward as the approach tilts, holding until stopped.',
   find: {

@@ -158,6 +158,8 @@ export default defineEffect({
   id: 'fire.wellness-streak-flame',
   title: 'Wellness Streak Flame',
   category: 'fire',
+  kind: 'spray',
+  objects: ['tinderbox', 'striker'],
   use: 'A new streak or hearth ritual begins: a steel striker scrapes flint inside a small brass tinderbox, showering hot white specks onto dry tinder until one warm orange glow settles into a budding flame.',
   find: {
     en: [

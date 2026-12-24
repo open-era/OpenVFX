@@ -263,6 +263,8 @@ export default defineEffect({
   id: 'water.spice-pan-scale-sparkle',
   title: 'Spice Pan Scale Sparkle',
   category: 'water',
+  kind: 'liquid',
+  objects: ['basin'],
   source: 'spice-pan-scale-sparkle/khan-courtyard-fountain-spray',
   use: 'A low carved stone courtyard fountain throws slender lamplit arcs of water that fall back into the basin in widening surface rings until stopped.',
   find: {

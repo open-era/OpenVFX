@@ -107,6 +107,8 @@ export default defineEffect({
   id: 'buff.buffs',
   title: 'Afterimage sprint',
   category: 'buff',
+  kind: 'echo',
+  objects: [],
   use: 'A character has a speed boost or is sprinting: play it on them while it lasts, facing +x, and stop it when the boost ends.',
   find: {
     en: ['afterimage', 'sprint', 'speed buff', 'haste', 'speed boost', 'ghost trail', 'motion trail', 'dash trail', 'phantom run'],

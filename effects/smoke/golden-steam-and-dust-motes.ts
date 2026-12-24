@@ -82,6 +82,19 @@ export default defineEffect({
         motes: { colors: ['#ffb84d', '#ff6a1a', '#ffe9a8'], size: 1.25, density: 1.2, glow: 0.95 },
       },
     },
+    thickSteam: {
+      about: 'A low, thick bank of pale steam that curls in dense rolls around a crib.',
+      colors: ['#f4ebd9', '#7d766b', '#fffbf0', '#ffffff'],
+      speed: 0.58, wind: 0.1, glow: 1.05, density: 1.25,
+      params: { height: 2, curl: 0.88, width: 0.48, rise: 0.55, dustRate: 12, spread: 3, grain: 0.052 },
+      parts: {
+        mist: { colors: ['#f7f1e4', '#968d7c'], size: 2, density: 2 },
+        farDust: { colors: ['#e9e0cd'], size: 0.8, density: 0.4 },
+        motes: { colors: ['#fff7e8', '#ffffff', '#fff0d4'], size: 0.75, density: 0.45 },
+        steam: { size: 1.12, opacity: 0.78 },
+        folds: { size: 1.12, opacity: 0.82 },
+      },
+    },
   },
   build(fx) {
     const { height, curl, width, rise, dustRate, spread, grain } = fx.p as Record<'height' | 'curl' | 'width' | 'rise' | 'dustRate' | 'spread' | 'grain', number>;

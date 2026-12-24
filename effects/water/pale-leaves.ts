@@ -127,6 +127,17 @@ export default defineEffect({
       },
       speed: 0.78,
     },
+    paleGap: {
+      about: 'Pale ivory leaves stand close in a narrow seam, with long white glints along their veins and no bubbles.',
+      colors: ['#dbe4c4', '#a9c09b', '#c5d3a8', '#f5edcf'],
+      params: { breadth: 0.17, length: 2.1, spread: 0.72, sway: 0.03, flare: 0.22, bubbles: 3 },
+      parts: {
+        bubbles: { off: true },
+        leaves: { glow: 0.12 },
+        glints: { colors: ['#fff6d8', '#ffffff'], glow: 1.5 },
+      },
+      speed: 0.86,
+    },
   },
   build(fx) { garden(fx, false); },
   reduced(fx) { garden(fx, true); },

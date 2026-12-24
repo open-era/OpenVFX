@@ -144,6 +144,17 @@ export default defineEffect({
       colors: ['#aebcf2', '#4b4590', '#cbbbe8'], speed: 0.66, glow: 0.66,
       parts: { stardust: { off: true } },
     },
+    seedingRows: {
+      about: 'Three broad pale ribbons fall in parallel seeding rows, shaking a long wake of frost crystals.',
+      params: { strands: 3, width: 0.82, length: 4.3, folds: 1.75, sway: 0.62, drift: 0.28, drop: 2.9, sparkles: 62 },
+      colors: ['#bfe6ff', '#2f7bc4', '#ffffff'], speed: 1.02, glow: 0.95,
+    },
+    doughTwists: {
+      about: 'Three thick yellow dough strands twist slowly down together, matte and without sparks.',
+      params: { strands: 3, width: 0.84, length: 3.9, folds: 4.4, sway: 0.45, drift: 0.32, drop: 3.15, sparkles: 12 },
+      colors: ['#ffd52e', '#a86a17', '#fff0a0'], speed: 0.82, glow: 0.3,
+      parts: { stardust: { off: true } },
+    },
   },
   build: makeBuild(false), reduced: makeBuild(true),
 });

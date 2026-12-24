@@ -234,6 +234,8 @@ export default defineEffect({
   id: 'ui.taxi-meter-fare-roll',
   title: 'Taxi Meter Fare Roll',
   category: 'ui',
+  kind: 'hud',
+  objects: ['drums', 'bezel'],
   use: 'A mechanical cab fare display rolls its numbered drums over with a springy overshoot and warm catch glow; place over a score, toll or fare readout.',
   find: {
     en: ['taxi meter', 'fare roll', 'digit drum', 'odometer roll', 'counter click', 'score roll', 'mechanical counter', 'cab meter'],

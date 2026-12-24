@@ -341,6 +341,8 @@ export default defineEffect({
   id: 'tech.rack-focus-blur-shift',
   title: 'Rack Focus Blur Shift',
   category: 'tech',
+  kind: 'hud',
+  objects: ['gear', 'barrel', 'pointer'],
   source: 'rack-focus-blur-shift/follow-focus-gear-tooth-marks',
   use: 'A toothed follow-focus gear drives a rotating lens barrel as radial distance marks flash past a stamped index pointer while optical bokeh drifts in and out of focus until locked.',
   find: {

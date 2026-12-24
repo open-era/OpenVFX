@@ -147,6 +147,11 @@ export default defineEffect({
       about: 'A steel-grey chip that turns on the spot while a big metallic glint sweeps round its notched rim again and again.',
       colors: ['#c9d3dc', '#56626e', '#ffffff'], params: { travel: 0, spin: 6, rim: 0.3, reeds: 44, glints: 6, glintSize: 1.5, sparkles: 2, shine: 1.3 },
     },
+    blank: {
+      about: 'A plain silver coin blank turns on the spot while glints race round its smooth rim, for an unstruck token or placeholder coin.',
+      colors: ['#c8d0d8', '#b0bbc6', '#c8d0d8'], params: { travel: 0, spin: 7, rim: 0.14, reeds: 60, glints: 5, glintSize: 1.4, sparkles: 0, shine: 1.1 },
+      parts: { lamp: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

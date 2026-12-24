@@ -76,6 +76,12 @@ export default defineEffect({
       speed: 1.06, colors: ['#bfe9ff', '#3d6b8c', '#f2fbff', '#ffffff'],
       params: { slide: 1.18, sandCount: 144, grainSize: 0.058, kick: 4.4, fan: 1.3, dust: 0.64, rut: 0.15 },
     },
+    fragmentStreaks: {
+      about: 'Small pale shells shed a dense spray of tiny streamlined shell fragments that streak fast and wide across the sand.',
+      speed: 1.14, gravity: 0.3, colors: ['#ffe0d0', '#a3684e', '#fff7f0', '#ffffff'],
+      parts: { grit: { stretch: [1.45, 0.6], size: 1.3, glow: 1.4 } },
+      params: { shellSize: 0.68, ribs: 5, slide: 1.35, skid: 0.62, sandCount: 180, grainSize: 0.05, kick: 4.9, fan: 1.3, dust: 0.55, rut: 0.14 },
+    },
   },
   build(fx) {
     const p = fx.p as Record<ParamName, number>;

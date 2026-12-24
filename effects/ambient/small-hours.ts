@@ -140,6 +140,13 @@ export default defineEffect({
         doorway: { stretch: [1, 0.55] },
       },
     },
+    grassSpill: {
+      about: 'A broad warm doorway light spills smoothly across grass with no floor tiles, cooling to green and turning up drifting pollen.',
+      colors: ['#5f9a3e', '#c9cf62', '#ffe08a', '#fff6cc'],
+      glow: 1.15,
+      params: { doorGap: 0.3, fanOut: 0.5, floorReach: 3.5, openTime: 1.5, warmth: 0.6, motes: 18, moteSize: 1.2 },
+      parts: { tiles: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

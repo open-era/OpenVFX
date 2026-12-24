@@ -19,7 +19,7 @@ export default defineEffect({
   extent: 2.35,
   extentMax: 3.35,
   center: [0, 0.54],
-  kind: 'spray',
+  kind: 'deform',
   objects: [],
   params: {
     radius: { default: 1.15, min: 0.78, max: 1.48, about: 'Half-width of the swollen shell and molten footprint.' },
@@ -34,6 +34,12 @@ export default defineEffect({
     basalt: { about: 'Heavy plates split slowly over deep orange lava.', colors: ['#ff6924', '#502d36', '#ffc338', '#fff7c1'], params: { pressure: 0.4, radius: 1.44, count: 7, speed: 4.6 } },
     sulfur: { about: 'A small sulfur vent snaps open with a narrow jet of yellow sparks.', colors: ['#ffd334', '#755124', '#e2ff68'], scale: 0.78, params: { spread: 1.3, pressure: 0.21, seams: 0.16 } },
     frost: { about: 'A pale frozen skin shatters into a wide spray of blue chips.', colors: ['#58cdff', '#244386', '#b0fff8'], params: { count: 23, spread: 3, flash: 1.86 }, speed: 1.25 },
+    glossySplit: {
+      about: 'A dark polished shell splits wide open over a bright, glassy cyan seam.',
+      colors: ['#5fe9ff', '#0a1018', '#ffffff', '#eaffff'],
+      glow: 1.2,
+      params: { radius: 1.32, pressure: 0.37, seams: 0.18, flash: 1.7, count: 10, speed: 5.2, spread: 2.75 },
+    },
   },
   build(fx) {
     const { radius, pressure, seams, flash, count, speed, spread } = fx.p;

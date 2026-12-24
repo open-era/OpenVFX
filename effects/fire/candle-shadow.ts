@@ -19,8 +19,8 @@ export default defineEffect({
   extent: 1.58,
   center: [0.24, 0.76],
   extentMax: 2.18,
-  kind: 'flame',
-  objects: ['candle', 'wick'],
+  kind: 'shadow',
+  objects: ['candle'],
   elemental: true,
   params: {
     reach: { default: 1.38, min: 0.72, max: 1.94, about: 'Length of the shadow across the table.' },
@@ -43,6 +43,11 @@ export default defineEffect({
     shrine: {
       about: 'A tall, swaying flame throws bright light onto a shrine.',
       params: { height: 0.58, pool: 1.85, reach: 0.9, sway: 0.25 },
+    },
+    flickeringWick: {
+      about: 'A slim candle with a fast flickering flame and a small pool of light that lets the dark close in around it.',
+      params: { width: 0.25, reach: 1.94, pool: 0.82, height: 0.47, sway: 0.26, waxRun: 0.32, beads: 2 },
+      speed: 1.35,
     },
   },
   build(fx) {

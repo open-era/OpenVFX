@@ -109,6 +109,17 @@ export default defineEffect({
       },
       speed: 0.72, glow: 1.15, intensity: 1.05,
     },
+    jarShadow: {
+      about: 'A cool curved shadow slides slowly down the rounded front of a tall glass jar.',
+      colors: ['#5a7f9e', '#0f1c2e', '#9fd4ea', '#eefaff'],
+      params: { radius: 3.1, height: 0.58, tilt: 0.02, bow: 0.46, softness: 0.23, depth: 1.1 },
+      parts: {
+        shade: { rotation: -Math.PI / 2, stretch: [1, 0.74] },
+        boundary: { rotation: -Math.PI / 2, stretch: [1, 0.74] },
+        rim: { rotation: -Math.PI / 2, stretch: [1, 0.74] },
+      },
+      speed: 0.6, glow: 0.6, intensity: 1.05,
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

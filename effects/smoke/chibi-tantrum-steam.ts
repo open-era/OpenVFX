@@ -224,6 +224,8 @@ export default defineEffect({
   id: 'smoke.chibi-tantrum-steam',
   title: 'Chibi Tantrum Steam',
   category: 'smoke',
+  kind: 'vapour',
+  objects: [],
   source: 'chibi-tantrum-steam/chibi-ear-kettle-puff',
   use: 'A tiny character throws a playful tantrum and pops kettle-like puffs of steam from their ears; place at head/ear height.',
   find: {

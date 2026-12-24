@@ -21,6 +21,8 @@ export default defineEffect({
   id: 'light.sun-pouring-jugs',
   title: 'Sun Pouring Jugs',
   category: 'light',
+  kind: 'liquid',
+  objects: ['jug'],
   source: 'sun-pouring-jugs/tilted-clay-jug-lip',
   use: 'A squat glazed clay jug tips and pours a curved ribbon of golden liquid sunlight into a rippling pool below; place centred over the target sill or basin.',
   find: {

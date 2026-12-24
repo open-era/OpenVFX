@@ -346,7 +346,7 @@ export default defineEffect({
   extentMax: 3.1,
   center: [0, 1.25],
   elemental: true,
-  kind: 'echo',
+  kind: 'jolt',
   objects: ['coil'],
   params: {
     turns: { default: 3, min: 2, max: 5, about: 'Number of helical wire turns in the brass coil, rounded to a whole number.' },
@@ -384,6 +384,13 @@ export default defineEffect({
       about: 'A wide fan of deep ghost copies drifting front to back behind a quick slim bounce with no dust or sparks.',
       speed: 1.08,
       params: { turns: 3, coilRadius: 0.52, coilHeight: 1.05, wire: 0.11, bounces: 2, bounceHeight: 0.9, copies: 4, lag: 0.2, spacing: 0.9, fade: 0.35, ringSize: 0.95, dust: 0, sparks: 0 },
+    },
+    brassDial: {
+      about: 'A brass gauge dial restyle: a coiled golden spring settling over broad dial-like rings with clean pale glints and no dust.',
+      colors: ['#d9942e', '#7a4512', '#f7c65c', '#ffefc4'],
+      speed: 0.88,
+      glow: 1.1,
+      params: { turns: 4, coilRadius: 0.62, coilHeight: 1.12, wire: 0.16, bounces: 3, bounceHeight: 1.0, copies: 2, lag: 0.1, spacing: 0.5, ringSize: 1.55, dust: 0, sparks: 8 },
     },
   },
   build(fx) {

@@ -116,6 +116,12 @@ export default defineEffect({
       colors: ['#d8cdb0', '#8f7f5c', '#f6eed9'],
       params: { radius: 1.15, feather: 0.7, lumps: 0.85, coverage: 0.28, grainSize: 0.11, shimmer: 0.7, grains: 5, dust: 3 },
     },
+    settledDust: {
+      about: 'A quiet matte layer of fine grey dust settled flat on the floor, barely glinting or drifting.',
+      colors: ['#b9b0a0', '#7c7466', '#e3dccd'],
+      glow: 0,
+      params: { feather: 0.85, lumps: 0.28, grainSize: 0.09, coverage: 0.9, mound: 0.15, shimmer: 0.2, grains: 4, dust: 2 },
+    },
   },
   build(fx) {
     patch(fx, false);

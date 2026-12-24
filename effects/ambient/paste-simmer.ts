@@ -60,6 +60,12 @@ export default defineEffect({
       parts: { steam: { off: true } },
       params: { width: 1.7, depth: 0.38, vents: 7, radius: 0.35, tension: 0.72, rise: 0.85, puffSize: 0.15, spatter: 1 },
     },
+    steamSheet: {
+      about: 'A brisk pot of pale broth lifts a thick white sheet of steam that pours off the surface.',
+      colors: ['#e6d3a8', '#7f512e', '#fff7e6', '#ffffff'], speed: 1, intensity: 1.8,
+      parts: { steam: { size: 1.65, density: 1.8, opacity: 0.9 }, flecks: { off: true } },
+      params: { width: 1.62, depth: 0.44, vents: 7, radius: 0.34, tension: 0.78, rise: 1.35, puffSize: 0.31, spatter: 1 },
+    },
   },
   build(fx) {
     const { width, depth, vents, radius, tension, rise, puffSize, spatter } = fx.p as Record<Controls, number>;

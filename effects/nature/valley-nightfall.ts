@@ -33,6 +33,7 @@ export default defineEffect({
     foothills: { about: 'A small sun slips behind low wooded hills in a long, shallow twilight.', params: { relief: 0.68, sun: 0.13, tilt: 0.08, pines: 32, depth: 0.48 }, speed: 0.78, stretch: [1.18, 0.8] },
     wallDusk: { about: 'Deep blue dusk shade sweeps across steep valley walls and settles the basin into night.', colors: ['#0080ff', '#0a1f52', '#4a9dff', '#e8f3ff'], params: { relief: 1.28, pines: 10, sun: 0.12, channel: 0.48, tilt: 0.6, pace: 1.65, depth: 0.9 }, parts: { sunset: { off: true }, river: { off: true } } },
     goldenGrass: { about: 'Night sweeps across a sun-dried golden meadow of low grassy hills while the last amber light fades.', colors: ['#f8cb55', '#4f6526', '#ffe27e', '#fff9e6'], params: { relief: 0.66, pines: 34, sun: 0.22, channel: 0.48, tilt: 0.15, pace: 1.5, depth: 0.88 }, parts: { river: { off: true } } },
+    twilightGrass: { about: 'A continuous blue dusk front sweeps across low grassy hills and settles the meadow into cool night.', colors: ['#0080ff', '#0b1f4d', '#5aa9ff', '#e6f3ff'], params: { relief: 0.66, pines: 34, sun: 0.16, channel: 0.48, tilt: 0.14, pace: 1.1, depth: 0.78 }, parts: { sunset: { off: true }, river: { off: true } }, stretch: [1.2, 0.8] },
   },
   build(fx) {
     const { radius, relief, pines, sun, channel, pace, tilt, depth } = fx.p;

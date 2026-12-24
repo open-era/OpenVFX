@@ -236,6 +236,8 @@ export default defineEffect({
   id: 'pickup.cowrie-shell-shower',
   title: 'Cowrie Shell Shower',
   category: 'pickup',
+  kind: 'debris',
+  objects: ['sack'],
   use: 'A market reward or trade payout spills out: a hessian sack tears open, pouring glossy cowrie shells onto the boards where they clatter, bounce into a loose heap and catch pale lamplight glints.',
   source: 'cowrie-shell-shower/cowrie-sack-split-pour',
   find: {

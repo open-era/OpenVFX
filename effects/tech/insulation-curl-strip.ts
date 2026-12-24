@@ -323,6 +323,8 @@ export default defineEffect({
   id: 'tech.insulation-curl-strip',
   title: 'Wire Insulation Curl',
   category: 'tech',
+  kind: 'peel',
+  objects: ['cable', 'jaws'],
   use: 'A wire or cable is stripped on a workbench or during crafting/hacking: bench jaws bite the coloured PVC jacket, which lifts and coils into a tight spiral sliding off the gleaming bare core.',
   find: {
     en: [

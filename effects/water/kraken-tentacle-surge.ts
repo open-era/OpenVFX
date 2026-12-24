@@ -315,6 +315,8 @@ export default defineEffect({
   id: 'water.kraken-tentacle-surge',
   title: 'Kraken Tentacle Surge',
   category: 'water',
+  kind: 'drops',
+  objects: ['tentacle'],
   use: 'A giant sea tentacle breaches out of flat water under pale dawn light, sheds curtains of water, and slaps back down in a burst of foam; play at the waterline.',
   find: {
     en: ['kraken tentacle surge', 'kraken arm', 'sea monster breach', 'tentacle slam', 'ocean splash', 'tentacle attack', 'sea swell'],

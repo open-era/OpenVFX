@@ -278,6 +278,8 @@ export default defineEffect({
   id: 'tech.adding-machine-dials',
   title: 'Adding Machine Dials',
   category: 'tech',
+  kind: 'jolt',
+  objects: ['deskPlate', 'springCoil', 'keyLevers'],
   source: 'adding-machine-dials/key-lever-dip-shadow',
   use: 'A mechanical adding-machine key is pressed, dipping its ivory-topped lever into the dark desk plate with a deepening shadow and a crisp spring rebound.',
   find: {

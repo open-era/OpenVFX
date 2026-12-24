@@ -30,6 +30,9 @@ export default defineEffect({
       colors: ['#32f6e6', '#6736cc', '#ff5486'], params: { height: 2.7, shade: 0.68, rays: 7, bend: 0.93 } },
     nightlight: { about: 'A low reading light with a small steady pool and fine drips.',
       params: { height: 1.76, shade: 0.72, radius: 0.8, bend: 0.23, bead: 0.14 }, parts: { beam: { opacity: 0.55 } } },
+    candy: { about: 'A pastel sweet-shop lamp scatters striped candy-coloured spots across the floor.',
+      colors: ['#ff55a8', '#9b4ce8', '#5cf7d6', '#fff7d1'], glow: 1.5,
+      params: { height: 1.95, shade: 1.08, radius: 1.38, bend: 0.82, bead: 0.24, rays: 7, flight: 0.44 } },
   },
   build(fx) {
     const { height, shade, radius, bend, bead, rays, flight } = fx.p as Record<

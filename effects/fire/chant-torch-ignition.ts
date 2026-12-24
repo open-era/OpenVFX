@@ -313,6 +313,8 @@ export default defineEffect({
   id: 'fire.chant-torch-ignition',
   title: 'Chant Torch Ignition',
   category: 'fire',
+  kind: 'lamprow',
+  objects: ['torches'],
   use: 'Light a row of dungeon sconces, temple braziers, or ritual hall torches one by one in rhythm with a spoken chant, holding a warm flickering glow until stopped.',
   find: {
     en: ['chant torch', 'torch ignition', 'wall sconces', 'braziers', 'sequential fire', 'ritual torches', 'kindling'],

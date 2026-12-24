@@ -125,6 +125,8 @@ export default defineEffect({
   id: 'vehicle.car-cabin',
   title: 'Dashboard needle sweep',
   category: 'vehicle',
+  kind: 'hud',
+  objects: ['dials'],
   use: 'A vehicle powers up and its dashboard runs its self-test: every needle swings to the top of its dial and falls back to rest, one after another. Play it at the middle of the instrument cluster.',
   find: {
     en: ['dashboard', 'gauge', 'needle sweep', 'speedometer', 'instrument cluster', 'car dashboard', 'self test', 'dial', 'startup', 'power on', 'cockpit', 'tachometer'],

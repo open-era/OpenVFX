@@ -235,6 +235,8 @@ export default defineEffect({
   id: 'pickup.magnet-pull-pickup-field',
   title: 'Magnet Pull Pickup Field',
   category: 'pickup',
+  kind: 'rings',
+  objects: [],
   source: 'magnet-pull-pickup-field/bobbin-hoop-first-ring',
   use: 'A magnetic pickup field blooms outward from the player as a magnet power-up is collected, drawing ferrous glints and attraction arcs inward to snap home. Place at the player.',
   find: {

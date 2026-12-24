@@ -143,6 +143,18 @@ export default defineEffect({
         trails: { size: 1.6, colors: ['#fff0f7', '#ffd7ea', '#ffffff', '#fff7fb'], glow: 1.6 },
       },
     },
+    willow: {
+      about: 'Tall arching willow shoots with trailing green-yellow tips bow under a slow gust and spring back.',
+      colors: ['#b7d96a', '#5e7a2e', '#f2ef9a', '#fbffd8'],
+      glow: 1.15, speed: 0.58,
+      params: { count: 5, height: 3.6, spread: 1.16, bend: 1.85, width: 0.09, plume: 0.14, trail: 0.21, memory: 0.21 },
+      parts: {
+        stalks: { size: 0.95, colors: ['#8a7a44', '#a89552'] },
+        leaves: { size: 2.5, colors: ['#a9cc5e', '#cfe58c', '#f0f6c0'] },
+        seedHeads: { off: true },
+        trails: { size: 1.15, glow: 1.1, colors: ['#c8e87a', '#9ed652', '#eefbc0', '#ffffff'] },
+      },
+    },
   },
   build(fx) { reeds(fx, false); },
   reduced(fx) { reeds(fx, true); },

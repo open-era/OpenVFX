@@ -91,6 +91,7 @@ export default defineEffect({
     drizzle: { about: 'A quiet shower of short drops for a distant backdrop.', speed: 0.7, params: { count: 24, length: 3.3, thickness: 0.043, sway: 0.18 } },
     monsoon: { about: 'A wide, fast downpour with long streaks and deep folds.', speed: 1.25, params: { width: 8.2, count: 62, length: 7, sway: 0.6, folds: 8 } },
     moonbow: { about: 'A slender luminous shower with silvery beads for a moonlit clearing.', colors: ['#49a6ff', '#b383ff', '#4eeadf'], params: { width: 4.9, height: 7.6, beads: 20, folds: 4 } },
+    fieldVeil: { about: 'A broad, slow-swaying veil of green and gold rain drifting over open fields.', colors: ['#8ed37a', '#e7cf6c', '#7fc8e8', '#fff1c9'], speed: 0.8, glow: 1.3, brightness: 1.08, params: { width: 8.3, height: 5.8, sway: 0.66, folds: 3.4, count: 58, length: 6.2, thickness: 0.062, beads: 10 } },
   },
   build, reduced: build,
 });

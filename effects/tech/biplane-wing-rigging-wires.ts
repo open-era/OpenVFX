@@ -236,6 +236,8 @@ export default defineEffect({
   id: 'tech.biplane-wing-rigging-wires',
   title: 'Biplane Wing Rigging Wires',
   category: 'tech',
+  kind: 'cord',
+  objects: ['wings', 'turnbuckles'],
   use: 'Taut flying wires strung between an open biplane\'s upper and lower wings vibrate and brighten in rising notes, forming a luminous ladder of light.',
   find: {
     en: ['biplane wing rigging wires', 'flying wires', 'singing wires', 'biplane struts', 'wing ladder', 'aviation rigging', 'harmonic wires'],

@@ -290,6 +290,8 @@ export default defineEffect({
   id: 'light.makiwara-post-impact-ripples',
   title: 'Striking post impact ripples',
   category: 'light',
+  kind: 'sweep',
+  objects: ['footing', 'lowLamp', 'post', 'ropeWrap'],
   source: 'makiwara-post-impact-ripples/makiwara-grain-shimmer',
   use: 'Under a low floor lamp, a slow sheen travels upward along the pale wood rings of a hardwood striking post, darkening the grain behind each pass.',
   find: {

@@ -265,6 +265,15 @@ export default defineEffect({
       params: { area: 0, rate: 3, ringSize: 1.2, ringLife: 1.4, thickness: 1.2, echoes: 1.3, highlight: 1.5, glints: 0 },
       parts: { glints: { off: true } },
     },
+    stillCircle: {
+      about: 'One calm ring holds close around a centred subject in still water, with no overlapping wakes or falling drops.',
+      colors: ['#3fc9b8', '#1d6f6b', '#f2fffb'],
+      speed: 0.3,
+      glow: 1.1,
+      volume: 0.3,
+      params: { area: 0, rate: 1, ringSize: 1.1, ringLife: 0.8, thickness: 1.7, echoes: 0, highlight: 1.2, glints: 0 },
+      parts: { glints: { off: true } },
+    },
   },
   source: 'rain/concentric-under-rain',
   build(fx) {

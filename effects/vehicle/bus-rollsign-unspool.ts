@@ -298,6 +298,8 @@ export default defineEffect({
   id: 'vehicle.bus-rollsign-unspool',
   title: 'Bus Rollsign Unspool',
   category: 'vehicle',
+  kind: 'peel',
+  objects: ['frame', 'cloth', 'hem', 'drum'],
   use: 'A bus, tram or depot destination blind rolls off its top wooden drum across the front window, over-turns for a beat, and settles into a gentle sag with drifting dust.',
   find: {
     en: [

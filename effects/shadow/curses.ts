@@ -158,6 +158,8 @@ export default defineEffect({
   id: 'shadow.curses',
   title: 'Curse ticks',
   category: 'shadow',
+  kind: 'glow',
+  objects: [],
   use: 'A character is cursed or poisoned and takes damage in ticks. Play it on the afflicted skin and stop it when the curse wears off.',
   find: {
     en: ['curse', 'hex', 'poison ticks', 'damage over time', 'debuff mark', 'green mark', 'toxic pulse', 'dot'],

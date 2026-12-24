@@ -333,6 +333,8 @@ export default defineEffect({
   id: 'status.sweat-drop-anime-emote',
   title: 'Sweat Drop Anime Emote',
   category: 'status',
+  kind: 'drops',
+  objects: [],
   use: 'A cartoon character feels awkward, nervous or flustered: a glossy sweat drop pops in at the temple, wobbles, slides down the cheek into a tear shape and splits in a tiny splash. Place beside the head.',
   find: {
     en: ['sweat drop', 'anime emote', 'cartoon sweat', 'nervous reaction', 'awkward emote', 'chibi sweat', 'flustered', 'teardrop emote'],

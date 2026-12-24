@@ -74,6 +74,24 @@ export default defineEffect({
         wisps: { colors: ['#ffe23d', '#ff2d95', '#00c8ff', '#ffe23d'], glow: 1.5, saturation: 1.9, size: 1.08 },
       },
     },
+    wingtipArc: {
+      about: 'A vivid rainbow water arc curls low behind a wingtip in a fast narrow trail of sunlit spray.',
+      colors: ['#ff3d7f', '#5fd8ff', '#2fc6ff', '#fff0b8'],
+      speed: 1.3, opacity: 1, glow: 1.5, saturation: 1.3,
+      stretch: [1.14, 0.8],
+      params: { radius: 3.5, rise: 0.68, band: 0.12, depth: 0.17, drift: 2.6, billows: 9, opening: 0.16 },
+      parts: {
+        rainbow: { rotation: -0.72, colors: ['#ff3d7f', '#ffd447', '#35d0ff', '#a26bff'], glow: 1.8, saturation: 1.45 },
+        mist: {
+          rotation: -0.72, offset: [0.45, 0.45], size: 0.84,
+          colors: ['#1aa8f0', '#57d4ff', '#a8ecff', '#0f8fd8'], glow: 1.4, saturation: 1.55,
+        },
+        wisps: {
+          rotation: -0.72, offset: [0.75, 0.25], size: 0.6,
+          colors: ['#4fc8ff', '#9ae6ff', '#fff0c0', '#ff9ecf'], glow: 1.4, saturation: 1.5,
+        },
+      },
+    },
   },
   build(fx) {
     const { radius, rise, band, depth, drift, billows, opening } = fx.p;

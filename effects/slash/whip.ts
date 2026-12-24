@@ -225,6 +225,8 @@ export default defineEffect({
   id: 'slash.whip',
   title: 'Whip crack',
   category: 'slash',
+  kind: 'cord',
+  objects: [],
   use: 'A whip, chain or tentacle lashes out along +x, snaps with a sharp star crack at its tip, and recoils in a loosening curl. Place it on the wielder and point it toward the target.',
   find: {
     en: ['whip', 'whip crack', 'lash', 'chain whip', 'tentacle lash', 'snap', 'flail', 'bullwhip'],

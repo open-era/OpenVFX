@@ -264,6 +264,8 @@ export default defineEffect({
   id: 'tech.contact-edge-gold-wipe',
   title: 'Gold Edge Connector Wipe',
   category: 'tech',
+  kind: 'sweep',
+  objects: ['contactBank', 'wiperCard'],
   use: 'A cleaning card wipes a row of gold cartridge contacts gleaming clean; play across a connector, card slot or repair bench.',
   find: {
     en: [

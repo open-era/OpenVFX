@@ -148,6 +148,8 @@ export default defineEffect({
   id: 'transition.clock-wipe',
   title: 'Clock wipe',
   category: 'transition',
+  kind: 'transition',
+  objects: [],
   use: 'Change scene, round or turn: a dark wedge sweeps around the screen centre like a clock hand, fires "covered" while full, and sweeps round again to uncover the new scene.',
   find: {
     en: ['clock wipe', 'radial wipe', 'screen transition', 'turn change', 'timer wipe', 'clock hand transition', 'scene change'],
@@ -199,6 +201,12 @@ export default defineEffect({
       about: 'A warm daylight sweep fading through cream and amber with a soft feathered edge.',
       colors: ['#fffaf0', '#ffe4b5', '#ffae33'],
       params: { soft: 2.2, wake: 0.34, ticks: 12 },
+    },
+    timerFade: {
+      about: 'A plain twelve-tick wall-timer sweep that only faintly dims the screen through a soft translucent dark veil.',
+      opacity: 0.34,
+      speed: 0.85,
+      params: { tint: 0.5, ticks: 12, hand: 0.024, wake: 0.2, soft: 2.4, hold: 0.15 },
     },
   },
   source: 'transitions/clock-hand-wipe',

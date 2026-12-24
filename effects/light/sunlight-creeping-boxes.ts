@@ -145,7 +145,7 @@ export default defineEffect({
   extent: 1.75,
   extentMax: 3.0,
   center: [0, 0.86],
-  kind: 'lightcast',
+  kind: 'sweep',
   objects: ['boxes'],
   params,
   variants: {
@@ -164,6 +164,11 @@ export default defineEffect({
       colors: ['#ff9f38', '#7c3a24', '#ffcb63', '#fff3cc'],
       params: { boxes: 5, boxSize: 0.6, width: 2.3, motes: 42, spread: 2.1, haze: 1 },
       parts: { motes: { size: 1.35 } },
+    },
+    craneCounterweights: {
+      about: 'Cool grey iron-heavy blocks catch a clear pale sweep of sunlight with few motes in the air.',
+      colors: ['#ecdcbc', '#343c44', '#84909a', '#faf7ee'], speed: 1.2,
+      params: { boxes: 5, boxSize: 0.68, spread: 1.4, creep: 1, width: 1.7, slant: 0.22, haze: 0.3, motes: 8 },
     },
   },
   build: build(false),

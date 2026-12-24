@@ -146,7 +146,7 @@ export default defineEffect({
   center: [0, 0.35],
   extentMax: 1.95,
   kind: 'peel',
-  objects: [],
+  objects: ['sheet'],
   params,
   variants: {
     quickSnap: {
@@ -168,6 +168,13 @@ export default defineEffect({
     slow: {
       about: 'A slow, wide-arc fold with plenty of dust drifting from every crease.',
       params: { foldTime: 1.15, lift: 1.42, specks: 16 },
+    },
+    paperDust: {
+      about: 'Crisp white paper squares folding into a neat square stack and releasing a soft dust puff at every fold.',
+      colors: ['#faf5e9', '#d6cbb4', '#8a7a5c'],
+      params: { span: 1.05, depth: 0.5, lift: 0.95, thickness: 0.028, fan: 0.004, crease: 1, specks: 16, foldTime: 0.8 },
+      parts: { glint: { off: true } },
+      intensity: 1.5, particleSize: 1.9, glow: 1.35,
     },
   },
   build,

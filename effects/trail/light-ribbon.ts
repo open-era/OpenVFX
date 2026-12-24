@@ -266,6 +266,13 @@ export default defineEffect({
       colors: ['#ff9a2e', '#e8590c', '#ffe9b0'],
       params: { length: 0.58, width: 0.3, waviness: 0.06, waveFreq: 4, coreWidth: 0.5, headSize: 0.75, wisps: 16, shimmer: 0.08 },
     },
+    rockingGlow: {
+      about: 'A warm honey-and-rose glow that sways back and forth in a slow gentle arc, with a soft lantern head and a cozy stream of drifting motes.',
+      speed: 0.6,
+      glow: 0.95,
+      colors: ['#ffb04a', '#ff6b5e', '#ffe3ad'],
+      params: { length: 0.42, width: 0.52, waviness: 0.18, waveFreq: 3, coreWidth: 0.46, headSize: 1.4, wisps: 44, shimmer: 0.22 },
+    },
   },
   build(fx) {
     make(fx, false);

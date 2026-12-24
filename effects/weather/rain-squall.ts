@@ -105,6 +105,13 @@ export default defineEffect({
     crosswind: { about: 'A fast crosswind drives long rain streaks almost sideways.', speed: 1.25, params: { drift: 4.2, length: 11, width: 0.21, burst: 0.21 } },
     sunShower: { about: 'Golden gusts push a curtain of blue drops through the sunlight.', colors: ['#22a1c7', '#355bbb', '#efa325'], params: { count: 102, drift: 1.5, length: 7, spray: 42, width: 0.19, curl: 0.5 }, speed: 0.84 },
     deluge: { about: 'A broad wall of blue rain lands in a dense burst of spray.', colors: ['#5bdcff', '#4968cd', '#92fbed'], params: { count: 186, span: 5.8, spray: 94, burst: 0.46, curl: 0.55 } },
+    waterSquall: {
+      about: 'A sea-green squall sweeps low across open water, breaking into a wide field of bright foam ripples where the rain lands.',
+      colors: ['#63ead8', '#0f6f8f', '#d9fff7'],
+      params: { count: 176, span: 5.9, drift: 4.1, length: 9.5, curl: 0.17, width: 0.11, spray: 100, burst: 0.46 },
+      parts: { spray: { size: 1.9, glow: 0.7 } },
+      speed: 0.95,
+    },
   },
   build: build(false), reduced: build(true),
 });

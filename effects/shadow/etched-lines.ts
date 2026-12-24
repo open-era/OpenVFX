@@ -52,6 +52,13 @@ export default defineEffect({
       glow: 0.85, speed: 1.05,
       parts: { lip: { size: 0.85 } },
     },
+    whiteStress: {
+      about: 'White stress lines whiten across dark rubber as it stretches, then fade away as it relaxes.',
+      colors: { primary: '#ffffff', secondary: '#202225', dark: '#101214', accent: '#ffffff', core: '#ffffff' },
+      params: { count: 6, length: 3.4, spacing: 0.3, width: 0.1, bend: 0.07, offset: 0.1, trace: 0.33 },
+      glow: 1.75, speed: 0.8, intensity: 1.15,
+      parts: { lip: { size: 1.45 }, bevel: { size: 1.15 } },
+    },
   },
   build(fx) {
     const p = fx.p;

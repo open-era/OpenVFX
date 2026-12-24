@@ -83,6 +83,13 @@ export default defineEffect({
       colors: ['#9dff6b', '#1f6b32', '#e2ffb0', '#fffbe0'],
       params: { radius: 1.42, spacing: 0.42, depth: 0.55, width: 0.062, stagger: 0.12, travel: 2, film: 0.22, flecks: 11, echo: 0.15 },
     },
+    starCross: {
+      about: 'Three near-simultaneous ripples cross in a bright white-gold six-pointed star on dark water.',
+      speed: 0.9, glow: 2, intensity: 1.4,
+      colors: ['#0f3a61', '#030a17', '#ffd98a', '#ffffff'],
+      parts: { echoes: { off: true }, glints: { off: true } },
+      params: { radius: 1.4, spacing: 0.7, depth: 1, width: 0.055, stagger: 0.02, travel: 2.5, film: 0, flecks: 3, echo: 0.12 },
+    },
   },
   build(fx) { ripples(fx, false); },
   reduced(fx) { ripples(fx, true); },

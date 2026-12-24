@@ -50,6 +50,7 @@ export default defineEffect({
     highBeam: { about: 'Narrow ice blue beams pick out distant tracks on a quick turn.', colors: ['#96dfff', '#5474bd', '#e8feff'], params: { reach: 1.2, spread: 0.116, travel: 0.51, ruts: 10 }, speed: 1.26 },
     offscreen: { about: 'Only the shafts and their reflections sweep past from a vehicle outside the scene.', parts: { truck: { off: true }, lamps: { off: true } }, params: { span: 0.215, swing: 0.5, ruts: 4 } },
     wheatRows: { about: 'Warm amber beams of a combine pan across dense golden rows of wheat at night.', colors: ['#ffc857', '#a35f1c', '#fff0b8'], parts: { truck: { off: true }, pools: { size: 1.25 } }, params: { swing: 0.5, travel: 0.55, reach: 1.12, spread: 0.215, ruts: 11 }, speed: 0.86 },
+    grassRows: { about: 'Twin tractor headlights sweep pale yellow beams across dense green rows of grass at night.', colors: ['#ffe07a', '#4fbf3a', '#fffbe0'], parts: { truck: { off: true }, pools: { size: 1.25 } }, params: { swing: 0.5, travel: 0.62, reach: 1.04, spread: 0.215, lens: 0.052, ruts: 11 }, speed: 0.94 },
   },
   build: headlights(false),
   reduced: headlights(true),

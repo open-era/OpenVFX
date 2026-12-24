@@ -458,6 +458,17 @@ export default defineEffect({
       parts: { swipe: { off: true }, stopLocks: { size: 1.35 } },
       speed: 1.85,
     },
+    mirrorSplit: {
+      about: 'Polished mirror-steel panels glide apart and split a bright reflected gleam cleanly down the seam.',
+      colors: ['#e2f1ff', '#516b84', '#ffffff'],
+      params: {
+        splitDistance: 1.55, panelWeight: 0.75, panelHeight: 1.75, panelWidth: 1.15,
+        trimWidth: 0.22, seamGlow: 1.65, grooveDust: 0, lockSparks: 12,
+      },
+      parts: { grooveDust: { off: true } },
+      speed: 0.92,
+      glow: 1.2,
+    },
   },
   build(fx) {
     swipeLockPanels(fx, false);

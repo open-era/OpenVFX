@@ -98,6 +98,17 @@ export default defineEffect({
       params: { radius: 2.35, curl: 1.55, loft: 1.04, fray: 1.05, count: 64, settle: 0.5, bubbles: 6 },
       parts: { billows: { size: 1.03 }, bubbles: { size: 1.2 } },
     },
+    pipeLeak: {
+      about: 'Fine pale sediment streams from a pipe seam in a narrow drifting jet with only a trace of tiny bubbles.',
+      colors: ['#d4b77c', '#6b5a3d', '#8fd8dc', '#fbf0d2'],
+      stretch: [0.72, 1.38], speed: 1.08, wind: 1.2,
+      params: { radius: 2.3, curl: 0.42, loft: 1.3, fray: 0.4, count: 130, settle: 0.7, bubbles: 4 },
+      parts: {
+        billows: { off: true },
+        grains: { size: 2.2, density: 1.8, glow: 1.2 },
+        bubbles: { size: 0.35 },
+      },
+    },
   },
   build(fx) { cloud(fx, false); },
   reduced(fx) { cloud(fx, true); },

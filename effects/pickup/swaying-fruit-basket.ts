@@ -130,6 +130,14 @@ export default defineEffect({
       },
       params: { count: 5, fruitSize: 0.33, height: 1.38, flight: 0.45, swing: 0.29, bounce: 0.25 },
       speed: 0.8, sounds: { hit: 'coin' } },
+    dicedFruit: { about: 'Small diced fruit cubes of peach, melon and berry tumble and bounce into a shallow handleless bowl.',
+      colors: ['#e6dcc6', '#a39070', '#fbf5e4'],
+      parts: {
+        handle: { off: true },
+        fruit: { sprite: 'square', colors: { primary: '#ffb35c', secondary: '#f26d5b', accent: '#8fd46a', core: '#ffe07a' } },
+        flecks: { colors: { primary: '#ffb35c', secondary: '#f26d5b', accent: '#8fd46a', core: '#ffe07a' }, size: 0.75 },
+      },
+      params: { count: 5, fruitSize: 0.36, height: 1.4, flight: 0.42, swing: 0.21, bounce: 0.42, span: 1.32, depth: 0.62, reeds: 14 } },
   },
   build, reduced: build,
 });

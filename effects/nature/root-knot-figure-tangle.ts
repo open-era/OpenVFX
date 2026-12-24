@@ -253,6 +253,8 @@ export default defineEffect({
   id: 'nature.root-knot-figure-tangle',
   title: 'Root Knot Figure Tangle',
   category: 'nature',
+  kind: 'growth',
+  objects: ['guardianMask'],
   source: 'root-knot-figure-tangle/rootknot-guardian-eye-hollows',
   use: 'Two luminous eye hollows part open in a braided root-knot forest guardian head as warm light seeps out, root coils unfurl, soil crumbs drop and embers rise.',
   find: {

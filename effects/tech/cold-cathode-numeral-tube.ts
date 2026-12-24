@@ -196,6 +196,8 @@ export default defineEffect({
   id: 'tech.cold-cathode-numeral-tube',
   title: 'Cold-Cathode Numeral Tube',
   category: 'tech',
+  kind: 'glow',
+  objects: ['socket', 'traces', 'bulb', 'cathode'],
   source: 'cold-cathode-numeral-tube/cold-cathode-bulb-warmup',
   use: 'A sealed glass cold-cathode numeral bulb warms up on its circuit-board socket as ionized gas spreads from the wire numeral across the glass; play on retro instruments, power-ups or machine wake-up.',
   find: {

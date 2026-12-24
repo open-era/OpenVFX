@@ -278,6 +278,8 @@ export default defineEffect({
   id: 'light.rehab-progress-ladder-climb',
   title: 'Rehab Progress Ladder Climb',
   category: 'light',
+  kind: 'lamprow',
+  objects: ['ladderFrame', 'rungCatch', 'rungLamp'],
   use: 'Play when marking a first recovery or training milestone: a warm lamp on the lowest rung of a wooden ladder flickers into life and settles into a steady glow shared by the rungs above.',
   find: {
     en: ['progress ladder', 'wooden ladder', 'warm lamp', 'lowest rung', 'amber glow', 'recovery milestone', 'first session', 'shared light'],

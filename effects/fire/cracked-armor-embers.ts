@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'], elemental: true,
   timing: 'once', duration: 1.65, center: [0, -1.02], extent: 2.34, extentMax: 2.96,
-  kind: 'spray', objects: ['armor'],
+  kind: 'motes', objects: ['armor'],
   params: {
     plate: { default: 1.4, min: 1.05, max: 1.65, about: 'Half span of the pauldrons and the cracks between them.' },
     split: { default: 0.078, min: 0.045, max: 0.12, about: 'Width of the glowing breaks in the metal.' },
@@ -32,6 +32,11 @@ export default defineEffect({
       speed: 0.8, params: { count: 14, weight: 10.5, size: 0.102, spread: 0.48, split: 0.05 } },
     exposed: { about: 'Lay the branching hot cracks and quick shower directly over an existing suit of armor.',
       parts: { armor: { off: true } }, params: { shed: 0.33, split: 0.11, count: 43 }, speed: 1.15 },
+    shardfall: { about: 'Pale luminous armour fragments break from the plate and drop heavy and bright in angular pieces.',
+      colors: ['#bfe6ff', '#6fb4ff', '#ffe9a8', '#ffffff'],
+      shapes: { mote: 'diamond', spark: 'triangle' },
+      glow: 1.45, particleSize: 1.6, speed: 0.92,
+      params: { count: 34, size: 0.11, spread: 0.62, weight: 10.6, split: 0.118, shed: 0.68, plate: 1.52 } },
   },
   build(fx) {
     const { plate, split, count, size, spread, weight, shed } = fx.p as Record<Controls, number>;

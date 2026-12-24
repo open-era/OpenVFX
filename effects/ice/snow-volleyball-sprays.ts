@@ -237,6 +237,8 @@ export default defineEffect({
   id: 'ice.snow-volleyball-sprays',
   title: 'Snow Volleyball Sprays',
   category: 'ice',
+  kind: 'trace',
+  objects: ['court', 'net'],
   use: 'Bright chalk-coloured lines press into a packed snow volleyball court with a frosted centre net, wet-powder spray fans and a low winter sun edge glint before softening into frost crust.',
   find: {
     en: ['snow volleyball', 'chalk lines', 'snow court', 'powder spray', 'winter sun', 'frost crust', 'volleyball net', 'court markings'],

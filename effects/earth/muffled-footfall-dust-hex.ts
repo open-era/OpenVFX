@@ -288,6 +288,8 @@ export default defineEffect({
   id: 'earth.muffled-footfall-dust-hex',
   title: 'Muffled Footfall Dust Hex',
   category: 'earth',
+  kind: 'vapour',
+  objects: ['heelPrint'],
   use: 'A felt-soled heel lands on dry stone under a silence curse, lifting a soft spreading cloud of pale dust and muted hush rings that settle gently back into the floor. Place at the walker\'s feet and stop when the step ends.',
   find: {
     en: [

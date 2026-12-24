@@ -263,6 +263,8 @@ export default defineEffect({
   id: 'cosmic.pitch-bend-comet-trail',
   title: 'Pitch Bend Comet Trail',
   category: 'cosmic',
+  kind: 'trail',
+  objects: [],
   use: 'A bent musical note launches off long theorbo strings as a glowing celestial comet: its luminous ribbon climbs, curls upward at the pitch-bend peak, sheds sparkling stardust and dips back down as the note fades.',
   find: {
     en: ['pitch bend comet', 'comet trail', 'musical arc', 'theorbo spell', 'sound magic', 'star arc', 'bent note', 'celestial trail'],

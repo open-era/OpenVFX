@@ -204,6 +204,8 @@ export default defineEffect({
   id: 'charge.mirror-shard-figure-gather',
   title: 'Mirror Shard Figure Gather',
   category: 'charge',
+  kind: 'spray',
+  objects: ['stoneGate', 'titheBowls'],
   source: 'mirror-shard-figure-gather/lantern-bearers-glass-tithe',
   use: 'Lantern bearers tip bowls of silver glass along a salt road so shards arc into a dark-stone gate and lock into a mirrored silhouette. Place it on a ritual shrine, summon gate, or charging figure.',
   find: {

@@ -296,6 +296,8 @@ export default defineEffect({
   id: 'debuff.cracked-mirror-echo-hex',
   title: 'Cracked Mirror Echo Hex',
   category: 'debuff',
+  kind: 'echo',
+  objects: ['echoGhost', 'handMirror'],
   source: 'cracked-mirror-echo-hex/silver-backed-hand-mirror-hex',
   use: 'An ornate silver-backed hand mirror crazed with glowing curse cracks hovers beside its lagging doubled reflection while broken glass shards hang mid-fall. Sustain on cursed, confused or hexed targets.',
   find: {

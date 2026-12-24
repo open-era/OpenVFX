@@ -493,6 +493,7 @@ export default defineEffect({
   id: 'ice.snow-furniture-workshop',
   title: 'Snow Furniture Workshop',
   category: 'ice',
+  objects: ['snowBlock', 'sawBlade'],
   kind: 'trace',
   use: 'A long snow saw slips through a pressed drift-snow block on a winter workshop bench, leaving a clean pale seam and showering fine ice crystals into a soft heap below.',
   find: {

@@ -52,6 +52,9 @@ export default defineEffect({
     riceCrust: { about: 'A wide matte golden crust that browns from its edges inward as it crisps, like rice in a hot pan.',
       params: { radius: 2.05, puff: 0.25, folds: 4.4, bake: 0.67, toast: 1, gloss: 0.48, curl: 1.57 },
       speed: 0.86, colors: ['#f4dfb0', '#b46f22', '#fff6dd'], parts: { glaze: { off: true } } },
+    glaze: { about: 'A wide, low sheet of pale glaze browns across its broad bands and breaks into a wet, mirror-bright gloss.',
+      params: { radius: 2.1, puff: 0.25, folds: 2.6, bake: 0.64, toast: 0.95, gloss: 1.55, curl: 1.57 },
+      speed: 0.95, colors: ['#f9e4bd', '#9c5314', '#ffffff'] },
   },
   build(fx) {
     const { radius, puff, folds, bake, toast, gloss, curl } = fx.p as Record<Control, number>;

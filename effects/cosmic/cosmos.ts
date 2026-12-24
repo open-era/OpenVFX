@@ -68,6 +68,8 @@ export default defineEffect({
   id: 'cosmic.cosmos',
   title: 'Rocking Moon',
   category: 'cosmic',
+  kind: 'sky',
+  objects: ['moon'],
   use: 'A Moon hangs in the sky and its face rocks through a month of phases, a crater at its edge tipping into view and out again: play it centred on the Moon and stop it when the scene ends.',
   find: {
     en: ['moon', 'lunar', 'moon phases', 'libration', 'crescent', 'night sky', 'full moon', 'crater', 'space', 'astronomy'],

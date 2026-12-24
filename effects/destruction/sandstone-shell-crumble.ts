@@ -176,6 +176,8 @@ export default defineEffect({
   id: 'destruction.sandstone-shell-crumble',
   title: 'Sandstone Shell Crumble',
   category: 'destruction',
+  kind: 'branch',
+  objects: ['shell'],
   source: 'sandstone-shell-crumble/sandstone-hairline-first-crack',
   use: 'Play on a stone statue, petrified enemy or desert monolith when its outer sandstone shell cracks along branching hairlines, catches dusk light and crumbles away.',
   find: {

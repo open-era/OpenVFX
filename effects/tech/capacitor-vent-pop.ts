@@ -404,6 +404,8 @@ export default defineEffect({
   id: 'tech.capacitor-vent-pop',
   title: 'Electrolytic Capacitor Vent',
   category: 'tech',
+  kind: 'deform',
+  objects: ['can', 'ventCrown'],
   source: 'capacitor-vent-pop/capacitor-can-bulge-wobble',
   use: 'An overcharged cartoon electrolytic capacitor swells outward like a balloon with a traveling wobble, glowing scored top vent, hum ripples and rising vapour until stop() vents it with a cheerful pop. Place on the component or workbench.',
   find: {

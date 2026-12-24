@@ -118,7 +118,7 @@ export default defineEffect({
     en: ['tightening rubber twist wave', 'rubber band winding up', 'elastic loop twisting taut', 'torsion pulse along a stretched band'],
     zh: ['橡皮筋扭紧波', '橡胶圈拧紧', '弹力带扭转波', '皮筋绞紧拉直'],
   },
-  events: ['hit.heavy'], kind: 'cord', objects: ['rubber', 'eyes'],
+  events: ['hit.heavy'], kind: 'cord', objects: [],
   timing: 'once', duration: 1.8, extent: 2.85, extentMax: 3.55,
   params: {
     length: { default: 4.2, min: 3.3, max: 5.3, about: 'Distance between the centers of the two end loops at full stretch.' },
@@ -137,6 +137,10 @@ export default defineEffect({
       params: { length: 5.2, travel: 0.73, gauge: 0.12, kick: 0.53, pinch: 0.67 }, speed: 1.2 },
     slowWind: { about: 'A wide loop slowly winds into many close coils with little recoil.',
       params: { spread: 0.68, turns: 3.2, kick: 0.11, travel: 1.21 }, speed: 0.74 },
+    cottonKnots: { about: 'Pale cotton strands wind into tight knotted coils while loose lint drifts off.',
+      colors: ['#f4e9d2', '#a87838', '#fffaf0'], saturation: 1.15,
+      params: { length: 3.7, gauge: 0.19, spread: 0.58, turns: 3.3, pinch: 0.69, travel: 1.16, flecks: 14, kick: 0.2 },
+      parts: { flecks: { size: 1.4 } } },
   },
   build, reduced: build,
 });

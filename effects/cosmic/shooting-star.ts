@@ -378,6 +378,8 @@ export default defineEffect({
   id: 'cosmic.shooting-star',
   title: 'Shooting star',
   category: 'cosmic',
+  kind: 'trail',
+  objects: [],
   use: 'A distant shooting star streaks across the night sky, burns out with a tiny flare and leaves a pale lingering trail. Place it in the upper sky for ambience, a wish or a quiet omen.',
   find: {
     en: ['shooting star', 'falling star', 'wish', 'meteor', 'night sky', 'star streak', 'comet', 'celestial'],

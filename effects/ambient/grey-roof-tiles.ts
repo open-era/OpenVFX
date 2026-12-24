@@ -134,6 +134,13 @@ export default defineEffect({
       params: { span: 2.8, rows: 4, tiles: 6, roundness: 0.12, taper: 0.06, travel: 0.7, sweep: -1, dust: 0, grey: 0.9, frontWidth: 0.1 },
       parts: { ridge: { off: true } },
     },
+    whiteOverlap: {
+      about: 'Vivid coloured tiles turn stark white wherever the glowing wave front overlaps them, then drain pale across the roof.',
+      colors: ['#ffc247', '#4cd8ff', '#ff6fc8', '#ffffff'],
+      params: { rows: 4, tiles: 9, grey: 0.86, travel: 0.6, sweep: 0.25, dust: 10, frontWidth: 0.15, roundness: 0.5 },
+      glow: 1.1,
+      parts: { front: { blend: 'screen' } },
+    },
   },
   build(fx) {
     roof(fx, false);

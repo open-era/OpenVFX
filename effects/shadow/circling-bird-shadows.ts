@@ -305,6 +305,14 @@ export default defineEffect({
       params: { birds: 5, orbitRadius: 1.85, wingSpan: 0.92, orbitTurns: 1, edgeSoftness: 0.46, shadeDepth: 1.2, dust: 0 },
       parts: { groundRing: { off: true }, dustSwirls: { off: true }, sunGlow: { off: true } },
     },
+    seabirdSwells: {
+      about: 'Dark seabird shadows wheel over sunlit blue ocean swell, with broad pale wave crests and light salt spray.',
+      colors: ['#7fdbe8', '#1d4a63', '#eefbff'],
+      speed: 0.88,
+      glow: 0.45,
+      params: { birds: 4, orbitRadius: 1.72, wingSpan: 0.82, orbitTurns: 2, edgeSoftness: 0.6, shadeDepth: 1.3, dust: 10, swirlWidth: 0.22 },
+      parts: { dustSwirls: { size: 1.15, glow: 1.25 }, groundRing: { size: 1.12, glow: 1.2 }, dustPuffs: { size: 0.8, opacity: 0.45 } },
+    },
   },
   build(fx) {
     make(fx, false);
