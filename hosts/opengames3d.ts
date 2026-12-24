@@ -33,17 +33,24 @@ import type { ThreeHost, ThreeHostOptions } from './three.ts';
 export interface Stage3DLike {
   readonly scene: T.Scene;
   readonly camera: T.Camera;
+  /** Optional WebGLRenderer from Stage3D: when present, shaders warm up at mount automatically. */
+  readonly renderer?: T.WebGLRenderer;
 }
 
 export interface OpenGames3DOptions extends OpenGamesOptions,
   Pick<ThreeHostOptions, 'renderOrder' | 'depthTest' | 'maxLights' | 'lightScale' | 'ground' | 'toneMapped' | 'webgl' | 'warmTarget'> {
-  /** Drive point lights in the scene from effects' lights. Default true: Stage3D scenes use lit materials. */
+  /** Drive point lights in the scene from effects' lights. Default true (maxLights defaults to 2). */
   lights?: boolean;
 }
 
 export interface OpenGames3DHost extends OpenGamesBridge {
   /** Sync the effect meshes to the current time and camera. Call after cueing, before stage.endFrame. */
   draw(): void;
+  /**
+   * Compile the installed effects' shader programs ahead of time for `camera` (defaults to `stage.camera`).
+   * Uses `webgl` if given, else `options.webgl` / `stage.renderer`. Safe to call during load; never rejects.
+   */
+  prewarm(camera?: T.Camera, webgl?: T.WebGLRenderer, target?: T.WebGLRenderTarget | null): Promise<WarmReport>;
   /** The three.js renderer of the current player (replaced with it when reduced motion changes). */
   readonly renderer: ThreeRenderer;
   /**
@@ -55,7 +62,8 @@ export interface OpenGames3DHost extends OpenGamesBridge {
 
 /** Effects in a Stage3D scene, in world units (1 effect unit = 1 world unit unless `unit` says otherwise), y up. */
 export function mountOpenGames3D(THREE: ThreeLib, stage: Stage3DLike, options: OpenGames3DOptions): OpenGames3DHost {
-  const { renderOrder, depthTest, maxLights, lightScale, ground, toneMapped, webgl, warmTarget, warm, lights = true, ...shared } = options;
+  const { renderOrder, depthTest, maxLights = 2, lightScale, ground, toneMapped, webgl, warmTarget, warm, lights = true, ...shared } = options;
+  const resolvedWebgl = webgl ?? (typeof stage.renderer?.compileAsync === 'function' ? stage.renderer : undefined);
   let host: ThreeHost | null = null;
   const point = new THREE.Vector3();
   const pan = (x: number, y: number, z: number): number => {
@@ -72,7 +80,7 @@ export function mountOpenGames3D(THREE: ThreeLib, stage: Stage3DLike, options: O
     const { yDown: _yDown, sceneImage: _sceneImage, ...vfxOptions } = o;
     host = mountThree(THREE, {
       ...vfxOptions, lights, scene: stage.scene, camera: stage.camera, renderOrder, depthTest, maxLights, lightScale, ground, toneMapped,
-      webgl, warmTarget, warm,
+      webgl: resolvedWebgl, warmTarget, warm,
     });
     return host.vfx;
   }, pan);
@@ -93,6 +101,12 @@ export function mountOpenGames3D(THREE: ThreeLib, stage: Stage3DLike, options: O
     stats: bridge.stats,
     get renderer() { return current().renderer; },
     get warmed() { return current().warmed; },
+    prewarm(camera, gl, target) {
+      if (!host) return Promise.resolve({ asked: 0, built: 0, failed: [], parallel: false, ms: 0 });
+      const rendererGl = gl ?? resolvedWebgl ?? (typeof stage.renderer?.compileAsync === 'function' ? stage.renderer : undefined);
+      if (!rendererGl) return host.warmed;
+      return host.warm(rendererGl, target === undefined ? warmTarget : target, camera ?? stage.camera);
+    },
     draw() {
       current().sync();
     },

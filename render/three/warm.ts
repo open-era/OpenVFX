@@ -240,6 +240,7 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
     seen,
     get disposed() { return disposed; },
     get busy() { return building + scheduled > 0; },
+    get lastWebgl() { return last?.webgl ?? null; },
     dispose(materials: T.ShaderMaterial[]) {
       disposed = true;
       last = null;

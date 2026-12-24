@@ -87,11 +87,27 @@ export const ENGINE_SOUNDS: Readonly<Partial<Record<SoundName, { preset: EngineP
 
 // ---------------------------------------------------------------- the shared part
 
+/** Rate-limiting and scaling for camera feel forwarded to the engine's juice. */
+export interface OpenGamesFeelOptions {
+  /** Multiplier applied to incoming effect shake values. Default 1. */
+  shakeScale?: number;
+  /** Forward hit-stop requests to the engine's juice. Default true. */
+  hitstop?: boolean;
+  /** Longest single hit-stop forwarded to the engine, in milliseconds. Default 32. */
+  maxHitstopMs?: number;
+  /** Minimum simulation seconds between forwarded hit-stops. Default 0.35. */
+  hitstopCooldownSec?: number;
+  /** Minimum hit-stop request (ms) worth forwarding; smaller rapid hits are skipped unless 0. Default 35. */
+  minHitstopMs?: number;
+  /** Window in simulation seconds over which rapid shakes are dampened. Default 0.08. */
+  shakeCooldownSec?: number;
+}
+
 export interface OpenGamesOptions extends Omit<VfxOptions, 'yDown' | 'density' | 'reducedMotion' | 'sceneImage' | 'lights'> {
   /** 0..1, or the engine's recipe `getRuntimeVfxDensity(meta.vfxDensity)`, whose particleScale is used (capped at 1). */
   density?: number | { readonly particleScale: number };
-  /** Send effects' shake and hit-stop to the engine's juice. Default true. */
-  feel?: boolean;
+  /** Send effects' shake and hit-stop to the engine's juice (rate-limited by default). Default true. */
+  feel?: boolean | OpenGamesFeelOptions;
   /** Play effects' sounds: engine presets where they match, the built-in synth otherwise. Default true. */
   sound?: boolean;
   /**
@@ -163,7 +179,15 @@ export function createOpenGamesBridge(
   pan: (x: number, y: number, z: number) => number = () => 0,
 ): OpenGamesBridge {
   // `warm` is for the host that draws: the player is not handed it.
-  const { density, feel: feelOn = true, sound: soundOn = true, on, warm: _warm, ...rest } = options;
+  const { density, feel: feelOpt = true, sound: soundOn = true, on, warm: _warm, ...rest } = options;
+  const feelOn = feelOpt !== false;
+  const feelCfg = typeof feelOpt === 'object' && feelOpt !== null ? feelOpt : undefined;
+  const shakeScale = Math.max(0, Number.isFinite(feelCfg?.shakeScale) ? feelCfg!.shakeScale! : 1);
+  const hitstopOn = feelCfg?.hitstop !== false;
+  const maxHitstopMs = Math.max(0, Number.isFinite(feelCfg?.maxHitstopMs) ? feelCfg!.maxHitstopMs! : 32);
+  const hitstopCooldownSec = Math.max(0, Number.isFinite(feelCfg?.hitstopCooldownSec) ? feelCfg!.hitstopCooldownSec! : 0.35);
+  const minHitstopMs = Math.max(0, Number.isFinite(feelCfg?.minHitstopMs) ? feelCfg!.minHitstopMs! : 35);
+  const shakeCooldownSec = Math.max(0, Number.isFinite(feelCfg?.shakeCooldownSec) ? feelCfg!.shakeCooldownSec! : 0.08);
   const level = density === undefined ? 1 : typeof density === 'number' ? density : density.particleScale;
   const stats: OpenGamesStats = { engineSounds: 0, synthSounds: 0, assetSounds: 0, shakes: 0, hitstopMs: 0, rebuilds: 0, lastSound: '' };
   let juice: JuiceLike | null = null;
@@ -178,6 +202,10 @@ export function createOpenGamesBridge(
   let disposed = false;
   let punch = 0;
   let punchAt = 0;
+  let lastHitstopAt = -Infinity;
+  let lastShakeAt = -Infinity;
+  let shakeBurst = 0;
+  let recentShake = 0;
 
   const voice = (): Synth => {
     if (!synth) {
@@ -215,17 +243,47 @@ export function createOpenGamesBridge(
     },
     feel(e: FeelEvent): void {
       if (feelOn && juice) {
-        if (e.shake > 0) {
-          juice.shake(e.shake);
-          stats.shakes += 1;
+        const now = vfx.time;
+        if (e.shake > 0 && shakeScale > 0) {
+          const raw = e.shake * shakeScale;
+          let delivered = raw;
+          if (shakeCooldownSec > 0) {
+            const dt = now >= lastShakeAt ? now - lastShakeAt : Infinity;
+            const decay = Number.isFinite(dt) ? Math.exp(-dt / (shakeCooldownSec * 2.5)) : 0;
+            shakeBurst *= decay;
+            recentShake *= decay;
+            const fatigue = 1 / (1 + shakeBurst * 1.5);
+            if (dt < shakeCooldownSec) {
+              if (raw > recentShake) {
+                delivered = (raw - recentShake) * 0.85 + Math.min(raw, recentShake) * 0.15 * fatigue;
+              } else {
+                delivered = raw * 0.25 * (dt / shakeCooldownSec) * fatigue;
+              }
+            } else {
+              delivered = raw * fatigue;
+            }
+            shakeBurst += 1;
+            recentShake = Math.max(recentShake, raw);
+            lastShakeAt = now;
+          }
+          delivered = Math.min(1, delivered);
+          if (delivered >= 0.005) {
+            juice.shake(delivered);
+            stats.shakes += 1;
+          }
         }
-        if (e.hitstop > 0) {
-          juice.hitstop(e.hitstop);
-          stats.hitstopMs += e.hitstop;
+        if (hitstopOn && maxHitstopMs > 0 && e.hitstop > 0 && e.hitstop >= minHitstopMs) {
+          const dt = now >= lastHitstopAt ? now - lastHitstopAt : Infinity;
+          if (dt >= hitstopCooldownSec) {
+            const ms = Math.min(maxHitstopMs, e.hitstop);
+            juice.hitstop(ms);
+            stats.hitstopMs += ms;
+            lastHitstopAt = now;
+          }
         }
         if (e.zoom > 0) {
           punch = Math.max(punch * zoomEnvelope(), e.zoom);
-          punchAt = vfx.time;
+          punchAt = now;
         }
       }
       on?.feel?.(e);
@@ -267,6 +325,10 @@ export function createOpenGamesBridge(
   const clear = (): void => {
     punch = 0;
     punchAt = 0;
+    lastHitstopAt = -Infinity;
+    lastShakeAt = -Infinity;
+    shakeBurst = 0;
+    recentShake = 0;
     for (const g of groups) g.kill();
     groups.clear();
     vfx.clear();

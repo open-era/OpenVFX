@@ -47,7 +47,7 @@ export interface ThreeRendererOptions {
   depthTest?: boolean;
   /** Drive a pool of THREE.PointLight from the effects' lights. Default false: frame lights are ignored. */
   lights?: boolean;
-  /** Size of the light pool. It stays fixed so the game's lit materials are not recompiled as lights come and go. Default 4. */
+  /** Size of the light pool. It stays fixed so the game's lit materials are not recompiled as lights come and go. Default 2. */
   maxLights?: number;
   /** PointLight intensity (candela) = effect light intensity x radius squared x lightScale. Default 0.25. */
   lightScale?: number;
@@ -128,6 +128,11 @@ export interface ThreeRenderer {
    * builds every material again for those. Never rejects.
    */
   warm(programs: Iterable<ProgramUse>, on?: WarmOn): Promise<WarmReport>;
+  /**
+   * Compile all planned effect shader programs now for `camera` (using `webgl`, or the last WebGLRenderer seen).
+   * Safe to call before gameplay begins so first-play shader compilation never hitches mid-combat. Never rejects.
+   */
+  prewarm(camera: T.Camera, webgl?: T.WebGLRenderer, target?: T.WebGLRenderTarget | null): Promise<WarmReport>;
   /**
    * Warmed programs that have not had their first draw yet: 0 when the warm-up has nothing left to do. Each update()
    * gives one of them its first draw.
@@ -786,7 +791,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   const lights: T.PointLight[] = [];
   if (options.lights) {
-    for (let i = 0; i < Math.max(0, options.maxLights ?? 4); i += 1) {
+    for (let i = 0; i < Math.max(0, options.maxLights ?? 2); i += 1) {
       const light = new THREE.PointLight(0xffffff, 0, 0, 2);
       light.name = 'OpenVFX light';
       light.userData.isVfx = true;
@@ -981,6 +986,14 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     get drawn() { return drawn; },
     lights,
     warm: programs.warm,
+    prewarm(camera, webgl, target) {
+      if (programs.disposed || plan.size === 0) {
+        return Promise.resolve({ asked: 0, built: 0, failed: [], parallel: false, ms: 0 });
+      }
+      const gl = webgl ?? programs.lastWebgl;
+      const uses = Array.from(plan.values(), (g) => g.use);
+      return programs.warm(uses, gl ? { webgl: gl, camera, target } : undefined);
+    },
     // While a build is under way, every program of the plan is still to come.
     get unprimed() { return programs.busy ? plan.size : ghosts.size + (shown ? 1 : 0); },
     dispose() {

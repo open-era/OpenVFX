@@ -131,7 +131,7 @@ export interface ThreeHost {
    * Build the shaders again with this renderer: after the scene's lights or fog changed in kind or number (three
    * builds every material again for those), or for a render target the game has started to draw into.
    */
-  warm(webgl: T.WebGLRenderer, target?: T.WebGLRenderTarget | null): Promise<WarmReport>;
+  warm(webgl: T.WebGLRenderer, target?: T.WebGLRenderTarget | null, camera?: T.Camera): Promise<WarmReport>;
   dispose(): void;
 }
 
@@ -221,7 +221,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
     },
     get qualityLevel() { return quality.level; },
     // Asked for by name, so it is done even where the warm-up at mount was switched off.
-    warm: (gl, target) => renderer.warm(programs(warm === false ? true : warm), { webgl: gl, camera: host.camera, target }),
+    warm: (gl, target, cam) => renderer.warm(programs(warm === false ? true : warm), { webgl: gl, camera: cam ?? host.camera, target }),
     update(dt) {
       renderer.object.visible = !host.paused && visible.visible;
       if (!renderer.object.visible) return;
