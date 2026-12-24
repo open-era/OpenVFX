@@ -81,21 +81,21 @@ function boxMesh(boxes: readonly Box[]): CrateGeometry {
 }
 
 /** Open-topped slatted packing case: floor slab, four walls, corner posts and three side battens per flank. */
-export function crateShell(k: number, g: number): CrateGeometry {
+export function crateShell(k: number): CrateGeometry {
   const w = 0.78 * k, d = 0.43 * k, t = 0.075 * k, post = 0.032 * k;
-  const top = g + 0.64;
+  const bot = -0.82, top = 0.64;
   const boxes: Box[] = [
-    [-w, w, -d, d, 0, 0.11],
-    [-w, w, -d, -d + t, 0, top],
-    [-w, w, d - t, d, 0, top],
-    [-w, -w + t, -d + t, d - t, 0, top],
-    [w - t, w, -d + t, d - t, 0, top],
+    [-w, w, -d, d, bot, bot + 0.11],
+    [-w, w, -d, -d + t, bot, top],
+    [-w, w, d - t, d, bot, top],
+    [-w, -w + t, -d + t, d - t, bot, top],
+    [w - t, w, -d + t, d - t, bot, top],
   ];
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
       boxes.push([
         sx > 0 ? w : -(w + post), sx > 0 ? w + post : -w,
-        sy > 0 ? d : -(d + post), sy > 0 ? d + post : -d, 0, top,
+        sy > 0 ? d : -(d + post), sy > 0 ? d + post : -d, bot, top,
       ]);
     }
   }
@@ -104,7 +104,7 @@ export function crateShell(k: number, g: number): CrateGeometry {
       const y = off * k, half = 0.035 * k, lip = 0.028 * k;
       boxes.push([
         sx > 0 ? w : -(w + lip), sx > 0 ? w + lip : -w,
-        y - half, y + half, 0.06, top - 0.05,
+        y - half, y + half, bot + 0.06, top - 0.05,
       ]);
     }
   }
@@ -112,9 +112,9 @@ export function crateShell(k: number, g: number): CrateGeometry {
 }
 
 /** Raised rim frame around the mouth of the case, wider and deeper than the walls. */
-export function crateRim(k: number, g: number): CrateGeometry {
+export function crateRim(k: number): CrateGeometry {
   const w = 0.835 * k, d = 0.46 * k, t = 0.10 * k;
-  const lo = g + 0.52, hi = g + 0.86;
+  const lo = 0.52, hi = 0.86;
   return boxMesh([
     [-w, w, -d, -d + t, lo, hi],
     [-w, w, d - t, d, lo, hi],

@@ -83,7 +83,7 @@ export const walkingBird = defineShape({
 
   // Palette: back c0, belly c1, wing, beak, tail tip and near leg c2; far leg and eye muted.
   vec3 col = mix(c1, c0, smoothstep(-0.24, 0.20, q.y + 0.12 * (q.x + 0.05)));
-  col = mix(col, c2, fillw(dTail, 0.09) * smoothstep(-0.28, -0.52, q.x));
+  col = mix(col, c2, fillw(dTail, 0.09) * (1.0 - smoothstep(-0.52, -0.28, q.x)));
   col = mix(col, c2, fillw(dWing, 0.10));
   col = mix(col, c2, fillw(dBeak, 0.05));
   col = mix(col, c2, fillw(dLeg1, 0.05));

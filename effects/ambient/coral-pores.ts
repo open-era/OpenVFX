@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['ambient.fireflies'],
   timing: 'loop', duration: 4, attack: 0.3, release: 0.65,
-  extent: 1.9, extentMax: 3.0, center: [0, 1.07], kind: 'lamprow', objects: ['reef', 'cups'], elemental: true,
+  extent: 1.9, extentMax: 3.0, kind: 'lamprow', objects: ['reef', 'cups'], elemental: true,
   params: {
     radius: { default: 1.9, min: 1.25, max: 2.6, about: 'Half span of the colony including its halo.' },
     count: { default: 5, min: 4, max: 8, about: 'Number of coral cups across the widest row.' },
@@ -42,31 +42,31 @@ export default defineEffect({
       depth: fx.reduced ? 0.18 : 1,
     };
     const styled = fx.recoloured('pores') || fx.look.element !== null;
-    // 3D-first: the colony is a mound standing upright on the seafloor through its origin. Its lowest ridge rests
-    // on the ground (a hair into it), and the declared centre rises with it so the 2D projection stays put.
+    // 3D-first: the colony stays centred on its play point, with its lowest ridge at -root where the
+    // spilled pool of pore light lies flat beneath the mound's foot.
     const base = 0.804 - 0.045 * Math.sin(seed) - 0.021 * Math.cos(seed);
     const stand = base * height * size;
-    const root = stand * 0.985;
+    const footY = -stand * 0.985;
 
-    // 1. The pool of pore light spilled across the seafloor around the colony's foot, in ground space, crossed by
+    // 1. The pool of pore light spilled across the seafloor beneath the colony's foot, crossed by
     //    the same travelling wave of brightness as the pores above it.
     fx.shape(coralSpill, {
-      name: 'pores', space: 'ground', close, size: [size * 0.90, size * 0.42],
+      name: 'pores', facing: 'floor', pos: [0, footY, 0], close, size: [size * 0.90, size * 0.42],
       color: styled ? 'primary' : 'gold', color2: styled ? 'accent' : 'bad', color3: 'core', glow: 0.3,
       p: { seed, count, ridges: Math.round(ridges), spread, bloom, clock: p.clock, depth: p.depth },
     });
 
     // 2. A continuous stone backing supports four terraces of fluted cups.
     const facing = [0, 0.32, 1] as const;
-    fx.shape(coralPores, { name: 'reef', size, close, facing, pos: [0, root, 0], color: 'secondary', color2: 'primary', color3: 'accent', p });
+    fx.shape(coralPores, { name: 'reef', size, close, facing, pos: [0, 0, 0], color: 'secondary', color2: 'primary', color3: 'accent', p });
     for (let band = 0; band < 4; band++) {
       const front = size * (0.02 + 0.072 * band);
       fx.shape(coralPores, {
-        name: 'cups', size, close, facing, pos: [0, root, front],
+        name: 'cups', size, close, facing, pos: [0, 0, front],
         color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, band, layer: 1 },
       });
       fx.shape(coralPores, {
-        name: 'pores', size, close, facing, pos: [0, root, front],
+        name: 'pores', size, close, facing, pos: [0, 0, front],
         color: styled ? 'primary' : 'gold', color2: styled ? 'accent' : 'bad', color3: 'core',
         glow: 0.22, p: { ...p, band, layer: 2 },
       });
@@ -75,7 +75,7 @@ export default defineEffect({
     // 3. A light at the colony sends the pore glow onto the surrounding scene, breathing with the wave that
     //    crosses the colony.
     fx.light({
-      name: 'pores', color: styled ? 'primary' : 'gold', pos: [0, root], radius: 2.1 * size,
+      name: 'pores', color: styled ? 'primary' : 'gold', pos: [0, 0], radius: 2.1 * size,
       intensity: (u: number) => (0.48 + 0.34 * (0.5 + 0.5 * Math.cos(Math.PI * 2 * turns * u - 0.9))) * (fx.reduced ? 0.85 : 1),
     });
 
@@ -85,7 +85,7 @@ export default defineEffect({
     fx.field({
       name: 'pores', sprite: 'mote',
       rate: Math.max(1, (5 + count * 1.2) * fx.intensity), life: [0.9, 1.2],
-      from3d: { shape: 'box', at: [0, root, 0], w: 0.9 * size, h: 1.1 * height * size, d: 0.5 * size },
+      from3d: { shape: 'box', at: [0, 0, 0], w: 0.9 * size, h: 1.1 * height * size, d: 0.5 * size },
       dir: Math.PI / 2, spread: 0.95, tilt: 0.18, speed: [0.06 * size, 0.2 * size],
       gravity: -0.12 * size, drag: 1.6, dragZ: 1.4, flow: { strength: 0.09 * size, scale: 0.5, scroll: 0.9, z: 0.1 * size },
       size: [0.017 * size, 0.036 * size],

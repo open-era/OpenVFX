@@ -4,12 +4,10 @@ import { amberFloorPool } from '../../shapes/light-amber-seed-depth.ts';
 
 type Controls = 'radius' | 'breadth' | 'rim' | 'kernel' | 'plump' | 'tilt' | 'beats' | 'strength' | 'bubbles';
 
-// The casting's rolled foot sits at uv.y = -0.81 of its quad. Every card rises with the casting radius so the drop
-// stands on the floor through the effect origin, where its light spills into a ground pool and trapped pockets lift
-// through the resin in depth. The declared centre follows the grounded layout, holding the 2D framing.
+// The casting's rolled foot sits at uv.y = -0.81 of its quad; the floor pool lies flat beneath it while the
+// amber drop stays centred on the play point (no y lift).
 const FOOT = 0.81;
 const GAP = 0.02;
-const CENTER_Y = 1.05;
 
 export default defineEffect({
   id: 'light.amber-seed',
@@ -22,7 +20,7 @@ export default defineEffect({
   },
   events: ['charge.gather'],
   timing: 'loop', duration: 2, release: 0.5,
-  extent: 1.8, extentMax: 2.5, center: [0, CENTER_Y],
+  extent: 1.8, extentMax: 2.5,
   kind: 'glow', objects: ['resin', 'seed', 'polish'],
   params: {
     radius: { default: 1.55, min: 1, max: 2.1, about: 'Half-size of the resin casting in units.' },
@@ -59,12 +57,12 @@ export default defineEffect({
     const lit = fx.recoloured('pulse');
     const shell = fx.recoloured('seed');
     const gloss = fx.recoloured('polish');
-    const lift = (FOOT + GAP) * radius;
+    const foot = (FOOT + GAP) * radius;
 
     // 1. The resin's light spilled across the floor around its foot: a warm pool with a caustic ring that breathes
-    //    out with each beat, lying flat on the receiving floor in 3D hosts.
+    //    out with each beat, lying flat beneath the casting in 3D hosts.
     fx.shape(amberFloorPool, {
-      name: 'pulse', space: 'ground', size: [radius * breadth * 1.15, radius * 0.46], close, glow: 0.55,
+      name: 'pulse', facing: 'floor', pos: [0, -foot, 0], size: [radius * breadth * 1.15, radius * 0.46], close, glow: 0.55,
       color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold',
       p: { wave, heat },
     });
@@ -80,7 +78,7 @@ export default defineEffect({
       dropProfile.push([r, y * 0.94]);
     }
     fx.mesh({
-      name: 'resin', pos: [0, 0, lift], size: radius, close,
+      name: 'resin', pos: [0, 0, 0], size: radius, close,
       alpha: 0.34, rim: 0.72, emissive: 0.22, fallback: 'none',
       color: cast ? 'primary' : 'gold', color2: cast ? 'secondary' : 'gold', color3: cast ? 'accent' : 'gold',
       geometry: { kind: 'lathe', profile: dropProfile, segments: 18 },
@@ -93,17 +91,17 @@ export default defineEffect({
     ];
     for (const sl of castSlices) {
       fx.shape(amberCast, {
-        name: 'resin', pos: [0, lift, sl.z], facing: 'upright', size: radius * sl.s, close, glow: 0,
+        name: 'resin', pos: [0, 0, sl.z], facing: 'upright', size: radius * sl.s, close, glow: 0,
         color: cast ? 'primary' : 'gold', color2: 'secondary', color3: 'accent', p: castP,
       });
     }
     const pulseP = { wave, bloom: heat };
     fx.shape(amberPulse, {
-      name: 'pulse', pos: [0, lift, -0.08 * rb], facing: 'upright', size: radius * (kernel + 0.24), rot, close, glow: 0.42,
+      name: 'pulse', pos: [0, 0, -0.08 * rb], facing: 'upright', size: radius * (kernel + 0.24), rot, close, glow: 0.42,
       color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold', p: pulseP,
     });
     fx.shape(amberPulse, {
-      name: 'pulse', pos: [0, lift, 0.04 * rb], facing: 'upright', size: radius * (kernel + 0.26), rot, close, glow: 0.52,
+      name: 'pulse', pos: [0, 0, 0.04 * rb], facing: 'upright', size: radius * (kernel + 0.26), rot, close, glow: 0.52,
       color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold', p: pulseP,
     });
     const rK = radius * kernel;
@@ -115,12 +113,12 @@ export default defineEffect({
     ];
     for (const sl of kernelSlices) {
       fx.shape(amberKernel, {
-        name: 'seed', pos: [0, lift, sl.z], facing: 'upright', size: (u) => rK * sl.s * (1 + 0.22 * heat(u)), rot, close, glow: 0,
+        name: 'seed', pos: [0, 0, sl.z], facing: 'upright', size: (u) => rK * sl.s * (1 + 0.22 * heat(u)), rot, close, glow: 0,
         color: shell ? 'secondary' : 'gold', color2: shell ? 'accent' : 'gold', color3: shell ? 'core' : 'gold', p: kernelP,
       });
     }
     fx.shape(amberPolish, {
-      name: 'polish', pos: [0, lift, 0.28 * rb], facing: 'upright', size: radius, close, glow: 0.12,
+      name: 'polish', pos: [0, 0, 0.28 * rb], facing: 'upright', size: radius, close, glow: 0.12,
       color: gloss ? 'primary' : 'gold', color2: gloss ? 'core' : 'gold',
       p: { breadth, skew, angle, count: Math.round(bubbles), shine: (u: number) => 0.85 + 0.42 * echo(u) },
     });
@@ -130,7 +128,7 @@ export default defineEffect({
     fx.field({
       name: 'polish', sprite: 'mote',
       count: pockets, emit: 1, life: [0.72, 1],
-      from3d: { shape: 'sphere', at: [0, lift, 0], r: 0.56 * radius },
+      from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.56 * radius },
       speed: [0.02 * radius, 0.12 * radius], drag: 1.5, dragZ: 1.3,
       gravity: -0.3 * radius, gravityZ: 0.04 * radius,
       flow: { strength: 0.06 * radius, scale: 0.5, scroll: 0.9, z: 0.08 },
@@ -142,7 +140,7 @@ export default defineEffect({
     });
     // 4. A real light at the heart of the seed for hosts that light the scene, breathing with the beat.
     fx.light({
-      name: 'pulse', color: lit ? 'accent' : 'gold', pos: [0, lift], radius: 2.6 * radius,
+      name: 'pulse', color: lit ? 'accent' : 'gold', pos: [0, 0], radius: 2.6 * radius,
       intensity: (u: number) => 0.18 + heat(u),
     });
     fx.sound('shield', { volume: 0.24, pitch: 1.25 });

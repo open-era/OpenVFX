@@ -46,9 +46,9 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   const probe = fx.p.probeStrength;
   const sparkRate = fx.p.sparkRate * (calm ? 0.45 : 1) * n;
 
-  // The containment bubble stands on the floor at effect y=0: its sphere centres at `cy`, sealed flat at the base.
-  const cy = 0.62 * radius;
-  const floorY = 0;
+  // Dome stays at its original play-point centre `cy`, with its flattened base sealed onto the grid pad at `floorY`.
+  const cy = 0.08 * k;
+  const floorY = cy - 0.62 * radius;
   // Dome fallback uses rad = 0.74 of quad half-size, so quad = radius / 0.74 lands rim cleanly at `radius`.
   const domeQuad = radius / 0.74;
   // Grid shader uses sc = 0.72 of quad half-size; the ground layer keeps its octagon round with a shallow footprint.
@@ -77,10 +77,10 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(quarantineGridFloor, {
       name: 'cyberGrid',
-      space: 'ground',
+      facing: 'floor',
       loop: false,
       dur: OPEN,
-      pos: [0, floorY],
+      pos: [0, floorY, 0],
       size: [gridQuad, gridQuad * 0.60],
       color: 'primary',
       color2: 'secondary',
@@ -92,9 +92,9 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   }
   fx.shape(quarantineGridFloor, {
     name: 'cyberGrid',
-    space: 'ground',
+    facing: 'floor',
     at: flat ? OPEN : 0,
-    pos: [0, floorY],
+    pos: [0, floorY, 0],
     size: [gridQuad, gridQuad * 0.60],
     color: 'primary',
     color2: 'secondary',
@@ -125,7 +125,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
       geometry: SHELL_GEOMETRY,
       loop: false,
       dur: OPEN,
-      pos: [0, 0, 0],
+      pos: [0, 0, floorY],
       size: (u: number): number => radius * openRamp(u),
       color: 'primary',
       color2: 'secondary',
@@ -149,7 +149,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
     name: 'containmentDome',
     geometry: SHELL_GEOMETRY,
     at: flat ? OPEN : 0,
-    pos: [0, 0, 0],
+    pos: [0, 0, floorY],
     size: radius,
     color: 'primary',
     color2: 'secondary',
@@ -398,7 +398,6 @@ export default defineEffect({
   release: 0.5,
   attack: 0.2,
   extent: 2.05,
-  center: [0, 0.6],
   // At bubbleRadius 1.7 and gridSpan 1.9 the grid floor quad and boundary probes stay within 3.1 units.
   extentMax: 3.15,
   kind: 'rim',

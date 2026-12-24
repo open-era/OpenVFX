@@ -7,8 +7,7 @@ const duration = 1.6;
 const phase = (u: number, start: number, end: number): number =>
   ease.smooth(Math.min(1, Math.max(0, (u - start) / (end - start))));
 
-// Spherical glass walls turned around the up axis: [radius, height] bottom to top. The sphere rests on the
-// floor at the effect origin, so its centre rises with its radius as the bead inflates.
+// Spherical glass walls turned around the up axis: [radius, height] bottom to top, centred on the play point.
 const SPHERE_STEPS = 11;
 const sphereProfile = (centre: number): readonly Vec2[] =>
   Array.from({ length: SPHERE_STEPS + 1 }, (_, i) => {
@@ -16,8 +15,8 @@ const sphereProfile = (centre: number): readonly Vec2[] =>
     const radius = i === 0 || i === SPHERE_STEPS ? 0 : Math.sin(theta);
     return [radius, centre - Math.cos(theta)] as Vec2;
   });
-const SPHERE_PROFILE = sphereProfile(1);
-const INNER_PROFILE = sphereProfile(1.15);
+const SPHERE_PROFILE = sphereProfile(0);
+const INNER_PROFILE = sphereProfile(0);
 const SPHERE = { kind: 'lathe' as const, profile: SPHERE_PROFILE, segments: 28 };
 const INNER_SPHERE = { kind: 'lathe' as const, profile: INNER_PROFILE, segments: 28 };
 // The painted wall's sphere edge sits at 0.91 of its quad half-size.
@@ -33,8 +32,8 @@ export default defineEffect({
     zh: ['透明玻璃球膨胀', '吹制玻璃泡', '玻璃护罩扩张', '透明球体变大'],
   },
   events: ['spell.cast'],
-  // The glass sphere rests on the floor and rises as it inflates; the framing is centred on the settled sphere.
-  timing: 'once', duration, extent: 1.6, extentMax: 4.1, center: [0, 1.3],
+  // At maximum rebound the rotated reflection quad reaches sqrt(2) times its half-size.
+  timing: 'once', duration, extent: 1.6, extentMax: 3.26,
   kind: 'bubbles', objects: [], elemental: true,
   params: {
     radius: { default: 1.24, min: 0.7, max: 1.88, about: 'Radius in units when the glass has settled.' },
@@ -82,30 +81,29 @@ export default defineEffect({
 
     if (flat) {
       // Flat art styles: the painted glass reads best as a plain face-on clear shell.
-      const centre = (u: number): Vec2 => [0, wallR(u)];
       fx.shape(glassWall, {
         name: 'wall', dur: duration, size, alpha, color: 'primary', color2: 'secondary', color3: 'core',
-        pos: centre, rot: u => rot(u) - 0.644, glow: 0.08,
+        rot: u => rot(u) - 0.644, glow: 0.08,
         p: { flat: 1, thickness: wallThick, loss: release },
       });
       fx.shape(glassReflection, {
-        name: 'caustic', dur: duration, size: highlight, alpha, pos: centre, rot: u => rot(u) + Math.PI + 0.17,
+        name: 'caustic', dur: duration, size: highlight, alpha, rot: u => rot(u) + Math.PI + 0.17,
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.17,
         p: { flat: 1, pane: 0, distance: causticDist, arc: causticArc, breadth: causticBreadth },
       });
       fx.shape(glassReflection, {
-        name: 'window', dur: duration, size: highlight, alpha, pos: centre, rot,
+        name: 'window', dur: duration, size: highlight, alpha, rot,
         color: 'accent', color2: 'primary', color3: 'core', glow: 0.24,
         p: { flat: 1, pane: 1, distance: windowDist, arc: windowArc, breadth: windowBreadth },
       });
     } else {
-      // Soft styles: a solid blown-glass sphere resting on the floor. Outer shell with a bright grazing lip,
+      // Soft styles: a solid blown-glass sphere centred on the play point. Outer shell with a bright grazing lip,
       // and the inner return surface seen through the glass at the wall's thickness.
       const innerR = (u: number): number => Math.max(0.18, EDGE - 1.848 * wallThick(u)) * size(u);
       // A soft secondary glow inside the shell lights the glass from within.
       fx.shape(glow, {
         name: 'wall', dur: duration, color: 'secondary', color2: 'secondary', alpha: u => 0.1 * alpha(u), glow: 0.08,
-        pos: (u): [number, number, number] => [0, wallR(u), 0],
+        pos: [0, 0, 0],
         size: u => wallR(u) * 1.16, p: { radius: 0.9, power: 2 },
       });
       fx.mesh({
@@ -116,15 +114,15 @@ export default defineEffect({
           shape: glassWall,
           spec: {
             name: 'wall', dur: duration, size, alpha, color: 'primary', color2: 'secondary', color3: 'core',
-            pos: u => [0, wallR(u)], rot: u => rot(u) - 0.644, glow: 0.08,
+            rot: u => rot(u) - 0.644, glow: 0.08,
             p: { flat: 0, thickness: wallThick, loss: release },
           },
         },
       });
       fx.mesh({
         name: 'wall', dur: duration, geometry: INNER_SPHERE, size: innerR,
-        color: 'secondary', color2: 'primary', color3: 'secondary',
-        alpha: u => 0.06 * alpha(u), rim: 3, emissive: 0.05, fallback: 'none',
+        color: 'secondary', color2: 'accent', color3: 'accent',
+        alpha: u => 0.09 * alpha(u), rim: 3.6, emissive: 0.12, fallback: 'none',
       });
 
       // Reflections lie on the front surface of the sphere: an arc at fixed polar distance from the view axis,
@@ -135,25 +133,24 @@ export default defineEffect({
         const c = Math.cos(turn), sn = Math.sin(turn);
         const zUv = Math.sqrt(Math.max(0, EDGE * EDGE - dist * dist));
         const lift = 1.012;
-        const cy = wallR(u);
-        return [lift * (t * c - yUv * sn) * sz, cy + lift * (t * sn + yUv * c) * sz, lift * zUv * sz];
+        return [lift * (t * c - yUv * sn) * sz, lift * (t * sn + yUv * c) * sz, lift * zUv * sz];
       };
       const bandTaper = (s: number): number => Math.sqrt(Math.max(0, 1 - (2 * s - 1) * (2 * s - 1)));
       fx.ribbon({
         name: 'caustic', dur: duration, segments: 28,
         path: (s, u) => bandPath(s, u, causticDist(u), causticArc(u), rot(u) + Math.PI + 0.17, highlight(u)),
         width: u => 2 * causticBreadth(u) * highlight(u),
-        taper: bandTaper, color: ['secondary', 'accent', 'primary'], alpha, glow: 0.14,
+        taper: bandTaper, color: ['accent', 'accent', 'secondary'], alpha, glow: 0.12,
       });
       fx.ribbon({
         name: 'window', dur: duration, segments: 28,
         path: (s, u) => bandPath(s, u, windowDist(u), windowArc(u), rot(u), highlight(u)),
         width: u => 2 * windowBreadth(u) * highlight(u),
-        taper: bandTaper, color: ['primary', 'core', 'primary'], alpha, glow: 0.16,
+        taper: bandTaper, color: ['accent', 'core', 'primary'], alpha, glow: 0.16,
       });
       // The small detached pane beside the window, anchored on the glass in 3D.
       fx.shape(disc, {
-        name: 'window', dur: duration, color: 'primary', color2: 'core', color3: 'core', glow: 0.15,
+        name: 'window', dur: duration, color: 'accent', color2: 'core', color3: 'primary', glow: 0.15,
         pos: (u): [number, number, number] => {
           const sz = highlight(u);
           const span = windowArc(u), dist = windowDist(u), turn = rot(u);
@@ -162,7 +159,7 @@ export default defineEffect({
           const c = Math.cos(turn), sn = Math.sin(turn);
           const zUv = Math.sqrt(Math.max(0, EDGE * EDGE - px * px - py * py));
           const lift = 1.012;
-          return [lift * (px * c - py * sn) * sz, wallR(u) + lift * (px * sn + py * c) * sz, lift * zUv * sz];
+          return [lift * (px * c - py * sn) * sz, lift * (px * sn + py * c) * sz, lift * zUv * sz];
         },
         size: u => 0.98 * windowBreadth(u) * highlight(u),
         alpha, p: { radius: 0.6, hole: -0.12, bloom: 0.35 },

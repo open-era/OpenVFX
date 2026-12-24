@@ -2,9 +2,6 @@ import { defineEffect } from '../../core/index.ts';
 import { drumLugs, drumPolish, drumShell, drumSkin } from '../../shapes/drumhead-tension.ts';
 import { drumContact } from '../../shapes/ambient-drumhead-tension-depth.ts';
 
-// The origin sits under the drum. Frame the midpoint of the default shell.
-const LIFT = 0.3;
-
 function smooth(x: number) {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
@@ -20,7 +17,7 @@ export default defineEffect({
     zh: ['鼓面绷紧', '拉紧鼓皮', '鼓膜张紧', '鼓面变平滑'],
   },
   events: ['hit.light'],
-  timing: 'once', duration: 1.6, center: [0, LIFT], extent: 2.1, extentMax: 3.9,
+  timing: 'once', duration: 1.6, extent: 2.4, extentMax: 3.9,
   kind: 'deform', objects: ['shell', 'keys'],
   elemental: true,
   params: {
@@ -59,13 +56,12 @@ export default defineEffect({
     const size = (u: number) => r * (0.8 + 0.2 * smooth(u / 0.1)) * (1 - smooth((u - 0.74) / 0.21));
     const pull = (u: number) => smooth((u - 0.075) / tighten);
     const frame = { tilt, depth, bolts: Math.round(bolts / 2) * 2 };
-    // The bearing edge, membrane and keys share a horizontal plane above the shell.
-    const at = (u: number): [number, number, number] => [0, depth * size(u), 0];
-    const head = { pos: at, facing: 'floor', size: [size, (u: number) => 1.2 * size(u)] } as const;
+    // The bearing edge, membrane and keys stay at the original play point; the shell hangs beneath them.
+    const head = { pos: [0, 0, 0] as [number, number, number], facing: 'floor', size: [size, (u: number) => 1.2 * size(u)] } as const;
     const footW = (u: number) => (0.85 * size(u)) / 0.82 * 1.16;
     const footH = (u: number) => (0.85 * tilt * size(u)) / 0.82 * 1.55;
     fx.shape(drumContact, {
-      name: 'shell', space: 'ground', pos: [0, 0, 0], size: [footW, footH] as const,
+      name: 'shell', facing: 'floor', pos: (u): [number, number, number] => [0, -depth * size(u), 0], size: [footW, footH] as const,
       color: 'secondary', color2: 'primary', glow: 0,
       p: {
         soft: (u: number) => 0.46 + 0.24 * (1 - pull(u)),
@@ -74,14 +70,14 @@ export default defineEffect({
       },
     });
     fx.mesh({ name: 'shell', size, color: 'core', color2: 'secondary', color3: 'accent',
-      geometry: { kind: 'lathe', segments: 32, profile: [[0.85, 0], [0.85, depth * 0.12]] },
+      geometry: { kind: 'lathe', segments: 32, profile: [[0.85, -depth], [0.85, -depth * 0.88]] },
       rim: 0.4, emissive: 0.08, fallback: 'none' });
     fx.mesh({ name: 'shell', size, color: 'secondary', color2: 'accent', color3: 'core',
-      geometry: { kind: 'lathe', segments: 32, profile: [[0.84, depth * 0.1],
-        [0.84, depth * 0.91], [0.85, depth]] }, rim: 0.24, emissive: 0.08, fallback: 'none' });
+      geometry: { kind: 'lathe', segments: 32, profile: [[0.84, -depth * 0.9],
+        [0.84, -depth * 0.09], [0.85, 0]] }, rim: 0.24, emissive: 0.08, fallback: 'none' });
     fx.mesh({ name: 'shell', size, color: 'core', color2: 'accent', color3: 'secondary',
       count: frame.bolts, variation: 0, radius: u => 0.84 * size(u), rot: -Math.PI / 2,
-      geometry: { kind: 'lathe', segments: 4, profile: [[0.017, 0], [0.017, depth]] },
+      geometry: { kind: 'lathe', segments: 4, profile: [[0.017, -depth], [0.017, 0]] },
       emissive: 0.1, fallback: 'none' });
     fx.shape(drumShell, { name: 'shell', ...head, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: frame });
     fx.shape(drumSkin, {

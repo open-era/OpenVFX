@@ -8,12 +8,6 @@ import type { Vec2 } from '../core/types.ts';
 /** Custom solid geometry passed to fx.mesh: [right, away, up] positions, zero-based triangle indices and normals. */
 type SolidGeometry = { kind: 'custom'; positions: number[]; indices: number[]; normals: number[] };
 
-/**
- * Height of the play's origin above the packed snow when the snow is at intensity 1, in effect units: the play is
- * grounded so its origin sits on the floor, and every layer is lifted by this amount while `center` is lifted with it
- * so the flat 2D projection keeps its exact place.
- */
-export const RACE_FLOOR_LIFT = 0.62;
 /** Depth across the scene of the extruded solid steel gantry slab, in effect units at intensity 1. */
 export const GANTRY_DEPTH = 0.4;
 /** How far each solid round lens stands proud of the gantry's front face, in effect units at intensity 1. */

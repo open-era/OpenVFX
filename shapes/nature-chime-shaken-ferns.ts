@@ -19,13 +19,13 @@ export const chimeTube = defineShape({
   float shine = exp(-((uv.x + 0.34) * (uv.x + 0.34)) / w);
   col = mix(col, c1, 0.82 * shine * (0.45 + 0.55 * cyl));
   float cap = smoothstep(0.66, 0.73, uv.y);
-  col = mix(col, mix(c2, c1, 0.3), cap * 0.72);
+  col = mix(col, mix(c2, c1, 0.55), cap * 0.78);
   float lip = 1.0 - smoothstep(0.0, 0.07, abs(uv.y - 0.66));
-  col = mix(col, c1, lip * 0.5);
+  col = mix(col, c1, lip * 0.6);
   float lineA = 1.0 - smoothstep(0.01, 0.035, abs(uv.y - 0.47));
   float lineB = 1.0 - smoothstep(0.01, 0.035, abs(uv.y - 0.39));
-  col = mix(col, c2, max(lineA, lineB) * 0.32);
-  float foot = smoothstep(-0.72, -0.92, uv.y);
+  col = mix(col, c1, max(lineA, lineB) * 0.45);
+  float foot = (1.0 - smoothstep(-0.92, -0.72, uv.y));
   col = mix(col, c2, foot * 0.45);
   col = mix(col, c1, 0.5 * foot * shine);
   return vec4(inked(col, d), fill(d));

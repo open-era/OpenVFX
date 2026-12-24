@@ -167,6 +167,7 @@ export default defineEffect({
   events: ['attack.shoot'],
   timing: 'once',
   duration: 0.44,
+  peakAgeSec: 0.08,
   extent: 1.6,
   center: [0.5, 0.25],
   // Single-parameter max reaches ~2.92 units; combined max (size 2.2, reach 1.6) stays inside 4.6.

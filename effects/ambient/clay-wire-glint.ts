@@ -2,9 +2,8 @@ import { clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
 import { clayWire } from '../../shapes/ambient-clay-wire-glint.ts';
 import { clayWireFloor } from '../../shapes/ambient-clay-wire-glint-depth.ts';
 
-// The joint stands upright above a floor through the effect origin, its centre at the half-height of the default
-// clay bank so the lower bank rests just over the floor. The effect's centre rises with it, so the 2D projection
-// of the same design stays where it was.
+// The joint stands upright in space centred on its original play point (no y lift), with a floor contact mark
+// lying horizontally below the lower clay bank so both 2D and 3D views stay aligned on the origin.
 const FLOOR = 1.08;
 
 export default defineEffect({
@@ -17,7 +16,7 @@ export default defineEffect({
     zh: ['黏土移开露出闪光的铁丝', '泥塑骨架反光', '黏土下的金属丝'],
   },
   events: ['hit.heavy'],
-  timing: 'once', duration: 1.8, extent: 1.65, extentMax: 2.15, center: [0, FLOOR],
+  timing: 'once', duration: 1.8, extent: 1.65, extentMax: 2.15,
   kind: 'glints', objects: ['clay', 'wire'],
   params: {
     radius: { default: 1.6, min: 1.15, max: 2.1, about: 'Half-size of the area being kneaded.' },
@@ -49,13 +48,13 @@ export default defineEffect({
       shine * (calm ? 0.55 : 0.34 + 0.66 * ease.smooth(clamp01(1 - Math.abs(u - 0.48) / 0.19))) };
     const section = (slice: number) => ({
       facing: 'upright' as const, size, rot,
-      pos: (u: number): [number, number, number] => [0, FLOOR, size(u) * slice * (0.135 + 0.018 * pressure(u))],
+      pos: (u: number): [number, number, number] => [0, 0, size(u) * slice * (0.135 + 0.018 * pressure(u))],
     });
     const grow = (u: number) => ease.outCubic(clamp01(u / 0.16)) * ease.smooth(clamp01((0.97 - u) / 0.2));
     // The upright joint stands over a floor contact mark: a soft clay shade under it, pressed with its grain, with the
     // gleam's light pooled and sliding across the floor as the opening travels.
     fx.shape(clayWireFloor, {
-      name: 'clay', space: 'ground', pos: [0, 0], size: [u => span * 1.02 * grow(u), u => span * 0.44 * grow(u)],
+      name: 'clay', facing: 'floor', pos: [0, -FLOOR, 0], size: [u => span * 1.02 * grow(u), u => span * 0.44 * grow(u)],
       rot: 0, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.36,
       p: { shift: reach, pressure, gap, grain, phase },
     });
@@ -73,7 +72,7 @@ export default defineEffect({
       name: 'clay', sprite: 'shard', at: 0.24, emit: 0.9,
       count: Math.max(1, Math.round(24 * fx.intensity)),
       life: [0.34, 0.58],
-      from3d: { shape: 'box', at: [0, FLOOR, 0], w: span * 1.44, h: span * 0.2, d: span * 0.46 },
+      from3d: { shape: 'box', at: [0, 0, 0], w: span * 1.44, h: span * 0.2, d: span * 0.46 },
       speed: [0.1 * span, 0.48 * span], drag: 1.5,
       gravity: 2.2 * span * (calm ? 0.55 : 1),
       flow: { strength: (calm ? 0.03 : 0.11) * span, scale: 0.55, scroll: 1.4, z: (calm ? 0.03 : 0.14) * span },
@@ -88,7 +87,7 @@ export default defineEffect({
       name: 'gleam', sprite: 'spark', at: 0.3, emit: 0.84,
       count: Math.max(1, Math.round(34 * fx.intensity)),
       life: [0.3, 0.54],
-      from3d: { shape: 'box', at: [0, FLOOR, 0], w: span * 1.16, h: span * 0.18, d: span * 0.4 },
+      from3d: { shape: 'box', at: [0, 0, 0], w: span * 1.16, h: span * 0.18, d: span * 0.4 },
       speed: [0.08 * span, 0.44 * span], drag: 1.8,
       gravity: 0.9 * span * (calm ? 0.4 : 1),
       flow: { strength: (calm ? 0.02 : 0.09) * span, scale: 0.48, scroll: 1.8, z: (calm ? 0.02 : 0.12) * span },
@@ -99,7 +98,7 @@ export default defineEffect({
     });
     // The gleam lights the scene around the joint while the seam is open (glow kind pairs its light with the artwork).
     fx.light({
-      name: 'gleam', pos: [0, FLOOR], color: 'accent', radius: span * 2.4,
+      name: 'gleam', pos: [0, 0], color: 'accent', radius: span * 2.4,
       intensity: (u: number) => 1.5 * pressure(u) * (calm ? 0.55 : 1),
     });
     fx.sound('hit', { at: 0.23, volume: 0.16, pitch: 0.68 });

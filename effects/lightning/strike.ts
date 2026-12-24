@@ -129,6 +129,7 @@ export default defineEffect({
   events: ['strike.lightning', 'spell.lightning', 'weather.thunder'],
   timing: 'once',
   duration: 0.8,
+  peakAgeSec: 0.14,
   // The strike point is the origin and the bolt stands above it, so the picture is centred part-way up the bolt.
   extent: 3.9,
   // At height 8 the bolt reaches 6.9 units from that centre.

@@ -5,12 +5,8 @@ type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 type Role = NonNullable<MeshSpec['color']>;
 
 const BOAT_K = 0.43;
-/** Flat 2D hosts project meshes from an elevated camera: height scales by sqrt(3/4) and away adds half up. */
+/** Flat 2D hosts project meshes from an elevated camera: height scales by sqrt(3/4). */
 const FLAT_VERTICAL = Math.sqrt(0.75);
-/** Lift of the whole diorama above the floor plane in 3D; the effect centre cancels it in 2D framing. */
-const LIFT = 0.515;
-/** Away offset that keeps the flat 2D projection of the solid boat exactly at the drawing's place. */
-const AWAY = 2 * (1 - FLAT_VERTICAL) * LIFT;
 
 function ramp(x: number): number {
   const t = Math.max(0, Math.min(1, (x + 0.19) / 0.3));
@@ -83,23 +79,23 @@ function passage(fx: Builder, calm: boolean) {
   const frame = { dur: 2.8, size };
   fx.shape(riverMist, {
     ...frame, name: 'fog', color: 'accent', color2: 'core', color3: 'primary',
-    pos: [0, LIFT, -AWAY],
+    pos: [0, 0, 0],
     p: { ...optics, depth: fog, drift: (u: number) => u * current * motion },
   });
-  // The glints are the water surface in front of the boat: they lie flat on the floor plane.
+  // The glints are the water surface in front of the boat: they lie flat at the waterline.
   fx.shape(riverGlints, {
-    ...frame, name: 'ripples', color: 'secondary', color2: 'primary', color3: 'core', space: 'ground',
-    pos: [0, LIFT, 0.01],
+    ...frame, name: 'ripples', color: 'secondary', color2: 'primary', color3: 'core', facing: 'floor',
+    pos: [0, 0, 0],
     p: { rows: ripples, phase: (u: number) => u * current * 3 * motion, reach: front },
   });
   const boatSize = (u: number) => size(u) * 0.43 * boat;
   boatSolids(boat).forEach((part, i) => {
     fx.mesh({
-      dur: 2.8, name: 'boat', geometry: part.geometry, size: boatSize, pos: [0, AWAY, LIFT],
+      dur: 2.8, name: 'boat', geometry: part.geometry, size: boatSize, pos: [0, 0, 0],
       color: part.color, color2: part.color2, color3: part.color3, rim: 0.4, emissive: 0,
       fallback: i === 0 ? { shape: riverLaunch, spec: {
         dur: 2.8,
-        pos: (u: number): [number, number] => [size(u) * (-0.21 - 0.24 * boat), size(u) * (0.09 + bob(u)) + LIFT],
+        pos: (u: number): [number, number] => [size(u) * (-0.21 - 0.24 * boat), size(u) * (0.09 + bob(u))],
         size: boatSize,
         color: 'secondary', color2: 'accent', color3: 'core',
       } } : 'none',
@@ -108,7 +104,7 @@ function passage(fx: Builder, calm: boolean) {
   const beamRadius = (u: number) => Math.max(0.28, 0.16 + 0.55 * front(u), 0.1 + front(u) * (spread + 0.24));
   fx.shape(riverLamp, {
     ...frame, name: 'beam', color: 'primary', color2: 'accent', color3: 'core', glow: 0.28,
-    pos: (u: number): [number, number, number] => [size(u) * (front(u) * 0.5 - 0.21), size(u) * (0.09 + bob(u)) + LIFT, -AWAY],
+    pos: (u: number): [number, number, number] => [size(u) * (front(u) * 0.5 - 0.21), size(u) * (0.09 + bob(u)), 0],
     size: (u: number) => size(u) * beamRadius(u),
     p: { radius: beamRadius, slope: optics.slope, spread, reach: front, heat: keys([0, 0.1], [0.1, 0.35], [0.2, 1.2], [0.36, 1], [0.77, 1], [0.96, 0]) },
   });
@@ -125,7 +121,7 @@ export default defineEffect({
     zh: ['船灯驱散江雾', '探照灯穿透河面浓雾', '河上渔船灯光', '水面灯光倒影'],
   },
   events: ['spawn'],
-  timing: 'once', duration: 2.8, extent: 2.4, center: [0, LIFT],
+  timing: 'once', duration: 2.8, extent: 2.4,
   kind: 'lightcast', objects: ['boat'],
   params: {
     reach: { default: 1.02, min: 0.66, max: 1.15, about: 'How far the beam cuts into the mist.' },

@@ -23,7 +23,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'loop', duration: 3, release: 0.5,
-  center: [0, 1.385], extent: 2.02, extentMax: 2.4,
+  center: [0, 0.66], extent: 2.02, extentMax: 2.4,
   kind: 'glow', objects: ['bowl'],
   params: {
     count: { default: 7, min: 3, max: 9, about: 'How many beads of soup hang over the bowl.' },
@@ -47,26 +47,25 @@ export default defineEffect({
     const n = Math.max(1, Math.min(beads.length, Math.round(count * fx.intensity)));
     const soft = fx.look.edge > 0.2;
     const start = fx.rand.range(0, period);
-    // The table the bowl stands on lies through the effect origin: the soup surface is FOOT_HEIGHT bowl-sizes above
-    // it, and the drops and their glow float relative to that surface as before.
-    const floor = FOOT_HEIGHT * bowlSize;
+    // The soup surface stays at the effect origin; the bowl foot and its table glow sit FOOT_HEIGHT bowl-sizes below.
+    const footY = -FOOT_HEIGHT * bowlSize;
     const bowlOn = !fx.partOff('bowl');
     // The floor mark under the bowl: warm soup light spilled on the table, the bowl's contact shadow and a ring
-    // rippling outward with the soup. It lies flat on the ground; the bowl and drops stand upright above it.
+    // rippling outward with the soup. It lies flat below the bowl foot; the bowl and drops stand upright above it.
     fx.shape(soupTablePool, {
-      name: 'glow', space: 'ground', pos: [0, 0], size: [1.26 * bowlSize, 0.44 * bowlSize], dur: 3, close,
+      name: 'glow', facing: 'floor', pos: [0, footY, 0], size: [1.26 * bowlSize, 0.44 * bowlSize], dur: 3, close,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { shadow: bowlOn ? 1 : 0, ripple: u => 0.5 + 0.5 * Math.sin(period * u * 2 + start + 1.1) },
     });
     const ripple = (u: number) => 0.115 * Math.sin(period * u * 2 + start);
-    const pottery = { name: 'bowl', size: bowlSize, pos: [0, 0, floor], dur: 3, close, emissive: 0, rim: 0.16 } as const;
+    const pottery = { name: 'bowl', size: bowlSize, pos: [0, 0, 0], dur: 3, close, emissive: 0, rim: 0.16 } as const;
     // Shrink every section about the lip so the soup and pottery stay together on release.
     const turn = (profile: [number, number][]) => ({ kind: 'lathe' as const, segments: 24,
       profile: profile.map(([r, h]): [number, number] => [r, h - FOOT_HEIGHT]),
     });
     fx.mesh({ ...pottery, color: 'secondary', color2: 'secondary', color3: 'accent',
       geometry: turn([[0.35, 0], [0.37, 0.025], [0.37, 0.134]]),
-      fallback: { shape: soupBowl, spec: { name: 'bowl', size: bowlSize, pos: [0, floor - 0.18 * bowlSize], dur: 3, close,
+      fallback: { shape: soupBowl, spec: { name: 'bowl', size: bowlSize, pos: [0, -0.18 * bowlSize], dur: 3, close,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ripple } } },
     });
     fx.mesh({ ...pottery, color: 'accent', color2: 'secondary', color3: 'accent', fallback: 'none',
@@ -76,7 +75,7 @@ export default defineEffect({
       geometry: turn([[0.792, 0.43], [0.849, 0.56], [0.86, 0.625], [0.89, 0.65], [0.85, 0.683]]),
     });
     fx.shape(soupBowl, {
-      name: 'bowl', size: bowlSize, pos: [0, floor, 0], dur: 3, close,
+      name: 'bowl', size: bowlSize, pos: [0, 0, 0], dur: 3, close,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ripple, surfaceOnly: 1 },
     });
@@ -85,7 +84,7 @@ export default defineEffect({
       const phase = start + i * 2.38;
       const angle = (u: number) => period * u + phase;
       const x = (u: number) => sx * spread + 0.58 * bob * Math.cos(angle(u));
-      const y = (u: number) => floor + sy * height + bob * Math.sin(angle(u));
+      const y = (u: number) => sy * height + bob * Math.sin(angle(u));
       const size = radius * fraction;
       const p = {
         wobble: (u: number) => wobble * Math.sin(2 * angle(u) + 0.6),
@@ -117,11 +116,11 @@ export default defineEffect({
     }
     // The glowing broth lights the table around it: one light at the soup surface and one among the hovering drops.
     fx.light({
-      name: 'glow', color: 'primary', pos: [0, floor + 0.12 * bowlSize], radius: 2.4 * bowlSize,
+      name: 'glow', color: 'primary', pos: [0, 0.12 * bowlSize], radius: 2.4 * bowlSize,
       intensity: u => 1.05 + 0.3 * Math.sin(period * u * 2 + start),
     });
     fx.light({
-      name: 'glow', color: 'accent', pos: [0, floor + 1.15 * height], radius: 1.8 * height,
+      name: 'glow', color: 'accent', pos: [0, 1.15 * height], radius: 1.8 * height,
       intensity: u => 0.52 + 0.12 * Math.cos(period * u * 2 + start),
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0]);

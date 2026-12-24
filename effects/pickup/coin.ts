@@ -15,6 +15,7 @@ export default defineEffect({
   events: ['pickup.coin', 'pickup.gem', 'score.gain'],
   timing: 'once',
   duration: 0.9,
+  peakAgeSec: 0.28,
   extent: 1.9,
   // At rise 3 the number floats up to about 3.6 units.
   extentMax: 3.6,

@@ -10,10 +10,6 @@ type Param = 'slotCount' | 'glowWarmth' | 'bobHeight' | 'selectedSlot' | 'shelfW
 const PERIOD = 2;
 const RELEASE = 0.65;
 const GONE = 0.78;
-// The solid shelf and tokens make the play a grounded one: three.js hosts stand its origin on the floor and
-// draw solid meshes against it. Lifting the whole keepsake display (and its declared centre) by LIFT keeps it
-// hovering clear of the floor there while every 2D host frames and draws the unchanged picture.
-const LIFT = 1.0;
 
 // Flat 2D hosts tilt a ground solid 30 degrees, projecting its height by cos 30 (0.866) while a shape keeps full
 // height. Placing a solid's away coordinate at FLAT_DROP times its centre height lands that centre on the painted
@@ -101,8 +97,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
 
   // Shelf: a beveled wooden board extruded from its front outline, with two corbel brackets under it.
   const shelfHalfH = 0.44 * k;
-  const shelfYL = shelfY + LIFT;
-  const shelfZ = -FLAT_DROP * shelfYL;
+  const shelfZ = -FLAT_DROP * shelfY;
   const shelfDepth = 0.34 * k;
   const shelfCardZ = shelfZ + shelfDepth / 2 + 0.015 * k;
   const wShelf = Math.max(edge * 0.12 * 0.3,
@@ -124,7 +119,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       kind: 'extrude', outline: boxOutline(corbelHx, corbelHy, side * corbelCx, corbelCy),
       depth: 0.24 * k, bevel: Math.min(0.12 * 0.24 * k, 0.3 * Math.min(corbelHx, corbelHy)),
     } : null;
-  const shelfPos: Vec3 = [0, FLAT_DROP * shelfYL, shelfYL];
+  const shelfPos: Vec3 = [0, FLAT_DROP * shelfY, shelfY];
   if (shelfPlankGeom) {
     fx.mesh({
       name: 'shelf', geometry: shelfPlankGeom, size: 1, pos: shelfPos, variation: 0, close: shelfClose,
@@ -154,8 +149,8 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
   const radiusBase = Math.min(Math.min(0.32, 0.25 * tokS), maxCellR);
   const bobWave = (u: number): number => -0.3 + Math.min(0.68, bobUv * (0.78 + 0.22 * Math.sin(u * TAU)));
   const cyRef = -0.3 + Math.min(0.68, bobUv * 0.56);
-  const yRest = tokensCenterY + LIFT - 0.3 * tokensQuadH;
-  const ySelRef = tokensCenterY + LIFT + cyRef * tokensQuadH;
+  const yRest = tokensCenterY - 0.3 * tokensQuadH;
+  const ySelRef = tokensCenterY + cyRef * tokensQuadH;
   const zRest = -FLAT_DROP * yRest;
   const zSel = -FLAT_DROP * ySelRef;
   // The painted faces sit just in front of the solid front faces. Depth goes back from there so the medallions
@@ -207,7 +202,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       const cy = bobWave(sample / 32);
       const b = Math.asin(clampNum((cy - cyRef) * tokensQuadH / V, -1, 1));
       const cb = Math.cos(b), sb = Math.sin(b);
-      const py = tokensCenterY + LIFT + cy * tokensQuadH;
+      const py = tokensCenterY + cy * tokensQuadH;
       for (const [ox, oy] of octs) {
         if (fit) {
           const gx = -V + ox * r;
@@ -241,7 +236,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
     name: 'slotGlow',
     pos: (u): Vec3 => {
       const hover = calm ? 0 : 0.22 * Math.sin(u * TAU) * bobUv * tokensQuadH;
-      return [selX, selRestY + LIFT + hover, haloZ];
+      return [selX, selRestY + hover, haloZ];
     },
     facing: 'upright',
     size: haloSize,
@@ -262,7 +257,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'slotGlow',
     color: 'accent',
-    pos: [selX, selRestY + LIFT],
+    pos: [selX, selRestY],
     intensity: (u) => (0.85 + 0.35 * (calm ? 0.5 : Math.cos(u * TAU))) * warmth,
     radius: 2.6 * (0.75 + 0.25 * warmth),
     close: { alpha: keys([0, 1], [0.25, 1.5], [GONE, 0]) },
@@ -271,7 +266,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
   // 2. Beveled wooden shelf with glowing recessed slots directly beneath every keepsake token.
   fx.shape(keepsakeShelf, {
     name: 'shelf',
-    pos: [0, shelfY + LIFT, shelfCardZ],
+    pos: [0, shelfY, shelfCardZ],
     facing: 'upright',
     size: [shelfQuadW, 0.44 * k],
     color: 'secondary',
@@ -292,7 +287,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
   // 3. Faceted keepsake medallions sitting along the shelf; the selected token hovers higher and pulses steadily.
   fx.shape(keepsakeTokens, {
     name: 'tokens',
-    pos: [0, tokensCenterY + LIFT, tokenCardZ],
+    pos: [0, tokensCenterY, tokenCardZ],
     facing: 'upright',
     size: [tokensQuadW, tokensQuadH],
     color: 'primary',
@@ -319,7 +314,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       when: 'stop',
       at: 0.03,
       dur: RELEASE * 0.64,
-      pos: [selX, selRestY + LIFT + 0.14, ringZ],
+      pos: [selX, selRestY + 0.14, ringZ],
       facing: 'upright',
       size: (0.72 + 0.25 * warmth) * k,
       color: 'accent',
@@ -333,7 +328,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       when: 'stop',
       at: 0.03,
       dur: RELEASE * 0.64,
-      pos: [selX, selRestY + LIFT + 0.14, ringZ],
+      pos: [selX, selRestY + 0.14, ringZ],
       facing: 'upright',
       size: (0.72 + 0.25 * warmth) * k,
       color: 'accent',
@@ -351,7 +346,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       rate: fx.p.moteRate * fx.intensity,
       life: [0.35, 0.5],
-      from: { shape: 'disc', r: 0.28 * tokS, at: [selX, selRestY + LIFT] },
+      from: { shape: 'disc', r: 0.28 * tokS, at: [selX, selRestY] },
       depthOffset: (p) => 0.08 + (p.r[3] - 0.5) * 0.5 * (0.3 + 0.7 * p.u),
       dir: Math.PI / 2,
       spread: calm ? 0.45 : 0.85,
@@ -375,7 +370,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(4, fx.p.moteRate * 0.75 * k),
       emit: 0.06,
       life: [0.22, 0.38],
-      from: { shape: 'disc', r: 0.2, at: [selX, selRestY + LIFT + 0.1] },
+      from: { shape: 'disc', r: 0.2, at: [selX, selRestY + 0.1] },
       depthOffset: (p) => 0.1 + (p.r[3] - 0.5) * 0.6,
       dir: Math.PI / 2,
       spread: 1.6,
@@ -398,7 +393,7 @@ function keepsakeShelfGlow(fx: Fx<Param>, calm: boolean): void {
       sprite: 'shard',
       rate: fx.p.dustRate * fx.intensity,
       life: [0.6, 1.0],
-      from: { shape: 'box', w: shelfW * 0.9, h: 0.5, at: [0, LIFT + 0.15] },
+      from: { shape: 'box', w: shelfW * 0.9, h: 0.5, at: [0, 0.15] },
       depthOffset: (p) => 0.15 + (p.r[3] - 0.5) * 0.7,
       dir: -Math.PI / 2,
       spread: 1.4,
@@ -438,10 +433,10 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: 0.2,
-  extent: 1.92,
+  extent: 2.05,
   // At max shelfWidth 3.8, glowWarmth 1.85 and bobHeight 1.85, the shelf, lifted halo and rising motes stay inside 3.6 units.
   extentMax: 3.65,
-  center: [0, 0.1 + LIFT],
+  center: [0, 0.1],
   elemental: true,
   source: 'cloud-save-upload/save-slot-keepsake-glow',
   params: {

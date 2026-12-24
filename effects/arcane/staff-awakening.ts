@@ -6,8 +6,8 @@ function step(a: number, b: number, u: number) {
   return t * t * (3 - 2 * t);
 }
 
-// The staff stands on the floor through the effect origin: its foot rests at y = 0 and its crown rises above it.
-// `center` lifts the declared square with the artwork so the 2D projection reads where it always did.
+// The staff keeps its original play origin (no y lift): depth goes into z and the horizontal pool lies beneath
+// its foot at -CY, while the solid mesh and shaders share the same origin.
 const DUR = 1.8;
 const CY = 1.36;
 // The staff turns about its own vertical axis in space: more side-on at rest, a three-quarter view when awake.
@@ -28,7 +28,6 @@ export default defineEffect({
   duration: DUR,
   extent: 1.65,
   extentMax: 1.65,
-  center: [0, CY],
   kind: 'pathpulse',
   objects: ['staff'],
   elemental: true,
@@ -58,15 +57,15 @@ export default defineEffect({
     const yaw = (u: number) => YAW_AWAKE + (YAW_REST - YAW_AWAKE) * (1 - rise(u));
     const bob = (u: number) => 0.035 * Math.sin(Math.PI * step(0.32, 0.72, u));
     const ring = shaft * 1.42;
-    // Height of the staff's butt ring above the floor: 0 while it rests, `lift` once awake.
+    // Height of the staff's centre relative to its play origin: rests with its butt at -CY, then rises by `lift`.
     const clearance = (u: number) => lift * rise(u) + bob(u) + Math.abs(Math.sin(tilt(u))) * ring;
-    const baseY = (u: number) => 1.075 * Math.cos(tilt(u)) + clearance(u);
+    const baseY = (u: number) => 1.075 * Math.cos(tilt(u)) + clearance(u) - CY;
     const footX = (u: number) => -1.075 * Math.sin(tilt(u));
     const heat = (u: number) => step(0.14, warmup + 0.04, u);
     const crownLight = (u: number) => ignite(u) * (1 - 0.58 * step(warmup + 0.12, 0.85, u));
-    const at = (u: number): [number, number] => [0, CY * k * sizeScale(u)];
-    const atZ = (zOff: number) => (u: number): [number, number, number] => [0, CY * k * sizeScale(u), zOff * k * sizeScale(u)];
-    const body = { tilt, yaw, base: baseY, origin: CY, shaft, gem, heat };
+    const at: [number, number] = [0, 0];
+    const atZ = (zOff: number) => (u: number): [number, number, number] => [0, 0, zOff * k * sizeScale(u)];
+    const body = { tilt, yaw, base: baseY, origin: 0, shaft, gem, heat };
     fx.mesh({
       name: 'staff', dur: DUR, geometry: wakingStaffSolid(shaft, gem),
       size: (u: number) => k * sizeScale(u),
@@ -94,15 +93,15 @@ export default defineEffect({
     // light. It shares the 'radiance' part so the named parts stay the same.
     const contact = (u: number) => 1 - step(0.09, 0.36, clearance(u));
     fx.shape(staffGroundGlow, {
-      name: 'radiance', dur: DUR, space: 'ground', glow: 0.55,
-      pos: (u: number): [number, number] => [footX(u) * k * sizeScale(u), 0],
+      name: 'radiance', dur: DUR, facing: 'floor', glow: 0.55,
+      pos: (u: number): [number, number, number] => [footX(u) * k * sizeScale(u), -CY * k * sizeScale(u), 0],
       size: [(u: number) => 0.62 * k * sizeScale(u), (u: number) => 0.31 * k * sizeScale(u)],
       color: 'accent', color2: 'primary', color3: 'secondary',
       p: { glow: crownLight, heat, contact },
     });
     // A light at the waking crown sends its spill onto the lit floor around the staff.
     fx.light({
-      name: 'radiance', color: 'accent', pos: [-0.08 * k, 2.34 * k], radius: 2.6 * k,
+      name: 'radiance', color: 'accent', pos: [-0.08 * k, (2.34 - CY) * k], radius: 2.6 * k,
       intensity: keys([0, 0], [Math.max(0.06, warmup - 0.04), 0.12], [warmup + 0.05, 1.15], [0.82, 0.72], [0.95, 0]),
     });
     // Flecks are real motes shed from the crown into the air around it: a spatial field launched radially from the

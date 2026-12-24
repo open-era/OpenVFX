@@ -2,9 +2,8 @@ import { defineEffect } from '../../core/index.ts';
 import { auricle } from '../../shapes/amber-auricle.ts';
 import { earPool } from '../../shapes/light-amber-ear-veins-depth.ts';
 
-/** The ear pair stands upright with its lobes resting just above the ground mark. */
-const LIFT = 0.86;
-/** Footprint of the ground pool as a share of the ear pair's half-size. */
+/** Footprint of the horizontal light pool cast beneath the ear lobes as a share of the ear pair's half-size. */
+const POOL_Y = -0.625;
 const POOL_W = 1;
 const POOL_D = 0.46;
 
@@ -20,7 +19,7 @@ export default defineEffect({
   events: ['enemy.alert'],
   kind: 'branch', objects: ['ears', 'helix'],
   timing: 'sustained', duration: 2, release: 0.45,
-  extent: 2.2, extentMax: 3.6, center: [0, 1.25],
+  extent: 2.2, extentMax: 3.6,
   params: {
     radius: { default: 2, min: 1.3, max: 2.6, about: 'Half span of the pair including the space around the tips.' },
     spacing: { default: 0.49, min: 0.41, max: 0.54, about: 'Distance of each ear from the centre in radii.' },
@@ -48,7 +47,7 @@ export default defineEffect({
     // Split the pair into two splayed upright ears with stacked cartilage, veins and rolled rim layers in space.
     const earAt = (side: -1 | 1, layerZ: number) => ({
       ...common,
-      pos: [side * (0.5 * size + layerZ * 0.42 * size), LIFT * size, layerZ * 0.908 * size] as [number, number, number],
+      pos: [side * (0.5 * size + layerZ * 0.42 * size), 0, layerZ * 0.908 * size] as [number, number, number],
       facing: [side * 0.42, 0, 0.908] as [number, number, number],
     });
     // Beat envelope of the pulse at the lobes, driving the ground pool, the light and the motes.
@@ -72,9 +71,10 @@ export default defineEffect({
         p: { ...half, layer: 2 }, glow: 0.56,
       });
     }
-    // Ground pool of the warm light the glowing vessels cast beneath the ears, pulsing outward with the beat.
+    // Horizontal pool of the warm light the glowing vessels cast beneath the ears, pulsing outward with the beat.
     fx.shape(earPool, {
-      name: 'veins', space: 'ground', dur: 2,
+      name: 'veins', facing: 'floor', dur: 2,
+      pos: [0, POOL_Y * size, 0],
       size: [size * POOL_W, size * POOL_D],
       color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
       alpha: 1, glow: 0.5,
@@ -85,7 +85,7 @@ export default defineEffect({
       name: 'veins', sprite: 'mote',
       rate: p.forks * 4.2 * fx.intensity,
       life: [0.7, 1.25],
-      from3d: { shape: 'box', at: [0, LIFT * size + 0.02 * size, 0], w: 1.9 * size, h: 1.35 * size, d: 0.85 * size },
+      from3d: { shape: 'box', at: [0, 0.02 * size, 0], w: 1.9 * size, h: 1.35 * size, d: 0.85 * size },
       speed: [0.05, 0.3], gravity: -0.32, drag: 0.85, dragZ: 1.0,
       flow: { strength: 0.16, scale: 0.7, scroll: 0.8, z: 0.24 },
       size: [0.022 * size, 0.045 * size],
@@ -99,7 +99,7 @@ export default defineEffect({
       name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold',
       radius: 2.2 * size,
       intensity: (u: number) => 0.6 + 1.4 * surgeNow * beat(u),
-      pos: [0, LIFT * size + 0.18 * size],
+      pos: [0, 0.18 * size],
     });
     fx.sound('sparkle', { volume: 0.2 });
   },

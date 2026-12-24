@@ -20,7 +20,7 @@ export default defineEffect({
     zh: ['收缩冲击预警地裂', '砸地倒计时', '向内收拢的警示圈', '落点地面开裂'],
   },
   events: ['hit.heavy'],
-  timing: 'once', duration: 1.6, elemental: true,
+  timing: 'once', duration: 1.6, peakAgeSec: 0.55, elemental: true,
   extent: 2.45, extentMax: 3.45,
   kind: 'rings', objects: [],
   params: {

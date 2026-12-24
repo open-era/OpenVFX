@@ -13,7 +13,7 @@ export default defineEffect({
     zh: ['黄铜环在斗篷下翻滚', '金属圆环滚入披风下', '斗篷下摆掀起', '铜环摇晃倒下'],
   },
   events: ['item.drop'],
-  timing: 'once', duration: 1.5, extent: 1.65, extentMax: 2.1, center: [0, 0.94],
+  timing: 'once', duration: 1.5, extent: 1.65, extentMax: 2.1,
   kind: 'rings', objects: ['cloak'],
   params: {
     radius: { default: 0.56, min: 0.42, max: 0.72, about: 'Radius of the moving hoop in units.' },
@@ -47,7 +47,8 @@ export default defineEffect({
     const angle = (u: number) => (calm ? 0.3 : turns) * TAU * roll(u) + 0.25 * Math.sin(phase);
     const x = (u: number) => k * travel * (roll(u) - 0.54) * (calm ? 0.32 : 1);
     const size = (u: number) => k * radius * open(u) / 0.78;
-    // The floor lies at local y = 0: the contact mark is laid on it and the hoop and cloak stand above it.
+    // The floor lies at its original y = -0.94 * k so the play point stays at the effect origin.
+    const ground = -0.94 * k;
     // The brass hoop is a real torus tumbling in space: launched under the hem on a drag-limited gravity arc
     // it rises to roll upright, then tips onto its side and settles flat on the floor as it shrinks out. Its
     // heading turns as it travels: the torus rides a huge arc around an anchor behind it, so its ground roll
@@ -87,20 +88,20 @@ export default defineEffect({
       return { rot: Math.atan2(c1y, c1x), depth: Math.max(0.12, Math.min(1.4, l0 / l1)) };
     };
     fx.shape(disc, {
-      name: 'contact', space: 'ground', dur, pos: u => [x(u), 0],
+      name: 'contact', facing: 'floor', dur, pos: u => [x(u), ground, 0],
       size: [u => size(u) * (0.78 + 0.38 * settle(u)), u => size(u) * (0.2 + 0.32 * settle(u))],
       color: 'dark', color2: 'secondary', glow: 0, p: { radius: 0.88, hole: -0.1, bloom: 0 },
     });
     fx.mesh({
       name: 'hoop', geometry: 'ring3', dur,
-      pos: [0, ANCHOR, 0], radius: reach, rot: yaw, tilt: u => elev(u) - spin * u * dur,
+      pos: [0, ANCHOR, ground], radius: reach, rot: yaw, tilt: u => elev(u) - spin * u * dur,
       size: hoopR, lift: LIFT, gravity: GRAV, drag: DRAG, spin,
       color: fx.recoloured('hoop') ? 'primary' : 'gold', color2: 'core', color3: 'secondary',
       rim: 0.55, emissive: 0, variation: 0,
       fallback: {
         shape: rollingBrass,
         spec: {
-          name: 'hoop', dur, pos: u => [x(u), 0.8660254 * height(u)], size, rot: u => proj(u).rot,
+          name: 'hoop', dur, pos: u => [x(u), ground + 0.8660254 * height(u)], size, rot: u => proj(u).rot,
           color: fx.recoloured('hoop') ? 'primary' : 'gold', color2: 'core', color3: 'secondary', glow: 0,
           p: { gauge, depth: u => proj(u).depth, phase: u => phase + angle(u) },
         },
@@ -109,7 +110,7 @@ export default defineEffect({
     fx.shape(sweepingCloakDepth, {
       name: 'cloak', dur, pos: u => {
         const cover = 1 - unfold(u);
-        return [cover * x(u), k * (1.28 - 0.28 * settle(u)) * unfold(u)];
+        return [cover * x(u), ground + k * (1.28 - 0.28 * settle(u)) * unfold(u)];
       },
       size: [u => spread * k * unfold(u), u => k * 1.22 * unfold(u)],
       color: 'secondary', color2: 'accent', color3: fx.recoloured('cloak') ? 'primary' : 'gold', glow: 0,

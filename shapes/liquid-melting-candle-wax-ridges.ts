@@ -2,16 +2,14 @@ import { defineShape } from '../core/define.ts';
 
 /** Reciprocal of the flat hosts' ground plane foreshortening (cos 30°). */
 export const WAX_LIFT = 1 / Math.sqrt(0.75);
-/** Lowest uv.y of the wax pillar drawing, used to put its foot on the floor. */
-const UV_FOOT = 0.895;
+/** Lowest uv.y of the wax pillar drawing, used to place its contact shadow under the foot. */
+export const UV_FOOT = 0.895;
 /** Mid-height of the wax pillar drawing in uv.y. */
 const UV_MID = -0.02;
-/** Frame height the play is centred on, matching the pillar centre in the flat view. */
-export const WAX_CENTER_Y = 1.11;
-/** World height of a uv.y point on the pillar or a rib, in local units before `size`. */
-export const waxZ = (uvY: number, height: number): number => (uvY + UV_FOOT) * height * WAX_LIFT;
+/** World height of a uv.y point on the pillar or a rib, centred on the play origin. */
+export const waxZ = (uvY: number, height: number): number => uvY * height * WAX_LIFT;
 /** World height of the pillar's vertical centre. */
-export const waxCenter = (height: number): number => (UV_MID + UV_FOOT) * height * WAX_LIFT;
+export const waxCenter = (height: number): number => UV_MID * height * WAX_LIFT;
 /** World top of the pillar at the middle of its dome. */
 export const waxTop = (height: number): number => waxZ(0.855, height);
 
@@ -91,7 +89,7 @@ export function waxFlameSolid(height: number, flameSize: number) {
   const samples = [-0.68, -0.635, -0.54, -0.4, -0.22, -0.02, 0.18, 0.38, 0.55, 0.68, 0.77, 0.815];
   const profile: Pt[] = samples.map((uy) => [
     flameRadius(uy) * 0.54 * flameSize,
-    (posY + uy * flameSize + WAX_CENTER_Y) * WAX_LIFT - waxCenter(height),
+    (posY + uy * flameSize) * WAX_LIFT - waxCenter(height),
   ]);
   return { kind: 'lathe' as const, profile, segments: 12 };
 }
@@ -100,7 +98,7 @@ export function waxFlameSolid(height: number, flameSize: number) {
 export function waxWickSolid(height: number, flameSize: number) {
   const posY = height * 0.7 + 0.92 * flameSize;
   const r = 0.045 * flameSize;
-  const zAt = (uy: number): number => (posY + uy * flameSize + WAX_CENTER_Y) * WAX_LIFT - waxCenter(height);
+  const zAt = (uy: number): number => (posY + uy * flameSize) * WAX_LIFT - waxCenter(height);
   return { kind: 'lathe' as const, profile: [[r, zAt(-0.95)], [r, zAt(-0.37)]] as Pt[], segments: 8 };
 }
 

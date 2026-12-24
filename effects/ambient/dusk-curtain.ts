@@ -4,14 +4,12 @@ import { duskCurtainLight, duskCurtainShadow } from '../../shapes/ambient-dusk-c
 
 const step = (t: number) => ease.smooth(Math.max(0, Math.min(1, t)));
 
-// The window stands over a floor at the effect origin: its lower pane edge (shape uv -0.88) rests a sill above the
-// floor, so the upright scene stays above its floor marks in 3D. The effect's centre rises with it, keeping the 2D
-// projection the picture it was.
+// The window stays centred on the play origin; its lower pane edge (shape uv -0.88) rests a sill above the
+// horizontal floor marks lying in front of the wall base.
 const SILL = 0.06;
 const PANE_BOTTOM = 0.88;
-const CENTER_Y = PANE_BOTTOM * 1.63 + SILL;
-// Floor marks lie on the ground in front of the wall base (z = 0): a strip 0.5 units deep toward the room.
-const FLOOR_Z = -0.23;
+// Floor marks lie horizontally in front of the wall base (z > 0 toward the room): a strip 0.5 units deep.
+const FLOOR_Z = 0.23;
 const FLOOR_D = 0.25;
 
 export default defineEffect({
@@ -22,7 +20,7 @@ export default defineEffect({
     zh: ['黄昏时缓缓垂下的布边', '夕阳下放下窗帘', '暮色中的帘摆', '落日余晖被布帘遮住'],
   },
   events: ['scene.change'], timing: 'once', duration: 2.6,
-  kind: 'peel', objects: ['horizon', 'velvet', 'braid', 'drops'], extent: 2, extentMax: 2.5, center: [0, CENTER_Y],
+  kind: 'peel', objects: ['horizon', 'velvet', 'braid', 'drops'], extent: 2, extentMax: 2.5,
   params: {
     span: { default: 2, min: 1.4, max: 2.5, about: 'Half-width of the window in units.' },
     height: { default: 1.63, min: 1.25, max: 2.1, about: 'Half-height of the sunset and hanging cloth in units.' },
@@ -48,12 +46,12 @@ export default defineEffect({
     const travel = (u: number) => (calm ? 0.39 : 0) + (calm ? 0.61 : 1) * step((u - 0.055) / descent);
     const gust = (u: number) => calm ? 0 : 0.035 * Math.sin(phase + 9 * u) * (1 - 0.78 * travel(u));
     const close = (u: number) => step((u - 0.77) / 0.21);
-    const lift = PANE_BOTTOM * height * k + SILL;
+    const footY = -(PANE_BOTTOM * height * k + SILL);
     const panel = {
       dur: fx.duration, glow: 0,
       size: [(u: number) => span * k * (1 - close(u) ** 3), (u: number) => height * k * (1 - close(u))] as const,
       facing: 'upright' as const,
-      pos: (u: number) => [0, lift - height * k * 0.72 * close(u), 0] as const,
+      pos: (u: number) => [0, -height * k * 0.72 * close(u), 0] as const,
     };
     // The shade hangs off the pane and leans out into the room. Billow follows
     // the same gust as the hem; the stitched edge stays on the raised folds.
@@ -71,14 +69,14 @@ export default defineEffect({
       (u: number) => FLOOR_D * Math.max(0, 1 - close(u) / 0.9),
     ] as const;
     fx.shape(duskCurtainLight, {
-      name: 'horizon', space: 'ground', pos: [0, FLOOR_Z], size: ground,
+      name: 'horizon', facing: 'floor', pos: [0, footY, FLOOR_Z], size: ground,
       color: 'secondary', color2: 'accent', color3: 'core', glow: 0.35,
       p: { travel, close, depth, sag, folds: Math.round(folds), phase, gust, sun, radius, aspect: span / height },
     });
-    // The lowering shade casts its pleated shadow and a wall-base contact shade onto that floor: a ground-space
+    // The lowering shade casts its pleated shadow and a wall-base contact shade onto that floor: a horizontal floor
     // mark of the velvet part, advancing over the light as the hem drops.
     fx.shape(duskCurtainShadow, {
-      name: 'velvet', space: 'ground', pos: [0, FLOOR_Z], size: ground,
+      name: 'velvet', facing: 'floor', pos: [0, footY, FLOOR_Z], size: ground,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { travel, close, depth, sag, folds: Math.round(folds), phase, gust },
     });
@@ -94,7 +92,7 @@ export default defineEffect({
       name: 'horizon', sprite: 'mote', at: 0.1, emit: 0.9,
       count: Math.max(1, Math.round(26 * fx.intensity)),
       life: [0.8, 1.4],
-      from3d: { shape: 'box', at: [0, lift, 0.16], w: span * k * 1.6, h: height * k * 1.35, d: 0.42 },
+      from3d: { shape: 'box', at: [0, 0, 0.16], w: span * k * 1.6, h: height * k * 1.35, d: 0.42 },
       speed: [0.02, 0.1], drag: 0.6, gravity: 0.12,
       flow: { strength: calm ? 0.03 : 0.08, scale: 0.5, scroll: 0.9, z: calm ? 0.02 : 0.05 },
       size: [0.014 * k, 0.03 * k],

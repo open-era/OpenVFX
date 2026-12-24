@@ -45,12 +45,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const closing = { size: keys([0, 1], [0.34, 0], [1, 0]) };
   const last = t0 + (g.cars - 1) * g.step;
 
-  const lift = 0.35 * g.cell;
-
   // ---- The parked cars: front-view outlines that are there all the time.
   if (fx.p.bodies > 0) {
     fx.shape(carBodies, {
-      name: 'cars', facing: 'upright', pos: [0, lift, -0.06], size, color: 'secondary', alpha: 1, close: closing, glow: 0.25,
+      name: 'cars', facing: 'upright', pos: [0, 0, -0.06], size, color: 'secondary', alpha: 1, close: closing, glow: 0.25,
       p: { ...stand, weight: fx.p.bodies },
     });
   }
@@ -58,19 +56,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- The pools of light on the ground, growing as each car lights.
   if (fx.p.beam > 0) {
     fx.shape(carPools, {
-      name: 'pools', space: 'ground', pos: [0, 0.26 * g.cell, 0.02], size, color: 'accent', alpha: 1, glow: 0.65, close: closing,
+      name: 'pools', space: 'ground', pos: [0, 0, -0.35 * g.cell], size, color: 'accent', alpha: 1, glow: 0.65, close: closing,
       p: { ...stand, ...sweep, beam: fx.p.beam * boost },
     });
   }
 
   // ---- The headlamps, each pair coming on in turn, and their flares at the moment of switching on.
   fx.shape(carLamps, {
-    name: 'lamps', facing: 'upright', pos: [0, lift, 0.04], size, color: 'primary', color2: 'core', alpha: 1, glow: 1, close: closing,
+    name: 'lamps', facing: 'upright', pos: [0, 0, 0.04], size, color: 'primary', color2: 'core', alpha: 1, glow: 1, close: closing,
     p: { ...stand, ...sweep, size: fx.p.lampSize * boost, flick: calm ? 0 : fx.p.blink, lamps: 1, flares: 0, flare: 0 },
   });
   if (!calm && fx.p.flare > 0) {
     fx.shape(carLamps, {
-      name: 'flares', facing: 'upright', pos: [0, lift, 0.1], size, color: 'primary', color2: 'core', alpha: 1, glow: 1, close: closing,
+      name: 'flares', facing: 'upright', pos: [0, 0, 0.1], size, color: 'primary', color2: 'core', alpha: 1, glow: 1, close: closing,
       p: { ...stand, ...sweep, size: fx.p.lampSize * boost, flick: fx.p.blink, lamps: 0, flares: 1, flare: fx.p.flare * boost },
     });
   }
@@ -92,7 +90,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'wave',
       facing: 'upright',
       size: [(u) => 0.42 * g.cell * boost * live(u), (u) => 0.52 * g.cell * boost * live(u)],
-      pos: (u) => [at(u), lift + 0.05 * g.cell, 0.18],
+      pos: (u) => [at(u), 0.05 * g.cell, 0.18],
       color: 'accent', color2: 'core', glow: 1, alpha: (u) => live(u), close: closing,
     });
   }

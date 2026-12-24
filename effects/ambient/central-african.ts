@@ -149,11 +149,17 @@ export default defineEffect({
     const bladeVx = 2.32 * sa * reach / sweepTime;
     const bladeVy = -2.32 * ca * reach / sweepTime;
     const growSize = (u: number): number => 0.3 + 0.7 * ease.outBack(u);
-    // The blade shows only over the shear pass; it fades as it enters and leaves the panel.
+    // The blade shows only over the shear pass; it stays off across the period boundary (u = 0 / 1) and reaches full
+    // opacity before crossing the panel's top edge, fading out again once clear of the bottom edge.
+    const fadeIn0 = 0.015 * sweep;
+    const fadeIn1 = 0.065 * sweep;
+    const fadeOut0 = 0.935 * sweep;
+    const fadeOut1 = 0.985 * sweep;
     const bladeAlpha = (u: number): number => {
-      if (u < 0.03) return u / 0.03;
-      if (u < sweep - 0.08) return 1;
-      return Math.max(0, (sweep - u) / 0.08);
+      if (u <= fadeIn0 || u >= fadeOut1) return 0;
+      if (u < fadeIn1) return (u - fadeIn0) / (fadeIn1 - fadeIn0);
+      if (u <= fadeOut0) return 1;
+      return (fadeOut1 - u) / (fadeOut1 - fadeOut0);
     };
 
     // A soft pool of light behind the cloth, in themes that can draw light.
@@ -198,7 +204,9 @@ export default defineEffect({
       fallback: {
         shape: pileBlade,
         spec: {
-          name: 'blade', at: GROW, size: quad, ...bladeColours, p: { ...blade, clock: GROW },
+          name: 'blade', at: GROW, size: quad, ...bladeColours,
+          alpha: (u) => bladeAlpha((u + GROW / PERIOD) % 1),
+          p: { ...blade, clock: GROW },
           close: { size: closeIn, p: { width: keys([0, 1], [0.08, 0]) } },
         },
       },

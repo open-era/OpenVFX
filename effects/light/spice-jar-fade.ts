@@ -3,8 +3,6 @@ import type { Vec2 } from '../../core/index.ts';
 import { spiceJar } from '../../shapes/spice-jar.ts';
 
 const duration = 2.4;
-/** tan(15°): keeps the 3D turned jars aligned with upright glints under the 30° flat host camera. */
-const TAN15 = 0.2679491924311227;
 
 /** Turned glass spice jar body, neck and fluted cap (112 triangles at 8 segments). */
 function jarBodyGeo(lid: number): { kind: 'lathe'; segments: number; profile: Vec2[] } {
@@ -40,7 +38,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration,
-  extent: 3.1, center: [0, 0.75], extentMax: 5.4,
+  extent: 3.1, extentMax: 5.4,
   kind: 'glow', objects: ['jars'], elemental: true,
   params: {
     count: { default: 4, min: 2, max: 5, about: 'Number of jars on the rack.' },
@@ -65,7 +63,6 @@ export default defineEffect({
     const beat = (0.96 - hold) / (n - 1 + fade);
     const flat = fx.look.solid > 0;
     const midY = 0.79 * size;
-    const away = midY * TAN15;
     const glassGeo = jarBodyGeo(lid);
     const shelf = Array.from({ length: n }, (_, i) => {
       const start = hold + beat * i;
@@ -93,7 +90,7 @@ export default defineEffect({
             const a = flat ? (j.heat(u) > 0.25 ? 1 : 0) : 0.74 * j.heat(u);
             if (a > 0.004) {
               pen.mark({
-                x: j.x, y: 0, z: 0,
+                x: j.x, y: 0, z: -midY,
                 size: size * spill * 1.15 * (flat ? j.dim(u) : 1),
                 sprite: flat ? 'disc' : 'glow',
                 color: j.i % 3 === 0 ? 'accent' : j.i % 3 === 1 ? 'secondary' : 'primary',
@@ -107,30 +104,30 @@ export default defineEffect({
 
     for (const { i, x, dur, dim, heat, jarLevel, p } of shelf) {
       const bodySize = (u: number) => size * (flat ? dim(u) : 1);
-      const glintY = midY + (lid - 0.23) * 0.5 * size;
+      const glintY = (lid - 0.23) * 0.5 * size;
       fx.mesh({
-        name: 'jars', pos: [x, away, 0], dur, size: bodySize, variation: 0,
+        name: 'jars', pos: [x, 0, -midY], dur, size: bodySize, variation: 0,
         geometry: glassGeo, color: 'primary', color2: 'secondary', color3: 'accent',
         alpha: flat ? 1 : u => 0.56 * dim(u),
         rim: flat ? 0.14 : 0.36 + lid * 0.35, emissive: flat ? 0.06 : 0.18,
         fallback: {
           shape: spiceJar,
-          spec: { name: 'jars', pos: [x, midY], dur, size: bodySize, alpha: flat ? 1 : dim, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05, p: { ...p, layer: 1 } },
+          spec: { name: 'jars', pos: [x, 0], dur, size: bodySize, alpha: flat ? 1 : dim, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05, p: { ...p, layer: 1 } },
         },
       });
       fx.mesh({
-        name: 'jars', pos: [x, away, 0], dur, size: bodySize, variation: 0,
+        name: 'jars', pos: [x, 0, -midY], dur, size: bodySize, variation: 0,
         geometry: spiceMoundGeo(jarLevel),
         color: i % 2 === 0 ? 'secondary' : 'accent', color2: 'primary', color3: 'core',
         alpha: flat ? 1 : dim,
         rim: flat ? 0.12 : 0.3, emissive: flat ? 0.08 : 0.16 + Math.max(0, jarLevel + 0.14) * 0.38,
         fallback: {
           shape: spiceJar,
-          spec: { name: 'jars', pos: [x, midY], dur, size: bodySize, alpha: 0, color: 'accent', color2: 'primary', glow: 0, p: { ...p, layer: 1 } },
+          spec: { name: 'jars', pos: [x, 0], dur, size: bodySize, alpha: 0, color: 'accent', color2: 'primary', glow: 0, p: { ...p, layer: 1 } },
         },
       });
       fx.shape(spiceJar, {
-        name: 'glints', pos: [x, glintY, -away + 0.56 * size], facing: 'upright', dur, size: bodySize,
+        name: 'glints', pos: [x, glintY, 0.56 * size], facing: 'upright', dur, size: bodySize,
         color: 'core', color2: 'accent', glow: 0.72, alpha: flat ? 1 : heat, p: { layer: 2 },
       });
     }

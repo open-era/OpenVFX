@@ -36,7 +36,7 @@ const STEP = 1 / 60;
 const KICK = 0.62;
 /** Half-width across depth of the chute's trough: the hoops roll in lanes within it. */
 const TROUGH_HALF = 0.3;
-/** Small gap left between the chute's lowest edge and the floor it stands on. */
+/** Small gap left between the chute's lowest edge and its floor shadow. */
 const FLOOR_GAP = 0.02;
 /** How far the chute's near-side plate hangs below its bed line (uv y), and how far its body reaches sideways (uv x). */
 const CHUTE_DROP = 0.84;
@@ -57,15 +57,11 @@ function geoOf(steep: number): Geo {
   return { s, tx: 1 / L, ty: s / L, nx: -s / L, ny: 1 / L };
 }
 
-/** Lift that sets the chute's lowest corner (its near-side plate at the low foot) on the floor at y = 0. */
-function liftOf(geo: Geo): number {
+/** Vertical position of the floor plane directly beneath the chute's lowest corner. */
+function floorOf(geo: Geo): number {
   const halfW = (X_R - X_L) * 0.5 * Math.hypot(1, geo.s);
-  const low = geo.s * CENTRE_X + CHUTE_SPAN * halfW * geo.ty - CHUTE_DROP * CHUTE_H * geo.tx;
-  return FLOOR_GAP - low;
+  return geo.s * CENTRE_X + CHUTE_SPAN * halfW * geo.ty - CHUTE_DROP * CHUTE_H * geo.tx - FLOOR_GAP;
 }
-
-/** Centre of the effect's declared square when the chute stands on the floor at default steepness. */
-const CENTER_Y = Math.round(liftOf(geoOf(1)) * 100) / 100;
 
 /** A loop's launch data, drawn once per play from fx.rand so every layer agrees on where it falls. */
 interface Launch {
@@ -118,7 +114,6 @@ interface LoopPath {
 
 interface Env {
   geo: Geo;
-  lift: number;
   gravity: number;
   wind: number;
   bounce: number;
@@ -167,7 +162,6 @@ interface DustState {
 
 function launchesOf(fx: Fx<Params>, calm: boolean, geo: Geo): Launch[] {
   const k = Math.sqrt(fx.intensity);
-  const lift = liftOf(geo);
   const wanted = Math.max(2, Math.round(fx.p.count * (calm ? 0.5 : 1) * Math.sqrt(fx.intensity)));
   const rBase = fx.p.size * k;
   const span = calm ? 0.8 : 1.12;
@@ -190,7 +184,7 @@ function launchesOf(fx: Fx<Params>, calm: boolean, geo: Geo): Launch[] {
     out.push({
       born,
       x0: xs + geo.nx * r,
-      y0: geo.s * xs + geo.ny * r + drop + lift,
+      y0: geo.s * xs + geo.ny * r + drop,
       vx0: geo.tx * speed,
       vy0: geo.ty * speed - 0.35,
       r,
@@ -209,7 +203,7 @@ function launchesOf(fx: Fx<Params>, calm: boolean, geo: Geo): Launch[] {
 
 /** Run one loop from its launch to the end of the effect, bouncing it on the bed, the stop and the game's floor. */
 function simulate(l: Launch, env: Env): LoopPath {
-  const { geo, lift, gravity, wind, bounce, friction, floor } = env;
+  const { geo, gravity, wind, bounce, friction, floor } = env;
   let x = l.x0;
   let y = l.y0;
   let z = l.z0;
@@ -242,7 +236,7 @@ function simulate(l: Launch, env: Env): LoopPath {
     }
     rot += spin * dt;
     // The sloped bed: distance above its line is (y - s x) * ny.
-    const dist = (y - (geo.s * x + lift)) * geo.ny;
+    const dist = (y - geo.s * x) * geo.ny;
     if (x > X_L - 0.15 && x < X_R + 0.2 && dist < l.r) {
       const push = l.r - dist;
       x += geo.nx * push;
@@ -348,10 +342,8 @@ function loopAlpha(path: LoopPath, u: number): number {
 
 function make(fx: Fx<Params>, calm: boolean): void {
   const geo = geoOf(fx.p.steepness);
-  const lift = liftOf(geo);
   const env: Env = {
     geo,
-    lift,
     wind: fx.look.wind,
     bounce: fx.p.bounce,
     friction: fx.p.friction,
@@ -372,11 +364,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const fade = keys([0, 1], [0.84, 1], [1, 0]);
   const scale = (u: number) => flat ? fade(u) : 1;
   const opacity = flat ? 1 : fade;
-  // ---- 1. The chute's cast shadow pooled on the floor (`space: 'ground'`), so the prop stands on the ground.
+  // ---- 1. The chute's cast shadow pooled flat below its lowest corner.
   fx.shape(chuteShadow, {
     name: 'chute',
-    space: 'ground',
-    pos: [CENTRE_X + 0.04, 0],
+    facing: 'floor',
+    pos: [CENTRE_X + 0.04, floorOf(geo), 0],
     size: [u => 1.26 * scale(u), u => 0.5 * scale(u)],
     color: 'primary',
     color2: 'secondary',
@@ -387,7 +379,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. The chute (the object): slanted steel channel with raised stops, fading out before the end.
   const halfW = (X_R - X_L) * 0.5 * Math.hypot(1, geo.s);
-  const centreY = geo.s * CENTRE_X + lift;
+  const centreY = geo.s * CENTRE_X;
   const angle = Math.atan(geo.s);
   const panel = {
     name: 'chute', rot: angle, size: [(u: number) => halfW * scale(u), (u: number) => CHUTE_H * scale(u)] as const,
@@ -618,7 +610,6 @@ export default defineEffect({
   duration: DURATION,
   extent: 1.5,
   extentMax: 2.3,
-  center: [0, CENTER_Y],
   kind: 'debris',
   objects: ['chute'],
   params: {

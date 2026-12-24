@@ -1,6 +1,6 @@
 import { defineEffect, ease } from '../../core/index.ts';
 import {
-  waxCenter, waxContact, waxFlameSolid, waxPillarSolid, waxRibSolid, waxRimSolid, waxWickSolid, waxZ, WAX_LIFT,
+  UV_FOOT, waxCenter, waxContact, waxFlameSolid, waxPillarSolid, waxRibSolid, waxRimSolid, waxWickSolid, waxZ, WAX_LIFT,
 } from '../../shapes/liquid-melting-candle-wax-ridges.ts';
 
 type Knob = 'radius' | 'height' | 'count' | 'reach' | 'thickness' | 'meltTime' | 'flameSize';
@@ -21,7 +21,6 @@ export default defineEffect({
   duration: 3.6,
   extent: 1.65,
   extentMax: 2.1,
-  center: [0, 1.11],
   params: {
     radius: { default: 0.93, min: 0.62, max: 1.18, about: 'Half-width of the wax column and its rolled lip.' },
     height: { default: 1.24, min: 0.91, max: 1.52, about: 'Half-height of the column below the flame.' },
@@ -67,11 +66,12 @@ export default defineEffect({
     const shrink = (u: number): number => k * env(u);
     const retract = (u: number): number => Math.min(1, Math.max(0, (env(u) - 0.4) / 0.3));
     const centerZ = waxCenter(height) * k;
+    const footY = -UV_FOOT * height * k;
     const flick = (u: number): number => 1 + 0.07 * breathe(u);
 
-    // 0. Soft contact shadow on the floor under the candle foot.
+    // 0. Soft contact shadow flat beneath the candle foot.
     fx.shape(waxContact, {
-      name: 'pillar', space: 'ground', color: 'secondary', color2: 'secondary', color3: 'secondary',
+      name: 'pillar', facing: 'floor', pos: [0, footY, 0], color: 'secondary', color2: 'secondary', color3: 'secondary',
       size: [(u: number) => 1.12 * radius * k * env(u) * retract(u), (u: number) => 0.4 * radius * k * env(u) * retract(u)],
       p: { edge: 0.86 },
     });

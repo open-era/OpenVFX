@@ -32,6 +32,7 @@ export function effectProblems(def: EffectDef): string[] {
   need(def.find.zh.length >= 2, 'find.zh needs at least two search phrases');
   need(TIMINGS.includes(def.timing), 'timing is not one of the five modes');
   need(def.duration > 0 && def.duration <= 30, 'duration must be between 0 and 30 seconds');
+  need(def.peakAgeSec === undefined || (typeof def.peakAgeSec === 'number' && Number.isFinite(def.peakAgeSec) && def.peakAgeSec >= 0 && def.peakAgeSec <= def.duration), 'peakAgeSec must be between 0 and duration');
   need(def.extent > 0 && def.extent <= 40, 'extent must be between 0 and 40 units');
   need(def.extentMax === undefined || (def.extentMax >= def.extent && def.extentMax <= 40), 'extentMax must be at least extent and at most 40 units');
   const cyclic = def.timing === 'loop' || def.timing === 'sustained' || def.timing === 'reactive';

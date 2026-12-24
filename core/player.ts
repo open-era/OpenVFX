@@ -116,6 +116,7 @@ class Inst implements Run, Handle {
   end = 0;
   opacity = 1;
   lightGain = 1;
+  flashMax = 1;
   /** The play's style: what the game changed about it (Styling), merged. */
   st: Style;
   /** Effect seconds per game second (Styling.speed). */
@@ -133,6 +134,8 @@ class Inst implements Run, Handle {
   completed = false;
   /** Where the thing it follows is now (PlayOptions.follow), asked as the clock advances. */
   private follow: (() => readonly [number, number, number?] | null | undefined) | null;
+  /** Zero-closure position object tracked each update (PlayOptions.anchor). */
+  private anchor: { readonly x: number; readonly y: number; readonly z?: number } | null;
   rise = 1;
   seamless = false;
   /** Distance toward the viewer, set each frame; farther effects are drawn first. */
@@ -180,6 +183,7 @@ class Inst implements Run, Handle {
     this.rate = st.speed;
     this.onEnd = typeof o.onEnd === 'function' ? o.onEnd.bind(o) : null;
     this.follow = typeof o.follow === 'function' ? o.follow.bind(o) : null;
+    this.anchor = o.anchor && typeof o.anchor === 'object' ? o.anchor : null;
     // Negative offsets wait instead. A positive pre-roll advances only the effect clock, not the game's hold.
     const offset = o.offset ?? 0;
     this.offset = Math.max(0, offset);
@@ -210,6 +214,7 @@ class Inst implements Run, Handle {
     this.intensity = st.intensity;
     this.opacity = st.opacity;
     this.lightGain = st.light;
+    this.flashMax = st.flashMax;
     this.order = st.order;
     this.turn = (this.sys.options.yDown ? -1 : 1) * st.spin;
     this.s = this.sys.unit * st.scale;
@@ -230,7 +235,7 @@ class Inst implements Run, Handle {
     const reduced = this.calm || st.reduced;
     const b = new Builder({
       def, look, params: resolveParams(def, st.params), intensity: st.intensity, text: this.text, seed: this.seed,
-      density: this.grain * st.density, reduced, inputs: this.inputs, aim: this.aimState, parts: st.parts, flash: st.flash,
+      density: this.grain * st.density, reduced, inputs: this.inputs, aim: this.aimState, parts: st.parts, flash: st.flash, flashMax: st.flashMax,
       particleSize: st.particleSize, top: sys.options.profile?.view === 'top',
     });
     if (reduced && def.reduced) def.reduced(b);
@@ -372,15 +377,29 @@ class Inst implements Run, Handle {
     }
   }
 
-  /** Move to where the thing it follows is now (PlayOptions.follow). A callback that throws is dropped with a warning. */
+  /** Move to where the thing it follows is now (PlayOptions.follow or PlayOptions.anchor). A throwing reader is dropped with a warning. */
   track(): void {
-    if (!this.follow || !this.alive) return;
-    try {
-      const at = this.follow();
-      if (at) this.moveTo(at[0], at[1], at[2]);
-    } catch (error) {
-      this.follow = null;
-      this.sys.warn(`OpenVFX: the follow callback of "${this.def.id}" threw and is not called again: ${error instanceof Error ? error.message : String(error)}`);
+    if (!this.alive) return;
+    if (this.follow) {
+      try {
+        const at = this.follow();
+        if (at) this.moveTo(at[0], at[1], at[2]);
+      } catch (error) {
+        this.follow = null;
+        this.sys.warn(`OpenVFX: the follow callback of "${this.def.id}" threw and is not called again: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return;
+    }
+    if (this.anchor) {
+      try {
+        const ax = this.anchor.x;
+        const ay = this.anchor.y;
+        const az = this.anchor.z;
+        if (Number.isFinite(ax) && Number.isFinite(ay)) this.moveTo(ax, ay, az);
+      } catch (error) {
+        this.anchor = null;
+        this.sys.warn(`OpenVFX: the anchor of "${this.def.id}" threw and is not read again: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 
@@ -956,8 +975,13 @@ class System {
       const seed = typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed : hash(this.options.seed ?? 1, id);
       const held = (h: number | undefined): number | undefined => (typeof h === 'number' && !Number.isNaN(h) ? Math.max(0, h) : undefined);
       const target = o.target && Number.isFinite(o.target[0]) && Number.isFinite(o.target[1]) ? o.target : undefined;
+      const anchorObj = o.anchor && typeof o.anchor === 'object' ? o.anchor : null;
       const options: PlayOptions = {
-        ...o, x: finite(o.x, 0), y: finite(o.y, 0), z: finite(o.z, 0), rotation: finite(o.rotation, 0),
+        ...o,
+        x: finite(o.x, anchorObj ? finite(anchorObj.x, 0) : 0),
+        y: finite(o.y, anchorObj ? finite(anchorObj.y, 0) : 0),
+        z: finite(o.z, anchorObj ? finite(anchorObj.z, 0) : 0),
+        rotation: finite(o.rotation, 0),
         direction: o.direction && o.direction.every((v) => Number.isFinite(v)) ? o.direction : undefined,
         target: target ? [target[0], target[1], finite(target[2], 0)] : undefined,
         offset: Math.min(MAX_PREROLL, finite(o.offset, 0)), hold: held(o.hold) ?? held(extra?.hold),

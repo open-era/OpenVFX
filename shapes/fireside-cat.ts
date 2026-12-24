@@ -132,7 +132,7 @@ export const hearthWash = defineShape({
   about: 'A fan of firelight reflected on the floor in diminishing streaks.',
   params: { pool: 1, heat: 0.8 },
   glsl: `vec4 shape(vec2 uv) {
-    vec2 q=uv-vec2(-0.02,-0.35);
+    vec2 q=vec2(uv.x+0.02,uv.y*0.45);
     float d=length(q/vec2(0.966,0.145*p_pool))-1.0;
     float reflection=length((q+vec2(0.626,0.055))/vec2(0.285,0.039*p_pool))-1.0;
     float lip=length((q+vec2(0.41,0.12))/vec2(0.31,0.014*p_pool))-1.0;

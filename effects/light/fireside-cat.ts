@@ -10,7 +10,6 @@ export default defineEffect({
     zh: ['炉火旁熟睡的猫', '小猫睡觉呼吸起伏', '火光中的睡猫', '蜷着打盹的猫咪'],
   },
   events: ['fire.burn'], timing: 'loop', duration: 4, release: 0.55,
-  center: [0, 0.84],
   extent: 2, extentMax: 2.4, kind: 'glow', objects: ['cat'], elemental: true,
   params: {
     radius: { default: 2, min: 1.45, max: 2.4, about: 'Half width of the hearth scene.' },
@@ -43,17 +42,16 @@ export default defineEffect({
       const t = u < inhale ? u / inhale : (1 - u) / (1 - inhale);
       return depth * (0.5 + movement * (t * t * (3 - 2 * t) - 0.5));
     };
-    // The hearth stands on a floor: lift its painted scene so the firelight pool lies flat on the ground and the
-    // sleeping cat rests above it. Every layer keeps its drawn position once the declared centre follows the lift.
-    const lift = 0.42 * size;
+    // Keep the hearth centred on its original play point (no y lift): the firelight pool lies horizontally
+    // beneath the sleeping cat's paws and ember bed while the tabby and fire volume keep their depth in z.
     const swell = (u: number) => breath(u) / Math.max(depth, 1e-6);
     const reflected = fx.recoloured('reflection');
     const lit = fx.recoloured('flames');
     const tabby = fx.recoloured('cat');
 
-    // 1. Firelight reflected across the floor: a ground layer lying flat beneath the cat.
+    // 1. Firelight reflected across the floor: a horizontal layer lying flat beneath the cat's paws.
     fx.shape(hearthWash, {
-      name: 'reflection', space: 'ground', pos: [0, 0.18 * size], size, close, color: 'secondary',
+      name: 'reflection', facing: 'floor', pos: [0, -0.35 * size, 0], size: [size, size * 0.45], close, color: 'secondary',
       color2: reflected ? 'primary' : 'gold', color3: 'accent', p: { pool, heat }, glow: 0,
     });
 
@@ -61,7 +59,7 @@ export default defineEffect({
     //    its tight box sharing the same centre and half extents.
     fx.volume({
       name: 'flames', material: 'fire', fallback: hearthTongues,
-      pos: [-0.785 * size, lift + 0.006 * size, 0.015 * size],
+      pos: [-0.785 * size, 0.006 * size, 0.015 * size],
       size: [0.32 * size, 0.68 * size],
       thickness: 0.5, density: 1.25, turbulence: 0.3 + 0.5 * flicker, flow: 0.7,
       color: 'accent', color2: lit ? 'secondary' : 'gold', color3: lit ? 'primary' : 'core', glow: 0.32, close,
@@ -80,17 +78,17 @@ export default defineEffect({
       color3: tabby ? 'accent' : 'gold', glow: 0,
     } as const;
     fx.shape(curledTabby, {
-      ...cat, pos: (u: number): Vec3 => [0, lift, (-0.060 + 0.050 * swell(u)) * size],
+      ...cat, pos: (u: number): Vec3 => [0, 0, (-0.060 + 0.050 * swell(u)) * size],
       facing: [-0.14, 0, 1] as Vec3, p: { ...coat, part: 0 },
     });
     fx.shape(curledTabby, {
-      ...cat, pos: [0, lift, 0.018 * size], facing: [0.22, 0, 1] as Vec3, p: { ...coat, part: 1 },
+      ...cat, pos: [0, 0, 0.018 * size], facing: [0.22, 0, 1] as Vec3, p: { ...coat, part: 1 },
     });
     fx.shape(curledTabby, {
-      ...cat, pos: [0, lift, 0.050 * size], facing: [0.30, 0, 1] as Vec3, p: { ...coat, part: 2 },
+      ...cat, pos: [0, 0, 0.050 * size], facing: [0.30, 0, 1] as Vec3, p: { ...coat, part: 2 },
     });
     fx.shape(curledTabby, {
-      ...cat, pos: (u: number): Vec3 => [0, lift, (0.024 + 0.022 * swell(u)) * size],
+      ...cat, pos: (u: number): Vec3 => [0, 0, (0.024 + 0.022 * swell(u)) * size],
       facing: [-0.26, 0, 1] as Vec3, p: { ...coat, part: 3 },
     });
     fx.sound('fire', { loop: true, volume: 0.13 });

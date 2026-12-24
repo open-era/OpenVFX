@@ -29,6 +29,7 @@ export default defineEffect({
   events: ['attack.slash', 'attack.melee', 'attack.heavy'],
   timing: 'once',
   duration: 0.42,
+  peakAgeSec: 0.12,
   // Straight, uncurled sparks leave the far rim at full speed.
   // Include their flight beyond the outer edge of the crescent.
   extent: 2.05,

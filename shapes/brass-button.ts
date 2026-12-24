@@ -56,10 +56,11 @@ export const sparkGlint = defineShape({
   float turn = atan(uv.y, uv.x) / 6.2831853;
   float s = abs(fract(turn * 4.0) - 0.5) * 2.0;
   float k = clamp(p_twinkle, 0.0, 1.0);
-  float len = mix(p_inner, p_radius, pow(1.0 - s, p_sharp) * (0.35 + 0.65 * k));
+  float len = mix(p_inner, p_radius, pow(max(0.0, 1.0 - s), p_sharp) * (0.35 + 0.65 * k));
   float d = r - len;
   float body = fillw(d, 0.25);
-  float haloA = EDGE * 0.55 * p_bloom * halo(max(d, 0.0), 0.28) * k;
+  float edgeFade = 1.0 - smoothstep(0.76, 0.98, max(abs(uv.x), abs(uv.y)));
+  float haloA = EDGE * 0.55 * p_bloom * halo(max(d, 0.0), 0.20) * k * edgeFade;
   vec3 col = mix(c1, c0, smoothstep(0.0, p_radius * 0.8, r));
   col = mix(col, c2, smoothstep(0.5, 1.0, body) * 0.45);
   return vec4(inked(col, d), max(body, haloA));
@@ -73,7 +74,7 @@ export const cuffCloth = defineShape({
   about: 'Uniform cloth placket with a hem fold, soft vertical creases, a dashed stitched hem and a grounded base shade.',
   params: { folds: 5, stitches: 12, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 p = vec2(uv.x * ASPECT, uv.y);
+  vec2 p = vec2(uv.x * ASPECT, uv.y) * 1.08;
   float rc = 0.1573;
   vec2 q = abs(p) - vec2(0.4719 - rc, 1.0 - rc);
   float rd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rc;
@@ -83,7 +84,7 @@ export const cuffCloth = defineShape({
   cloth = mix(cloth, c0, fillw(abs(p.y + 0.72) - 0.17, 0.4) * 0.22);
   cloth = mix(cloth, c1 * 0.35, fillw(abs(p.y + 0.5) - 0.018, 0.08) * 0.85);
   cloth = mix(cloth, c1 * 0.5, smoothstep(-0.15, 0.0, rd) * 0.8);
-  cloth = mix(cloth, c1 * 0.44, smoothstep(-0.4, -1.0, p.y) * 0.7 * p_shade);
+  cloth = mix(cloth, c1 * 0.44, (1.0 - smoothstep(-1.0, -0.4, p.y)) * 0.7 * p_shade);
   vec2 s = abs(p) - vec2(0.4719 - 0.085, 1.0 - 0.075);
   float border = max(s.x, s.y);
   float along = s.x > s.y ? p.y : p.x;
@@ -106,7 +107,7 @@ export const gleamStreak = defineShape({
   float d = abs(uv.y) - w;
   float body = fillw(d, 0.5) * step(0.002, w) * step(abs(x), 1.0);
   vec3 col = mix(c0, c1, smoothstep(0.1, 0.82, t));
-  col = mix(col, c2, smoothstep(0.62, 1.0, t) * smoothstep(0.55, 0.0, abs(uv.y) / max(w, 0.02)));
+  col = mix(col, c2, smoothstep(0.62, 1.0, t) * (1.0 - smoothstep(0.0, 0.55, abs(uv.y) / max(w, 0.02))));
   return vec4(col, body);
 }`,
 });

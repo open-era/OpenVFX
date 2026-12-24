@@ -50,7 +50,7 @@ vec4 shape(vec2 uv) {
   float d = max(dHead, max(dCut, dWipe));
   float remain = cutY - p_clear;
   if (p_clear > -1.0 && remain < 0.14) {
-    d += smoothstep(0.14, 0.02, remain) * 0.18;
+    d += (1.0 - smoothstep(0.02, 0.14, remain)) * 0.18;
   }
   // Which band this is, counted from the nape, and how far up it.
   float v = clamp(yy, 0.0, 0.9999);

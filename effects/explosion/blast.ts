@@ -153,6 +153,7 @@ export default defineEffect({
   events: ['explode.small', 'explode.large', 'death.enemy', 'barrel.explode'],
   timing: 'once',
   duration: 1.15,
+  peakAgeSec: 0.26,
   extent: 3.5,
   // At radius 3 with shockwave 4.5 the ground ring spreads to 13.5 units; every other part stays inside that.
   extentMax: 13.5,

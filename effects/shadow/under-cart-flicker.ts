@@ -5,16 +5,12 @@ import { cartNocturne } from '../../shapes/under-cart-flicker.ts';
 const period = 4;
 const close = { size: (u: number) => Math.pow(Math.max(0, 1 - u * 1.2), 2) };
 
-// 3D-first: the handcart's painted side stands upright in space on the floor while the lamplight pool and the
-// scurrying shadows lie flat on the floor around it. The cart's bed and top rail are solid extruded parts just
-// behind the painted plate, giving the main subject real width so it turns and shows thickness at 45 degrees.
-// Flat hosts keep the painted plate face-on at z = 0 and project the solids' cutouts; those cutouts sit well
-// inside the opaque painted wood, so the 2D sheet is unchanged. The stage rises by LIFT so the drawn floor line
-// (uv y = -0.32 at the default half span) touches the host floor at y = 0, and the declared centre rises with it
-// so flat previews keep the picture exactly where it was.
+// 3D-first: the handcart's painted side stands upright in space at its original origin while the lamplight pool
+// and scurrying shadows lie flat on the floor beneath its wheels. The cart's bed and top rail are solid extruded
+// parts just behind the painted plate, giving the main subject real width so it turns and shows thickness at 45
+// degrees. Flat hosts keep the painted plate face-on at z = 0 and project the solids' cutouts inside the opaque
+// painted wood, so the 2D sheet stays unchanged.
 const UV_FLOOR = -0.32;
-const BASE_SPAN = 2.2;
-const LIFT = -UV_FLOOR * BASE_SPAN;
 const SOLID_DEPTH = 0.1715; // cart width across the axle, in drawing uv units
 const SOLID_BEHIND = 0.004; // gap between the painted plate and the near face of the solids
 
@@ -32,10 +28,10 @@ function layers(size: number, count: number, reach: number, depth: number, wheel
       step: (u: number) => u * Math.PI * 2 * Math.round(runs),
     },
   };
-  // Ground layers use ground-local [right, away, height]; away = LIFT lands the drawing's pool and shadows on the
-  // floor around the cart's plane, and keeps their flat 2D screen offset at LIFT to cancel the centre rise.
-  const flatPos: Vec3 = [0, LIFT, 0];
-  const cartPos: Vec3 = [0, LIFT, 0];
+  // Ground layers use ground-local [right, away, height]: height = UV_FLOOR * size lands the pool and shadows at
+  // the wheels' contact plane in 3D, while keeping their 2D screen offset at 0 so uv.y = UV_FLOOR aligns cleanly.
+  const flatPos: Vec3 = [0, 0, UV_FLOOR * size];
+  const cartPos: Vec3 = [0, 0, 0];
   return [
     { ...common, name: 'lamplight', color: 'primary', color2: 'accent', color3: 'core', space: 'ground',
       pos: flatPos, p: { ...common.p, layer: 0 } },
@@ -71,7 +67,7 @@ function cartSolids(p: Record<string, number>, span: number): MeshSpec[] {
   const solid = (outline: Vec2[], bevel: number): MeshSpec => ({
     name: 'cart', dur: period, close, size: span,
     geometry: { kind: 'extrude', outline, depth: SOLID_DEPTH, bevel },
-    pos: [0, away, LIFT],
+    pos: [0, away, 0],
     variation: 0, color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0, fallback: 'none',
   });
   return [solid(bed, 0.018), solid(lip, 0.006)];
@@ -101,7 +97,7 @@ export default defineEffect({
   },
   events: ['ambient.fireflies'],
   timing: 'loop', duration: period, release: 0.48,
-  center: [0, LIFT], extent: 2.2, extentMax: 2.55,
+  extent: 2.2, extentMax: 2.55,
   kind: 'shadow', objects: ['cart'],
   params: {
     size: { default: 2.2, min: 1.65, max: 2.55, about: 'Half span of the handcart and its patch of light.' },

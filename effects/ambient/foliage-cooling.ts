@@ -16,7 +16,6 @@ export default defineEffect({
   duration: 3,
   extent: 2.2,
   extentMax: 3.1,
-  center: [0.15, 1.85],
   kind: 'sweep',
   objects: ['stem'],
   params: {
@@ -56,14 +55,14 @@ export default defineEffect({
     const axis = Math.PI / 2 - lean;
     const stem = 2.55;
     const root = -1.85;
-    // Stand the sprig upright on the ground plane: its foot is the effect origin (y = 0), so the blades
-    // rise from their floor contact and grow out of it as they scale in and out.
+    // Keep the sprig centred on its original play point (no y lift): the stem root sits at (footX, footY)
+    // with its contact shadow lying horizontally beneath it.
     const footX = root * Math.cos(axis);
     const footY = root * Math.sin(axis);
     let lowX = Infinity, highX = -Infinity, lowY = Infinity, highY = -Infinity;
     function blade(name: string, node: number, angle: number, span: number, arch: number, order: number, yaw = 0) {
-      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle) * Math.cos(yaw) - footX;
-      const y = node * Math.sin(axis) + 0.5 * span * Math.sin(angle) - footY;
+      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle) * Math.cos(yaw);
+      const y = node * Math.sin(axis) + 0.5 * span * Math.sin(angle);
       // The blade's box, for the volume the drained colour leaves through.
       const halfLen = 0.5 * span, halfWide = 0.5 * breadth * span;
       const ex = Math.abs(Math.cos(angle)) * halfLen + Math.abs(Math.sin(angle)) * halfWide;
@@ -81,15 +80,15 @@ export default defineEffect({
           tint: fx.recoloured(name) ? 0.22 : 0 },
       });
     }
-    // 1. Contact shadow on the floor under the stem's foot: it grows and closes with the sprig and lies
+    // 1. Contact shadow under the stem's foot: it grows and closes with the sprig and lies
     //    flat in the world, so it turns and foreshortens as the camera orbits. It belongs to the stem's
     //    root, so it keeps the stem part's name and hides with the object.
-    const bed = Math.max(0.5, (highX - lowX) * 0.27 + (highY - lowY) * 0.05);
+    const bed = 0.5;
     fx.shape(disc, {
-      name: 'stem', space: 'ground', dur: fx.duration, pos: [0, 0],
-      size: [u => bed * 0.92 * scale(u), u => bed * 0.3 * scale(u)],
+      name: 'stem', facing: 'floor', dur: fx.duration, pos: u => [footX * scale(u), footY * scale(u), 0],
+      size: [u => bed * 1.25 * scale(u), u => bed * 0.44 * scale(u)],
       color: 'secondary', color2: 'secondary', glow: 0, alpha: 0.4,
-      p: { radius: 0.86, hole: -0.1, bloom: 0.3 },
+      p: { radius: 0.62, hole: -0.1, bloom: 0.2 },
     });
     blade('stem', root, axis, stem + 0.12, 0, 0);
     for (let i = 0; i < count; i++) {
@@ -107,8 +106,8 @@ export default defineEffect({
     //    so the drain fills a volume instead of the plane of the blades; gravity, wind and lift move them,
     //    and they leave from the leaves, keeping the leaves part's name and colours.
     const grain = k * Math.max(0.72, length / 1.77);
-    const boxLo = Math.max(0.5, lowY) * k;
-    const boxHi = highY * 0.97 * k;
+    const boxLo = Math.max(footY + 0.5, lowY) * k;
+    const boxHi = (highY * 0.97 + 0.03 * footY) * k;
     fx.field({
       name: 'leaves', sprite: 'mote',
       count: Math.max(8, Math.round((14 + count * 7) * fx.intensity)),

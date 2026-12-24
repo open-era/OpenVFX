@@ -1,11 +1,10 @@
 import { clamp01, defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { cabbageWeb } from '../../shapes/cabbage-web.ts';
 import { leafShadow } from '../../shapes/nature-cabbage-leaf-fold-depth.ts';
 
-// The leaf tumbles above a floor that passes through the play origin. Lifting the path by LIFT puts the floor at
-// effect y = 0 (where the cast shadow lies) and the centre rises with it, so the 2D projection keeps its framing.
-const LIFT = 2.2;
+// The leaf breaks loose from the play origin and tumbles down toward a floor at FLOOR_Y, where its cast shadow lies.
+const FLOOR_Y = -2.2;
 // Moments of the tumble when the folding blade sheds a few torn flecks, as shares of the play.
 const SHED = [0.24, 0.44, 0.63];
 
@@ -21,18 +20,18 @@ function build(fx: Fx) {
   const life = keys([0, 0], [0.04, 0.74], [0.1, 1], [0.76, 1], [0.83, 0.76], [0.93, 0], [1, 0]);
   const flap = (u: number) => calm ? 0.32 * Math.sin(Math.PI*u) : Math.sin(TAU*u+phase) ** 2;
   const half = (u: number) => scale * life(u);
-  // The floor the leaf settles on: the effect's ground at y = 0, or the game's floor when it lies above it.
-  const ground = Math.max(0, floor?.y ?? 0);
-  // The blade's lower rim rests on the floor, so the leaf stays above its ground mark.
+  // The floor the leaf settles on: the effect's ground at FLOOR_Y, or the game's floor when it lies above it.
+  const ground = Math.max(FLOOR_Y, floor?.y ?? FLOOR_Y);
+  // The blade's lower rim rests on the floor, so the leaf stays above its floor shadow.
   const rest = (u: number) => 0.9 * half(u);
   const pos = (u: number): Vec2 => {
     const travel = u * (0.48 + 0.52*u);
     const x = (calm ? 0.16 : 1) * drift * Math.sin(TAU*u*1.32) + wind*0.09*travel;
     const fall = travel * (0.12*lift - drop*gravity*(calm ? 0.68 : 1));
-    return [x, Math.max(ground + rest(u), LIFT + fall)];
+    return [x, Math.max(ground + rest(u), fall)];
   };
   // How high the blade hangs above the floor: 1 at the top of the fall, 0 resting on it.
-  const high = (u: number) => clamp01(pos(u)[1] / LIFT);
+  const high = (u: number) => clamp01((pos(u)[1] - FLOOR_Y) / -FLOOR_Y);
   const pose = {
     dur: fx.duration, pos, glow: 0,
     size: half,
@@ -46,9 +45,9 @@ function build(fx: Fx) {
   // when the leaf comes down onto it.
   const shadowW = (u: number) => half(u) * (0.56 + 0.34*breadth) * (0.90 + 0.16*high(u));
   const shadowD = (u: number) => shadowW(u) * 0.5;
-  const shadowAt = (u: number): Vec2 => [pos(u)[0], (calm ? 0.04 : 0.16) * Math.sin(TAU*u*1.32 + 0.8)];
+  const shadowAt = (u: number): Vec3 => [pos(u)[0], ground, -(calm ? 0.04 : 0.16) * Math.sin(TAU*u*1.32 + 0.8)];
   fx.shape(leafShadow, {
-    name: 'blade', space: 'ground', pos: shadowAt,
+    name: 'blade', facing: 'floor', pos: shadowAt,
     size: [shadowW, shadowD] as const,
     rot: (u: number) => lean*0.55 + (calm ? 0.1*u : 0.14*Math.sin(TAU*u*1.32 + 0.5)),
     color: 'secondary', color2: 'primary', glow: 0,
@@ -102,7 +101,7 @@ export default defineEffect({
     zh: ['卷心菜叶翻滚折叠', '包菜叶飘落', '卷曲的菜叶', '白菜叶翻飞'],
   },
   events: ['item.drop'], kind: 'peel', objects: [], elemental: true,
-  timing: 'once', duration: 2, center: [0, LIFT - 0.7], extent: 2.2, extentMax: 2.85,
+  timing: 'once', duration: 2, center: [0, -0.7], extent: 2.2, extentMax: 2.85,
   params: {
     size: { default: 1.32, min: 0.85, max: 1.58, about: 'Reach of the blade from its centre.' },
     breadth: { default: 0.79, min: 0.52, max: 0.86, about: 'Fan width on each side of the cut rib.' },

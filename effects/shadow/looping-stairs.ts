@@ -1,44 +1,80 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, MeshSpec, Vec2 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 import { loopingStairs } from '../../shapes/shadow-looping-stairs.ts';
 
 type Params = 'span' | 'steps' | 'pattern' | 'reach' | 'breadth' | 'sway' | 'pace';
 const period = 6;
 
-// 3D-first: solid treads climb away from the viewer through two solid archways standing on the floor,
-// with a contact shadow under them and the painted passage lifted upright behind as the far corridor.
-// The floor shadow and solids are drawn first and start once the painted arch is opaque, so the 2D
-// picture keeps its original position, size, colour and timing.
-const LIFT = 3;
+// 3D-first: solid treads climb away from the viewer through two solid archways, with a contact shadow
+// beneath them and the painted passage standing upright behind as the far corridor. Everything stays
+// centred on the play point (no vertical lift) in view-space coordinates; the floor shadow and solids
+// are drawn first and start once the painted arch is opaque, so the 2D picture keeps its original
+// position, size, colour and timing.
+const BASE_Y = -2.65;
 const STAIR_W = 2.4;
 const STEP_RISE = 0.24;
 const STEP_RUN = 0.62;
 const CLOSE_SOLID = keys([0, 1], [0.02, 0], [1, 0]);
 const START_SOLID = 0.2;
-const STEP_SOLID = {
-  kind: 'extrude' as const,
-  outline: [[-STAIR_W / 2, 0], [STAIR_W / 2, 0], [STAIR_W / 2, STEP_RISE], [-STAIR_W / 2, STEP_RISE]] as Vec2[],
-  depth: STEP_RUN,
-};
 
-function archOutline(outer: number, inner: number, leg: number): Vec2[] {
-  const pts: Vec2[] = [[-outer, 0], [-outer, leg]];
-  const arc = 10;
-  for (let k = 1; k < arc; k += 1) {
-    const a = Math.PI - (Math.PI * k) / arc;
-    pts.push([outer * Math.cos(a), leg + outer * Math.sin(a)]);
-  }
-  pts.push([outer, leg], [outer, 0], [inner, 0], [inner, leg]);
-  for (let k = 1; k < arc; k += 1) {
-    const a = (Math.PI * k) / arc;
-    pts.push([inner * Math.cos(a), leg + inner * Math.sin(a)]);
-  }
-  pts.push([-inner, leg], [-inner, 0]);
-  return pts;
+/** Box solid in view-space coordinates (right, up, toward viewer). */
+function boxSolid(w: number, h: number, d: number): Extract<MeshSpec['geometry'], { kind: 'custom' }> {
+  const hw = w / 2, hd = d / 2;
+  const positions = [
+    -hw, 0, hd, hw, 0, hd, hw, h, hd, -hw, h, hd,
+    -hw, 0, -hd, hw, 0, -hd, hw, h, -hd, -hw, h, -hd,
+  ];
+  const indices = [
+    0, 1, 2, 0, 2, 3, // front (+z)
+    5, 4, 7, 5, 7, 6, // back (-z)
+    3, 2, 6, 3, 6, 7, // top (+y)
+    4, 5, 1, 4, 1, 0, // bottom (-y)
+    1, 5, 6, 1, 6, 2, // right (+x)
+    4, 0, 3, 4, 3, 7, // left (-x)
+  ];
+  return { kind: 'custom', positions, indices };
 }
-const NEAR_ARCH = { kind: 'extrude' as const, outline: archOutline(1.75, 1.42, 1.5), depth: 0.55 };
-const FAR_ARCH = { kind: 'extrude' as const, outline: archOutline(1.7, 1.38, 0.62), depth: 0.42 };
+
+/** Archway solid in view-space coordinates (right, up, toward viewer). */
+function archSolid(outer: number, inner: number, leg: number, depth: number): Extract<MeshSpec['geometry'], { kind: 'custom' }> {
+  const arc = 10;
+  const outPts: Vec2[] = [[-outer, 0]];
+  const inPts: Vec2[] = [[-inner, 0]];
+  for (let k = 0; k <= arc; k += 1) {
+    const a = Math.PI - (Math.PI * k) / arc;
+    outPts.push([outer * Math.cos(a), leg + outer * Math.sin(a)]);
+    inPts.push([inner * Math.cos(a), leg + inner * Math.sin(a)]);
+  }
+  outPts.push([outer, 0]);
+  inPts.push([inner, 0]);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (x: number, y: number, z: number): number => {
+    const idx = positions.length / 3;
+    positions.push(x, y, z);
+    return idx;
+  };
+  const hd = depth / 2;
+  const oF = outPts.map(([x, y]) => add(x, y, hd));
+  const oB = outPts.map(([x, y]) => add(x, y, -hd));
+  const iF = inPts.map(([x, y]) => add(x, y, hd));
+  const iB = inPts.map(([x, y]) => add(x, y, -hd));
+  const m = outPts.length - 1;
+  for (let k = 0; k < m; k += 1) {
+    indices.push(oF[k]!, iF[k]!, iF[k + 1]!, oF[k]!, iF[k + 1]!, oF[k + 1]!); // front
+    indices.push(oB[k]!, oB[k + 1]!, iB[k + 1]!, oB[k]!, iB[k + 1]!, iB[k]!); // back
+    indices.push(oB[k]!, oF[k]!, oF[k + 1]!, oB[k]!, oF[k + 1]!, oB[k + 1]!); // outer rim
+    indices.push(iF[k]!, iB[k]!, iB[k + 1]!, iF[k]!, iB[k + 1]!, iF[k + 1]!); // inner rim
+  }
+  indices.push(oB[0]!, iB[0]!, iF[0]!, oB[0]!, iF[0]!, oF[0]!); // left foot
+  indices.push(iB[m]!, oB[m]!, oF[m]!, iB[m]!, oF[m]!, iF[m]!); // right foot
+  return { kind: 'custom', positions, indices };
+}
+
+const STEP_SOLID = boxSolid(STAIR_W, STEP_RISE, STEP_RUN);
+const NEAR_ARCH = archSolid(1.75, 1.42, 1.5, 0.55);
+const FAR_ARCH = archSolid(1.7, 1.38, 0.62, 0.42);
 
 function passage(fx: Fx<Params>, calm: boolean): void {
   const { span, steps, pattern, reach, breadth, sway, pace } = fx.p;
@@ -55,7 +91,7 @@ function passage(fx: Fx<Params>, calm: boolean): void {
   const run = Math.min(STEP_RUN, 3 / Math.max(1, treads - 1));
   for (let i = 0; i < treads; i += 1) {
     fx.mesh({
-      name: 'stairs', geometry: STEP_SOLID, size: 1, pos: [0, 1.2 + i * run, i * STEP_RISE],
+      name: 'stairs', space: 'view', geometry: STEP_SOLID, size: 1, pos: [0, BASE_Y + i * STEP_RISE, -(1.2 + i * run)],
       at: START_SOLID, dur: period, close: { alpha: CLOSE_SOLID }, variation: 0,
       color: 'primary', color2: 'secondary', color3: 'core', rim: 0.28, emissive: 0.02, fallback: 'none',
     });
@@ -63,22 +99,22 @@ function passage(fx: Fx<Params>, calm: boolean): void {
   // Two solid archways standing over the stepped flight at different depths, the near one violet against
   // the cyan treads and the far one darker so the flight reads back through both openings.
   fx.mesh({
-    name: 'arches', geometry: NEAR_ARCH, size: 1, pos: [0, 1.4, 0], at: START_SOLID, dur: period,
+    name: 'arches', space: 'view', geometry: NEAR_ARCH, size: 1, pos: [0, BASE_Y, -1.4], at: START_SOLID, dur: period,
     close: { alpha: CLOSE_SOLID }, variation: 0,
     color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.34, emissive: 0.04, fallback: 'none',
   });
   fx.mesh({
-    name: 'arches', geometry: FAR_ARCH, size: 1, pos: [0, 2.4, 0], at: START_SOLID, dur: period,
+    name: 'arches', space: 'view', geometry: FAR_ARCH, size: 1, pos: [0, BASE_Y, -2.4], at: START_SOLID, dur: period,
     close: { alpha: CLOSE_SOLID }, variation: 0,
     color: 'secondary', color2: 'dark', color3: 'accent', rim: 0.3, emissive: 0.03, fallback: 'none',
   });
-  // Contact shadow on the floor under the staircase; the painted arch hides it in flat views.
+  // Contact shadow lying flat under the staircase; the painted arch hides it in flat views.
   fx.shape(disc, {
-    name: 'shadow', space: 'ground', pos: [0, 2.9], size: [1.6, 1.6], at: START_SOLID, dur: period,
+    name: 'shadow', facing: 'floor', pos: [0, BASE_Y + 0.03, -2.2], size: [1.45, 0.34], at: START_SOLID, dur: period,
     close: { alpha: CLOSE_SOLID }, color: 'dark', color2: 'dark', glow: 0, alpha: 0.85,
     p: { radius: 0.86, hole: -0.1, bloom: 0.2 },
   });
-  const back = (z: number) => ({ pos: [0, LIFT, z] as [number, number, number], facing: 'upright' as const });
+  const back = (z: number) => ({ pos: [0, 0, z] as [number, number, number], facing: 'upright' as const });
   fx.shape(loopingStairs, {
     ...layer, ...back(-7), name: 'arches', color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...shared, layer: 0 },
@@ -113,7 +149,7 @@ export default defineEffect({
   },
   events: ['ambient.dust'],
   timing: 'loop', duration: period, release: 0.65,
-  extent: 3, center: [0, LIFT], kind: 'shadow', objects: ['stairs', 'arches', 'runner'],
+  extent: 3, kind: 'shadow', objects: ['stairs', 'arches', 'runner'],
   params: {
     span: { default: 0.81, min: 0.61, max: 0.94, about: 'Half-width of the passage relative to its frame.' },
     steps: { default: 6, min: 4, max: 9, about: 'Number of treads between successive archways.' },

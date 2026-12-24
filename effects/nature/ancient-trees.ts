@@ -27,7 +27,7 @@ function bark(fx: Fx<Params>, calm: boolean): void {
   for (const flank of [-1, 1]) {
     fx.shape(barkPanel, {
       name: 'bark', size: [W / HALF_X, H / HALF_Y], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.1,
-      facing: [flank * slope, 0, 1], pos: [0, H, crown],
+      facing: [flank * slope, 0, 1], pos: [0, 0, crown],
       p: {
         span: HALF_X, ridges, climb: calm ? 0 : climb, bend: 0.01 + crook * 0.1, sun,
         fill: sunFill, phase, sway, flank,
@@ -44,7 +44,7 @@ function bark(fx: Fx<Params>, calm: boolean): void {
   // furrows' own light instead.
   if (!flat && fx.look.edge > 0.2) {
     fx.shape(glow, {
-      name: 'sun', pos: [side * W * 0.9, H * 1.55, crown * 0.22], size: 1.3 * Math.max(W, H * 0.6), color: 'core', color2: 'accent',
+      name: 'sun', pos: [side * W * 0.9, H * 0.55, crown * 0.22], size: 1.3 * Math.max(W, H * 0.6), color: 'core', color2: 'accent',
       alpha: 0.45, glow: 1, p: { power: 1.6 }, close: { alpha: keys([0, 1], [0.6, 0]) },
     });
   }
@@ -52,7 +52,7 @@ function bark(fx: Fx<Params>, calm: boolean): void {
   // Flakes of bark let go and drift down the face. Their longest life (1 s) divides the 2 s period.
   if (!calm && flakes >= 1) {
     fx.sprites({
-      name: 'flakes', sprite: 'shard', rate: flakes * fx.intensity, life: [0.6, 1], from: { shape: 'box', w: W * 0.9, h: H * 0.8, at: [0, H] },
+      name: 'flakes', sprite: 'shard', rate: flakes * fx.intensity, life: [0.6, 1], from: { shape: 'box', w: W * 0.9, h: H * 0.8 },
       depthOffset: p => crown - Math.abs(p.x) * slope + W * (0.03 + p.u * (0.15 + 0.45 * p.r[3]!)),
       speed: [0.05, 0.3], dir: -Math.PI / 2, spread: 3, drag: 1.5, gravity: 1.4, size: [0.05, 0.1], aspect: [1, 1.8], rot: [0, 6.28], spin: [-2, 2],
       sizeOver: keys([0, 0.4], [0.2, 1], [0.8, 1], [1, 0]), color: ['secondary', 'primary', 'accent'], glow: 0.2,
@@ -63,7 +63,7 @@ function bark(fx: Fx<Params>, calm: boolean): void {
   // Motes of dust turning gold where the low sun crosses the face. Their longest life is the whole period.
   if (motes >= 1) {
     fx.sprites({
-      name: 'motes', sprite: 'mote', rate: motes * fx.intensity, life: [1, 2], from: { shape: 'box', w: W * 0.8, h: H * 0.8, at: [0, H] },
+      name: 'motes', sprite: 'mote', rate: motes * fx.intensity, life: [1, 2], from: { shape: 'box', w: W * 0.8, h: H * 0.8 },
       depthOffset: p => crown + W * (0.12 + 0.52 * p.r[3]! + 0.1 * Math.sin(p.u * Math.PI * 2)),
       dir: Math.PI / 2, spread: 2.5, speed: [0.05, 0.25], gravity: -0.1, drag: 0.5, size: [0.04, 0.08], sizeOver: bump(0.4),
       alphaOver: bump(0.4), color: ['core', 'accent'], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
@@ -79,8 +79,7 @@ export default defineEffect({
   title: 'Ladder of Bark',
   category: 'nature',
   kind: 'deform',
-  objects: ['bark', 'sun', 'flakes', 'motes'],
-  center: [0, 2],
+  objects: ['bark'],
   use: 'A giant trunk fills a part of the view: a cliff of fissured bark with low sun in its furrows, climbing past as the camera rises. Place it at the foot of a huge tree, as a backdrop panel or an intro, and stop it to let the face shrink away.',
   find: {
     en: ['ancient tree', 'giant trunk', 'bark', 'redwood', 'sequoia', 'tree bark', 'climbing', 'old forest', 'tree trunk'],

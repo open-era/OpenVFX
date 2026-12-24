@@ -3,10 +3,9 @@ import { paperFoot } from '../../shapes/ambient-paper-ages-by-line-depth.ts';
 import { leaf, patina, mildew, penmanship } from '../../shapes/paper-ages-by-line.ts';
 
 const duration = 3.6;
-// The sheet stands upright on the floor: its drawn foot sits at 0.9 of the quad's half-size, so the default page
-// is centred at 0.9 * 2.15 above the floor. The effect's centre rises with it, keeping the 2D framing as it was.
+// The sheet stays centred on the play origin; its drawn foot sits at 0.9 of the quad's half-size, where its
+// horizontal floor shadow and warm light pool lie beneath it.
 const PAGE_FOOT = 0.9;
-const FLOOR = PAGE_FOOT * 2.15;
 const GROUND_SPAN = 0.9;
 const GROUND_DEPTH = 0.13;
 
@@ -20,7 +19,7 @@ export default defineEffect({
     zh: ['纸张逐行老化', '信纸一行行泛黄', '羊皮纸变旧', '纸页逐行出现霉斑'],
   },
   events: ['ui.confirm'],
-  timing: 'once', duration, extent: 2.15, extentMax: 2.8, center: [0, FLOOR],
+  timing: 'once', duration, extent: 2.15, extentMax: 2.8,
   kind: 'creep', objects: ['paper'],
   params: {
     size: { default: 2.15, min: 1.45, max: 2.8, about: 'Half-height of the page including the breathing room around its edges.' },
@@ -47,28 +46,25 @@ export default defineEffect({
     const radius = size * Math.sqrt(fx.intensity);
     const progress = (u: number) => (u * duration - 0.23) * count / time;
     const envelope = (u: number) => ease.smooth(Math.min(1, u / 0.065, Math.max(0, (0.985 - u) / 0.16)));
-    // The sheet stands on the floor: its centre rises with its own half-height so its foot stays on the ground.
-    const stand = (u: number) => PAGE_FOOT * radius * envelope(u);
     const aged = (u: number) => Math.min(1, Math.max(0, progress(u) / count));
     const weatherGold: Role = fx.recoloured('weathering') ? 'primary' : 'gold';
     const stainsGold: Role = fx.recoloured('stains') ? 'primary' : 'gold';
-    // The ground contact mark lies on the floor at the sheet's foot (space: 'ground'): its soft shadow and the warm
+    // The floor contact mark lies horizontally at the sheet's foot (`facing: 'floor'`): its soft shadow and the warm
     // light of the ageing rows pooling across the floor in front of it.
     fx.shape(paperFoot, {
-      name: 'weathering', space: 'ground', dur: duration, pos: [0, -0.005],
+      name: 'weathering', facing: 'floor', dur: duration,
+      pos: (u: number): [number, number, number] => [0, -PAGE_FOOT * radius * envelope(u), 0.005],
       size: [u => radius * GROUND_SPAN * envelope(u), u => radius * GROUND_DEPTH * envelope(u)],
       color: weatherGold, color2: 'secondary', color3: 'accent', glow: 0.16,
       p: { breadth, rows: count, seed, wear, progress, sweep: fx.reduced ? 0 : 1, foxing, span: GROUND_SPAN },
     });
-    // The painted sheet is an upright card standing a little in front of a thin solid page with a raised dog-ear.
-    // A solid mesh is drawn in flat hosts as seen from 30 degrees above, so its centre sits `inset` behind the
-    // card's: both project to the same 2D centre, and the card's x/y stay exactly as they were.
+    // The painted sheet is an upright card standing a little in front of a thin solid page with a raised dog-ear,
+    // both centred on the play origin so depth goes into z only.
     const scale = (u: number) => radius * envelope(u);
-    const inset = 2 - Math.sqrt(3);
-    const face = (z: number) => (u: number): [number, number, number] => [0, stand(u), z * scale(u) - inset * stand(u)];
+    const face = (z: number) => (u: number): [number, number, number] => [0, 0, z * scale(u)];
     const common = { dur: duration, size: scale, rot, glow: 0, facing: 'upright' } as const;
     const paper = { name: 'paper', dur: duration, size: scale, tilt: -rot,
-      pos: (u: number): [number, number, number] => [0, inset * stand(u), stand(u)],
+      pos: [0, 0, 0] as const,
       color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.04, variation: 0, fallback: 'none' } as const;
     // The irregular outer fibres are drawn beyond the solid interior so nicks remain open.
     const margin = 0.045 + wear * 0.1;
@@ -90,13 +86,12 @@ export default defineEffect({
       p: { ...page, nib, tinted: tinted ? 1 : 0 } });
     // Loose dry fibres and rust foxing specks lift off the ageing sheet into the air across its depth, settling with
     // the scene's gravity and drifting with its wind.
-    const mid = PAGE_FOOT * radius;
     const emit = Math.min(2.45, 0.28 + time);
     fx.field({
       name: 'weathering', sprite: 'mote', at: 0.08, emit,
       count: Math.max(1, Math.round(54 * fx.intensity)),
       life: [0.45, 1.0],
-      from3d: { shape: 'box', at: [0, mid, 0.18], w: 1.62 * breadth * radius, h: 1.25 * radius, d: 0.72 * radius },
+      from3d: { shape: 'box', at: [0, 0, 0.18], w: 1.62 * breadth * radius, h: 1.25 * radius, d: 0.72 * radius },
       speed: [0.045 * radius, 0.22 * radius], drag: 1.7, dragZ: 1.5, tilt: 0.12,
       gravity: 0.16, flow: { strength: 0.11 * radius, z: 0.14 * radius, scale: 0.55, scroll: 1.1 },
       size: [0.026 * radius, 0.056 * radius],
@@ -108,7 +103,7 @@ export default defineEffect({
       name: 'stains', sprite: 'mote', at: 0.08, emit,
       count: Math.max(1, Math.round(34 * fx.intensity)),
       life: [0.42, 0.9],
-      from3d: { shape: 'box', at: [0, mid, 0.12], w: 1.5 * breadth * radius, h: 1.15 * radius, d: 0.56 * radius },
+      from3d: { shape: 'box', at: [0, 0, 0.12], w: 1.5 * breadth * radius, h: 1.15 * radius, d: 0.56 * radius },
       speed: [0.04 * radius, 0.2 * radius], drag: 1.9, dragZ: 1.6, tilt: 0.1,
       gravity: -0.06, flow: { strength: 0.09 * radius, z: 0.12 * radius, scale: 0.5, scroll: 1.35 },
       size: [0.017 * radius, 0.04 * radius],
@@ -117,7 +112,7 @@ export default defineEffect({
       color: ['secondary', stainsGold], glow: 0.4,
     });
     // The ageing rows warm the scene around the sheet as they yellow.
-    fx.light({ name: 'weathering', color: weatherGold, pos: [0, mid], radius: radius * 2.3, intensity: (u: number) => 0.2 + 0.85 * aged(u) });
+    fx.light({ name: 'weathering', color: weatherGold, pos: [0, 0], radius: radius * 2.3, intensity: (u: number) => 0.2 + 0.85 * aged(u) });
     fx.sound('whoosh', { at: 0.08, volume: 0.13, pitch: 1.36 });
     fx.sound('whoosh', { at: time + 0.14, volume: 0.09, pitch: 0.82 });
   },

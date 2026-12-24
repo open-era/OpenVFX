@@ -1,10 +1,10 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import { studioBeams, studioFixtureSolid, studioHead, studioPool, studioTrussSolid } from '../../shapes/studio-blackout.ts';
 
-/** Default height of the old drawing's floor line below its centre; shifting the framing by it stands the scene on the 3D floor. */
-const FLOOR_LIFT = 2.12056;
 /** How far the beam planes and the solid rig stand behind the floor pools. */
 const RIG_BACK = 0.30;
+/** Flat 2D hosts draw ground meshes from 30 deg above (height cos 30, depth half); Z_SLIP aligns 2D and 3D height. */
+const Z_SLIP = 2 - Math.sqrt(3);
 
 export default defineEffect({
   id: 'light.studio-blackout',
@@ -18,7 +18,6 @@ export default defineEffect({
   events: ['level.complete', 'game.over'],
   timing: 'once', duration: 2.6,
   extent: 3.3, extentMax: 4.25,
-  center: [0, FLOOR_LIFT],
   kind: 'lamprow', objects: ['truss', 'fixtures'],
   params: {
     count: { default: 4, min: 3, max: 6, about: 'Number of separately switched spotlights on the bar.' },
@@ -67,11 +66,12 @@ export default defineEffect({
     const railY = lensY + 1.24 * head;
     const radius = pitch * spread * 0.5;
     const fade = cooling * (fx.reduced ? 0.9 : 0.56);
-    // World positions: the pools lie on the floor (depth poolDepth), the solid rig and beam planes just behind them.
-    const poolDepth = k * -floorY - FLOOR_LIFT;
-    const rigDepth = poolDepth - RIG_BACK * k;
-    const rigAway = -rigDepth;
-    const rigHeight = (FLOOR_LIFT + k * railY - 0.5 * rigAway) / 0.8660254;
+    // World positions: the scene stays centred on the play point; Z_SLIP aligns the solid rig's 2D projection
+    // with the lenses and beams at exact height k * railY, while the floor pools sit RIG_BACK in front of it.
+    const rigHeight = k * railY;
+    const rigAway = Z_SLIP * rigHeight;
+    const rigDepth = -rigAway;
+    const poolDepth = rigDepth + RIG_BACK * k;
     // Seeded jitter and haze phase per lamp, drawn in the same order as before.
     const offsets: number[] = [];
     const phases: number[] = [];
@@ -106,7 +106,7 @@ export default defineEffect({
       packed.push(Math.round(jit * 100) + phases[i]! / (Math.PI * 2));
     }
     fx.shape(studioBeams, {
-      name: 'beams', pos: [0, FLOOR_LIFT + k * beamBase, rigDepth], facing: [0, 0, 1],
+      name: 'beams', pos: [0, k * beamBase, rigDepth], facing: [0, 0, 1],
       size: [length(beamHalfW), length(beamHalf)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.45,
       p: {
@@ -126,8 +126,8 @@ export default defineEffect({
       const beam = (u: number) => 1 - ease.smooth(clamp01((u * fx.duration - cut) / fade));
       // 3. Light pool lying flat on the studio floor, in depth under the rig.
       fx.shape(studioPool, {
-        name: 'pools', space: 'ground',
-        pos: [k * (x + offset), FLOOR_LIFT + k * floorY, 0.012],
+        name: 'pools', facing: 'floor',
+        pos: [k * (x + offset), k * floorY, poolDepth],
         size: [u => scale(u) * radius * 1.17 * beam(u), u => scale(u) * radius * 0.31 * beam(u)],
         color: 'accent', color2: 'primary', color3: 'core', glow: 0.46,
       });
@@ -149,7 +149,7 @@ export default defineEffect({
     const bankSize: [number, (u: number) => number] = [span * 0.5 * k, length(1.4 * head)];
     const bank = {
       size: bankSize,
-      pos: (u: number): [number, number, number] => [0, FLOOR_LIFT + railY * k - 0.9 * head * scale(u), rigDepth],
+      pos: (u: number): [number, number, number] => [0, railY * k - 0.9 * head * scale(u), rigDepth],
       facing: [0, 0, 1] as const,
       p: {
         count: n, widthRatio: (u: number) => pitch * k / Math.max(0.001, head * scale(u)),

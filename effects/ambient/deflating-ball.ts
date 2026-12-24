@@ -15,7 +15,7 @@ export default defineEffect({
     zh: ['球漏气起皱', '沙滩球放气', '充气球瘪下去', '橡胶球泄气', '气阀漏气', '球皮塌陷'],
   },
   events: ['hit.light'],
-  timing: 'once', duration, extent: 1.72, extentMax: 2.55, center: [0, 1.05],
+  timing: 'once', duration, extent: 1.72, extentMax: 2.55,
   kind: 'deform', objects: ['shell', 'valve'],
   params: {
     radius: { default: 1.12, min: 0.76, max: 1.45, about: 'Radius of the ball before the air begins to escape.' },
@@ -43,17 +43,17 @@ export default defineEffect({
     const ry = (u: number) => r * settle(u) * (1 - collapse * slack(u));
     const drift = (u: number) => calm ? 0 : -r * 0.032 * Math.sin(phase + 22 * u) * Math.sin(Math.PI * slack(u));
     const valve = (u: number): [number, number, number] => [
-      drift(u) + 0.54 * rx(u), (1.48 - 0.24 * slack(u)) * ry(u), 0.58 * ry(u),
+      drift(u) + 0.54 * rx(u), (1.48 - 0.24 * slack(u)) * ry(u) - r, 0.58 * ry(u),
     ];
 
     fx.shape(disc, {
-      name: 'shell', space: 'ground', dur: duration, pos: u => [drift(u), 0, 0],
+      name: 'shell', facing: 'floor', dur: duration, pos: u => [drift(u), -r, 0],
       size: [u => rx(u) * 1.12, u => rx(u) * 0.26],
       color: 'secondary', color2: 'secondary', alpha: u => 0.42 * settle(u), glow: 0,
       p: { radius: 0.72, hole: -0.6, bloom: 0 },
     });
     fx.shape(vinylBall, {
-      name: 'shell', dur: duration, pos: u => [drift(u), ry(u), 0],
+      name: 'shell', dur: duration, pos: u => [drift(u), ry(u) - r, 0],
       size: [u => rx(u) / 0.86, u => ry(u) / 0.86],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { slack, folds: Math.round(folds), depth, phase },

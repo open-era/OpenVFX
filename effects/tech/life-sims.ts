@@ -33,7 +33,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pitch = wallW + gap;
   const totalW = nw * wallW + (nw - 1) * gap;
   const halfLot = totalW / 2 + p.shadow + 0.5;
-  const yGround = 0;
+  const yGround = -wallH / 2 + 0.1;
   const depth = gs * 0.72;
   const dustSpread = fx.rand.range(0.8, 1.2) * gs;
 
@@ -46,7 +46,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the bare lot: a strip of ground with a mark at every grid step.
   fx.shape(lot, {
-    name: 'lot', space: 'ground', pos: [0, yGround - GROUND / 2, 0.008], size: [halfLot, GROUND / 2 + 0.2],
+    name: 'lot', facing: 'floor', pos: [0, yGround + 0.008, GROUND / 2], size: [halfLot, GROUND / 2 + 0.2],
     color: own('lot', 'good', 'secondary'), color2: own('lot', 'core', 'core'), glow: 0, alpha: clear,
     p: { step: gs, ground: GROUND },
   });
@@ -98,7 +98,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // ---- its soft cast shadow on the ground, laid when the wall locks, thrown to the side the light comes from.
     const shadowLen = p.shadow;
     fx.shape(disc, {
-      name: 'shadow', space: 'ground', pos: [x + shadowLen / 2, yGround - depth / 2, 0.014],
+      name: 'shadow', facing: 'floor', pos: [x + shadowLen / 2, yGround + 0.014, depth / 2],
       size: [(wallW + shadowLen) * 0.625, 0.175],
       color: own('shadow', 'dark', 'secondary'), color2: own('shadow', 'dark', 'secondary'), glow: 0,
       alpha: (u) => 0.8 * ease.out(clamp01((eff(u) - t1 + 0.1) / 0.3)) * clear(u) * (eff(u) >= t1 - 0.1 ? 1 : 0),
@@ -125,7 +125,6 @@ export default defineEffect({
   id: 'tech.life-sims',
   title: 'Wall build-up',
   kind: 'growth',
-  center: [0, 0.575],
   category: 'tech',
   use: 'A life or building game raises walls on a bare lot: ghost plans appear, panels rise out of the ground one by one and each finished wall locks in with a soft shadow. Play it centred on the plot when the player places a build.',
   find: {

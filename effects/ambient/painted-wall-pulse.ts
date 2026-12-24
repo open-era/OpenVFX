@@ -2,9 +2,6 @@ import { defineEffect, keys } from '../../core/index.ts';
 import { paintedWall } from '../../shapes/painted-wall-pulse.ts';
 import { wallSpill } from '../../shapes/ambient-painted-wall-pulse-depth.ts';
 
-// Centre of the upright wall at its default width: lifting the wall onto the floor keeps the 2D framing unchanged.
-const WALL_CENTER_Y = 5.2 * 0.5 * 0.68;
-
 export default defineEffect({
   id: 'ambient.painted-wall-pulse',
   title: 'Pulsing painted wall',
@@ -17,7 +14,7 @@ export default defineEffect({
   events: ['teleport.gate'],
   timing: 'loop', duration: 3, release: 0.6,
   kind: 'glow', objects: ['brickwork'], elemental: true,
-  extent: 2.65, extentMax: 3.5, center: [0, WALL_CENTER_Y],
+  extent: 2.65, extentMax: 3.5,
   params: {
     width: { default: 5.2, min: 3.6, max: 6.8, about: 'Width of the painted section in wall units.' },
     rows: { default: 7, min: 5, max: 10, about: 'Number of brick courses under the paint, rounded to whole rows.' },
@@ -45,7 +42,7 @@ export default defineEffect({
     const heat = Math.min(1, depth * k) * (fx.reduced ? 0.18 : 1);
     const tau = Math.PI * 2;
     const sunX = -0.08 * half;
-    const sunY = halfH + 0.06 * half;
+    const sunY = 0.06 * half;
     const sunReach = sun * half;
     // The pulse beats of the dry-brush wash and the sun, shared by the floor spill and the scene lights.
     const sunBeat = (u: number): number => {
@@ -62,18 +59,17 @@ export default defineEffect({
       phase: (u: number) => u * cycles, depth: heat,
     };
 
-    // ---- 1. The wall stands upright on the floor through the effect origin, and the pulsing paint spills its
-    // colour onto the ground at its foot: a ground-space pool carrying the same beat as the dry-brush wash. ----
+    // ---- 1. The wall stays centred on the play point, and the pulsing paint spills its colour onto a horizontal
+    // floor plane at its foot: a flat pool carrying the same beat as the dry-brush wash. ----
     const poolHalfW = half + 0.08;
     const poolD = 0.16 * half;
     fx.shape(wallSpill, {
-      name: 'brushwork', space: 'ground', pos: [0, -0.82 * poolD], size: [poolHalfW, poolD] as const,
+      name: 'brushwork', facing: 'floor', pos: [0, -halfH, 0.82 * poolD], size: [poolHalfW, poolD] as const,
       close, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.16,
       p: { phase: (u: number) => u * cycles, heat, sun: sunX / poolHalfW, foot: 0.82 },
     });
 
-    // ---- 2. The three painted coats, unchanged in shape, size, colours and detail, lifted so the wall's foot
-    // rests on the floor and stands above its ground mark. ----
+    // ---- 2. The three painted coats, unchanged in shape, size, colours and detail, centred on the play point. ----
     // Carry the mortar joints around the returns of the solid masonry.
     const outline: [number, number][] = [];
     const course = 1.24 / p.rows;
@@ -94,11 +90,11 @@ export default defineEffect({
       }
     }
     fx.mesh({
-      name: 'brickwork', size: half, pos: [0, half * 0.137, halfH], close,
+      name: 'brickwork', size: half, pos: [0, half * 0.137, 0], close,
       geometry: { kind: 'extrude', outline, depth: 0.27 },
       color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.08, fallback: 'none',
     });
-    const coat = (z: number) => ({ facing: 'upright' as const, pos: [0, halfH, z * half] as const, size, close });
+    const coat = (z: number) => ({ facing: 'upright' as const, pos: [0, 0, z * half] as const, size, close });
     fx.shape(paintedWall, { name: 'brickwork', ...coat(0), color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
     fx.shape(paintedWall, { name: 'brushwork', ...coat(0.002), color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.03, p: { ...p, layer: 1 } });
     fx.shape(paintedWall, { name: 'sunburst', ...coat(0.004), color: 'accent', color2: 'core', color3: 'primary', glow: 0.08, p: { ...p, layer: 2 } });
@@ -119,7 +115,7 @@ export default defineEffect({
     });
     fx.field({
       name: 'brushwork', sprite: 'mote', rate: 14 * fx.intensity, life: [0.6, 1.25],
-      from3d: { shape: 'box', at: [0, halfH, 0.08], w: 1.42 * half, h: 0.62 * half, d: 0.32 },
+      from3d: { shape: 'box', at: [0, 0, 0.08], w: 1.42 * half, h: 0.62 * half, d: 0.32 },
       dir: Math.PI / 2, spread: 0.9, tilt: 0.26,
       speed: [0.12 * k, 0.38 * k], drag: 1.4, dragZ: 1.7,
       gravity: -0.2, flow: { strength: 0.12, z: 0.2, scale: 0.45, scroll: 1.0 },
@@ -136,7 +132,7 @@ export default defineEffect({
       intensity: (u: number) => (0.6 + 1.5 * sunBeat(u) * heat) * k,
     });
     fx.light({
-      name: 'brushwork', color: 'primary', pos: [0, halfH], radius: Math.max(2.8, half * 1.25),
+      name: 'brushwork', color: 'primary', pos: [0, 0], radius: Math.max(2.8, half * 1.25),
       intensity: (u: number) => (0.45 + 1.1 * brushBeat(u) * heat) * k,
     });
     fx.sound('sweep', { volume: 0.22, pitch: 0.76 });

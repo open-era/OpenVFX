@@ -8,11 +8,9 @@ import { knuckleContact } from '../../shapes/ambient-knuckle-redden-depth.ts';
 const PERIOD = 2;
 // Release after stop(): long enough for the red flush to drain and the hand to settle shut.
 const RELEASE = 0.6;
-// The fist stands upright on the floor through the effect origin: knuckleFist's hand geometry reaches uv y = -0.725,
-// so with a quad half-size S = 1.15 R the bottom of the wrist wrap sits at y = 0 when lifted by 0.725 S.
+// The fist stays centred on its play point: knuckleFist's hand geometry reaches uv y = -0.725,
+// so with a quad half-size S = 1.15 R the bottom of the wrist wrap sits at y = -0.725 S.
 const HAND_BASE = 0.725;
-// Half-size of the default quad, used for the declared centre (the middle of the fist above its floor contact).
-const HAND_LIFT = HAND_BASE * 1.15;
 
 type Params = 'radius' | 'squeeze' | 'flush' | 'spread' | 'clench' | 'hold' | 'pulse' | 'strain' | 'heat';
 
@@ -24,8 +22,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const R = radius * k;
   // Half-size of the fist quad in units. The hand geometry sits inside uv +-0.72 of it.
   const S = 1.15 * R;
-  // Lift every part of the hand so its wrist wrap rests on the floor at y = 0, in front of its ground marks.
-  const lift = HAND_BASE * S;
+  // Floor marks lie flat beneath the bottom of the wrist wrap.
+  const footY = -HAND_BASE * S;
   const soft = fx.look.edge > 0.2;
   // Squeeze phases as shares of the period, held inside the period whatever the parameters ask for.
   const clenchF = Math.max(0.12, Math.min(0.8, clench));
@@ -65,13 +63,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const halo = (u: number): number => heatEnv(u) * (0.45 * flush + 0.55 * heat);
   const haloSize = 1.15 * R * (0.85 + 0.15 * heat) * (calm ? 0.85 : 1);
 
-  // Pressure ring lying on the floor around the foot of the standing fist, closing in on each clench.
+  // Pressure ring lying flat beneath the foot of the standing fist, closing in on each clench.
   const ringSize = 1.42 * R * (0.9 + 0.1 * pulse);
   const ringGrip = calm ? 0.55 : 1;
   fx.shape(squeezeRing, {
     name: 'pulse',
-    space: 'ground',
-    pos: [0, 0],
+    facing: 'floor',
+    pos: [0, footY, 0],
     size: ringSize * 0.97,
     color: 'accent',
     color2: 'core',
@@ -91,8 +89,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'heat',
-      space: 'ground',
-      pos: [0, 0],
+      facing: 'floor',
+      pos: [0, footY, 0],
       size: [(u) => 1.24 * R * poolGrow(u), (u) => 0.5 * R * poolGrow(u)],
       color: own('heat', 'accent', 'bad'),
       color2: hot('heat'),
@@ -103,8 +101,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(disc, {
       name: 'heat',
-      space: 'ground',
-      pos: [0, 0],
+      facing: 'floor',
+      pos: [0, footY, 0],
       size: [(u) => 1.16 * R * poolGrow(u), (u) => 0.46 * R * poolGrow(u)],
       color: own('heat', 'accent', 'bad'),
       color2: own('heat', 'accent', 'bad'),
@@ -116,8 +114,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Contact shadow the standing fist casts on the floor beneath it, pressed tighter on each clench.
   fx.shape(knuckleContact, {
     name: 'hand',
-    space: 'ground',
-    pos: [0, 0],
+    facing: 'floor',
+    pos: [0, footY, 0],
     size: [1.05 * S, 0.4 * S],
     color: own('hand', 'secondary', 'dark'),
     color2: own('hand', 'primary', 'dark'),
@@ -129,15 +127,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'heat',
     color: own('heat', 'accent', 'bad'),
-    pos: [0, lift + 0.57 * R],
+    pos: [0, 0.57 * R],
     radius: 3.0 * haloSize,
     intensity: (u) => (calm ? 0.6 : 1) * (0.15 + 1.35 * clamp01(halo(u))),
   });
 
-  // Warm halo behind the knuckle row, floating above the floor at the height of the knuckles.
+  // Warm halo behind the knuckle row, at the height of the knuckles.
   fx.shape(knuckleHeat, {
     name: 'heat',
-    pos: [0, lift + 0.57 * R, -0.18 * S], facing: 'upright',
+    pos: [0, 0.57 * R, -0.18 * S], facing: 'upright',
     size: haloSize,
     color: own('heat', 'accent', 'bad'),
     color2: hot('heat'),
@@ -149,13 +147,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Behind the curled fingers the palm descends into the stitched wrist wrap.
   const hand = { name: 'hand', facing: 'upright', color: 'secondary', color2: 'primary',
     color3: 'accent', glow: soft ? 0.34 : 0.06 } as const;
-  fx.shape(knuckleFist, { ...hand, pos: [0, lift, -0.045 * S], size: S, p: { squeeze: sq, layer: -1 } });
+  fx.shape(knuckleFist, { ...hand, pos: [0, 0, -0.045 * S], size: S, p: { squeeze: sq, layer: -1 } });
 
   // Each crest projects out from the palm on its own arc. Paint the flush on that same plane.
   for (let i = 0; i < 4; i++) {
     const x = i - 1.5;
     const z = (u: number) => S * (0.09 - 0.018 * x * x + sq(u) * (curl - 0.012 * Math.abs(x)));
-    const pos = (u: number): [number, number, number] => [0, lift, z(u)];
+    const pos = (u: number): [number, number, number] => [0, 0, z(u)];
     const size = [0.78 * S, 0.79 * S] as const;
     fx.shape(knuckleFist, { ...hand, pos, size, p: { squeeze: sq, layer: i } });
     fx.shape(knuckleFlush, {
@@ -166,7 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
   // The thumb crosses the folded fingertips, pressing in as the grip closes.
-  fx.shape(knuckleFist, { ...hand, pos: u => [0, lift, S * (0.29 - 0.04 * sq(u))],
+  fx.shape(knuckleFist, { ...hand, pos: u => [0, 0, S * (0.29 - 0.04 * sq(u))],
     size: S, p: { squeeze: sq, layer: 4 } });
 
   // Little strain sparks that pop off the knuckles as the grip locks.
@@ -180,10 +178,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: sparkCount,
       emit: 0.06,
       life: [0.16, 0.4],
-      from: { shape: 'line', from: [-0.7 * S, lift + 0.52 * S], to: [0.7 * S, lift + 0.52 * S] },
+      from: { shape: 'line', from: [-0.7 * S, 0.52 * S], to: [0.7 * S, 0.52 * S] },
       // Sparks leave the knuckle row in a sphere and fly out of the fist's plane too, arcing in depth.
       flight: {
-        from3d: { shape: 'sphere', at: [0, lift + 0.52 * S, 0], r: 0.62 * S },
+        from3d: { shape: 'sphere', at: [0, 0.52 * S, 0], r: 0.62 * S },
         tilt: 0,
         dragZ: 2.4,
         flowZ: 0.45 * R,
@@ -219,7 +217,6 @@ export default defineEffect({
   release: RELEASE,
   extent: 2.1,
   extentMax: 2.35,
-  center: [0, HAND_LIFT],
   kind: 'glow',
   objects: ['hand'],
   params: {

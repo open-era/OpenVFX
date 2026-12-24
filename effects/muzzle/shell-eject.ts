@@ -8,9 +8,6 @@ const DURATION = 1.0;
 const GRAVITY = 38;
 const ASPECT = 2.35;
 const SIM_STEP = 1 / 60;
-// The effect is built in space: the old 2D frame is shifted up by SHIFT so the default bounce floor sits on the
-// 3D ground (height 0) and the resting solid casing lies on it. The 2D picture is unchanged because center moves too.
-const SHIFT = 0.903;
 // Square sprite marks fill this share of their quad (core/glsl.ts sdMark); solids match that rendered size.
 const SQUARE_FILL = 0.7224;
 // Far ground-origin for the polar radius/rot mesh placement, so one mesh curve can carry any (x, away) path.
@@ -225,7 +222,7 @@ function planPhases(o: CasingOpts): Phase[] {
   const tMove = (kLaunch + 1) * dt;
   const holdT1 = Math.min(tMove, D);
   if (holdT1 > o.launch.delay + 1e-6) {
-    phases.push({ t0: o.launch.delay, t1: holdT1, oz: H_K * SHIFT, lift: 0, gravity: 0 });
+    phases.push({ t0: o.launch.delay, t1: holdT1, oz: 0, lift: 0, gravity: 0 });
   }
   const addFlight = (t0: number, t1: number, origin: number, y0: number, vy0: number): void => {
     if (!(t1 > t0 + 1e-5)) return;
@@ -234,7 +231,7 @@ function planPhases(o: CasingOpts): Phase[] {
     phases.push({
       t0,
       t1: Math.min(t1, D),
-      oz: H_K * (SHIFT + y0 + veff * c - 0.5 * g * c * c),
+      oz: H_K * (y0 + veff * c - 0.5 * g * c * c),
       lift: H_K * (veff - g * c),
       gravity: H_K * GRAVITY,
     });
@@ -254,7 +251,7 @@ function planPhases(o: CasingOpts): Phase[] {
         done = true;
       } else if (c.resting) {
         const t1 = Math.min(D, 0.94);
-        if (t1 > tc + 1e-5) phases.push({ t0: tc, t1, oz: H_K * (SHIFT + floorY), lift: 0, gravity: 0 });
+        if (t1 > tc + 1e-5) phases.push({ t0: tc, t1, oz: H_K * floorY, lift: 0, gravity: 0 });
         done = true;
       } else {
         flightT0 = tc;
@@ -363,7 +360,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               const a = isFlat ? 1 : 0.62 * (1 - ease.in(u));
               pen.mark({
                 x: p.x,
-                y: Math.max(floorY, p.y) + SHIFT,
+                y: Math.max(floorY, p.y),
                 size: sz,
                 aspect: 1,
                 rot: p.rot,
@@ -460,7 +457,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               if (sz > 0.008) {
                 pen.mark({
                   x: p.x,
-                  y: Math.max(floorY, p.y) + SHIFT,
+                  y: Math.max(floorY, p.y),
                   size: sz,
                   aspect: 2.2,
                   rot: p.rot,
@@ -476,7 +473,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               if (sz > 0.008) {
                 pen.mark({
                   x: p.x,
-                  y: Math.max(floorY, p.y) + SHIFT,
+                  y: Math.max(floorY, p.y),
                   size: sz,
                   aspect: 1,
                   rot: p.rot,
@@ -497,7 +494,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Crisp breech ejection sparks popping up and back from (0, 0)
   fx.sprites({
     name: 'eject', sprite: 'spark', count: Math.round(9 * Math.sqrt(fx.intensity)), emit: 0.03, life: [0.12, 0.22],
-    from: { shape: 'point', at: [0, SHIFT] }, dir: 2.35, spread: 0.65, speed: [1.5, 3.4], drag: 3.5, gravity: 16,
+    from: { shape: 'point', at: [0, 0] }, dir: 2.35, spread: 0.65, speed: [1.5, 3.4], drag: 3.5, gravity: 16,
     depthOffset: (p) => (p.r[3] - 0.5) * 0.3,
     size: [0.06, 0.095], aspect: [1.8, 3.2], rot: 'velocity',
     sizeOver: keys([0, 0.8], [0.22, 1], [0.72, 0.55], [1, 0]),
@@ -537,8 +534,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const st = stateAt(t);
             const yOld = Math.max(st.floorY, st.y);
             const height = ph.oz + ph.lift * age - 0.5 * ph.gravity * lookGravity * age * age;
-            const y2 = yOld + SHIFT;
-            const away = 2 * (y2 - FLOOR_K * height);
+            const away = 2 * (yOld - FLOOR_K * height);
             const targetX = st.x - mWind * 0.5 * age * age;
             return { t, age, away, targetX, st };
           };
@@ -581,11 +577,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     };
     fx.shape(disc, {
       name: 'casings',
-      space: 'ground',
+      facing: 'floor',
       dur: shadowDur,
-      pos: (u: number) => {
+      pos: (u: number): [number, number, number] => {
         const st = shadowState(u * shadowDur);
-        return [st.x, 0, 0.012];
+        return [st.x, H_K * st.floorY - 0.015, -2 * (1 - FLOOR_K * H_K) * st.floorY];
       },
       size: (u: number) => {
         const st = shadowState(u * shadowDur);
@@ -626,7 +622,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const rimOffset = sz * chunk * (ASPECT * 0.48);
             pen.mark({
               x: c.x - cosR * rimOffset,
-              y: Math.max(floorY, cy - sinR * rimOffset) + SHIFT,
+              y: Math.max(floorY, cy - sinR * rimOffset),
               size: sz * 1.08,
               aspect: 0.72,
               rot: c.rot,
@@ -667,7 +663,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           if (flash >= (isFlat ? (pix ? 0.22 : 0.14) : 0.08) && glintSz > 0.01) {
             const flank = c.size * chunk * 0.45;
             const gx = c.x - Math.sin(c.rot) * flank;
-            const gy = Math.max(floorY, c.y + Math.cos(c.rot) * flank) + SHIFT;
+            const gy = Math.max(floorY, c.y + Math.cos(c.rot) * flank);
             pen.mark({
               x: gx,
               y: gy,
@@ -702,7 +698,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 6. Brief glint light at the ejection port
   fx.light({
-    name: 'light', dur: 0.22, color: 'gold', intensity: ramp(0.95, 0, ease.out), radius: 1.9, pos: [0, SHIFT],
+    name: 'light', dur: 0.22, color: 'gold', intensity: ramp(0.95, 0, ease.out), radius: 1.9,
   });
 
   // ---- Audio and subtle breech kick
@@ -734,7 +730,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.28,
-  center: [-0.75, 0.853],
+  center: [-0.75, -0.05],
   // With every parameter at its top, the solid casings and their contact shadow stay inside 2.5 units of center.
   extentMax: 2.5,
   source: 'weapon-impacts/brass-casing-arc',

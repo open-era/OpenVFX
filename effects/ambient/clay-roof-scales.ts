@@ -5,7 +5,6 @@ import { clayRoofGround } from '../../shapes/ambient-clay-roof-scales-depth.ts';
 // Courses slope away from the scalloped eave. The flat projection retains the original tile spacing.
 const RUN = 0.64;
 const RISE = Math.sqrt(1 - RUN * RUN);
-const FLOOR = 0.68 * RISE * 2.4;
 
 type Controls = 'span' | 'rows' | 'tiles' | 'roundness' | 'taper' | 'cap' | 'layTime' | 'shine';
 
@@ -19,7 +18,7 @@ export default defineEffect({
     zh: ['鱼鳞瓦屋顶', '交错叠瓦', '陶瓦屋面', '红瓦屋檐', '铺瓦', '阳光掠过屋瓦'],
   },
   events: ['spawn'],
-  timing: 'once', duration: 2.4, extent: 2.5, extentMax: 3.25, center: [0, FLOOR],
+  timing: 'once', duration: 2.4, extent: 2.5, extentMax: 3.25,
   kind: 'growth', objects: [],
   params: {
     span: { default: 2.4, min: 1.55, max: 3.15, about: 'Half-width of the roof including its working margin.' },
@@ -46,18 +45,18 @@ export default defineEffect({
     const size = (u: number) => radius * (1 - ease.inOut(clamp01((u - 0.77) / 0.195)));
     const beam = (u: number) => fx.reduced ? -0.14 : -1.35 + 2.7 * clamp01((u * fx.duration - layTime * 0.68) / 1.28);
     // Pitch around the eave; each overlapping course sits one tile thickness higher.
-    const lift = 0.68 * RISE * radius + 0.01;
+    const eaveY = -0.68 * RISE * radius;
     const facing = [0, RUN, RISE] as const;
     const lap = 0.135 / courses;
     const roof = (row: number, seat: (u: number) => number, offset: number) => ({
       facing,
-      pos: (u: number) => [0, lift, size(u) * (-0.68 * RUN + row * lap + offset
+      pos: (u: number) => [0, 0, size(u) * (-0.68 * RUN + row * lap + offset
         + (calm ? 0 : 0.095 * (1 - seat(u))))] as const,
     });
     const grow = (u: number) => ease.outCubic(clamp01(u / 0.1)) * ease.smooth(clamp01((0.965 - u) / 0.2));
     // The floor under the eave: a grain-pressed contact shade that follows the tile rhythm, and the sun's pool
-    // sliding across the floor with the beam, all in one ground layer.
-    fx.shape(clayRoofGround, { name: 'sunlight', space: 'ground', pos: [0, 0],
+    // sliding across the floor with the beam, all in one flat floor layer.
+    fx.shape(clayRoofGround, { name: 'sunlight', facing: 'floor', pos: [0, eaveY, 0],
       size: [u => radius * 0.94 * grow(u), u => radius * 0.42 * grow(u)],
       color: 'core', color2: 'accent', color3: 'secondary', glow: 0.22,
       p: { tiles: count, roundness, taper, salt, shine, shift: u => Math.max(-1, Math.min(1, beam(u) / 1.1)) } });
@@ -75,7 +74,7 @@ export default defineEffect({
       p: { count: Math.round(count * 0.65), taper, cap: roll, laid } });
     // The sun lights the roof and its floor spill while the beam sweeps and the ridge seats.
     fx.light({
-      name: 'sunlight', pos: [0, lift - 0.05 * radius], color: 'accent', radius: radius * 2.4,
+      name: 'sunlight', pos: [0, -0.05 * radius], color: 'accent', radius: radius * 2.4,
       intensity: (u: number) => 1.05 * (calm ? 0.4 : 0.5 + 0.5 * ease.smooth(clamp01((u * fx.duration - layTime * 0.5) / (layTime * 0.5))))
         * ease.smooth(clamp01((0.965 - u) / 0.18)),
     });

@@ -1,11 +1,42 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { shelfFrame, shelfLight, shelfReflection } from '../../shapes/shelf-cabinet.ts';
 
+function boxSolid(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
+  const positions = [
+    // Front (-away)
+    x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1,
+    // Back (+away)
+    x1, y1, z0, x0, y1, z0, x0, y1, z1, x1, y1, z1,
+    // Right (+x)
+    x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1,
+    // Left (-x)
+    x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1,
+    // Top (+z)
+    x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1,
+    // Bottom (-z)
+    x0, y1, z0, x1, y1, z0, x1, y0, z0, x0, y0, z0,
+  ];
+  const normals = [
+    0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0,
+    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
+    1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
+    -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0,
+    0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1,
+    0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1,
+  ];
+  const indices: number[] = [];
+  for (let f = 0; f < 6; f += 1) {
+    const b = f * 4;
+    indices.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  return { kind: 'custom' as const, positions, normals, indices };
+}
+
 function cabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { rows, width, height, rail, span, depth, stagger, duty, bulbs } = fx.p as Record<'rows' | 'width' | 'height' | 'rail' | 'span' | 'depth' | 'stagger' | 'duty' | 'bulbs', number>;
   const k = Math.sqrt(fx.intensity);
-  const rise = 0.946 * height * k;
   const halfDepth = Math.min(width, height) * 0.075;
+  const cabinetDepth = Math.min(width, height) * 0.35;
   const common = {
     facing: 'upright' as const,
     size: [width * k, height * k] as [number, number],
@@ -22,14 +53,15 @@ function cabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const edge = 0.8 + rail;
   const cap = 0.805 + 0.64 * rail;
   const opening = 0.77 - 0.43 * rail;
-  const rack = (y: number) => (y + 0.946) * height * (1 - projection) * 2;
+  const rack = (y: number) => y * height * (1 - projection) * 2;
   function board(left: number, right: number, bottom: number, top: number) {
     const back = rack((bottom + top) * 0.5);
     const low = bottom * height, high = top * height;
     const x = left * width, end = right * width;
-    fx.mesh({ name: 'cabinet', size: k, pos: [0, back * k, rise], close: frameClose,
-      geometry: { kind: 'extrude', depth: 2 * (back + halfDepth), outline: [[x, low], [end, low], [end, high], [x, high]] },
-      color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.36, emissive: 0.08,
+    const x0 = Math.min(x, end), x1 = Math.max(x, end);
+    fx.mesh({ name: 'cabinet', size: k, pos: [0, back * k, 0], close: frameClose,
+      geometry: boxSolid(x0, x1, -halfDepth - back, -halfDepth + cabinetDepth - back, low, high),
+      color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.62, emissive: 0.16,
       fallback: 'none' });
   }
   for (const side of [-1, 1]) {
@@ -43,15 +75,15 @@ function cabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
     board(-0.8, 0.8, y - 0.43 * rail, y + 0.43 * rail);
   }
   fx.shape(shelfLight, {
-    ...common, pos: [0, rise, 0.87 * halfDepth * k], name: 'strips', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.42,
+    ...common, pos: [0, 0, 0.87 * halfDepth * k], name: 'strips', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.42,
     p: { ...inputs, rail, depth, bulbs: Math.round(bulbs), offset: 0.18 },
   });
   fx.shape(shelfReflection, {
-    ...common, pos: [0, rise, 0.77 * halfDepth * k], name: 'reflections', color: 'accent', color2: 'primary', glow: 0.34,
+    ...common, pos: [0, 0, 0.77 * halfDepth * k], name: 'reflections', color: 'accent', color2: 'accent', glow: 0.18,
     p: { ...inputs, offset: 0.15 },
   });
   fx.shape(shelfFrame, {
-    ...common, pos: [0, rise, 1.01 * halfDepth * k], name: 'cabinet', color: 'secondary', color2: 'accent', glow: 0,
+    ...common, pos: [0, 0, 1.01 * halfDepth * k], name: 'cabinet', color: 'secondary', color2: 'accent', glow: 0,
     p: { rows: inputs.rows, rail },
   });
   fx.sound('click' as Parameters<typeof fx.sound>[0]);
@@ -68,7 +100,7 @@ export default defineEffect({
   },
   events: ['ui.select'],
   timing: 'loop', duration: 2, release: 0.38,
-  center: [0, 1.56], extent: 1.65, extentMax: 2.65,
+  extent: 1.65, extentMax: 2.65,
   kind: 'glow', objects: ['cabinet'],
   params: {
     rows: { default: 3, min: 1, max: 4, about: 'Number of independently lit shelf bays.' },

@@ -11,14 +11,14 @@ const END = 0.25;
 const START = 0.1;
 // A disc of radius 0.42 inside its quad keeps its bloom clear of the quad's edge: a size is scaled by this to draw the radius wanted.
 const K = 0.8 / 0.42;
-// Egg proportions shared by the 2D outline and the turned 3D shell (stands on y = 0).
+// Egg proportions shared by the 2D outline and the turned 3D shell (centred on the play origin).
 const EGG_W = 0.95;
 const EGG_H = 1.25;
 const EGG_TAPER = 0.16;
 const EGG_PROFILE: readonly (readonly [number, number])[] = Array.from({ length: 13 }, (_, i) => {
   const t = -Math.cos((i / 12) * Math.PI);
   const r = i === 0 || i === 12 ? 0 : Math.sqrt(Math.max(0, 1 - t * t)) * EGG_W * (1 - EGG_TAPER * t);
-  return [r, (t + 1) * EGG_H] as const;
+  return [r, t * EGG_H] as const;
 });
 const EGG_SOLID = { kind: 'lathe', profile: EGG_PROFILE, segments: 24 } as const;
 
@@ -35,7 +35,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.9,
-  center: [0, 1.45],
+  center: [0, 0.2],
   extentMax: 3,
   params: {
     span: { default: 0.85, min: 0.4, max: 1, about: 'How far the line reaches across the egg, as a share of its width.' },
@@ -88,10 +88,7 @@ export default defineEffect({
       (s - 0.5) * 2 * fx.p.span * halfw * 0.92,
       -0.05 * halfh + fx.p.wave * halfh * Math.sin(waves * Math.PI * 2 * s),
     ];
-    const path = (s: number): [number, number] => {
-      const [x, yRel] = pathRel(s);
-      return [x, halfh + yRel];
-    };
+    const path = (s: number): [number, number] => pathRel(s);
     const zOnEgg = (x: number, yRel: number, lift: number): number => {
       const sx = Math.max(halfw * (1 - EGG_TAPER * yRel / halfh), 0.05);
       const ey = yRel / halfh;
@@ -100,7 +97,7 @@ export default defineEffect({
     };
     const path3 = (s: number, lift = 0.045): [number, number, number] => {
       const [x, yRel] = pathRel(s);
-      return [x, halfh + yRel, zOnEgg(x, yRel, lift)];
+      return [x, yRel, zOnEgg(x, yRel, lift)];
     };
     const zOf = (s: number, lift: number): number => {
       const [x, yRel] = pathRel(s);
@@ -114,16 +111,16 @@ export default defineEffect({
       const t = u * LIVE;
       return t > LIVE - END ? Math.max(0, 1 - (t - (LIVE - END)) / END) : 1;
     };
-    // The egg: a turned solid in 3D standing on the floor, with the original outline kept for flat views.
+    // The egg: a turned solid in 3D centred on the play origin, with the original outline kept for flat views.
     const shellGrow = keys([0, 0], [0.04, 1], [0.9, 1], [0.975, 0]);
     fx.mesh({
       name: 'shell', geometry: EGG_SOLID, size: flat ? (u) => egg * shellGrow(u) : egg, pos: [0, 0, 0],
-      color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.9, emissive: 0.28,
-      alpha: flat ? 1 : keys([0, 0], [0.04, 0.45], [0.9, 0.45], [0.975, 0]),
+      color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.42,
+      alpha: flat ? 1 : keys([0, 0], [0.04, 0.62], [0.9, 0.62], [0.975, 0]),
       fallback: {
         shape: eggShell,
         spec: {
-          name: 'shell', pos: [0, halfh], size: [halfw + room, halfh + room], color: 'secondary', color2: 'accent', glow: 1,
+          name: 'shell', pos: [0, 0], size: [halfw + room, halfh + room], color: 'secondary', color2: 'accent', glow: 1,
           alpha: keys([0, 0], [0.04, 1], [0.9, 1], [0.975, 0]),
           p: { halfw, halfh, width: Math.max(0.06 * Math.sqrt(chunk) * (soft ? 2.4 : 1), pix ? 0.11 : 0), taper: EGG_TAPER },
         },
@@ -137,7 +134,7 @@ export default defineEffect({
       return (s: number, u: number): [number, number, number] => {
         const k = flat ? shellGrow(u) : 1;
         const ang = s * Math.PI * 2;
-        return [r * k * Math.sin(ang), (halfh + yRel) * k, r * k * Math.cos(ang)];
+        return [r * k * Math.sin(ang), yRel * k, r * k * Math.cos(ang)];
       };
     };
     const bandW = Math.max(0.15 * egg * Math.sqrt(chunk), pix ? 0.15 : 0);
@@ -153,7 +150,7 @@ export default defineEffect({
     fx.ribbon({
       name: 'line', at: START, dur: LIVE, path: (s) => path3(s, 0.045), head: (u) => at(u * LIVE), tail: 0, segments: 48,
       width: (u) => lineW * ending(u), taper: (s) => Math.min(1, 0.45 + 2.2 * s),
-      color: ['secondary', 'primary', 'core'], glow: 0.8,
+      color: ['secondary', 'secondary', 'primary', 'core'], glow: 0.8,
     });
 
     // The glow just behind the nib: the stretch of wax that has not yet cooled. Hotter pens leave a longer one.
@@ -220,7 +217,7 @@ export default defineEffect({
       color: ['core', 'accent'], glow: 1,
     });
 
-    fx.light({ name: 'light', at: START, dur: draw + 0.4, pos: [0, halfh], color: 'accent', intensity: bump(0.4), radius: 2.5 + egg });
+    fx.light({ name: 'light', at: START, dur: draw + 0.4, pos: [0, 0], color: 'accent', intensity: bump(0.4), radius: 2.5 + egg });
     fx.sound('sparkle', { at: START, pitch: 1.3, volume: 0.3 });
     fx.sound('pop', { at: START + draw, pitch: 1.5, volume: 0.35 });
   },

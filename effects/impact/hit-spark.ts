@@ -13,6 +13,7 @@ export default defineEffect({
   events: ['hit.light', 'hit.heavy', 'hit.crit', 'bullet.impact'],
   timing: 'once',
   duration: 0.5,
+  peakAgeSec: 0.12,
   extent: 1.7,
   // At sparkSpeed 20 the sparks fly about 3 units.
   extentMax: 3,

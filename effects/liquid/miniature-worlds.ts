@@ -115,7 +115,6 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.8,
   extentMax: 4.7,
-  center: [0, 1.34],
   kind: 'vortex',
   params: {
     doorWidth: { default: 2, min: 1.2, max: 3.2, about: 'Width of the doorway in units.' },
@@ -159,8 +158,8 @@ export default defineEffect({
     const agit = (u: number): number => Math.min(1.5, Math.abs(win(u + 0.01) - win(u - 0.01)) * 25);
     const fade = keys([0, 0], [OPEN, 1], [0.97, 1], [1, 0]);
     const body = { hw, hh, round, width: casing * doorWidth / S };
-    // The effect stands at the foot of the door: the origin (y = 0) is the floor and the doorway rises above it.
-    const yC = doorHeight / 2;
+    // Keep the doorway centred on its original play point (no y lift): depth recedes along -z and the
+    // draining floor ripples lie horizontally at the foot of the doorway.
     const hx = hw * S;
     const hy = hh * S;
     const rad = round * S;
@@ -199,7 +198,7 @@ export default defineEffect({
           const wv = wobble * agit(u) * 0.03 * Math.sin(Math.hypot(uvx, uvy) * 16 - u * DURATION * 9 + Math.atan2(uvy, uvx) * 3);
           const inset = wv * sj * S;
           const t = Math.abs(1 - w0) < 1e-4 ? pj : (1 - sj) / (1 - w0);
-          return [pt.x - pt.nx * inset, yC + pt.y - pt.ny * inset, -ROOM_DEPTH * t];
+          return [pt.x - pt.nx * inset, pt.y - pt.ny * inset, -ROOM_DEPTH * t];
         },
       });
     }
@@ -210,13 +209,13 @@ export default defineEffect({
       alpha: (u: number): number => fade(u) * alive(u) * clamp01((1 - win(u)) / 0.02),
       path: (s: number, u: number): [number, number, number] => {
         const w0 = win(u);
-        return wireLoop(s, hx * 0.97, hy * 0.97, hx * w0, hy * w0, yC, -ROOM_DEPTH);
+        return wireLoop(s, hx * 0.97, hy * 0.97, hx * w0, hy * w0, 0, -ROOM_DEPTH);
       },
     });
     // The lit window the room contracts to, on the back wall of the room.
     fx.shape(roomTunnel, {
       name: 'room', dur: DURATION, size: (u: number): number => S * win(u),
-      pos: [0, yC, -ROOM_DEPTH], facing: 'upright',
+      pos: [0, 0, -ROOM_DEPTH], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.5,
       alpha: (u: number): number => fade(u) * windowVis(u),
       p: { hw, hh, round, s: win, wobble, agit, lit: 0.8 },
@@ -228,39 +227,39 @@ export default defineEffect({
     for (const outline of halves) {
       const geometry: MeshSpec['geometry'] = { kind: 'extrude', outline, depth: FRAME_DEPTH };
       fx.mesh({
-        name: 'door', dur: DURATION, geometry, size: 1, pos: [0, 0, yC],
+        name: 'door', dur: DURATION, geometry, size: 1, pos: [0, 0, 0],
         color: 'accent', color2: 'secondary', color3: 'core',
         rim: 0.5, emissive: 0.15, variation: 0, fallback: 'none', alpha: frameAlpha,
       });
     }
     fx.shape(doorCasing, {
-      name: 'door', dur: DURATION, size: S, pos: [0, yC, FRAME_DEPTH / 2 + 0.006], facing: 'upright',
+      name: 'door', dur: DURATION, size: S, pos: [0, 0, FRAME_DEPTH / 2 + 0.006], facing: 'upright',
       color: 'accent', color2: 'core', color3: 'secondary', glow: 0.6, alpha: fade,
       p: { ...body, s: win, wobble, agit, width: (u) => body.width * (u < 0.9 ? 1 : Math.max(0, 1 - (u - 0.9) / 0.07)) },
     });
     // The floor at the doorway's foot draining: rings drawn inward to the window.
     for (let i = 0; i < 3; i += 1) {
       fx.shape(ring, {
-        name: 'ripples', space: 'ground', at: (from + 0.04 + i * 0.09) * DURATION, dur: 0.55 * DURATION,
+        name: 'ripples', facing: 'floor', pos: [0, -doorHeight * 0.45, 0], at: (from + 0.04 + i * 0.09) * DURATION, dur: 0.55 * DURATION,
         size: doorWidth * 0.7, color: 'primary', color2: 'core', alpha: bump(0.3), glow: 0.3,
         p: { radius: ramp(0.7, 0.08, ease.inCubic), width: ramp(0.12, 0.03, ease.out) },
       });
     }
     // Furniture sliding in a row along the floor into the window, and drops of liquid drawn in with the room.
-    const rowY = yC - doorHeight * 0.38;
+    const rowY = -doorHeight * 0.38;
     fx.sprites({
       name: 'furniture', sprite: 'shard', count: items * fx.intensity, at: from * DURATION, emit: 0.3 * DURATION,
       life: [0.5 * DURATION, 0.62 * DURATION], from: { shape: 'line', from: [-doorWidth * 0.45, rowY], to: [doorWidth * 0.45, rowY] },
       depthOffset: (p) => -ROOM_DEPTH * 0.9 * p.u + (p.r[3] - 0.5) * 0.5 * (1 - p.u),
       dir: 0, spread: 0, speed: 0, size: [0.1 * k, 0.18 * k], sizeOver: keys([0, 1], [0.7, 0.7], [1, 0]),
-      pull: { to: [0, yC], over: ramp(0, 1, ease.inOut) }, rot: [-0.4, 0.4], color: ['secondary', 'primary', 'accent'],
+      pull: { to: [0, 0], over: ramp(0, 1, ease.inOut) }, rot: [-0.4, 0.4], color: ['secondary', 'primary', 'accent'],
     });
     fx.sprites({
       name: 'drops', sprite: 'mote', count: beads * fx.intensity, at: from * DURATION, emit: 0.4 * DURATION,
-      life: [0.4 * DURATION, 0.6 * DURATION], from: { shape: 'box', w: doorWidth * 0.8, h: doorHeight * 0.8, at: [0, yC] },
+      life: [0.4 * DURATION, 0.6 * DURATION], from: { shape: 'box', w: doorWidth * 0.8, h: doorHeight * 0.8 },
       depthOffset: (p) => -ROOM_DEPTH * p.u + (p.r[3] - 0.5) * 0.6 * (1 - p.u),
       speed: 0, size: [0.06 * k, 0.13 * k], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0]),
-      pull: { to: [0, yC], over: ramp(0, 1, ease.inCubic) }, color: ['core', 'primary', 'accent'], glow: 1, alphaOver: fall(0.6),
+      pull: { to: [0, 0], over: ramp(0, 1, ease.inCubic) }, color: ['core', 'primary', 'accent'], glow: 1, alphaOver: fall(0.6),
     });
     fx.signal('shrunk', DURATION * to);
     fx.sound('sweep', { at: from * DURATION, pitch: 0.6, volume: 0.7 });

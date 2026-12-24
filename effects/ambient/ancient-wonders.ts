@@ -12,8 +12,8 @@ const RELEASE = 0.6;
 // The scene's quad is this many units from its centre to an edge; the scene is drawn in units and handed to the
 // shapes as fractions of it.
 const S = 3;
-// The ground is at y = 0: the scene stands on the floor in 3D hosts.
-const GROUND = 0;
+// The ground sits at its original y = -1.3 so the play point stays at the effect origin.
+const GROUND = -1.3;
 const FOOT = -2.7;
 const CREST = 0.1;
 const WALL_END = 2.7;
@@ -25,10 +25,10 @@ const PULL = 0.5;
 const SINK = 2.78;
 const GONE = 2.98;
 const CAP_X = 2.35;
-// The scene is framed about this height in effect units (the ground is 0): the view centre for 2D and 3D hosts.
-const CENTER_Y = 1;
 // Depth of the ramp and wall solids (effect units, towards and away from the viewer).
 const WALL_DEPTH = 1.2;
+// Flat hosts draw ground solids from 30 degrees above (height cos 30, depth half); Z_SLIP aligns their 2D projection.
+const Z_SLIP = 2 - Math.sqrt(3);
 // The block's solid: a chamfered stone box, cut from an outline and extruded in depth. Its half-length is 1 unit before
 // the block scale, so every ratio below is independent of the block's weight.
 const BLOCK_K = 0.38 / 0.6;
@@ -57,7 +57,6 @@ export default defineEffect<Param>({
   // No global attack fade: in flat themes a looping mesh would show it as a grey ghost, and the block already grows in.
   attack: 0,
   extent: S,
-  center: [0, CENTER_Y],
   // The heaviest block (weight 1.5) with the widest ring of force and the cloud it throws.
   extentMax: 4,
   params: {
@@ -157,10 +156,11 @@ export default defineEffect<Param>({
     const shut = { size: (e: number) => 1 - ease.in(e) };
 
     // ---- the solids in space: the ramp and the wall extruded in depth from their side outlines.
-    const wallFront = WALL_DEPTH / 2;
+    const zShift = -Z_SLIP * top;
+    const wallFront = zShift + WALL_DEPTH / 2;
     // The block is always a little deeper than the wall, so its drawn face stays in front of the wall and ramp faces.
     const blockDepth = Math.max(1.4 * w, WALL_DEPTH + 0.1);
-    const blockFront = blockDepth / 2;
+    const blockFront = zShift + blockDepth / 2;
     const blockGeo = {
       kind: 'extrude' as const,
       outline: [
@@ -176,13 +176,13 @@ export default defineEffect<Param>({
     const wallOutline: Vec2[] = [[CREST, GROUND], [WALL_END, GROUND], [WALL_END, top], [CREST, top]];
     fx.mesh({
       name: 'ramp', geometry: { kind: 'extrude', outline: rampOutline, depth: WALL_DEPTH, bevel: 0.015 },
-      size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+      size: 1, count: 1, variation: 0, pos: [0, -zShift, 0],
       color: earth, color2: stone, color3: 'core', rim: 0.35, emissive: 0.1,
       close: shut, fallback: 'none',
     });
     fx.mesh({
       name: 'wall', geometry: { kind: 'extrude', outline: wallOutline, depth: WALL_DEPTH, bevel: 0.015 },
-      size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+      size: 1, count: 1, variation: 0, pos: [0, -zShift, 0],
       color: stone, color2: 'primary', color3: 'core', rim: 0.35, emissive: 0.12,
       close: shut, fallback: 'none',
     });
@@ -190,25 +190,25 @@ export default defineEffect<Param>({
     // ---- the ground and the ramp (the drawn detail on the ramp's front face)
     const foot = u(FOOT);
     fx.shape(earthRamp, {
-      name: 'ramp', size: S, pos: [0, CENTER_Y, wallFront + 0.02], facing: [0, 0, 1],
+      name: 'ramp', size: S, pos: [0, 0, wallFront + 0.02], facing: [0, 0, 1],
       color: earth, color2: stone, color3: 'core', close: shut,
-      p: { x0: foot, x1: u(CREST), y0: u(GROUND - CENTER_Y), y1: u(top - CENTER_Y), strip: u(0.3), line: Math.max(0.012, 0.012 * chunk) },
+      p: { x0: foot, x1: u(CREST), y0: u(GROUND), y1: u(top), strip: u(0.3), line: Math.max(0.012, 0.012 * chunk) },
     });
 
     // ---- the wall of finished courses, and the shadow the block throws across it
     const course = 2 * hy;
     fx.shape(courseWall, {
-      name: 'wall', size: S, pos: [0, CENTER_Y, wallFront + 0.02], facing: [0, 0, 1],
+      name: 'wall', size: S, pos: [0, 0, wallFront + 0.02], facing: [0, 0, 1],
       color: stone, color2: 'primary', color3: 'core', close: shut,
-      p: { x1: u(CREST), x2: u(WALL_END), ybot: u(GROUND - 0.3 - CENTER_Y), ytop: u(top - CENTER_Y), hc: u(course), bw: u(course * 1.8), joint: Math.max(0.01, 0.009 * chunk) },
+      p: { x1: u(CREST), x2: u(WALL_END), ybot: u(GROUND - 0.3), ytop: u(top), hc: u(course), bw: u(course * 1.8), joint: Math.max(0.01, 0.009 * chunk) },
     });
     const shadowLen = fx.p.shadow * (0.5 + 0.9 * w);
     const near = (um: number): number => clamp01((xAt(um * PERIOD) - (CREST - 2.3)) / 2.3);
     fx.shape(wallShadow, {
-      name: 'shadow', size: S, pos: [0, CENTER_Y, wallFront + 0.04], facing: [0, 0, 1],
+      name: 'shadow', size: S, pos: [0, 0, wallFront + 0.04], facing: [0, 0, 1],
       color: 'dark', alpha: flat ? 0.6 : 0.42, close: shut,
       p: {
-        x1: u(CREST), x2: u(WALL_END), ytop: u(top - CENTER_Y),
+        x1: u(CREST), x2: u(WALL_END), ytop: u(top),
         len: (um) => u(shadowLen * ease.smooth(near(um)) * at(um).g * 0.75),
         drop: (um) => u(Math.min(top - GROUND + 0.1, course * (1.2 + 0.5 * fx.p.shadow)) * Math.max(0.001, at(um).g)),
         lean: (um) => u(shadowLen * 0.55 * near(um)),
@@ -262,7 +262,7 @@ export default defineEffect<Param>({
             const t = um * PERIOD;
             return t < t0 - 1e-6 || t > t1 + 1e-6 ? 0 : hx * pose(t).g;
           },
-          pos: [x0, 0, c0],
+          pos: [x0, -zShift, c0],
           radius: (um: number): number => blockCentre(um * PERIOD)[0] - x0,
           tilt: (um: number): number => -pose(um * PERIOD).rot,
           speed: 0, lift: c1, gravity: 2 * kk, drag: 0, spin: 0, count: 1, variation: 0, alpha: 1,

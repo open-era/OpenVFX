@@ -6,10 +6,7 @@ import { pylonPad, pylonRings, racePylon, tipBeacon } from '../../shapes/light-a
 const PERIOD = 2;
 const RELEASE = 0.55;
 const ATTACK = 0.2;
-/** The course pylon stands on the floor: the tarmac pad lies at y = 0 and the column base meets it there. */
-const BASE_Y = 0;
-/** Framing centre after moving the base from -1.1 to the floor: the 2D sheet stays where it was. */
-const CENTRE_Y = 1.18;
+const BASE_Y = -1.1;
 
 type Params =
   | 'ringRadius'
@@ -109,7 +106,7 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
   // depth behind the card shifts a point.
   const VIEW_SLOPE = 2.15 / 4.55;
   const solidRadius = (h: number): number => Math.max(
-    0.025, Math.min(cardWidth(h * Math.sqrt(0.75)), cardWidth(h + VIEW_SLOPE * (0.004 + depthAt(h)))) - MESH_INSET,
+    0.025, Math.min(cardWidth((BASE_Y + h) * Math.sqrt(0.75) - BASE_Y), cardWidth(h + VIEW_SLOPE * (0.004 + depthAt(h)))) - MESH_INSET,
   );
   let topZ = height - 0.1;
   for (let i = 0; i < 24; i += 1) topZ = Math.max(MESH_BASE + 0.1, height - 0.085 - VIEW_SLOPE * (0.004 + depthAt(topZ)));
@@ -142,8 +139,8 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
   fx.shape(pylonPad, {
     name: 'basePad',
     dur: PERIOD,
-    space: 'ground',
-    pos: [0, BASE_Y, 0.02],
+    facing: 'floor',
+    pos: [0, BASE_Y, 0],
     size: [padHw, padHh],
     color: 'secondary',
     color2: 'accent',
@@ -168,7 +165,7 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     close: { size: closeSize, alpha: (e: number): number => (e > 0 ? 0 : 1) },
     geometry: { kind: 'custom', positions, indices },
     size: 1,
-    pos: [0, 0, 0],
+    pos: [0, 0, BASE_Y],
     color: 'secondary',
     color2: 'primary',
     color3: own('pylon') ? 'primary' : 'core',
@@ -382,7 +379,7 @@ export default defineEffect({
   release: RELEASE,
   attack: ATTACK,
   extent: 2.05,
-  center: [0, CENTRE_Y],
+  center: [0, 0.08],
   // At pylonHeight 2.95, ringRadius 1.32, pylonWidth 0.58, glowStrength 1.8, flashBoost 1.85.
   extentMax: 3.05,
   elemental: true,

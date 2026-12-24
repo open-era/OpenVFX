@@ -66,16 +66,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const quadW = width / 0.86;
   const quadH = (height + legs * 0.5) / 0.86;
   const soft = fx.look.edge > 0.2;
-  // The sign stands on its two feet on the ground (y = 0); its panel is lifted off the floor.
+  // The sign stays centred around its original origin; its two feet sit at -stand where the contact shadow lies flat.
   const stand = height + legs;
   const lift = 0.03 * height;
-  const centreY = stand + lift;
+  const centreY = lift;
   // The turned face recedes to the right, so its weight sits a little left of centre; nudge it back.
   const side = 0.076 * width;
 
   fx.shape(billboardFaceDepth, {
     name: 'billboard', at: 0, dur: DURATION,
-    pos: [side, height + legs * 0.5 + lift], size: [quadW * QUAD_MARGIN, quadH * QUAD_MARGIN],
+    pos: [side, -legs * 0.5 + lift], size: [quadW * QUAD_MARGIN, quadH * QUAD_MARGIN],
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: soft ? 0.08 : 0.02,
     alpha: (u) => (u * DURATION < shapeEnd ? 1 : 0),
@@ -86,11 +86,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // The sign's soft contact shadow on the floor beneath its posts, shrinking away as it collapses.
+  // The sign's soft contact shadow lying flat beneath its posts, shrinking away as it collapses.
   const settled = (t: number): number => 1 - clamp01((t - collapseAt) / COLLAPSE);
   fx.shape(billboardShadow, {
-    name: 'billboard', space: 'ground', at: 0, dur: DURATION,
-    pos: [0, 0],
+    name: 'billboard', facing: 'floor', at: 0, dur: DURATION,
+    pos: [0, -stand, 0],
     size: [
       (u) => width * 1.18 * settled(u * DURATION),
       (u) => width * 0.5 * settled(u * DURATION),
@@ -116,7 +116,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   }
 
   const cellW = (2 * gx) / cols;
-  const bottomY = 0.04;
+  const bottomY = 0.04 - stand;
   const endT = DURATION - 0.11;
   const shrink = keys([0, 1], [0.66, 1], [0.86, 0.78], [1, 0]);
   for (let i = 0; i < selected.length; i += 1) {
@@ -209,7 +209,7 @@ export default defineEffect({
   },
   events: ['ui.error'],
   timing: 'once', duration: DURATION,
-  extent: 2.45, extentMax: 3.4, center: [0, 0.66],
+  extent: 2.45, extentMax: 3.4, center: [0, -0.72],
   kind: 'debris', objects: ['billboard'],
   params: {
     width: { default: 1.7, min: 1.25, max: 2.15, about: 'Half-width of the billboard panel in effect units.' },

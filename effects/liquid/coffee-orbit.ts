@@ -80,8 +80,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     from3d: { shape: 'box', at: [0, crownY + pourHeight, 0], w: streamWidth, h: 0.06, d: streamWidth * 0.8 },
     dir: -Math.PI / 2, spread: 0.075, speed: [0.15, 0.35], gravity: FALL, drag: 0,
     size: [dropSize * k * 0.8, dropSize * k * 1.2],
-    sizeOver: keys([0, 0.6], [0.12, 1], [0.82, 1], [1, 0.35]),
-    alphaOver: keys([0, 0], [0.12, 1], [0.82, 1], [1, 0]),
+    sizeOver: flat ? keys([0, 0], [0.12, 1], [0.82, 1], [1, 0]) : keys([0, 0.6], [0.12, 1], [0.82, 1], [1, 0.35]),
+    alphaOver: flat ? 1 : keys([0, 0], [0.12, 1], [0.82, 1], [1, 0]),
     color: ['accent', 'primary', 'core'], glow: 0.4, close: dropClose,
   });
   fx.shape(coffeeStream, {
@@ -154,10 +154,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const x = lx * cy - ly * sy + s.wx;
             const y = ORB_Y + bobNow + lx * sy + ly * cy;
             const rot = Math.atan2(dx * sy + dy * cy, dx * cy - dy * sy);
-            pen.mark({
-              x, y, z, size: sizeBase * d.sizeK, aspect: d.aspect, rot, sprite: 'mote', color: d.role,
-              alpha: fadeIn, glow: 0.45, rand: d.rand,
-            });
+            const dropSizeNow = sizeBase * d.sizeK * (flat ? fadeIn : 1);
+            if (dropSizeNow >= 0.004) {
+              pen.mark({
+                x, y, z, size: dropSizeNow, aspect: d.aspect, rot, sprite: 'mote', color: d.role,
+                alpha: flat ? 1 : fadeIn, glow: 0.45, rand: d.rand,
+              });
+            }
           }
         }
       },
@@ -194,8 +197,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     from3d: { shape: 'sphere', at: [0, crownY - 0.01, 0], r: 0.045 },
     dir: Math.PI / 2, spread: 1.5, speed: [0.45 * k, 1.35 * k], gravity: 4.2, drag: 0.35,
     size: [dropSize * k * 0.5, dropSize * k * 0.8],
-    sizeOver: keys([0, 0.55], [0.15, 1], [0.75, 1], [1, 0.3]),
-    alphaOver: keys([0, 0], [0.1, 1], [0.72, 1], [1, 0]),
+    sizeOver: flat ? keys([0, 0], [0.15, 1], [0.75, 1], [1, 0]) : keys([0, 0.55], [0.15, 1], [0.75, 1], [1, 0.3]),
+    alphaOver: flat ? 1 : keys([0, 0], [0.1, 1], [0.72, 1], [1, 0]),
     color: ['core', 'accent', 'primary'], glow: 0.45, close: dropClose,
   });
 

@@ -13,7 +13,6 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once',
   duration: 0.85,
-  center: [0, 0.95],
   extent: 2.25,
   extentMax: 2.85,
   kind: 'debris',
@@ -58,9 +57,9 @@ export default defineEffect({
     const depth = (u: number) => 0.14 * turnOut(u);
     const paper = { cut: corner, grain, tooth: 0.018, hole: punch };
 
-    // ---- 1. Floor contact mark (`board`): the shadow and torn chads under the standing cutout (space: 'ground').
+    // ---- 1. Floor contact mark (`board`): the shadow and torn chads flat beneath the standing cutout.
     fx.shape(cardboardContact, {
-      name: 'board', space: 'ground', dur: 0.82, glow: 0,
+      name: 'board', facing: 'floor', pos: (u) => [0, -standY(boardSize(u)), 0], dur: 0.82, glow: 0,
       color: 'secondary', color2: 'primary', color3: 'accent',
       size: [(u) => boardSize(u) * 0.72, (u) => boardSize(u) * 0.23],
       p: {
@@ -70,16 +69,16 @@ export default defineEffect({
         dust: (u) => Math.max(0, 1 - after(u) * 1.1),
       },
     });
-    // ---- 2. The standing card (`board`): the punched star cutout, a tilted thick slab above the floor mark.
+    // ---- 2. The standing card (`board`): the punched star cutout, a tilted thick slab centred on the play point.
     fx.shape(cardboardSlab, {
-      name: 'board', dur: 0.82, rot: turn, pos: (u) => [0, standY(boardSize(u))],
+      name: 'board', dur: 0.82, rot: turn,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       size: boardSize,
       p: { piece: 0, ...paper, yaw, pitch, thick: 0.07, cam: 3.4, tumble: 0, depth: 0 },
     });
     // ---- 3. Four scored tips (`corners`): attached while the corners bend, then loose slabs tumbling away in space.
     fx.shape(cardboardSlab, {
-      name: 'corners', dur: 0.82, rot: turn, pos: (u) => [0, standY(grow(u))],
+      name: 'corners', dur: 0.82, rot: turn,
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       size: grow, alpha: (u) => fall(0.78)(after(u)),
       p: {
@@ -93,13 +92,12 @@ export default defineEffect({
     });
     // ---- 4. Paper splinters (`fibres`): ejected from each tear in a 3D ball through the card's depth, falling
     // with the scene's gravity and drifting with its wind. The planar `from` stays authored for the 2D projection.
-    const snapLift = standY(size);
     for (const x of [-1, 1]) for (const y of [-1, 1]) {
       const sx = x * (0.49 - corner / 2) * size;
       const sy = y * (0.39 - corner / 2) * size;
       const dir = Math.atan2(y, x) + turn;
       const px = sx * Math.cos(turn) - sy * Math.sin(turn);
-      const py = snapLift + sx * Math.sin(turn) + sy * Math.cos(turn);
+      const py = sx * Math.sin(turn) + sy * Math.cos(turn);
       fx.sprites({
         name: 'fibres', at: tension, sprite: 'shard', count: Math.round(fibres * fx.intensity),
         from: { shape: 'point', at: [px, py] },

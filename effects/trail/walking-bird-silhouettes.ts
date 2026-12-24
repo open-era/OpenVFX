@@ -310,10 +310,10 @@ export default defineEffect({
       params: { size: 1.2, walk: 2.5, depth: 0.6, strides: 3, copies: 6, linger: 1.35, gait: 0.7 },
     },
     swiftDart: {
-      about: 'A small fast songbird sprints across with quick short steps, three brief echoes and extra dust.',
-      colors: ['#e8571a', '#6a240e', '#ffc233'],
+      about: 'A nimble fast songbird sprints across with quick short steps, brief echoes and extra dust.',
+      colors: ['#d94414', '#4e190a', '#d47412'],
       speed: 1.3,
-      params: { size: 0.82, walk: 3.4, depth: 1.1, strides: 8, copies: 3, linger: 0.58, gait: 1.5, dust: 7 },
+      params: { size: 0.92, walk: 3.4, depth: 1.1, strides: 8, copies: 4, linger: 0.75, gait: 1.5, dust: 7 },
     },
     silentStride: {
       about: 'A slow heavy walker with strong stepping motion, two lingering silhouettes and barely any dust.',

@@ -162,7 +162,7 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration, elemental: true,
-  extent: 2.75, center: [0, 0.35], extentMax: 4.1,
+  extent: 2.75, extentMax: 4.1,
   kind: 'deform', objects: [],
   params: {
     radius: { default: 2.4, min: 1.4, max: 3.3, about: 'Half-width of the deforming patch in world units.' },

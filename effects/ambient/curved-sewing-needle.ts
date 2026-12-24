@@ -5,15 +5,13 @@ import { sewingHemShadow, sewingNeedleShadow, sewingThreadShadow, sewingStitchSh
 
 type Controls = 'radius' | 'gauge' | 'reach' | 'slack' | 'threadWidth' | 'stitches' | 'span' | 'press';
 const duration = 1.65;
-// The sewing assembly hangs this far above a floor through the effect origin (effect y = 0), so every part casts
-// a shadow on the ground below it. The 2D view is the projection of this lifted design: the centre rises with
-// the parts, so the framing and every relative 2D position stay exactly where they were.
-const LIFT = 0.92;
+// The sewing assembly stays at its original origin while casting a shadow on a floor plane below the hem.
+const FLOOR_Y = -0.68;
 // Cast-shadow projection onto the floor plane: a point at height h above the floor lands at ground depth
-// FLOOR_BASE + FLOOR_K * h behind the effect origin (ground y is depth away from the viewer).
+// FLOOR_BASE + FLOOR_K * h behind the effect origin.
 const FLOOR_K = 0.22;
 const FLOOR_BASE = 0.05;
-const HEM_GROUND = FLOOR_BASE + FLOOR_K * LIFT;
+const HEM_GROUND = FLOOR_BASE + FLOOR_K * -FLOOR_Y;
 const smooth = (t: number) => ease.smooth(Math.min(1, Math.max(0, t)));
 
 function build(fx: Fx<Controls>) {
@@ -51,7 +49,7 @@ function build(fx: Fx<Controls>) {
   const hemHH = 0.30;
   const hemHW = span * 0.98 + 0.22;
   fx.shape(sewingHemShadow, {
-    name: 'fabric', space: 'ground', pos: [0, HEM_GROUND], size: [hemHW, hemHH],
+    name: 'fabric', facing: 'floor', pos: [0, FLOOR_Y, -HEM_GROUND], size: [hemHW, hemHH],
     color: 'accent', color2: 'accent', glow: 0, alpha: shadowAlpha,
     p: {
       span: (span * 0.98) / hemHH,
@@ -68,9 +66,9 @@ function build(fx: Fx<Controls>) {
   // 2. The rocking needle: its bent arc projected onto the floor, tapering at the point and rotating as it rocks.
   const nailHH = FLOOR_K * radius + 0.24;
   const nailHW = radius + 0.34;
-  const nailGY = groundY(LIFT + 0.57 * radius);
+  const nailGY = groundY(-FLOOR_Y + 0.57 * radius);
   fx.shape(sewingNeedleShadow, {
-    name: 'needle', space: 'ground', pos: [0, nailGY], size: [nailHW, nailHH],
+    name: 'needle', facing: 'floor', pos: [0, FLOOR_Y, -nailGY], size: [nailHW, nailHH],
     color: 'accent', color2: 'accent', glow: 0, alpha: shadowAlpha,
     p: {
       ax: radius / nailHH,
@@ -85,14 +83,14 @@ function build(fx: Fx<Controls>) {
   const threadHH = 0.50;
   const threadHW = 1.78;
   const threadCX = -0.38;
-  const threadCY = 0.48;
+  const threadCY = 0.43;
   const loopShadow = (u: number) => {
     const [xE, yE] = arc(eye(u));
     const bow = slack * (1 - 0.48 * push(u - 0.075)) * (calm ? 0.7 : 1);
-    const a: Vec2 = [anchor, groundY(LIFT + cloth(anchor, u))];
-    const p1: Vec2 = [anchor - 0.86 * bow, groundY(LIFT + 0.85 + bend + bow)];
-    const p2: Vec2 = [xE - 0.74 * bow, groundY(LIFT + yE + 0.6 * bow)];
-    const e: Vec2 = [xE, groundY(LIFT + yE)];
+    const a: Vec2 = [anchor, groundY(-FLOOR_Y + cloth(anchor, u))];
+    const p1: Vec2 = [anchor - 0.86 * bow, groundY(-FLOOR_Y + 0.85 + bend + bow)];
+    const p2: Vec2 = [xE - 0.74 * bow, groundY(-FLOOR_Y + yE + 0.6 * bow)];
+    const e: Vec2 = [xE, groundY(-FLOOR_Y + yE)];
     // Quadratic curve through the same midpoint as the cubic loop: control = (3 P1 + 3 P2 - A - E) / 4.
     const q: Vec2 = [(3 * p1[0] + 3 * p2[0] - a[0] - e[0]) / 4, (3 * p1[1] + 3 * p2[1] - a[1] - e[1]) / 4];
     return { a, q, e };
@@ -102,7 +100,7 @@ function build(fx: Fx<Controls>) {
     return axis === 0 ? (p[0] - threadCX) / threadHH : (p[1] - threadCY) / threadHH;
   };
   fx.shape(sewingThreadShadow, {
-    name: 'thread', space: 'ground', pos: [threadCX, threadCY], size: [threadHW, threadHH],
+    name: 'thread', facing: 'floor', pos: [threadCX, FLOOR_Y, -threadCY], size: [threadHW, threadHH],
     color: 'accent', color2: 'accent', glow: 0, alpha: shadowAlpha,
     p: {
       ax: (u: number) => tq(u, 'a', 0), ay: (u: number) => tq(u, 'a', 1),
@@ -115,9 +113,9 @@ function build(fx: Fx<Controls>) {
   // 4. The running stitches: short slanted bars on the floor in front of the hem, rippling with the cloth.
   const stitchHH = 0.20;
   const stitchHW = span * 0.98 + 0.22;
-  const stitchCY = 0.24;
+  const stitchCY = 0.19;
   fx.shape(sewingStitchShadow, {
-    name: 'stitches', space: 'ground', pos: [0, stitchCY], size: [stitchHW, stitchHH],
+    name: 'stitches', facing: 'floor', pos: [0, FLOOR_Y, -stitchCY], size: [stitchHW, stitchHH],
     color: 'accent', color2: 'accent', glow: 0, alpha: shadowAlpha,
     p: {
       count,
@@ -136,7 +134,7 @@ function build(fx: Fx<Controls>) {
     },
   });
 
-  // ---- The subject, upright above its floor shadow, on the same curves as before (lifted by LIFT).
+  // ---- The subject, upright above its floor shadow, on its original curves.
 
   // The needle rocks in a tilted plane through the fold. Its point comes out
   // ahead of the cloth, while the loop pays out behind the open eye.
@@ -148,7 +146,7 @@ function build(fx: Fx<Controls>) {
     const bow = slack * (1 - 0.48 * push(u - 0.075)) * (calm ? 0.7 : 1);
     return [anchor * t ** 3 + 3 * t * t * s * (anchor - 0.86 * bow)
       + 3 * t * s * s * (x - 0.74 * bow) + x * s ** 3,
-    LIFT + cloth(anchor, u) * t ** 3 + 3 * t * t * s * (0.85 + bend + bow)
+    cloth(anchor, u) * t ** 3 + 3 * t * t * s * (0.85 + bend + bow)
       + 3 * t * s * s * (y + 0.6 * bow) + y * s ** 3,
     hemDepth(anchor, u) * t + depth(x, y) * s - 2.1 * bow * s * t];
   };
@@ -163,7 +161,7 @@ function build(fx: Fx<Controls>) {
 
   const steel = (s: number, u: number, dr = 0): Vec3 => {
     const [x, y] = arc(eye(u) + 0.14 + s * (sweep - 0.14), dr);
-    return [x, LIFT + y, depth(x, y) - dr];
+    return [x, y, depth(x, y) - dr];
   };
   const taper = (s: number) => 1 - 0.99 * smooth((s - 0.72) / 0.28);
   fx.ribbon({ alpha: release, name: 'needle', path: (s, u) => steel(s, u), width: width(gauge), taper, segments: 56,
@@ -179,18 +177,18 @@ function build(fx: Fx<Controls>) {
       const across = 0.82 * gauge * Math.sin(TAU * s);
       const lipX = x + along * Math.cos(a) + across * Math.sin(a);
       const lipY = y + along * Math.sin(a) - across * Math.cos(a);
-      return [lipX, LIFT + lipY, depth(lipX, lipY) + 0.32 * across];
+      return [lipX, lipY, depth(lipX, lipY) + 0.32 * across];
     }, color: ['primary', 'core', 'primary', 'core', 'primary'], glow: 0 });
   fx.ribbon({ alpha: release, name: 'thread', segments: 10, width: width(threadWidth), taper: s => 1 - s * s,
     path: (s, u) => {
       const [x, y] = arc(eye(u));
-      return [x + 0.28 * s, LIFT + y - 0.23 * s + bend * s * s, depth(x, y) + 0.29 * s];
+      return [x + 0.28 * s, y - 0.23 * s + bend * s * s, depth(x, y) + 0.29 * s];
     }, color: 'accent', glow: 0 });
 
   // The front fold masks the shaft but leaves its underside visible below the hem.
   const fold = (s: number, u: number, dy: number): Vec3 => {
     const x = (2 * s - 1) * span;
-    return [x, LIFT + cloth(x, u) + dy * show(u), hemDepth(x, u) - 0.45 * dy * show(u)];
+    return [x, cloth(x, u) + dy * show(u), hemDepth(x, u) - 0.45 * dy * show(u)];
   };
   const ends = (s: number) => smooth(s * 10) * smooth((1 - s) * 10);
   fx.ribbon({ alpha: release, name: 'fabric', path: (s, u) => fold(s, u, -0.09), segments: 48,
@@ -209,7 +207,7 @@ function build(fx: Fx<Controls>) {
         const t = fraction(s);
         const x = anchor + pitch * (i + Math.floor(sample(s) / 12) + 0.6 * t);
         const crown = Math.sin(t * Math.PI);
-        return [x, LIFT + cloth(x, u) + (-0.12 + 0.075 * t + 0.026 * crown) * show(u),
+        return [x, cloth(x, u) + (-0.12 + 0.075 * t + 0.026 * crown) * show(u),
           hemDepth(x, u) + (0.04 + 0.08 * crown) * show(u)];
       }, taper: s => local(s) < 0.5 || local(s) > 10.5 ? 0 : 0.68 + 0.32 * Math.sin(Math.PI * fraction(s)),
       color: Array.from({ length: bars }, () => ['accent', 'accent', 'core'] as const).flat(), glow: 0 });
@@ -224,7 +222,7 @@ export default defineEffect({
     en: ['curved sewing needle motion', 'rocking needle through fabric', 'upholstery needle', 'hand sewing', 'threaded needle', 'mending a hem'],
     zh: ['弯针缝纫动作', '弧形缝衣针', '穿针引线', '手工缝补', '缝合布料'],
   },
-  events: ['ui.confirm'], timing: 'once', duration, extent: 2.18, extentMax: 2.72, center: [0, 0.75 + LIFT],
+  events: ['ui.confirm'], timing: 'once', duration, extent: 2.18, extentMax: 2.72, center: [0, 0.75],
   kind: 'sweep', objects: ['fabric', 'stitches'],
   params: {
     radius: { default: 1.12, min: 0.88, max: 1.32, about: 'Bend radius of the steel needle.' },

@@ -80,7 +80,7 @@ function paint(calm: boolean) {
     fx.shape(cuffCloth, {
       name: 'cuff',
       pos: u => [CUFF_X, (CUFF_H / 2) * sz(u), -(A - 0.07) * sz(u) + 0.008],
-      size: [u => (CUFF_HALF + 0.01) * sz(u), u => (CUFF_H / 2) * sz(u)],
+      size: [u => (CUFF_HALF + 0.01) * 1.08 * sz(u), u => (CUFF_H / 2) * 1.08 * sz(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.06,
       p: { folds: 5, stitches: 12, shade: 1 },
     });
@@ -123,18 +123,18 @@ function paint(calm: boolean) {
     fx.shape(sparkGlint, {
       name: 'glints',
       pos: u => [CUFF_X - 0.44 * rf * sz(u), (FAST_H + 0.78 * rf) * sz(u), (-FAST_P + 0.15 * rf) * sz(u) + 0.02],
-      size: u => glintSize * (0.95 + 0.55 * shA(u)) * sz(u),
+      size: u => glintSize * 1.38 * (0.95 + 0.55 * shA(u)) * sz(u),
       rot: u => rockA + 0.2 * Math.sin(TAU * (1.3 * u + twA)),
       color: 'core', color2: 'accent', color3: 'gold', glow: 0.72,
-      p: { radius: 0.92, inner: 0.09, sharp: 3.2, twinkle: u => 0.42 + 0.58 * shA(u), bloom: 0.7 },
+      p: { radius: 0.66, inner: 0.065, sharp: 3.2, twinkle: u => 0.42 + 0.58 * shA(u), bloom: 0.7 },
     });
     fx.shape(sparkGlint, {
       name: 'glints',
       pos: u => [posX(u) - 0.44 * r * sz(u), 1.78 * r * sz(u), 0.15 * r * sz(u) + 0.024],
-      size: u => glintSize * (1.05 + 0.55 * shB(u)) * sz(u),
+      size: u => glintSize * 1.38 * (1.05 + 0.55 * shB(u)) * sz(u),
       rot: u => rockB + 0.28 * Math.sin(TAU * (2.2 * u + twB)),
       color: 'core', color2: 'accent', color3: 'gold', glow: 0.78,
-      p: { radius: 0.92, inner: 0.09, sharp: 3.2, twinkle: u => 0.42 + 0.58 * shB(u), bloom: 0.75 },
+      p: { radius: 0.66, inner: 0.065, sharp: 3.2, twinkle: u => 0.42 + 0.58 * shB(u), bloom: 0.75 },
     });
     // Scattered twinkles that lift off the rolling button as its polish catches the light.
     fx.sprites({

@@ -43,7 +43,7 @@ export const keepsakeShelf = defineShape({
   vec3 col = mix(shelfCol, wellCol, aWell);
   float aOut = max(aShelf, aWell);
   float haloA = EDGE * (0.24 + 0.32 * isSel * p_pulse) * clamp(p_warmth, 0.3, 1.4) * halo(max(dWell, 0.0), 0.18);
-  float edgeMask = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * max(aOut, haloA));
 }`,
 });
@@ -85,8 +85,8 @@ export const keepsakeTokens = defineShape({
   float dCrown = (abs(crQ.x) * 1.05 + abs(crQ.y) * 1.35) - rad * 0.26 * isSel;
   // Subtle warm lift-cradle beam rising from the selected shelf niche up under the hovering medallion (soft themes).
   float cradleX = abs((uv.x - cx) * asp);
-  float inCradleY = smoothstep(-0.52, -0.32, uv.y) * smoothstep(cy, cy - 0.18, uv.y);
-  float cradleGlow = isSel * smoothstep(0.18, 0.55, EDGE) * smoothstep(rad * 0.85, 0.0, cradleX) * inCradleY * 0.38 * (0.65 + 0.35 * p_pulse);
+  float inCradleY = smoothstep(-0.52, -0.32, uv.y) * (1.0 - smoothstep(cy - 0.18, cy, uv.y));
+  float cradleGlow = isSel * smoothstep(0.18, 0.55, EDGE) * (1.0 - smoothstep(0.0, max(rad * 0.85, 1e-4), cradleX)) * inCradleY * 0.38 * (0.65 + 0.35 * p_pulse);
 
   float aMed = fillw(dMed, 0.28);
   float aInlay = fillw(dInlay, 0.18) * aMed;
@@ -105,7 +105,7 @@ export const keepsakeTokens = defineShape({
   float haloA = EDGE * (0.18 + 0.46 * isSel * (0.6 + 0.4 * p_pulse)) * clamp(p_warmth, 0.35, 1.5) * halo(max(dMed, 0.0), 0.15);
   float aFinal = max(max(aBody, haloA), cradleGlow);
   vec3 finalCol = mix(c2, col, clamp(aBody / max(aFinal, 1e-4), 0.0, 1.0));
-  float edgeMask = smoothstep(0.98, 0.86, max(abs(uv.x), abs(uv.y)));
+  float edgeMask = (1.0 - smoothstep(0.86, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(finalCol, on * edgeMask * aFinal);
 }`,
 });
@@ -130,11 +130,11 @@ export const keepsakeHalo = defineShape({
   float dShape = min(dRing, dCross);
 
   float aCrisp = fillw(dShape, 0.24);
-  float softBloom = smoothstep(0.18, 0.55, EDGE) * pow(clamp(1.0 - r / max(rad, 0.1), 0.0, 1.0), 1.8)
+  float softBloom = smoothstep(0.18, 0.55, EDGE) * pow(clamp(1.0 - r / max(rad, 0.1), 1e-5, 1.0), 1.8)
                   * (0.58 + 0.4 * p_pulse) * clamp(p_warmth, 0.4, 1.4);
   float aOut = max(aCrisp, softBloom);
-  vec3 col = mix(c1, mix(c0, c2, smoothstep(rad, 0.0, r)), 0.5 + 0.5 * aCrisp);
-  float edgeMask = smoothstep(0.98, 0.84, max(abs(uv.x), abs(uv.y)));
+  vec3 col = mix(c1, mix(c0, c2, (1.0 - smoothstep(0.0, max(rad, 1e-4), r))), 0.5 + 0.5 * aCrisp);
+  float edgeMask = (1.0 - smoothstep(0.84, 0.98, max(abs(uv.x), abs(uv.y))));
   return vec4(col, on * edgeMask * aOut);
 }`,
 });

@@ -104,7 +104,7 @@ function paint(fx: Fx<Controls>, calm: boolean): void {
   // 2. Wet gloss highlights on the ridge of the bead; they thin away as the glue sets.
   fx.shape(adhesiveBead, {
     name: 'sheen', space: 'ground', dur: DURATION, size: [Q, Q],
-    color: 'core', color2: 'primary', color3: 'accent',
+    color: 'core', color2: 'secondary', color3: 'accent',
     alpha: sheenAlpha,
     glow: soft ? 0.6 : 0.12,
     p: { ...beadP, mode: 1 },
@@ -125,7 +125,7 @@ function paint(fx: Fx<Controls>, calm: boolean): void {
       size: [0.05 * k, 0.1 * k],
       sizeOver: keys([0, 0.25], [0.22, 1], [0.7, 0.85], [1, 0]),
       alphaOver: keys([0, 0], [0.12, 0.85], [0.55, 0.6], [1, 0]),
-      color: ['core', 'primary', 'accent'], glow: soft ? 0.5 : 0.05,
+      color: ['core', 'secondary', 'accent'], glow: soft ? 0.5 : 0.05,
     });
   }
 
@@ -160,7 +160,7 @@ function paint(fx: Fx<Controls>, calm: boolean): void {
       radius: Q * (INNER_UV + beadWidth * band),
       size: (u: number) => chipSize * chipScale(u),
       variation: 0.55, speed: chipSpeed, lift: chipLift, gravity: 4.4, drag: 1.1, spin: 7,
-      color: 'primary', color2: 'secondary', color3: 'accent',
+      color: 'secondary', color2: 'primary', color3: 'accent',
       rim: 0.6, emissive: soft ? 0.16 : 0.04, fallback: 'none',
     });
   }

@@ -44,7 +44,7 @@ export const adhesiveBead = defineShape({
   float wob1 = p_wander * (0.60 * sin(r * 8.5 + hk * TAU + ph * 5.0) + 0.40 * sin(r * 16.0 + hk * 3.1 + ph * 11.0));
   float dMain = abs(g + wob1 * 0.16) * (TAU / n) * r;
   float front = mix(inR, outR * 1.08, clamp(p_grow, 0.0, 1.0));
-  float wMain = p_open * p_gap * 0.060 * (0.42 + 0.9 * hk) * mix(0.55, 1.0, smoothstep(inR, outR, r));
+  float wMain = p_open * p_gap * 0.060 * (0.42 + 0.9 * hk) * mix(0.55, 1.0, smoothstep(inR, inR + band, r));
   wMain *= 1.0 + 0.35 * p_open * smoothstep(0.55, 1.0, t);
   float cMain = max(dMain - wMain, r - front) + (1.0 - smoothstep(0.0, 0.004, p_open)) * 0.8;
 
@@ -84,19 +84,20 @@ export const adhesiveBead = defineShape({
     return vec4(sc, fillw(dS, 0.25));
   }
 
-  // Rounded bead: main colour body, secondary on the inner slope toward the shell, accent on the lit crest ridge.
-  float innerSlope = 1.0 - smoothstep(0.16, 0.44, t);
-  float crest = smoothstep(0.32, 0.42, t) * (1.0 - smoothstep(0.58, 0.72, t));
-  vec3 col = mix(c0, c1, innerSlope * 0.85);
+  // Rounded bead: main colour body, secondary on the inner slope, outer foot and crack seams, accent on the lit crest ridge.
+  float innerSlope = 1.0 - smoothstep(0.24, 0.52, t);
+  float outerFoot = smoothstep(0.76, 0.96, t);
+  float crest = smoothstep(0.34, 0.44, t) * (1.0 - smoothstep(0.58, 0.72, t));
+  vec3 col = mix(c0, c1, clamp(innerSlope * 0.92 + outerFoot * 0.45, 0.0, 0.95));
   col = mix(col, c2, crest * (0.55 + 0.35 * p_dry));
   col *= 0.86 + 0.28 * hk;
   float crust = smoothstep(0.60, 0.98, t) * p_dry;
   col = mix(col, c2, 0.45 * crust);
-  float sheen = exp(-pow((t - 0.38) / 0.16, 2.0)) * (0.55 + 0.45 * sin(a * TAU * 2.0 + ph * 8.0));
+  float sheen = exp(-pow(abs((t - 0.38) / 0.16), 2.0)) * (0.55 + 0.45 * sin(a * TAU * 2.0 + ph * 8.0));
   col = mix(col, c2, 0.18 * sheen * (1.0 - p_dry));
-  float nearCrack = smoothstep(0.075, 0.0, crackS);
-  float lip = smoothstep(0.036, 0.0, crackS) * clamp(p_open, 0.0, 1.0);
-  col = mix(col, c1, 0.42 * nearCrack);
+  float nearCrack = (1.0 - smoothstep(0.0, 0.075, crackS));
+  float lip = (1.0 - smoothstep(0.0, 0.036, crackS)) * clamp(p_open, 0.0, 1.0);
+  col = mix(col, c1, 0.58 * nearCrack);
   col = mix(col, c2, clamp(lip * (0.45 + 0.45 * p_lift), 0.0, 0.95));
   return vec4(inked(col, d), fill(d));
 }`,

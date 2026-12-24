@@ -5,7 +5,6 @@ import {
   gantryAway,
   gantrySolid,
   LENS_PROUD,
-  RACE_FLOOR_LIFT,
   snowGlowPool,
   startGantry,
   startLampRow,
@@ -52,10 +51,6 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const barHalfH = barHeight * 0.5 * k;
   const barY = BAR_Y * k;
   const snowY = SNOW_Y * k;
-  // The play is grounded: its origin sits on the packed snow. Every layer is lifted by this constant and the effect
-  // centre is lifted with it, so the flat 2D projection keeps its exact place and size while the 3D scene stands on
-  // the floor with the steel gantry above the snow pool.
-  const lift = RACE_FLOOR_LIFT;
   // On a light backdrop the theme draws the lamps as ink on paper, without a dark backing behind their additive glow,
   // so the solid backing is left out there to keep that flat light view identical.
   const lightBackdrop = fx.look.backdrop === 'light';
@@ -76,7 +71,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // flat host's cos-30-squashed cutout on the drawn card and the depth sits behind the drawn front face. The mesh is
   // declared before the drawn shapes so it draws first in flat hosts, and the layer order after it matches the
   // original effect's layer indices so every seeded snow particle keeps its exact place.
-  const barCenterY = barY + lift;
+  const barCenterY = barY;
   const awayBar = gantryAway(barCenterY);
   const slab = gantrySolid({ hsx: barHalfW * 1.12, hsy: barHalfH * 1.16, k, count, span: spanX, radius: r });
   const barDepth = slab.depth;
@@ -106,7 +101,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(startGantry, {
     name: 'gantry',
     dur: barDur,
-    pos: [0, barY + lift, frontZ + 0.004 * k],
+    pos: [0, barY, frontZ + 0.004 * k],
     facing: [0, 0, 1],
     size: [barHalfW * 1.12, barHalfH * 1.16],
     color: 'secondary',
@@ -133,7 +128,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(startLampRow, {
     name: 'lamps',
     dur: Math.min(DURATION, cutT + 0.24),
-    pos: [0, barY + lift, lensFrontZ + 0.008 * k],
+    pos: [0, barY, lensFrontZ + 0.008 * k],
     facing: [0, 0, 1],
     size: [lampHalfW, lampHalfH],
     color: 'primary',
@@ -168,7 +163,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const burstN = Math.max(1, Math.round(burstCount));
   // Soft themes draw marks at the exact size given; flat themes already enlarge small marks by their chunk.
   const softMark = soft ? 1.35 : 1;
-  const barBox = { shape: 'box' as const, w: barHalfW * 1.72, h: barHalfH * 1.35, at: [0, barY + lift] as const };
+  const barBox = { shape: 'box' as const, w: barHalfW * 1.72, h: barHalfH * 1.35, at: [0, barY] as const };
   fx.sprites({
     name: 'snowBurst',
     sprite: 'puff',
@@ -211,8 +206,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'snowRing',
     at: cutT,
     dur: 0.46,
-    space: 'ground',
-    pos: [0, snowY + 0.04 * k + lift, 0.015 * k],
+    facing: 'floor',
+    pos: [0, snowY + 0.04 * k, 0],
     size: [barHalfW * (0.68 + 0.38 * burstSpread), (0.30 + 0.16 * burstSpread) * k],
     color: 'primary',
     color2: 'core',
@@ -234,7 +229,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: Math.round(driftCount) * n,
       emit: 0.95,
       life: [0.46, 0.82],
-      from: { shape: 'box', w: barHalfW * 1.85, h: 1.3 * k, at: [0, barY + 0.12 * k + lift] },
+      from: { shape: 'box', w: barHalfW * 1.85, h: 1.3 * k, at: [0, barY + 0.12 * k] },
       depthOffset: (p) => -awayBar + (p.r[3] - 0.5) * 1.5 * k,
       dir: Math.PI * 1.5,
       spread: 0.6,
@@ -262,8 +257,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(snowGlowPool, {
     name: 'snowGlow',
     dur: cutT,
-    space: 'ground',
-    pos: [0, snowY + lift, 0],
+    facing: 'floor',
+    pos: [0, snowY, 0],
     size: [poolHalfW, poolHalfH],
     color: 'primary',
     color2: 'core',
@@ -285,7 +280,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'lamps',
     dur: cutT,
-    pos: [0, barY + lift],
+    pos: [0, barY],
     color: 'primary',
     intensity: keys([0, 0], [FIRST / cutT, 0.14], [lastLit / cutT, peakI], [0.985, peakI], [1, 0]),
     radius: (barHalfW * 1.15 + 0.55) * k,
@@ -319,7 +314,6 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.15,
   extentMax: 3.0,
-  center: [0, RACE_FLOOR_LIFT],
   elemental: true,
   params: {
     lampCount: {

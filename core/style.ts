@@ -53,6 +53,7 @@ export interface Style {
   hitstop: number;
   light: number;
   flash: number;
+  flashMax: number;
   hue: number;
   saturation: number;
   brightness: number;
@@ -121,7 +122,7 @@ export function repeatOf(list: readonly (Styling | undefined)[]): Required<Repea
 /** The style of a play nothing was changed for. */
 export const PLAIN: Style = {
   scale: 1, intensity: 1, speed: 1, opacity: 1, glow: 1, density: 1, particleSize: 1, gravity: 1, wind: 0, spin: 0,
-  volume: 1, pitch: 1, shake: 1, zoom: 1, hitstop: 1, light: 1, flash: 1, hue: 0, saturation: 1, brightness: 1, order: 0,
+  volume: 1, pitch: 1, shake: 1, zoom: 1, hitstop: 1, light: 1, flash: 1, flashMax: 1, hue: 0, saturation: 1, brightness: 1, order: 0,
   mirror: false, reduced: false, stretch: null, delay: 0, sounds: null, colors: [], shapes: null, pictures: null, lift: null, jitter: null,
   backdrop: null, theme: null, edge: null, outline: null, pixel: null, fps: null, chunk: null, solid: null, font: null,
   blend: null, floor: null, clip: null, parts: null, params: undefined,
@@ -157,7 +158,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
   let depthLayout: false | undefined;
   let level: number | undefined;
   let scale = 1; let intensity = 1; let speed = 1; let opacity = 1; let glow = 1; let density = 1; let particleSize = 1;
-  let gravity = 1; let volume = 1; let pitch = 1; let shake = 1; let zoom = 1; let hitstop = 1; let light = 1; let flash = 1;
+  let gravity = 1; let volume = 1; let pitch = 1; let shake = 1; let zoom = 1; let hitstop = 1; let light = 1; let flash = 1; let flashMax = 1;
   let saturation = 1; let brightness = 1;
   let hue = 0; let wind = 0; let spin = 0; let order = 0; let delay = 0;
   let mirror: boolean | 'x' = false; let reduced = false; let reverse = false;
@@ -196,6 +197,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     if (num(s.hitstop)) hitstop *= Math.max(0, s.hitstop);
     if (num(s.light)) light *= Math.max(0, s.light);
     if (num(s.flash)) flash *= Math.max(0, s.flash);
+    if (num(s.flashMax)) flashMax = hold(s.flashMax, 0, 1);
     if (num(s.saturation)) saturation *= Math.max(0, s.saturation);
     if (num(s.brightness)) brightness *= Math.max(0, s.brightness);
     if (num(s.hue)) hue += s.hue;
@@ -303,7 +305,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     glow: hold(glow, 0, 4), density: hold(density, 0, 2), particleSize: hold(particleSize, 0.1, 8), gravity: hold(gravity, -4, 4),
     wind: hold(wind, -200, 200), spin: hold(spin, -60, 60),
     volume: hold(volume, 0, 4), pitch: hold(pitch, 0.25, 4), shake: hold(shake, 0, 4), zoom: hold(zoom, 0, 4), hitstop: hold(hitstop, 0, 4),
-    light: hold(light, 0, 4), flash: hold(flash, 0, 1), hue, saturation: hold(saturation, 0, 4), brightness: hold(brightness, 0, 4), order,
+    light: hold(light, 0, 4), flash: hold(flash, 0, 1), flashMax: hold(flashMax, 0, 1), hue, saturation: hold(saturation, 0, 4), brightness: hold(brightness, 0, 4), order,
     mirror, reduced, stretch: stretch && (stretch[0] !== 1 || stretch[1] !== 1) ? stretch : null,
     delay, sounds, colors: colors ?? [], shapes, pictures, lift, jitter, backdrop, theme, edge, outline, pixel, fps, chunk, solid, font,
     blend, floor, clip, parts, params, ...(depthLayout === false ? { depthLayout } : {}),

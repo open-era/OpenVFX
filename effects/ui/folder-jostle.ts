@@ -16,9 +16,6 @@ type Param =
 
 const DURATION = 1.25;
 const HIT_AT = 0.18;
-// 3D-first: the icon row stands upright in space above the floor. LIFT is how far the row floats over the
-// ground plane the ripple rings lie on; center keeps the 2D framing where it always was.
-const LIFT = 0.58;
 
 /** Upright card normal in effect axes [right, up, toward the viewer], turned by yaw and pitched back. */
 function facing(yaw: number, pitch: number): Vec3 {
@@ -87,7 +84,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'slotGlow',
       at: HIT_AT,
       dur: glowDur,
-      pos: [0, 0.16 + LIFT, -0.55],
+      pos: [0, 0.16, -0.55],
       facing: 'upright',
       size: (u) => (1.0 + 0.35 * ease.outCubic(u)) * (0.85 + 0.15 * k),
       color: 'accent',
@@ -101,7 +98,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'slotGlow',
       at: HIT_AT,
       dur: 0.32,
-      pos: [0, 0.16 + LIFT, -0.55],
+      pos: [0, 0.16, -0.55],
       facing: 'upright',
       size: [
         (u) => (0.48 + 0.32 * ease.outCubic(u)) * (0.85 + 0.15 * k),
@@ -151,11 +148,11 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       if (t <= HIT_AT) {
         const a = clamp01(t / HIT_AT);
         const drop = calm ? ease.inOut(a) : ease.inCubic(a);
-        return [lerp(fileDropX, 0, ease.inOut(a)), lerp(dropHeight, fileSettleY, drop) + LIFT, z];
+        return [lerp(fileDropX, 0, ease.inOut(a)), lerp(dropHeight, fileSettleY, drop), z];
       }
       const tau = t - HIT_AT;
       const bounce = calm ? 0 : 0.07 * Math.exp(-8 * tau) * Math.sin(17 * tau);
-      return [0, fileSettleY + bounce + LIFT, z];
+      return [0, fileSettleY + bounce, z];
     },
     facing: fileFace,
     size: [
@@ -218,7 +215,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
         const x = homeX + dir * folderPush * g;
         const y = jitter.y + (dir === 0 ? -0.32 * folderPush * g : 0.07 * folderPush * Math.abs(g));
         const z = zHome + (dir === 0 ? 0.55 : -0.40 * dir) * folderPush * g;
-        return [x, y + LIFT, z];
+        return [x, y, z];
       },
       facing: folderFace,
       size: [(u) => folderW * scaleAt(u), (u) => folderH * scaleAt(u)],
@@ -243,8 +240,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'jostleRing',
       at: HIT_AT + r * 0.04,
       dur: 0.36 - r * 0.05,
-      space: 'ground',
-      pos: [0, 0.14 + LIFT],
+      facing: 'floor',
+      pos: [0, 0.14, 0],
       size: [
         ringSizeX * (1 - r * 0.24) * (0.85 + 0.15 * k),
         ringSizeY * (1 - r * 0.12) * (0.85 + 0.15 * k),
@@ -266,7 +263,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
     name: 'impactBurst',
     at: HIT_AT,
     dur: 0.34,
-    pos: [0, 0.28 + LIFT, 0.12],
+    pos: [0, 0.28, 0.12],
     facing: 'upright',
     size: (u) => (0.32 + 0.38 * ease.outCubic(clamp01(u / 0.55))) * (0.85 + 0.15 * k),
     rot: calm ? rockSign * 0.15 : (u) => rockSign * (0.2 + 1.4 * ease.outCubic(u)),
@@ -293,7 +290,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       count: sparkBase,
       life: [0.24, 0.46],
-      from: { shape: 'line', from: [-halfSpan - 0.1, 0.12 + LIFT], to: [halfSpan + 0.1, 0.12 + LIFT] },
+      from: { shape: 'line', from: [-halfSpan - 0.1, 0.12], to: [halfSpan + 0.1, 0.12] },
       dir: Math.PI / 2,
       spread: calm ? 0.8 : 1.7,
       speed: calm ? [0.5, 1.1] : [1.1, 2.6],
@@ -321,7 +318,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: moteBase,
       life: [0.4, 0.72],
-      from: { shape: 'box', w: 2 * halfSpan + 0.7, h: 0.34, at: [0, -0.08 + LIFT] },
+      from: { shape: 'box', w: 2 * halfSpan + 0.7, h: 0.34, at: [0, -0.08] },
       dir: Math.PI / 2,
       spread: calm ? 1.0 : 2.1,
       speed: calm ? [0.35, 0.8] : [0.7, 1.7],
@@ -367,7 +364,6 @@ export default defineEffect({
   events: ['ui.confirm', 'item.drop'],
   timing: 'once',
   duration: DURATION,
-  center: [0, LIFT],
   extent: 3.1,
   extentMax: 5.5,
   elemental: true,

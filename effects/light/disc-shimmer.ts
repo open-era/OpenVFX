@@ -23,32 +23,32 @@ function emit(fx: Parameters<NonNullable<Parameters<typeof defineEffect>[0]['bui
   const power = (u: number) => 1 - depth * (calm ? 0.34 + 0.12 * (1 - beat(u)) : 1 - beat(u));
   const sweep = (u: number) => phase + (calm ? 0.15 * Math.sin(wave(u)) : TAU * u);
   const lip = tilt * r;
-  const lift = lip + drop * r;
+  const floor = -lip - drop * r;
   const reflection = (u: number) => spread * r * (0.58 + 0.42 * power(u));
   const close = { size: keys([0, 1], [0.16, 0.94], [0.55, 0.32], [0.78, 0]) };
   fx.shape(shimmerPool, {
-    name: 'reflection', space: 'ground', pos: [0, 0, 0], size: [reflection, reflection],
+    name: 'reflection', facing: 'floor', pos: [0, floor, 0], size: [reflection, u => reflection(u) * (0.09 + 0.55 * tilt)],
     color: 'primary', color2: 'accent', color3: 'core', glow: 0.58,
     p: { wave: sweep, power }, close,
   });
   fx.shape(lightFringe, {
-    name: 'shimmer', pos: [0, lift * 0.49, 0], size: [1.24 * r, lift * 0.54],
+    name: 'shimmer', pos: [0, floor * 0.49, 0], size: [1.24 * r, -floor * 0.54],
     color: 'primary', color2: 'core', color3: 'accent', glow: 0.52,
     p: { wave: sweep, phase, power, flutes: count }, close: { size: keys([0, 1], [0.44, 0]) },
   });
   fx.shape(disc, {
-    name: 'underlight', pos: [0, lift - 0.08, 0], facing: 'floor',
+    name: 'underlight', pos: [0, -0.08, 0], facing: 'floor',
     size: [u => r * (0.92 + 0.22 * power(u)), u => lip * (0.57 + 0.66 * power(u))],
     color: 'primary', color2: 'core', glow: 0.72, p: { radius: 0.81, hole: -0.1, bloom: power },
     close: { size: keys([0, 1], [0.13, 0.88], [0.33, 0]) },
   });
   fx.mesh({
-    name: 'disc', geometry: HOVER_DISC, pos: [0, 0, lift - 0.02], size: r * 1.14, variation: 0,
+    name: 'disc', geometry: HOVER_DISC, pos: [0, 0, -0.02], size: r * 1.14, variation: 0,
     color: 'secondary', color2: 'primary', color3: 'core', rim: 1.0, emissive: 0.14, close,
     fallback: {
       shape: hoverPlate,
       spec: {
-        pos: [0, lift], size: [r * 1.14, lip * 1.39],
+        pos: [0, 0], size: [r * 1.14, lip * 1.39],
         color: 'secondary', color2: 'primary', color3: 'core',
         glow: 0.06, p: { gleam: u => 0.63 * Math.sin(sweep(u)) }, close,
       },
@@ -68,7 +68,7 @@ export default defineEffect({
   },
   events: ['objective'], elemental: true,
   timing: 'loop', duration: 3, release: 0.55,
-  extent: 1.72, extentMax: 2.8, center: [0, -0.05],
+  extent: 1.72, extentMax: 2.8, center: [0, -0.49],
   params: {
     radius: { default: 1.12, min: 0.76, max: 1.48, about: 'Radius of the hovering disc and its light in world units.' },
     drop: { default: 0.8, min: 0.48, max: 1.16, about: 'Distance from the lip to the reflection in disc radii.' },

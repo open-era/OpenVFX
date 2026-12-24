@@ -46,7 +46,6 @@ export default defineEffect({
   timing: 'once',
   duration: 3.6,
   extent: 2.15,
-  center: [0, 1.0],
   extentMax: 2.4,
   kind: 'lightcast',
   objects: ['dough', 'glass'],
@@ -77,14 +76,14 @@ export default defineEffect({
     const riseAt = keys([0, 0.03], [0.12, 0.06], [proofTime * 0.72, rise * 0.67], [proofTime, rise], [1, rise]);
     const bellR = radius * scale;
     const loafBase = radius * 0.79 * scale;
-    // Warm sunlight shaft behind the cloche, plus a flat pool cast across the counter floor.
+    // Warm sunlight shaft behind the cloche, plus a flat pool cast across the counter beneath the loaf.
     fx.shape(proofingWindow, {
-      name: 'sunlight', pos: [0, stand, -0.18], facing: 'upright', size,
+      name: 'sunlight', pos: [0, 0, -0.18], facing: 'upright', size,
       color: 'gold', color2: 'secondary', color3: 'core', glow: 0.32,
       p: { slope, span, shift, heat },
     });
     fx.shape(disc, {
-      name: 'sunlight', space: 'ground', pos: u => [shift(u) * scale, 0, 0.015],
+      name: 'sunlight', facing: 'floor', pos: u => [shift(u) * scale, -stand + 0.015, 0],
       size: [u => size(u) * (span + 0.38) * 1.4, u => size(u) * 0.22 * 1.4],
       color: 'gold', color2: 'secondary', color3: 'core', glow: 0.16,
       alpha: u => (flat ? 0 : (0.24 + 0.14 * heat(u)) * frame(u)),
@@ -93,22 +92,22 @@ export default defineEffect({
     fx.sprites({
       name: 'flour', sprite: 'mote', count: dust * fx.intensity, at: 0.26, emit: 1.98, life: [0.56, 0.99],
       depthOffset: (pt) => (pt.r[3]! - 0.5) * 1.1 * bellR,
-      from: { shape: 'line', from: [-2.08 * slope, stand + 1.34], to: [-0.45, stand + 0.04] },
+      from: { shape: 'line', from: [-2.08 * slope, 1.34], to: [-0.45, 0.04] },
       speed: [0.12, 0.39], gravity: 0.29, drag: 1.1, size: [0.026, 0.063],
       sizeOver: keys([0, 0], [0.31, 1], [0.69, 0.8], [1, 0]), color: ['gold', 'core', 'accent'], glow: 0.65,
     });
-    // 3D swelling loaf centered on the counter floor; uniform size scales both girth and rise smoothly.
+    // 3D swelling loaf centered on the counter; uniform size scales both girth and rise smoothly.
     fx.mesh({
       name: 'dough',
       geometry: { kind: 'lathe', profile: DOUGH_PROFILE, segments: 18 },
-      pos: [0, 0, 0],
+      pos: [0, 0, -stand],
       size: u => loafBase * frame(u) * (0.64 + 0.36 * riseAt(u)),
       color: 'gold', color2: 'secondary', color3: 'core',
       emissive: 0.42, rim: 0.62,
       fallback: {
         shape: proofingLoaf,
         spec: {
-          pos: [0, stand], size, color: 'gold', color2: 'secondary', color3: 'core', glow: 0,
+          pos: [0, 0], size, color: 'gold', color2: 'secondary', color3: 'core', glow: 0,
           p: { radius: radius * 0.79, seed, heat, rise: riseAt },
         },
       },
@@ -116,7 +115,7 @@ export default defineEffect({
     // Translucent 3D glass bell cloche over the rising loaf; flat styles (no alpha paint) draw the crisp outline bell.
     if (flat) {
       fx.shape(proofingBell, {
-        name: 'glass', pos: [0, stand], size,
+        name: 'glass', pos: [0, 0], size,
         color: 'accent', color2: 'primary', color3: 'core', glow: 0.08,
         p: { radius, shine, travel: u => 4 * shift(u) },
       });
@@ -124,7 +123,7 @@ export default defineEffect({
       fx.mesh({
         name: 'glass',
         geometry: { kind: 'lathe', profile: CLOCHE_PROFILE, segments: 20 },
-        pos: [0, 0, 0],
+        pos: [0, 0, -stand],
         size: u => bellR * frame(u),
         alpha: 0.38,
         color: 'accent', color2: 'primary', color3: 'core',
@@ -132,7 +131,7 @@ export default defineEffect({
         fallback: {
           shape: proofingBell,
           spec: {
-            pos: [0, stand], size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.08,
+            pos: [0, 0], size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.08,
             p: { radius, shine, travel: u => 4 * shift(u) },
           },
         },
@@ -145,7 +144,7 @@ export default defineEffect({
         const r = bellR * 0.9 * frame(u);
         const az = 0.42 + 0.18 * shift(u);
         const ring = r * Math.sin(ang);
-        return [-ring * Math.cos(az), r * (0.4 + 0.72 * Math.cos(ang)), ring * Math.sin(az)];
+        return [-ring * Math.cos(az), r * (0.4 + 0.72 * Math.cos(ang)) - stand, ring * Math.sin(az)];
       },
       width: u => (0.042 + 0.072 * shine) * frame(u),
       taper: s => Math.sin(Math.PI * s),

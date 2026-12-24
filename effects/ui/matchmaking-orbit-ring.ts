@@ -11,12 +11,10 @@ const PERIOD = 2;
 const RELEASE = 0.65;
 const GONE = 0.78;
 
-// 3D-first gatehouse. The three.js floor view lays the effect origin on the floor, so the whole drawing is lifted
-// by the drawn arch's foot height at the default arch size (0.58 * 0.88) and the play declares that lift as its
-// `center`: flat 2D hosts cancel the lift exactly, leaving the 2D sheet where it was, while the solid gatehouse
-// stands on the ground. Flat hosts look down 30 degrees, foreshortening solid heights by cos 30 = sqrt(0.75), so
-// the solid parts are authored in the painted arch's own q units, stretched upward to tuck inside its frame band.
-const LIFT = 0.58 * 0.88;
+// 3D-first gatehouse centred on the play origin; depth goes into z only while the orbit rings lie horizontally
+// (`facing: 'floor'`) around the arch. The solid parts are authored in the painted arch's own q units, shifted by
+// -ARCH_MID so the solid centres at y = 0 behind the painted face.
+const ARCH_MID = 0.555;
 const FRAME_OUT = 0.54;
 const FRAME_IN = 0.46;
 const FRAME_ARC = 0.903;
@@ -54,7 +52,7 @@ function gatehouseOutline(): Vec2[] {
     pts.push([Math.cos(a) * FRAME_IN, FRAME_ARC + Math.sin(a) * FRAME_IN]);
   }
   pts.push([FRAME_IN, 0]);
-  return pts;
+  return pts.map(([x, y]): Vec2 => [x, y - ARCH_MID]);
 }
 const ARCH_SOLID: Solid = { kind: 'extrude', outline: gatehouseOutline(), depth: FRAME_DEPTH, bevel: 0.006 };
 
@@ -82,14 +80,11 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
   const orbitQuad = R / RING_UV;
   const archQuad = archS / 0.72;
 
-  // Solid gatehouse placement. The solids stand on the floor at the effect origin; `solidPy` shifts them along
-  // depth so their flat cutout sits under the lifted painted face. The painted face stands upright just in front
-  // of the solid's front plane, drawn over the solids in flat hosts.
-  const solidPy = 2 * (LIFT - 0.555 * archS);
-  const cardZ = -solidPy + (FRAME_DEPTH * archS) / 2 + 0.012;
-  // Ground rings lie on the floor around the arch; in flat top-down hosts they draw exactly where they did.
-  const ringPos: Vec2 = [0, LIFT];
-  const cardPos: Vec3 = [0, LIFT, cardZ];
+  // Solid gatehouse placement centred on the play origin. The painted face stands upright just in front of the
+  // solid's front plane, drawn over the solid in flat hosts.
+  const cardZ = (FRAME_DEPTH * archS) / 2 + 0.012;
+  const ringPos: Vec3 = [0, 0, 0];
+  const cardPos: Vec3 = [0, 0, cardZ];
 
   // Release curves: on stop(), the gatehouse doors swing wide open (`shut: 1 -> 0`) before shrinking cleanly out of sight.
   const gateOpenClose = {
@@ -102,10 +97,10 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
     alpha: flat ? undefined : keys([0, 1], [0.42, 0.9], [GONE - 0.06, 0]),
   };
 
-  // 1. Subtle circular orbit guide track with compass ticks around the gatehouse, laid on the floor in 3D.
+  // 1. Subtle circular orbit guide track with compass ticks around the gatehouse, lying horizontally in 3D.
   fx.shape(orbitGuide, {
     name: 'orbitTrack',
-    space: 'ground',
+    facing: 'floor',
     pos: ringPos,
     size: orbitQuad,
     color: 'secondary',
@@ -134,7 +129,7 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
     name: 'gatehouse',
     geometry: ARCH_SOLID,
     size: archS,
-    pos: [0, solidPy, 0],
+    pos: [0, 0, 0],
     variation: 0,
     color: 'ink',
     color2: 'ink',
@@ -166,14 +161,14 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
     close: gateOpenClose,
   });
 
-  // Celebratory match-found ring sweeping out over the floor when the gate swings open on stop().
+  // Celebratory match-found ring sweeping out horizontally when the gate swings open on stop().
   if (flat) {
     fx.shape(solidRing, {
       name: 'gatehouse',
       when: 'stop',
       at: 0.04,
       dur: RELEASE * 0.65,
-      space: 'ground',
+      facing: 'floor',
       pos: ringPos,
       size: R * 1.15,
       color: 'accent',
@@ -187,7 +182,7 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
       when: 'stop',
       at: 0.04,
       dur: RELEASE * 0.65,
-      space: 'ground',
+      facing: 'floor',
       pos: ringPos,
       size: R * 1.15,
       color: 'accent',
@@ -206,7 +201,7 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
       fx.shape(solidRing, {
         name: 'archPulse',
         dur: pulseDur,
-        space: 'ground',
+        facing: 'floor',
         pos: ringPos,
         size: pulseSize,
         color: 'accent',
@@ -222,7 +217,7 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
       fx.shape(ring, {
         name: 'archPulse',
         dur: pulseDur,
-        space: 'ground',
+        facing: 'floor',
         pos: ringPos,
         size: pulseSize,
         color: 'accent',
@@ -242,7 +237,7 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
   const scaledDot = Math.max(0.044, Math.min(0.135, 0.078 * dotS * (1.35 / Math.max(0.85, fx.p.orbitRadius))));
   fx.shape(orbitBeads, {
     name: 'orbitDots',
-    space: 'ground',
+    facing: 'floor',
     pos: ringPos,
     size: orbitQuad,
     color: 'primary',
@@ -267,12 +262,12 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'queueMotes',
       sprite: 'mote',
-      // Spatial counterpart for the floor view: motes rise in a volume around the arch while the planar ring
+      // Spatial counterpart for the 3D view: motes rise in a volume around the arch while the planar ring
       // from 2D stays exactly as authored (flat hosts keep the planar emission and motion).
-      flight: { from3d: { shape: 'sphere', at: [0, 0.5, 0.02], r: 0.5 } },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0.02], r: 0.5 } },
       rate: fx.p.moteRate * fx.intensity,
       life: [0.35, 0.5],
-      from: { shape: 'ring', r: R, at: [0, LIFT] },
+      from: { shape: 'ring', r: R },
       dir: Math.PI / 2,
       spread: 2.2,
       speed: [0.18, 0.55],
@@ -293,11 +288,11 @@ function matchmakingOrbit(fx: Fx<Param>, calm: boolean): void {
       when: 'stop',
       sprite: 'spark',
       // Spark burst around the gatehouse in space (the stop burst fans out in 3D around the arch).
-      flight: { from3d: { shape: 'sphere', at: [0, 0.66 * archS, 0.05 * archS], r: archS * 0.65 } },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.1 * archS, 0.05 * archS], r: archS * 0.65 } },
       count: Math.max(4, fx.p.moteRate * 0.8 * k),
       emit: 0.05,
       life: [0.24, 0.42],
-      from: { shape: 'ring', r: archS * 0.65, at: [0, LIFT] },
+      from: { shape: 'ring', r: archS * 0.65 },
       speed: [1.6, 3.4],
       drag: 3.5,
       gravity: 4.5,
@@ -343,7 +338,7 @@ export default defineEffect({
   extent: 2.1,
   // At max orbitRadius 2.1, dotSize 1.7 and pulseStrength 1.8, the orbit ring, release burst and motes stay inside 3.35 units.
   extentMax: 3.4,
-  center: [0, LIFT],
+  center: [0, 0],
   elemental: true,
   source: 'matchmaking-orbit-ring/gatehouse-dot-orbit',
   params: {

@@ -84,7 +84,7 @@ export const pileBlade = defineShape({
   float w = p_width * 0.5;
   float d = max(abs(dl) - w, clipD);
   float t = clamp(abs(dl) / max(w, 0.001), 0.0, 1.0);
-  float bloom = EDGE * 0.6 * halo(max(abs(dl) - w, 0.0), w * 2.5 + 0.04) * smoothstep(0.0, -0.18, clipD);
+  float bloom = EDGE * 0.6 * halo(max(abs(dl) - w, 0.0), w * 2.5 + 0.04) * (1.0 - smoothstep(-0.18, 0.0, clipD));
   float a = max(fill(d), bloom);
   return vec4(inked(mix(c0, c1, t * t), d), a);
 }`,

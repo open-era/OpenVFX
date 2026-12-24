@@ -42,6 +42,13 @@ export interface EffectSummary {
   warpsWithFallback: number;
   /** Travels by itself when the game does not move it. */
   moves: boolean;
+  /** Seconds into the effect when its peak visual frame occurs. */
+  peakAgeSec: number;
+}
+
+/** Smart default peak visual age: authored `def.peakAgeSec`, or `min(0.28, duration * 0.28)`. */
+export function peakAgeOf(def: Pick<EffectDef, 'duration' | 'peakAgeSec'>): number {
+  return def.peakAgeSec ?? Math.min(0.28, def.duration * 0.28);
 }
 
 export interface DescribeOptions {
@@ -90,6 +97,7 @@ export function describeEffect(def: EffectDef, theme: Theme, o: DescribeOptions 
     warps: warps.length,
     warpsWithFallback: warps.filter((u) => u.fallback).length,
     moves: b.motionFn !== null,
+    peakAgeSec: peakAgeOf(def),
   };
 }
 

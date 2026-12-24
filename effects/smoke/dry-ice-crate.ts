@@ -4,10 +4,8 @@ import { coldCrate, rimMist, crateShell, crateRim } from '../../shapes/dry-ice-c
 
 type Knob = 'width' | 'height' | 'depth' | 'rate' | 'radius' | 'reach' | 'curl' | 'fall';
 
-// 3D-first: the case is a solid open-topped crate standing on the floor, and the painted drawing is its upright
-// front face riding just in front of the solid. Everything is lifted by LIFT and the play centre moves with it, so
-// 2D hosts cancel the lift exactly and keep the original drawing.
-const LIFT = 0.82 * 1.06;
+// 3D-first: the case is a solid open-topped crate centred on the play origin, and the painted drawing is its upright
+// front face riding just in front of the solid; depth goes into z only.
 const CARD_GAP = 0.035;
 const DEPTH_SHIFT = 0.08;
 
@@ -22,23 +20,22 @@ function build(fx: Fx<Knob>) {
   const base = -0.82 * height;
   const roll = (u: number) => phase + (calm ? 0.18 * Math.sin(u * TAU) : u * TAU);
 
-  // Solid crate: the shell carries the walls, posts and battens, the rim carries the raised lip; both sit on the
-  // floor in 3D and stay behind the painted face. Their depth comes from the effect's width.
+  // Solid crate: the shell carries the walls, posts and battens, the rim carries the raised lip; both sit centred
+  // on the play origin in 3D and stay behind the painted face. Their depth comes from the effect's width.
   const k = width / height;
-  const g = LIFT / height;
   const cardZ = 0.46 * width - DEPTH_SHIFT + CARD_GAP;
   fx.mesh({
-    name: 'crate', geometry: crateShell(k, g), size: height, pos: [0, DEPTH_SHIFT, 0], rot: 0, variation: 0,
+    name: 'crate', geometry: crateShell(k), size: height, pos: [0, DEPTH_SHIFT, 0], rot: 0, variation: 0,
     color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.45, emissive: 0.05,
     fallback: 'none', close,
   });
   fx.mesh({
-    name: 'crate', geometry: crateRim(k, g), size: height, pos: [0, DEPTH_SHIFT, 0], rot: 0, variation: 0,
+    name: 'crate', geometry: crateRim(k), size: height, pos: [0, DEPTH_SHIFT, 0], rot: 0, variation: 0,
     color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.1,
     fallback: 'none', close,
   });
   fx.shape(coldCrate, {
-    name: 'crate', pos: [0, LIFT, cardZ], facing: 'upright', size: [width, height],
+    name: 'crate', pos: [0, 0, cardZ], facing: 'upright', size: [width, height],
     color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0, p: { brace: 0.086 * height / width }, close: { size: keys([0, 1], [0.29, 1], [0.68, 0]) },
   });
@@ -46,11 +43,11 @@ function build(fx: Fx<Knob>) {
   for (const side of [-1, 1]) {
     const offset = fx.rand.angle();
     const seed = fx.rand.range(2, 27);
-    // The broad, flattened banks spread away from each corner at the foot of the case, lying on the floor.
+    // The broad, flattened banks spread away from each corner at the foot of the case, lying horizontally.
     const poolX = side * (0.92 * width + 0.19 * reach);
-    const poolY = LIFT + base + 0.035;
+    const poolY = base + 0.035;
     fx.shape(rimMist, {
-      name: 'pool', space: 'ground',
+      name: 'pool', facing: 'floor',
       pos: (u: number): Vec3 => [poolX, poolY, 0.035 + 0.012 * Math.sin(roll(u) + offset)],
       size: [u => reach * (1 + 0.08 * Math.sin(roll(u) + offset)), u => radius * volume * (1.04 + 0.19 * Math.cos(roll(u) + offset))],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.02, alpha: flat ? 1 : 0.8,
@@ -70,7 +67,7 @@ function build(fx: Fx<Knob>) {
         // Diffuse condensation between the curls, moving under the same forces as their edges.
         fx.sprites({
           name: 'cascade', sprite: 'mote', rate: rate * fx.intensity, life,
-          from: { shape: 'point', at: [x, LIFT + rim] }, dir: side < 0 ? Math.PI : 0, spread: 0.1,
+          from: { shape: 'point', at: [x, rim] }, dir: side < 0 ? Math.PI : 0, spread: 0.1,
           speed: [0.52 * drift, drift], gravity, size: [r, 1.55 * r],
           sizeOver: keys([0, 0], [0.18, 0.87], [settle * 0.81, 1.13], [settle, 0]),
           alphaOver: keys([0, 0], [0.24, 0.36], [settle * 0.76, 0.52], [settle, 0]),
@@ -79,7 +76,7 @@ function build(fx: Fx<Knob>) {
       }
       fx.sprites({
         name: front ? 'trickles' : 'cascade', sprite: 'puff', rate: rate * fx.intensity * (front ? 0.49 : 1),
-        from: { shape: 'line', from: [x - 0.09 * width, LIFT + rim], to: [x + 0.09 * width, LIFT + rim] },
+        from: { shape: 'line', from: [x - 0.09 * width, rim], to: [x + 0.09 * width, rim] },
         life, dir: side < 0 ? Math.PI : 0, spread: 0.22, speed: [0.48 * drift, drift], gravity,
         size: [0.63 * r, r], sizeOver: keys([0, 0], [0.13, 0.88], [0.56, 1.08], [settle * 0.86, 1.38], [settle, 0]),
         wobble: { amp: curl * (calm ? 0.025 : 0.11), freq: 1.2 }, spin: [-curl, curl],
@@ -91,7 +88,7 @@ function build(fx: Fx<Knob>) {
     }
     fx.shape(rimMist, {
       name: 'crown',
-      pos: (u: number): Vec3 => [side * 0.45 * width, LIFT + rim + depth * 0.16, side * 0.12 * width + 0.03 * Math.sin(roll(u) + offset)],
+      pos: (u: number): Vec3 => [side * 0.45 * width, rim + depth * 0.16, side * 0.12 * width + 0.03 * Math.sin(roll(u) + offset)],
       facing: [Math.sin(side * 0.42), 0.42, Math.cos(side * 0.42)],
       size: [0.9 * width, u => depth * volume * (flat ? 1 : 1.36) * (0.93 + 0.13 * Math.cos(roll(u) + offset))],
       color: 'accent', color2: 'primary', color3: 'core', alpha: flat ? 1 : 0.96, glow: 0.04,
@@ -109,7 +106,7 @@ export default defineEffect({
     zh: ['干冰雾溢出木箱', '冷雾沿箱壁流下', '冷气从箱口涌出', '冷藏箱冒白雾', '箱底积雾'],
   },
   kind: 'vapour', objects: ['crate'], events: ['weather.fog'], elemental: true,
-  timing: 'loop', duration: 2, release: 0.7, center: [0, LIFT], extent: 2.65, extentMax: 3.65,
+  timing: 'loop', duration: 2, release: 0.7, extent: 2.65, extentMax: 3.65,
   params: {
     width: { default: 1.25, min: 0.95, max: 1.65, about: 'Half width of the crate and spacing of the two falls.' },
     height: { default: 1.06, min: 0.78, max: 1.42, about: 'Half height of the case, also setting the drop to the floor.' },

@@ -106,6 +106,7 @@ function buildFx(fx: Fx<Controls>, calm: boolean): void {
   const tinted = fx.recoloured('ferns');
   const leafRole: Role = tinted ? 'primary' : 'good';
   const stemRole: Role = tinted ? 'secondary' : 'good';
+  const tipRole: Role = tinted ? 'accent' : 'good';
 
   // ---- 3. Floor marks: flat splash rings where shaken droplets land, one ground layer of marks.
   const splashes: Splash[] = [];
@@ -142,7 +143,7 @@ function buildFx(fx: Fx<Controls>, calm: boolean): void {
               const th = (TAU * i) / beads + (sp.odd ? 0.3 : 0);
               pen.mark({
                 x: sp.x + r * Math.cos(th), y: sp.away + r * Math.sin(th), z: 0.06 * k,
-                size: half, sprite: 'disc', color: sp.odd ? 'secondary' : 'primary', glow: 0.6,
+                size: half, sprite: 'disc', color: sp.odd ? 'accent' : 'primary', glow: 0.6,
               });
             }
           }
@@ -177,11 +178,13 @@ function buildFx(fx: Fx<Controls>, calm: boolean): void {
             sprite: 'disc', color: stemRole, glow: 0.12,
           });
         }
+        const tipStart = Math.floor(fr.pairs * 0.58);
         for (let j = 0; j < fr.pairs; j++) {
           const s = 0.12 + 0.86 * (j / (fr.pairs - 1));
           const base = spine(fr, s, t);
           const shape = Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + s * 0.9)), 0.72) * (1 - 0.48 * s);
           const len = 0.54 * p.spread * k * shape;
+          const leafletRole = j >= tipStart ? tipRole : leafRole;
           for (const sign of [-1, 1]) {
             const hx = -fr.dz * sign * 0.9 + fr.dx * 0.36;
             const hz = fr.dx * sign * 0.9 + fr.dz * 0.36;
@@ -196,7 +199,7 @@ function buildFx(fx: Fx<Controls>, calm: boolean): void {
             pen.mark({
               x: (base[0] + tipX) * 0.5, y: (base[1] + tipY) * 0.5, z: (base[2] + tipZ) * 0.5,
               size: w, aspect: Math.max(0.85, proj * 0.5 / w), rot: Math.atan2(py, px + 1e-4),
-              sprite: 'disc', color: leafRole, glow: 0.1,
+              sprite: 'disc', color: leafletRole, glow: 0.1,
             });
           }
         }
@@ -300,7 +303,7 @@ function buildFx(fx: Fx<Controls>, calm: boolean): void {
       size: [p.dropSize * 0.3, p.dropSize * 0.6],
       sizeOver: keys([0, 1], [0.14, 1.08], [0.62, 0.72], [1, 0]),
       alphaOver: keys([0, 0.8], [0.1, 1], [0.58, 0.8], [1, 0]),
-      color: ['core', 'primary', 'secondary'], glow: 0.66,
+      color: ['core', 'accent', 'secondary'], glow: 0.66,
     });
   }
 

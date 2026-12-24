@@ -29,7 +29,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.2,
   extent: 2.3,
-  center: [0, 1.39],
+  center: [0, 0],
   extentMax: 3.1,
   elemental: true,
   params: {
@@ -85,7 +85,6 @@ export default defineEffect({
 
     const W = fx.p.width;
     const S = W / (2 * SPAN); // quad half-size in units
-    const lift = -BASE * S;
     const halfW = fx.rand.range(0.21, 0.25) * S;
     const load = fx.p.load;
     const chunk = Math.sqrt(fx.look.chunk);
@@ -138,15 +137,16 @@ export default defineEffect({
         const isWater = mode === MODE.water;
         const baseZ = mode === MODE.trucks ? 0 : mode === MODE.deck ? -halfW * 0.82 : -halfW;
         const place = isWater
-          ? ({ space: 'ground' as const, pos: [0, lift, 0.02] as const })
-          : ({ facing: 'upright' as const, pos: [0, lift, baseZ] as const });
+          ? ({ facing: 'floor' as const, pos: [0, BASE * S, 0] as const, size: [S, S * 0.38] as const })
+          : ({ facing: 'upright' as const, pos: [0, 0, baseZ] as const });
         fx.shape(bridgeSpan, {
-          ...part(name, c1, c2), ...timing, ...place, alpha, p: { ...solid, ...clock, ...sag, mode },
+          ...part(name, c1, c2), ...timing, ...place, alpha,
+          p: { ...solid, ...(isWater ? { by: -0.15, w: chunk / 0.38 } : {}), ...clock, ...sag, mode },
           ...(kind === 'open' ? {} : { close: closing(trucksGone ? { trucks: gone } : {}) }),
         });
         if (kind === 'stand' && !isWater && mode !== MODE.trucks) {
           fx.shape(bridgeSpan, {
-            ...part(name, c1, c2), ...timing, facing: 'upright', pos: [0, lift, -baseZ], alpha,
+            ...part(name, c1, c2), ...timing, facing: 'upright', pos: [0, 0, -baseZ], alpha,
             p: { ...solid, ...clock, ...sag, mode },
             close: closing(),
           });

@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
 import type { Fx, Pen, Role, SimIo } from '../../core/index.ts';
-import { disc, glow } from '../../shapes/basic.ts';
+import { glow } from '../../shapes/basic.ts';
 import { fadeLadder, hairClipper } from '../../shapes/ambient-barbers-beauty.ts';
 
 type Params =
@@ -28,14 +28,6 @@ const BLADE = 0.38;
 const TIP = 0.26;
 /** Bits of hair thrown off the blade fall under this gravity, in units per second squared, and live this long. */
 const FALL = 4.5;
-/** The head's cast shadow on the floor: half-width and half-depth per half head width, and how far it lies toward the viewer. */
-const SHADE_W = 0.8;
-const SHADE_D = 0.42;
-const SHADE_FWD = 0.46;
-/** The clipper's cast shadow on the floor: half-width and half-depth per its half size, and how far toward the viewer. */
-const CLIP_SHADE_W = 0.52;
-const CLIP_SHADE_D = 0.28;
-const CLIP_SHADE_FWD = 0.34;
 
 /** Where the clipper is, and how far the cut has got, at a moment of the round. */
 interface Pose {
@@ -72,23 +64,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
-  // Over light paper every theme turns `core` deep and saturated, which would put a dark nape on a pale fade; there
-  // the accent is the pale end, and the clipper switches its body to `core` so it stays clear against the nape.
-  const lightBg = fx.look.backdrop === 'light';
-  const pale: Role = lightBg ? 'accent' : 'core';
+  // The fade runs from secondary (crown) through primary (mid) to accent (nape), so every theme and custom palette
+  // paints all three roles across the head, while the clipper body uses core to stay crisp over dark and light alike.
+  const pale: Role = 'accent';
   const closeCurve = (e: number): number => 1 - ease.in(clamp01(e / CLOSE_CUT));
 
   const startFrac = (k: number): number => Math.max(0, (k - RUN_IN) / rows);
-  // The head stands on the floor at the effect's origin: its nape rests on the ground at y = 0 and its crown reaches
-  // 2H above it, so the cast shadows on the floor and the clippings' landings sit under the subject, not through it.
-  const base = H;
-  const yOf = (frac: number): number => base + H * (2 * frac - 1);
+  const yOf = (frac: number): number => H * (2 * frac - 1);
   const out = Wu + BLADE * S + 0.2;
-  // A cast shadow stays a real dark shadow unless the game gives that part colours of its own.
-  const bandShade: Role = fx.recoloured('bands', true) ? 'primary' : 'dark';
-  const bandShade2: Role = fx.recoloured('bands', true) ? 'secondary' : 'dark';
-  const clipShade: Role = fx.recoloured('clipper', true) ? 'primary' : 'dark';
-  const clipShade2: Role = fx.recoloured('clipper', true) ? 'secondary' : 'dark';
 
   const pose = (t: number): Pose => {
     const s = t - START;
@@ -122,8 +105,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const c = clamp01((t - CLEAR_AT) / CLEAR_LEN);
     return c <= 0 ? -1.2 : -TOP + (2 * TOP + 0.2) * ease.inOut(c);
   };
-  // The head's floor shadow grows in with the fade as the cut rises, and lifts away with the bands' wipe at the end.
-  const shown = (t: number): number => ease.smooth(clamp01(pose(t).cut)) * (1 - ease.inOut(clamp01((t - CLEAR_AT) / CLEAR_LEN)));
 
   // ---- the head: bands of cut hair, one more on every pass, lifting away together at the end of the round.
   const teeth = pix ? 5 : flat ? 5 : 7;
@@ -132,7 +113,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Taper successive sections behind the cut surface, preserving the arch and wipe on each one.
   for (const depth of [1, 0.8, 0.6, 0.4, 0.2, 0]) {
     fx.shape(fadeLadder, {
-      name: 'bands', facing: 'upright', pos: [0, base, -depth * round],
+      name: 'bands', facing: 'upright', pos: [0, 0, -depth * round],
       size: [quadW * Math.sqrt(1 - 0.62 * depth * depth), quadH * (1 - 0.09 * depth * depth)],
       color: 'secondary', color2: 'primary', color3: pale, glow: depth ? 0 : 0.3,
       p: {
@@ -143,14 +124,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
       close: { size: closeCurve, p: { cut: (e) => 1 - clamp01(e / CLOSE_CUT) } },
     });
   }
-
-  // ---- the head's cast shadow on the floor under its nape: the ground mark the upright head stands above.
-  fx.shape(disc, {
-    name: 'bands', space: 'ground', pos: [0, -SHADE_FWD * Wu],
-    size: [(u) => SHADE_W * Wu * shown(u * PERIOD), (u) => SHADE_D * Wu * shown(u * PERIOD)],
-    color: bandShade, color2: bandShade2, alpha: 0.46, glow: 0, p: { radius: 0.92, hole: -0.2, bloom: 0.5 },
-    close: { size: closeCurve },
-  });
 
   // ---- the line of light the blade leaves along the front of the cut (a soft glow, so soft styles only)
   if (soft) {
@@ -170,20 +143,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
         return [q.x, yOf(q.tip) - S * (TIP + guardH), liftOff(q) + depth * S * q.grow];
       },
       size: (u) => S * pose(u * PERIOD).grow, rot: (u) => pose(u * PERIOD).lean,
-      color: lightBg ? 'core' : 'accent', color2: lightBg ? 'accent' : 'core', color3: 'primary', glow: depth === 0.18 ? 0.35 : 0,
+      color: 'core', color2: 'accent', color3: 'primary', glow: depth === 0.18 ? 0.35 : 0,
       p: { guard: guardH, teeth, back: depth === 0.18 ? 0 : 1 - depth * 5, shine: (u) => 2 * ((u * PERIOD - START) / dp - Math.floor((u * PERIOD - START) / dp)) - 1 },
       close: { size: closeCurve },
     });
   }
-
-  // ---- the clipper's cast shadow on the floor, swinging under it with the same sway and growing away with it.
-  fx.shape(disc, {
-    name: 'clipper', space: 'ground',
-    pos: (u) => { const q = pose(u * PERIOD); return [q.x, -CLIP_SHADE_FWD * S * q.grow - liftOff(q)]; },
-    size: [(u) => { const q = pose(u * PERIOD); return CLIP_SHADE_W * S * q.grow; }, (u) => { const q = pose(u * PERIOD); return CLIP_SHADE_D * S * q.grow; }],
-    color: clipShade, color2: clipShade2, alpha: 0.34, glow: 0, p: { radius: 0.92, hole: -0.2, bloom: 0.5 },
-    close: { size: closeCurve },
-  });
 
   // ---- bits of hair thrown off the blade as it cuts. A sim, so they fall under the game's gravity and wind.
   if (!calm) {
@@ -196,8 +160,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
       step: (s, dt, t, rng, io: SimIo) => {
         s.t = t;
         const q = pose(t % PERIOD);
-        // The bits fall in space: they bounce on the game's floor, or on the ground the head stands on when none is given.
-        const groundY = io.floor ? io.floor.y : 0;
         const bounce = io.floor?.bounce ?? 0.35;
         const friction = io.floor?.friction ?? 0.35;
         if (!io.stopped && fx.p.clippings > 0 && q.live > 0.2) {
@@ -222,9 +184,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             b.z += b.vz * dt;
-            if (b.y <= groundY) {
+            if (io.floor && b.y <= io.floor.y) {
               // On the floor it bounces, losing sideways speed to the floor's friction, and rests on it as a contact mark.
-              b.y = groundY;
+              b.y = io.floor.y;
               if (b.vy < 0) {
                 if (b.vy < -0.15) { b.vx *= 1 - friction; b.vz *= 1 - friction; }
                 b.vy = Math.abs(b.vy) * bounce;
@@ -256,7 +218,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.light({
     name: 'light',
-    pos: [0, base + 0.2],
+    pos: [0, 0.2],
     color: 'primary',
     intensity: (u) => {
       const t = u * PERIOD;
@@ -290,7 +252,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   extent: 2.4,
-  center: [0, 0.95],
+  center: [0, -0.35],
   extentMax: 3.8,
   params: {
     rows: { default: 6, min: 3, max: 9, about: 'Bands in the fade: the number of passes, each leaving a band of shorter hair. Rounded to a whole number.' },

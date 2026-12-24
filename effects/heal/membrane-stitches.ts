@@ -16,7 +16,7 @@ export default defineEffect({
   },
   events: ['pickup.health'],
   timing: 'once', duration: 2.3, elemental: true,
-  extent: 2.1, extentMax: 3.05, center: [0, 1.55],
+  extent: 2.1, extentMax: 3.05,
   kind: 'trace', objects: ['membrane'],
   params: {
     radius: { default: 1.85, min: 1.32, max: 2.36, about: 'Half the height of the film in units before its rim curls inward.' },
@@ -63,17 +63,17 @@ export default defineEffect({
     const loose = (y: number, u: number) => smooth(1 + (y - front(u)) / 0.32);
     const lip = (y: number, u: number) => opening * Math.max(0, 1 - y * y / 0.49) * loose(y, u)
       * (0.94 + 0.10 * Math.sin(31 * y + phase) + 0.07 * Math.sin(53 * y));
-    // The film stands upright on the floor at the effect origin, its lower tip just above the ground.
-    const lift = 0.93 * radius;
+    // The film stays centred at the effect origin; its contact pool lies flat just beneath its lower tip.
+    const footY = -0.93 * radius;
     const grow = (u: number) => size(u) / radius;
-    // Contact pool on the ground: the film's light spills onto the floor beneath it and ripples outward as the seam closes.
+    // Contact pool beneath the film: light spills flat below it and ripples outward as the seam closes.
     fx.shape(membranePool, {
-      name: 'membrane', space: 'ground', dur: duration, size: [u => 1.048 * radius * grow(u), u => 0.307 * radius * grow(u)],
+      name: 'membrane', facing: 'floor', pos: [0, footY, 0], dur: duration, size: [u => 1.048 * radius * grow(u), u => 0.307 * radius * grow(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32,
       p: { radius: 0.72, power: 1.9, rings: 2.4, speed: 1.35, seam: 1 },
     });
     fx.shape(tornFilm, {
-      name: 'membrane', pos: [0, lift, 0], facing: 'upright', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'membrane', pos: [0, 0, 0], facing: 'upright', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { gap: opening, phase, bend, breadth, front, softness: 0.32 },
     });
     // As the raw lips meet, the two fine edge lights become one continuous scar.
@@ -83,7 +83,7 @@ export default defineEffect({
         path: (s, u) => {
           const y = 1.4 * s - 0.7;
           const z = size(u) * (0.035 + (side > 0 ? 0.04 : 0.025) * loose(y, u));
-          return [size(u) * (spine(y) + side * lip(y, u)), size(u) * y + lift, z];
+          return [size(u) * (spine(y) + side * lip(y, u)), size(u) * y, z];
         },
         width: u => size(u) * thread * (0.72 + 0.36 * power), color: 'accent', glow: 0.42,
       });
@@ -108,7 +108,7 @@ export default defineEffect({
           const [x1, y1] = pin(1, u);
           const bow = slack * loose(center, u) * Math.sin(Math.PI * s);
           const z = size(u) * (0.045 + arch * (0.6 + 0.4 * loose(center, u)) * Math.sin(Math.PI * s));
-          return [size(u) * (x0 + s * (x1 - x0)), size(u) * (y0 + s * (y1 - y0) + bow) + lift, z];
+          return [size(u) * (x0 + s * (x1 - x0)), size(u) * (y0 + s * (y1 - y0) + bow), z];
         };
         const width = (u: number) => size(u) * strand * power * reach(u) * (1.16 + 0.26 * loose(center, u));
         fx.ribbon({ name: 'stitches', dur: duration, head: reach, width: u => width(u) * 1.85,
@@ -136,7 +136,7 @@ export default defineEffect({
       name: 'stitches', sprite: 'mote', at: 0.07, emit: Math.max(0.2, Math.min(travel + 0.34, duration - 0.93)),
       count: Math.max(8, Math.round(68 * fx.intensity * thinning)),
       life: [0.42, 0.84],
-      from3d: { shape: 'box', at: [0, lift, 0], w: 0.52 * radius, h: 1.42 * radius, d: 0.8 * radius },
+      from3d: { shape: 'box', at: [0, 0, 0], w: 0.52 * radius, h: 1.42 * radius, d: 0.8 * radius },
       dir: Math.PI / 2, spread: 0.9, tilt: 0.18,
       speed: [0.16 * radius, 0.5 * radius], gravity: -0.42, drag: 1.5, dragZ: 1.35,
       flow: { strength: 0.18, scale: 0.55, scroll: 1.1, z: 0.3 },
@@ -147,7 +147,7 @@ export default defineEffect({
     });
     // The closed stitches cast their healing light onto the scene around the standing film.
     fx.light({
-      name: 'stitches', color: 'accent', pos: [0, lift], radius: 2.1 * radius,
+      name: 'stitches', color: 'accent', pos: [0, 0], radius: 2.1 * radius,
       intensity: keys([0, 0], [0.05, 0.45], [0.36, 1.25], [0.72, 0.85], [0.97, 0]),
     });
     fx.sound('heal', { at: 0.1, volume: 0.47, pitch: 1.12 });

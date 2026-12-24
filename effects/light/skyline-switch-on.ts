@@ -36,7 +36,7 @@ function towerOutline(i: number, towers: number, height: number, key: number): [
     ? [[-w, 0], [w, 0], [w, h], [lw, h], [lw, cap], [MAST, cap], [MAST, top],
       [-MAST, top], [-MAST, cap], [-lw, cap], [-lw, h], [-w, h]]
     : [[-w, 0], [w, 0], [w, h], [lw, h], [lw, cap], [-lw, cap], [-lw, h], [-w, h]];
-  return local.map(([x, y]) => [x + cx, y] as [number, number]);
+  return local.map(([x, y]) => [x + cx, y - 0.41] as [number, number]);
 }
 
 export default defineEffect({
@@ -49,7 +49,7 @@ export default defineEffect({
     zh: ['城市天际线同时亮起', '全城来电', '楼群灯光齐亮', '万家灯火', '滨水夜景'],
   },
   events: ['hit.heavy'],
-  timing: 'once', duration: 1.6, center: [0, 1.1], extent: 3.3, extentMax: 3.9,
+  timing: 'once', duration: 1.6, extent: 3.3, extentMax: 5.3,
   kind: 'glow', objects: ['towers'],
   params: {
     radius: { default: 3, min: 2.2, max: 3.7, about: 'Half-width of the waterfront scene in units.' },
@@ -85,10 +85,10 @@ export default defineEffect({
     const towerSize = (u: number) => size * close(u * duration);
     const thickness = (1.76 / towers) * 1.2;
     const plane = (sizeAt: (u: number) => number, ahead: number) =>
-      (u: number): [number, number, number] => [0, sizeAt(u) * 0.41, sizeAt(u) * (thickness / 2) + ahead];
+      (u: number): [number, number, number] => [0, 0, sizeAt(u) * (thickness / 2) + ahead];
     const surge = (u: number) => Math.max(0, 1 - u * 4.8) ** 2;
     fx.shape(skylineSwitch, {
-      name: 'reflections', space: 'ground', ...lit, color: 'secondary', color2: 'accent', glow: 0.34,
+      name: 'reflections', facing: 'floor', pos: (u: number) => [0, -0.41 * lit.size(u), 0], ...lit, color: 'secondary', color2: 'accent', glow: 0.34,
       p: { ...profile, shift: 0, pass: 3, surge },
     });
     for (let i = 0; i < towers; i++) {

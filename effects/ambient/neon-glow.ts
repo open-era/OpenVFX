@@ -17,8 +17,6 @@ export default defineEffect({
   release: 0.36,
   extent: 2.25,
   extentMax: 3.25,
-  // The sign stands on the floor, so its square is centred on the tubing above its ground pool.
-  center: [0, 1.15],
   kind: 'rim',
   objects: ['tube'],
   params: {
@@ -53,9 +51,10 @@ export default defineEffect({
     const size = radius / 0.62 * Math.sqrt(fx.intensity);
     const cast = radius * Math.sqrt(fx.intensity);
     const soft = fx.look.edge > 0.2;
-    // The frame's outer half-height (0.62 * height in shape space) and tube wall, so it rests on the floor at y = 0.
+    // Keep the neon tubing centred on its original play point (no y lift), with its light pool lying
+    // horizontally underneath the bottom rail at -baseDrop.
     const halfH = height * cast;
-    const lift = halfH + width * size;
+    const baseDrop = halfH + width * size;
     const TAU = Math.PI * 2;
     const glass = width * size;
     const phase = fx.rand.angle();
@@ -63,11 +62,11 @@ export default defineEffect({
     const p = { height: 0.62 * height, bend, width, spill, pulse, arrows: Math.round(arrows) };
     const close = { size: keys([0, 1], [0.2, 0.88], [0.5, 0.3], [0.68, 0]),
       p: { power: keys([0, 1], [0.32, 0.74], [0.7, fx.look.solid * 0.7]) } };
-    // Pool of light cast on the ground under the sign: an ellipse wider than it is deep, breathing with the tubing.
+    // Pool of light cast under the sign: a horizontal ellipse wider than it is deep, breathing with the tubing.
     const poolW = cast * (0.7 + 1.5 * spill);
     const poolD = poolW * (0.36 + 0.3 * height);
     fx.shape(neonPool, {
-      name: 'spill', space: 'ground', pos: [0, -0.16 * cast],
+      name: 'spill', facing: 'floor', pos: [0, -baseDrop, 0.16 * cast],
       size: [u => poolW * (1 + 0.05 * pulse * wave(u)), u => poolD * (1 + 0.07 * pulse * wave(u))],
       color: 'primary', color2: 'accent', glow: soft ? 0.9 : 0.2,
       alpha: soft ? (u => 0.72 + 0.35 * pulse * wave(u)) : 1,
@@ -78,23 +77,23 @@ export default defineEffect({
     // of it in depth. All three contract together when the current stops.
     const upright = { facing: 'upright', size, dur: fx.duration, close } as const;
     fx.shape(neonBend, {
-      ...upright, name: 'spill', pos: [0, lift, -glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      ...upright, name: 'spill', pos: [0, 0, -glass], color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...p, pass: 0 }, glow: 0.85,
     });
     fx.shape(neonBend, {
-      ...upright, name: 'tube', pos: [0, lift, -0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      ...upright, name: 'tube', pos: [0, 0, -0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...p, pass: 1 }, glow: 0.08,
     });
     fx.shape(neonBend, {
-      ...upright, name: 'filament', pos: [0, lift, 0], color: 'core', color2: 'primary', color3: 'accent',
+      ...upright, name: 'filament', pos: [0, 0, 0], color: 'core', color2: 'primary', color3: 'accent',
       p: { ...p, pass: 2 }, glow: 0.22,
     });
     fx.shape(neonBend, {
-      ...upright, name: 'tube', pos: [0, lift, 0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      ...upright, name: 'tube', pos: [0, 0, 0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...p, pass: 1 }, glow: 0.35, alpha: 0.26,
     });
     fx.light({
-      name: 'spill', pos: [0, halfH * 0.7], color: 'primary',
+      name: 'spill', pos: [0, 0], color: 'primary',
       intensity: u => (0.75 + 0.4 * pulse * wave(u)) * (0.8 + 0.2 * Math.min(1, fx.intensity)),
       radius: radius * 1.8 + 0.8,
       close: { alpha: keys([0, 1], [0.68, 0]) },

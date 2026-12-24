@@ -37,14 +37,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const far = 0.2 * fx.p.farLight;
   const rimWidth = 0.075 * fx.p.rim * Math.max(1, fx.look.chunk * 0.8);
 
-  // The satchel stands on the floor at the origin. Its mouth centre is at height mouthY and depth mouthZ, in the
-  // mouth plane whose normal n = [0, sb, cb] leans toward the viewer and up: cb is the mouth's openness toward
-  // the viewer (the tilt parameter). The bag pouch hangs below and behind the mouth, the flap hinges above and
-  // behind it.
+  // The satchel stays centred on its original play point (mouth at [0, 0, 0]) with the bag pouch hanging behind and
+  // below the mouth and the flap hinging above and behind it. Its mouth plane's normal n = [0, sb, cb] leans toward
+  // the viewer and up: cb is the mouth's openness toward the viewer (the tilt parameter).
   const cb = tilt;
   const sb = Math.sqrt(Math.max(0, 1 - tilt * tilt));
-  const mouthY = SATCHEL_BAG_H * R * sb;
-  const mouthZ = SATCHEL_BAG_H * R * cb;
+  const mouthY = 0;
+  const mouthZ = 0;
   // The portal card lies in the mouth plane: its facing normal is the mouth normal n.
   const faceNormal: Vec3 = [0, sb, cb];
   const mouthPos: Vec3 = [0, mouthY + 0.004 * sb, mouthZ + 0.004 * cb];
@@ -216,8 +215,8 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  extent: 2,
-  center: [0, 1.35],
+  extent: 2.15,
+  center: [0, 0.4],
   extentMax: 4.2,
   kind: 'glow',
   objects: ['bag', 'rim', 'flap'],

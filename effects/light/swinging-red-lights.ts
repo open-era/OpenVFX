@@ -3,10 +3,6 @@ import { pendantCage, pendantGlass, pendantPool, pendantShaft } from '../../shap
 
 const turn = 2 * Math.PI;
 const close = { size: (u: number) => Math.max(0, 1 - u * 1.45) ** 2 };
-// Default reach (the floor line sits this far below the effect origin in 2D). Shifting the whole rig up by
-// FLOOR and declaring the same centre keeps the 2D framing pixel-identical, while in three.js the grounded
-// origin puts the floor at world height zero so the light pools lie on it and nothing dips below it.
-const FLOOR = 1.15;
 
 /** Normal in effect axes [right, up, toward the viewer] for an upright plate turned by yaw and pitch. */
 function facing(yaw: number, pitch: number): Vec3 {
@@ -22,8 +18,7 @@ function hang(fx: Fx, calm: boolean) {
   const warning = (part: string) => fx.recoloured(part) ? 'primary' : 'bad';
   const r = p.radius! * k;
   const arc = p.swing! * (calm ? 0.12 : 1);
-  const yAnchor = 1.55 * k;
-  const y = yAnchor + FLOOR;
+  const y = 1.55 * k;
   for (let i = 0; i < count; i++) {
     const x = (i - (count - 1) / 2) * p.spacing! * k;
     // 3D-first: the pendants hang in a receding row, each on its own upright plane turned about the vertical
@@ -46,7 +41,7 @@ function hang(fx: Fx, calm: boolean) {
       return [px, py, rack + depth];
     };
     const bulb = (u: number) => at(u, drop + 0.23 * r, -0.05);
-    const reach = (u: number) => (yAnchor + p.reach! * k) / Math.cos(angle(u));
+    const reach = (u: number) => (y + p.reach! * k) / Math.cos(angle(u));
     const aim = (u: number) => along(u, reach(u));
     const start = drop + 0.38 * r;
     const width = p.spread! * k;
@@ -60,7 +55,10 @@ function hang(fx: Fx, calm: boolean) {
     const sweep = (u: number) => 0.67 * Math.sin(turn * u + offset + 0.75);
     const foot = (u: number) => width * (0.38 + 0.62 * power(u));
     fx.shape(pendantPool, {
-      name: 'pool', space: 'ground', pos: aim, color: warning('pool'), color2: 'secondary', color3: 'dark', glow: 0.25,
+      name: 'pool', facing: 'floor', pos: (u): Vec3 => {
+        const [px, py] = aim(u);
+        return [px, py, rack - 0.12];
+      }, color: warning('pool'), color2: 'secondary', color3: 'dark', glow: 0.25,
       size: [u => 1.4 * foot(u), u => 0.29 * foot(u)], close,
       p: { shade: p.shadow!, sweep },
     });
@@ -95,7 +93,6 @@ export default defineEffect({
   },
   events: ['enemy.alert'],
   timing: 'loop', duration: 3, release: 0.36,
-  center: [0, FLOOR],
   extent: 2.84, extentMax: 4.35,
   kind: 'lightcast', objects: ['shades'],
   params: {

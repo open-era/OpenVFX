@@ -107,9 +107,8 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   const endTime = DURATION * END_SHARE;
   const wScale = sillWidth * (0.9 + 0.1 * k);
   const hScale = sillWidth * 0.86 * (0.9 + 0.1 * k);
-  // Solid meshes stand on the host floor through the effect origin: lift the whole composition so the sill's
-  // underside rests on y = 0, while the declared center keeps the 2D framing unchanged.
-  const liftY = 0.6 * hScale;
+  // Keep the sill and snow rosette centred on the original play point (no y lift); the shadow lies beneath the sill.
+  const shadowY = -0.6 * hScale;
   const closeU = 0.7;
 
   // Higher squeezePressure completes the snow coil faster and gives a crisper lift-off & frost set.
@@ -145,7 +144,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   const shadowScale = keys([0, 0], [0.09, 1], [closeU, 1], [0.95, 0]);
   const roofSpec = (coil: Curve, set: Curve): ShapeSpec => ({
     dur: endTime,
-    pos: [0, liftY - hScale * 0.08],
+    pos: [0, -hScale * 0.08],
     size: [wScale, hScale],
     color: 'primary',
     color2: 'secondary',
@@ -157,8 +156,8 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   fx.shape(glow, {
     name: 'roofSill',
     dur: endTime,
-    space: 'ground',
-    pos: [0, 0, 0.01],
+    facing: 'floor',
+    pos: [0, shadowY, 0.01],
     size: [
       (u: number) => 0.98 * wScale * shadowScale(u),
       (u: number) => 0.62 * wScale * shadowScale(u),
@@ -174,7 +173,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     dur: endTime,
     geometry: { kind: 'extrude', outline: sillOutline(), depth: 0.95, bevel: 0.012 },
     size: (u: number) => wScale * shrinkCurve(u),
-    pos: [0, 0, liftY - hScale * 0.08],
+    pos: [0, 0, -hScale * 0.08],
     color: 'secondary',
     color2: 'secondary',
     color3: 'primary',
@@ -188,7 +187,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     dur: endTime,
     geometry: { kind: 'extrude', outline: laceOutline(tipW), depth: 0.14, bevel: 0.01 },
     size: (u: number) => wScale * step01(0.32, 0.92, coilGrow(u)) * shrinkCurve(u),
-    pos: [0, -0.4 * wScale, liftY - hScale * 0.08],
+    pos: [0, -0.4 * wScale, -hScale * 0.08],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -212,7 +211,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       dur: endTime,
       geometry: { kind: 'lathe', profile: roundProfile(w, h, 0, YS), segments: 14 },
       size: (u: number) => wScale * step01(tierStart, tierStart + 0.28, coilGrow(u)) * shrinkCurve(u),
-      pos: [tx * wScale, 0, (ty - 0.08) * hScale + liftY],
+      pos: [tx * wScale, 0, (ty - 0.08) * hScale],
       color: 'primary',
       color2: 'secondary',
       color3: 'accent',
@@ -228,7 +227,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     dur: endTime,
     geometry: { kind: 'lathe', profile: peakProfile(peakR), segments: 12 },
     size: (u: number) => wScale * step01(0.65, 0.98, coilGrow(u)) * shrinkCurve(u),
-    pos: [0.015 * wScale, 0, (topY - 0.012 - 0.08) * hScale + liftY],
+    pos: [0.015 * wScale, 0, (topY - 0.012 - 0.08) * hScale],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -250,7 +249,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       const theta = s * Math.PI * 2 * coilTurns;
       const rad = lerp(0.43, 0.05, s) * wScale * (0.85 + 0.15 * nozzleTipWidth);
       const x = Math.cos(theta) * rad;
-      const y = liftY + lerp(-0.28, 0.16 * beadHeight, s) * hScale + Math.sin(theta) * 0.05 * hScale;
+      const y = lerp(-0.28, 0.16 * beadHeight, s) * hScale + Math.sin(theta) * 0.05 * hScale;
       const z = Math.sin(theta) * rad;
       return [x, y, z];
     },
@@ -287,14 +286,10 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   };
   const nozzleAlphaCurve = keys([0, 0.72], [0.09, 1], [closeU, 1], [0.94, 0]);
   const nozzleAlpha = (u: number): number => (flat ? 1 : nozzleAlphaCurve(u));
-  const nozzleShapePos = (u: number): [number, number] => {
-    const [x, y] = nozzlePos(u);
-    return [x, y + liftY];
-  };
   // The solid nozzle assembly orbits the rosette in three dimensions: its tip starts at the squeezed thread head,
   // swings around the mound in depth, and rises clear as the squeeze ends.
   const nozzleX = calm ? 0.06 * wScale : 0.12 * wScale * Math.sin(nozzleTilt);
-  const nozzleY = (calm ? (0.34 + 0.12 * beadHeight) * hScale : 0.08 * hScale) - 0.34 * nozzleSize + liftY;
+  const nozzleY = (calm ? (0.34 + 0.12 * beadHeight) * hScale : 0.08 * hScale) - 0.34 * nozzleSize;
   const nozzleRad = (u: number): number => (calm ? 0 : lerp(0.18, 0.02, tOf(u)) * wScale * (1 - liftOf(u)));
   const nozzleRot = (u: number): number => (calm ? 0 : -tOf(u) * Math.PI * 2 * coilTurns);
   const nozzleLift = calm ? 0 : ((0.42 + 0.12 * beadHeight) * hScale) / (0.88 * endTime);
@@ -361,7 +356,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       shape: brassConeNozzle,
       spec: {
         dur: endTime,
-        pos: nozzleShapePos,
+        pos: nozzlePos,
         size: [nozzleSize, nozzleSize],
         color: 'accent',
         color2: 'secondary',
@@ -382,8 +377,8 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.snowDust * n,
       emit: Math.max(0.24, endTime * pipeEndU * 0.8),
       life: [0.24, 0.44],
-      from: { shape: 'line', from: [-0.46 * wScale, liftY + 0.04 * hScale], to: [0.46 * wScale, liftY + 0.04 * hScale] },
-      flight: { from3d: { shape: 'sphere', at: [0, liftY + 0.04 * hScale, 0], r: 0.5 * wScale } },
+      from: { shape: 'line', from: [-0.46 * wScale, 0.04 * hScale], to: [0.46 * wScale, 0.04 * hScale] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.04 * hScale, 0], r: 0.5 * wScale } },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * wScale * (0.3 + 0.7 * p.u),
       dir: -Math.PI / 2,
       spread: 1.9,
@@ -408,8 +403,8 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.frostGlints * n,
       emit: Math.max(0.2, endTime * 0.32),
       life: [0.18, 0.34],
-      from: { shape: 'box', w: wScale * 0.95, h: hScale * 0.52 * beadHeight, at: [0, liftY - 0.06 * hScale] },
-      flight: { from3d: { shape: 'sphere', at: [0, liftY - 0.06 * hScale, 0], r: 0.36 * wScale } },
+      from: { shape: 'box', w: wScale * 0.95, h: hScale * 0.52 * beadHeight, at: [0, -0.06 * hScale] },
+      flight: { from3d: { shape: 'sphere', at: [0, -0.06 * hScale, 0], r: 0.36 * wScale } },
       depthOffset: (p) => (p.r[3] - 0.5) * 0.35 * wScale * (0.3 + 0.7 * p.u),
       spread: 6.28,
       speed: [0.18 * k, 0.62 * k],
@@ -427,7 +422,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'light',
     dur: endTime - 0.04,
-    pos: [0, liftY + 0.04 * hScale],
+    pos: [0, 0.04 * hScale],
     color: 'accent',
     intensity: keys([0, 0.45 * k], [pipeEndU, 1.55 * k], [closeU, 1.15 * k], [1, 0]),
     radius: Math.max(3.4, wScale * 2.3),
@@ -453,7 +448,6 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.35,
   extentMax: 2.4,
-  center: [0, 0.93],
   elemental: true,
   params: {
     squeezePressure: {

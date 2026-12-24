@@ -12,8 +12,6 @@ type Params =
 const SHELL = 0.68;
 // Seconds the shield takes to snap on at the start.
 const OPEN = 0.34;
-// Flat 2D projection of the raised 3D view: a height sits at cos(30 deg) of the frame height.
-const ELEV = Math.sqrt(0.75);
 // The pulse shader's quad maps uv radius GROUND_SPAN onto the pulse's outer edge.
 const GROUND_SPAN = 0.94;
 // Ground flare ring quad: uv radius FLARE_SPAN is the shell radius.
@@ -35,8 +33,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const n = Math.max(1, Math.min(8, Math.round(pulses)));
   const planetSize = Math.max(p.planetSize, MIN_PLANET);
   const rp = R * planetSize;
-  // The shield sphere rests on the floor at the play origin; the globe floats inside it at height H.
-  const H = R;
+  // Keep the planet and shield sphere centred on the play origin (no y lift).
   const turns = calm ? 0 : Math.round(p.spin);
   const period = fx.duration > 0 ? fx.duration : 2;
   const pulseDur = period / n;
@@ -60,7 +57,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringSize = (u: number): number => (flat ? pulseRadius(u) * ringEnv(u) : pulseRadius(u));
   const ringFallback = {
     shape: ring, spec: {
-      name: 'pulses', pos: [0, ELEV * H] as [number, number], size: [pulseRadius, (u: number) => pulseRadius(u) * 0.5] as const,
+      name: 'pulses', pos: [0, 0] as [number, number], size: [pulseRadius, (u: number) => pulseRadius(u) * 0.5] as const,
       color: 'primary' as const, color2: 'core' as const, glow: soft ? 0.85 : 0.2,
       alpha: ringSoftAlpha,
       p: { radius: 0.93, width: 0.14, bloom: 1 },
@@ -73,13 +70,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const planetRot = (u: number): number => TAU * (turns * u + phase);
   const planetClose = { size: keys([0, 1], [0.18, 1], [0.82, 0], [1, 0]) };
   fx.mesh({
-    name: 'planet', geometry: 'dome', pos: [0, 0, H], size: rp,
+    name: 'planet', geometry: 'dome', pos: [0, 0, 0], size: rp,
     rot: planetRot, color: 'secondary', color2: flat ? 'secondary' : 'primary', color3: 'accent',
     rim: 0.5, emissive: soft ? 0.16 : 0.04, close: planetClose,
     fallback: {
       shape: planetaryShield,
       spec: {
-        name: 'planet', pos: [0, ELEV * H], size: R / SHELL,
+        name: 'planet', pos: [0, 0], size: R / SHELL,
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
         p: { ...shared, layer: 0, radius: SHELL },
         close: planetClose,
@@ -87,7 +84,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.mesh({
-    name: 'planet', geometry: 'dome', pos: [0, 0, H], size: rp,
+    name: 'planet', geometry: 'dome', pos: [0, 0, 0], size: rp,
     tilt: Math.PI, rot: (u: number) => planetRot(u) + Math.PI, color: 'secondary', color2: flat ? 'secondary' : 'primary', color3: 'accent',
     rim: 0.5, emissive: soft ? 0.16 : 0.04, close: planetClose, fallback: 'none',
   });
@@ -95,7 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Shell: a translucent energy sphere around the globe. Its surface is an eroded glowing lattice that turns
   // with the planet, brightens and thickens toward its rim, and breathes with the pulse wave.
   const grid = Math.max(0.4, Math.min(2, p.grid));
-  const shellBase = soft ? 0.27 : 1;
+  const shellBase = soft ? 0.33 : 1;
   const shellRim = Math.max(0.18, 0.8 * p.rim * (0.7 + 0.3 * grid));
   const shellEm = (soft ? 0.62 : 0.1) * (0.5 + 0.35 * grid);
   // Flat themes draw the shell as an open web of lines and rim only, as the painted shader did, so the globe shows
@@ -110,13 +107,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shellSize = (u: number): number => R * (1 + 0.03 * p.breath * (wave(u) * 2 - 1));
   const shellClose = { size: keys([0, 1], [0.28, 1.04], [0.86, 0], [1, 0]) };
   fx.mesh({
-    name: 'shell', geometry: 'dome', pos: [0, 0, H], size: shellSize,
+    name: 'shell', geometry: 'dome', pos: [0, 0, 0], size: shellSize,
     rot: shellRot, color: 'accent', color2: flat ? 'accent' : 'core', color3: 'core',
     rim: shellRim, emissive: shellEm, alpha: shellAlpha, erode: shellErode, close: shellClose,
     fallback: {
       shape: planetaryShield,
       spec: {
-        name: 'shell', pos: [0, ELEV * H], size: R / SHELL,
+        name: 'shell', pos: [0, 0], size: R / SHELL,
         color: 'accent', color2: 'core', glow: soft ? 0.55 : 0,
         p: { ...shared, layer: 1, radius: SHELL },
         close: { size: shellClose.size, p: { rim: keys([0, 1], [0.25, 1.6], [0.8, 0]) } },
@@ -124,23 +121,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.mesh({
-    name: 'shell', geometry: 'dome', pos: [0, 0, H], size: shellSize,
+    name: 'shell', geometry: 'dome', pos: [0, 0, 0], size: shellSize,
     tilt: Math.PI, rot: (u: number) => shellRot(u) + Math.PI, color: 'accent', color2: flat ? 'accent' : 'core', color3: 'core',
     rim: shellRim, emissive: shellEm, alpha: shellAlpha, erode: shellErode, close: shellClose, fallback: 'none',
   });
 
-  // ---- Contact pool: the shield's light spilling onto the floor under the resting sphere, breathing with the wave.
+  // ---- Contact pool: the shield's light spilling in the equatorial plane, breathing with the wave.
   if (!flat) {
     fx.shape(glow, {
       name: 'shell', space: 'ground', pos: [0, 0], size: R * 1.05,
-      color: 'secondary', color2: 'primary', glow: soft ? 0.28 : 0.06,
-      alpha: (u: number) => 0.4 * (0.7 + 0.3 * wave(u)),
+      color: 'accent', color2: 'secondary', glow: soft ? 0.34 : 0.06,
+      alpha: (u: number) => 0.44 * (0.7 + 0.3 * wave(u)),
       p: { radius: 0.92, power: 2.2 },
       close: { size: keys([0, 1], [0.3, 1], [0.86, 0], [1, 0]) },
     });
   }
 
-  // ---- Pulses: energy rings travelling inward across the floor toward the globe, each flaring hot on contact.
+  // ---- Pulses: energy rings travelling inward across the equatorial plane toward the globe, each flaring hot on contact.
   const pulseQuad = (R * p.reach) / GROUND_SPAN;
   fx.shape(planetaryShield, {
     name: 'pulses', space: 'ground', pos: [0, 0], size: pulseQuad,
@@ -150,7 +147,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   // Raised hoop: a real torus orbiting the globe's equator, contracting from outside the shell onto the planet.
   fx.mesh({
-    name: 'pulses', geometry: 'ring3', pos: [0, 0, H],
+    name: 'pulses', geometry: 'ring3', pos: [0, 0, 0],
     size: ringSize,
     tilt: 0.3,
     alpha: flat ? 1 : ringSoftAlpha,
@@ -164,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // the whole volume of the sphere, fading as they sink into the globe.
   fx.field({
     name: 'motes', sprite: 'mote', rate: p.motes * fx.intensity, life: [0.5, 1],
-    from3d: { shape: 'sphere', r: R * 1.02, at: [0, H * 0.92, 0] },
+    from3d: { shape: 'sphere', r: R * 1.02, at: [0, 0, 0] },
     speed: [-R * 1.6, -R * 0.8], drag: 1.6,
     flow: { strength: 0.06 * big, scale: 0.5 * big, scroll: 1.1, z: 0.18 * big },
     size: [0.04 * big, 0.08 * big], sizeOver: keys([0, 1], [0.35, 1], [0.85, 0.65], [1, 0.1]),
@@ -172,7 +169,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: keys([0, 1], [0.35, 0]) },
   });
 
-  // ---- Flare: the shield snaps on with a ring sweeping across the floor from the globe out to the shell rim, with
+  // ---- Flare: the shield snaps on with a ring sweeping across the equatorial plane from the globe out to the shell rim, with
   // a soft light pulse and a burst of sparks off the sphere; when stopped a ring sweeps back in as the shell collapses.
   const flareQuad = R / FLARE_SPAN;
   const flareRadius = (u: number): number => (planetSize + (1 - planetSize) * ease.outCubic(u)) * FLARE_SPAN;
@@ -194,7 +191,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.field({
     name: 'flare', loop: false, at: 0.06, sprite: 'spark', count: Math.round((4 + p.pulses * 2) * fx.intensity),
-    life: [0.18, 0.38], from3d: { shape: 'sphere', r: R * 0.98, at: [0, H * 0.94, 0] },
+    life: [0.18, 0.38], from3d: { shape: 'sphere', r: R * 0.98, at: [0, 0, 0] },
     speed: [1.8 * big, 4.2 * big], drag: 7, gravity: 2.4 * big,
     size: [0.04 * big, 0.075 * big], aspect: [2.4, 4], sizeOver: fall(0.3),
     ...(flat ? {} : { alphaOver: fall(0.5) }), color: ['core', 'primary'], glow: flat ? 0.4 : 1,
@@ -242,7 +239,6 @@ export default defineEffect({
   elemental: true,
   extent: 2.6,
   extentMax: 3.4,
-  center: [0, 0.85],
   kind: 'rings',
   objects: ['planet'],
   params: {

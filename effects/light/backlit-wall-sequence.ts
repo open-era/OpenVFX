@@ -9,14 +9,12 @@ type WallBuilder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 type WallParams = Readonly<Record<'span' | 'radius' | 'spread' | 'rim' | 'arch' | 'linger', number>>;
 
 // Wall layout in effect units, matching shapes/backlit-wall-sequence.ts: the course spans 1.86 / count across the
-// quad's half-width `width`, and each chamfered tile reaches 1.32 up from its lane centre. The wall stands on the
-// floor at the effect origin, so its foot is lifted by that reach above the floor wash beneath it.
+// quad's half-width `width`, and each chamfered tile reaches 1.32 up from its lane centre. The wall stays centred
+// on the play origin, with its floor wash lying horizontally beneath its foot.
 const PITCH = 1.86;
 const TILE_HALF_H = 1.32;
-// Small gap between the foot of the wall and the floor it stands on.
+// Small gap between the foot of the wall and the floor wash beneath it.
 const FLOOR_GAP = 0.02;
-// Height of the wall's foot above the floor at default parameters, where the 2D frame stays centred on the wall.
-const ROOT_Y = Math.round(((TILE_HALF_H + 0.24) * (PITCH / 2 / 5) * 2.7 + FLOOR_GAP) * 1000) / 1000;
 
 function smoothstep(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -44,15 +42,15 @@ function illuminate(fx: WallBuilder, calm: number) {
   const halfW = 0.4875 * spacing;
   const halfH = TILE_HALF_H * 0.5 * spacing;
   const liftFor = (lane: number) => (mid > 0.5 ? arch * (1 - 2 * Math.pow(Math.abs(lane / mid), 2)) : 0);
-  // The wall stands upright with its foot just above the floor at the origin. In 3D it is a real solid wall slab
-  // set slightly back from the depth origin so the tile lights sit in front of its face and light it as the wave
-  // passes; the drawn backlight and plates stand upright in the same wall plane.
-  const pos: [number, number] = [0, (TILE_HALF_H + Math.abs(arch)) * 0.5 * spacing + FLOOR_GAP];
-  const wallPos: [number, number, number] = [0, WALL_AWAY * spacing, pos[1]];
+  // The wall stands upright centred on the play origin. In 3D it is a real solid wall slab set slightly back from
+  // the depth origin so the tile lights sit in front of its face and light it as the wave passes; the drawn backlight
+  // and plates stand upright in the same wall plane.
+  const footY = -((TILE_HALF_H + Math.abs(arch)) * 0.5 * spacing + FLOOR_GAP);
+  const wallPos: [number, number, number] = [0, WALL_AWAY * spacing, 0];
   const faceZ = (u: number): number => (-WALL_AWAY + (WALL_DEPTH * 0.5 + 0.004) * size(u)) * spacing;
   const overlay = {
     dur: duration, facing: 'upright' as const,
-    pos: (u: number): [number, number, number] => [0, pos[1], faceZ(u)],
+    pos: (u: number): [number, number, number] => [0, 0, faceZ(u)],
     size: (u: number) => width * size(u),
   };
 
@@ -82,12 +80,11 @@ function illuminate(fx: WallBuilder, calm: number) {
     });
   }
 
-  // The backlight spills onto the floor in front of the wall: one soft pool and the projected silhouette of the
-  // raised plaque per tile, lying flat on the ground and chasing the same wave as the wall (glow still upright
-  // above its contact mark).
+  // The backlight spills onto the floor beneath the wall: one soft pool and the projected silhouette of the raised
+  // plaque per tile, lying flat (`facing: 'floor'`) and chasing the same wave as the wall.
   const washDepth = 2.0 * width / count;
   fx.shape(wallFloorWash, {
-    name: 'spill', space: 'ground', pos: [0, 0], dur: duration,
+    name: 'spill', facing: 'floor', pos: [0, footY, 0], dur: duration,
     size: [u => width * size(u), u => washDepth * size(u)],
     color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.75,
     p: common,
@@ -103,7 +100,7 @@ function illuminate(fx: WallBuilder, calm: number) {
   for (let i = 0; i < count; ++i) {
     const lane = i - mid;
     const x = lane * spacing;
-    const y = pos[1] + liftFor(lane) * 0.5 * spacing;
+    const y = liftFor(lane) * 0.5 * spacing;
     const at = calm > 0
       ? 0.14 * duration
       : Math.min(duration - emitFor - 0.58, 0.05 * duration + 0.58 * duration * i / Math.max(1, count - 1));
@@ -146,7 +143,6 @@ export default defineEffect({
   duration: 2.6,
   extent: 2.7,
   extentMax: 3.6,
-  center: [0, ROOT_Y],
   kind: 'lamprow',
   objects: ['tiles', 'plaques'],
   elemental: true,

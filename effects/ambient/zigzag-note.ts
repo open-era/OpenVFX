@@ -5,10 +5,6 @@ import { zigzagNoteShadow } from '../../shapes/ambient-zigzag-note-depth.ts';
 
 type Knob = 'size' | 'drop' | 'sway' | 'cycles' | 'bank' | 'curl' | 'lines' | 'fold';
 const duration = 2.8;
-// The note hangs above a floor through the effect's origin: at normal gravity the default fall drops from 3.3 down
-// to the floor at y = 0. Lifting the old centred path by half that height puts the floor at the bottom of the
-// effect; the effect's centre rises with it, so the 2D projection stays exactly where it was.
-const FLOOR = 1.65;
 
 function flutter(fx: Fx<Knob>, quiet: boolean) {
   const p = fx.p;
@@ -24,7 +20,8 @@ function flutter(fx: Fx<Knob>, quiet: boolean) {
   const turn = (u: number) => -p.bank * lean(u) * (quiet ? 0.18 : 1);
   const bow = (u: number) => p.curl * Math.sin(phase(u) + 0.8) * (quiet ? 0.25 : 1);
   const travel = quiet ? 0.32 : 1;
-  const aloft = FLOOR + (quiet ? 0.16 : 0.5) * p.drop * k;
+  const aloft = (quiet ? 0.16 : 0.5) * p.drop * k;
+  const baseFloor = -0.5 * p.drop * k;
   const pos = (u: number): [number, number] => {
     // Rounded turns, straighter crossings. The sheet loses height fastest mid-glide.
     const glide = Math.asin(0.95 * Math.sin(phase(u))) / Math.asin(0.95);
@@ -33,21 +30,21 @@ function flutter(fx: Fx<Knob>, quiet: boolean) {
     const push = 0.085 * (t - 0.085 * (1 - Math.exp(-t / 0.085)));
     const x = hand * p.sway * glide * k * travel + fx.look.wind * push;
     let y = aloft - p.drop * k * travel * descent * fx.look.gravity + fx.look.lift * push;
-    // The scene floor lies through the effect origin; the game's own floor, when given, replaces it.
     const floor = fx.look.floor;
-    const ground = floor ? floor.y : 0;
-    if (y < ground) {
-      const over = ground - y;
-      y = ground + (floor ? floor.bounce : 0.42) * over * Math.exp(-4 * over);
+    if (floor && y < floor.y) {
+      const over = floor.y - y;
+      y = floor.y + floor.bounce * over * Math.exp(-4 * over);
     }
     return [x, y];
   };
-  // How high the note hangs above the floor, as a share of its release height (1 at the top, 0 settled on the floor).
-  const high = (u: number) => clamp01(pos(u)[1] / Math.max(1e-4, aloft));
-  // The floor shadow tracks the note's glide: a little further across the floor with the turn, and closing under the
-  // sheet as it comes down. It grows broader and fainter while the note is high, and tight and dark near the floor.
-  const shadowAt = (u: number): [number, number] => [
+  const floorY = fx.look.floor ? fx.look.floor.y : baseFloor;
+  // How high the note hangs above its landing plane, as a share of its release height (1 at the top, 0 settled).
+  const high = (u: number) => clamp01((pos(u)[1] - floorY) / Math.max(1e-4, aloft - floorY));
+  // The floor shadow tracks the note's glide on the horizontal plane at the bottom of the fall: broader and
+  // fainter while the note is high, and tight and dark as it comes down.
+  const shadowAt = (u: number): [number, number, number] => [
     pos(u)[0],
+    floorY,
     (quiet ? 0.03 : 0.14) * high(u) * Math.sin(phase(u) + 1.1),
   ];
   const shadowW = (u: number) => width(u) * (1.05 + 0.37 * high(u));
@@ -55,7 +52,7 @@ function flutter(fx: Fx<Knob>, quiet: boolean) {
   const sheet = { dur: duration, pos, size: [width, depth] as const, rot: turn, glow: 0 };
   const surface = { bow, fold: p.fold, lines: Math.round(p.lines) };
   fx.shape(zigzagNoteShadow, {
-    ...sheet, name: 'shadow', space: 'ground', pos: shadowAt, size: [shadowW, shadowD] as const,
+    ...sheet, name: 'shadow', facing: 'floor', pos: shadowAt, size: [shadowW, shadowD] as const,
     rot: (u: number) => turn(u) * 0.3, color: 'secondary', color2: 'primary', glow: 0,
     p: { soft: (u: number) => 0.42 + 0.4 * high(u), dense: (u: number) => 0.16 + 0.78 * (1 - high(u)),
       fold: p.fold, skew: (u: number) => bow(u) * 0.8 },
@@ -79,7 +76,7 @@ export default defineEffect({
     zh: ['纸条之字形飘落', '一张纸左右摇摆', '便签飘落', '信纸落下', '纸片飘落'],
   },
   events: ['item.drop'],
-  timing: 'once', duration, extent: 2.45, extentMax: 3.25, center: [0, FLOOR],
+  timing: 'once', duration, extent: 2.45, extentMax: 3.25,
   kind: 'jolt', objects: ['paper', 'writing', 'corner'],
   params: {
     size: { default: 0.76, min: 0.5, max: 1.02, about: 'Half-width of the flexible note before it turns.' },

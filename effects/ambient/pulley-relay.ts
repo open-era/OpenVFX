@@ -34,12 +34,6 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   }));
   const shear = (u: number) => fx.p.pitch! * k * close(u) * bend * (u - 0.5) * 1.7;
   const radius = fx.p.radius!;
-  const lift = 1.126 * radius * fx.p.pitch! * k + (Math.abs(bend) * fx.p.pitch! * k) / FLAT_Y + 0.05 * k;
-  const AWAY = -Math.sqrt(3);
-  const depth = Math.sqrt(3) * lift;
-  const rise = depth / (fx.p.pitch! * k);
-  const frame = (count - 1) / 2 + 0.72 + 0.9 * bend;
-  const aspect = Math.max(0.05, Math.min(1, (((Math.abs(bend) + 1.19 * radius) * 1.08 + rise) / frame), (7.9 - depth) / reach));
   const rimSpec = rimGeometry(wheels, radius);
   const spokeSpec = spokeGeometry(motion.arms, radius);
   const axleSpec = axleGeometry(wheels, radius);
@@ -49,7 +43,7 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   // ---- The drive belt: one extruded band wrapping the grooved rims, in the plane of the wheels.
   fx.mesh({
     name: 'belt', dur: duration, geometry: beltSpec,
-    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    size: scale, radius: shear, variation: 0, pos: [0, 0, 0],
     color: 'secondary', color2: 'core', color3: 'accent', rim: 0.45, emissive: 0.16,
     fallback: 'none',
   });
@@ -68,7 +62,7 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     fx.mesh({
       name: 'spokes', dur: duration, geometry: spokeSpec,
       size: scale, radius: (u: number) => wx * scale(u) + shear(u), variation: 0,
-      pos: [0, AWAY * (lift + wz * fx.p.pitch! * k), lift + wz * fx.p.pitch! * k],
+      pos: (u: number): [number, number, number] => [0, 0, wz * scale(u)],
       tilt: (u: number) => turn(u),
       color: 'accent', color2: 'primary', color3: 'core', rim: 0.5, emissive: 0.14,
       fallback: 'none',
@@ -78,7 +72,7 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   // ---- The grooved rims of the whole row as one solid plate.
   fx.mesh({
     name: 'rims', dur: duration, geometry: rimSpec,
-    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    size: scale, radius: shear, variation: 0, pos: [0, 0, 0],
     color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.18,
     fallback: 'none',
   });
@@ -86,17 +80,17 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   // ---- Axle caps and bosses standing proud of each wheel face.
   fx.mesh({
     name: 'axles', dur: duration, geometry: axleSpec,
-    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    size: scale, radius: shear, variation: 0, pos: [0, 0, 0],
     color: 'core', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.22,
     fallback: 'none',
   });
 
-  // ---- The painted sweep arc overlay, held upright in the wheel plane at the lift height. It carries the
+  // ---- The painted sweep arc overlay, held upright in the wheel plane at the origin. It carries the
   // soft leading glow in 2D and aligns with the solid arcs' phase.
   fx.shape(pulleyRelay, {
-    name: 'spinArc', dur: duration, size: [size, (u: number) => size(u) * aspect], color: 'accent', color2: 'core', glow: 0.45,
-    space: 'ground', facing: 'upright', pos: [0, -depth, lift - depth],
-    p: { ...motion, part: 3, phase, rise, aspect },
+    name: 'spinArc', dur: duration, size, color: 'accent', color2: 'core', glow: 0.45,
+    facing: 'upright', pos: [0, 0, 0],
+    p: { ...motion, part: 3, phase, rise: 0, aspect: 1 },
   });
 
   // ---- The leading sweep arc of each wheel while it turns: a solid glowing band that sweeps on the wheel's
@@ -113,7 +107,7 @@ function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     fx.mesh({
       name: 'spinArc', dur: duration, geometry: arcSpec,
       size: scale, radius: (u: number) => wheels[i]!.x * scale(u) + shear(u), variation: 0,
-      pos: [0, AWAY * (lift + wz * fx.p.pitch! * k), lift + wz * fx.p.pitch! * k],
+      pos: (u: number): [number, number, number] => [0, 0, wz * scale(u)],
       tilt: (u: number) => turn(u),
       alpha: (u: number) => drive(u),
       color: 'core', color2: 'accent', color3: 'accent', rim: 0.85, emissive: 0.45,

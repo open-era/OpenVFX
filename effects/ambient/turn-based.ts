@@ -12,8 +12,8 @@ const LEAD = 0.15;
 const LEAVE = 0.3;
 /** The effect's half-size in units: marks are drawn inside it and shrink away near its edge. */
 const EXTENT = 4.2;
-/** Height of the middle of the picture at the end: the shot stops on the hero's eyes, above the floor. */
-const CENTER_Y = 1.1;
+/** Vertical offset placing the hero's eyes near the play origin while the ranks' feet sit below at -SHIFT_Y. */
+const SHIFT_Y = 1.1;
 /** Seconds the first marks take to grow in. */
 const GROW = 0.25;
 /** Height of a fighter's head above its feet, and the spacing of ranks in depth, in units. */
@@ -90,7 +90,7 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
     return (x - cam.x * (1 - 0.35 * d)) * cam.zoom;
   };
   /** Marks inside the picture draw at full size and shrink toward its edge, so nothing pops at a border. */
-  const inside = (x: number, y: number): number => clamp01((EXTENT - 0.5 - Math.max(Math.abs(x), Math.abs(y - CENTER_Y))) / 0.7);
+  const inside = (x: number, y: number): number => clamp01((EXTENT - 0.5 - Math.max(Math.abs(x), Math.abs(y))) / 0.7);
   /** The field growing in at the start and leaving at the end: 0 to 1 to 0. */
   const alive = (t: number, late: number): number => ease.smooth(clamp01((t - 0.03 - 0.1 * late) / GROW)) * (1 - ease.smooth(clamp01((t - holdEnd) / LEAVE)));
 
@@ -99,14 +99,11 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
   const rightPaint: Role = 'primary';
   const eyePaint: Role = recoloured || fx.look.backdrop === 'light' ? 'accent' : 'core';
 
-  // Every mark layer stands on the ground plane: x runs left to right and y runs away into the scene, so a 3D host
-  // lays them on the floor and a flat host squashes them onto the picture's ground line. The parameter is layer time
-  // u, 0 to 1 over the play.
   const sim = (part: string, draw: (pen: Pen, t: number, io: SimIo) => void): void => {
-    fx.sim<null>({ name: part, space: 'ground', init: () => null, step: () => undefined, draw: (_s, pen, t, io) => draw(pen, t, io) });
+    fx.sim<null>({ name: part, init: () => null, step: () => undefined, draw: (_s, pen, t, io) => draw(pen, t, io) });
   };
 
-  // ---- the ground, cracked between the ranks (thin marks lying on the floor, revealed front to back)
+  // ---- the ground, cracked between the ranks (thin marks stretched in depth at the feet of the ranks)
   sim('cracks', (pen, t) => {
     const reveal = ease.out(clamp01((t - 0.05) / (p.cutLength * 0.9 + 0.2)));
     const cam = camera(t);
@@ -124,11 +121,12 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
         const mx = (x + nx) / 2;
         const my = (y + ny) / 2;
         const sx = across(mx, d, t);
-        const keep = upto * alive(t, c.late) * inside(sx, my * cam.zoom);
+        const sy = my * cam.zoom * 0.28 - SHIFT_Y;
+        const keep = upto * alive(t, c.late) * inside(sx, sy);
         const w = stem * 0.6 * cam.zoom * keep;
         if (keep > 0.05 && w > 0.01) {
           pen.mark({
-            x: sx, y: my * cam.zoom, z: 0.06, size: w, aspect: Math.max(1, (len * cam.zoom) / w), rot: Math.atan2(ny - y, nx - x), sprite: 'streak', color: 'accent',
+            x: sx, y: sy, z: -my * cam.zoom, size: w, aspect: Math.max(1, (len * cam.zoom) / w), rot: Math.atan2(ny - y, nx - x), sprite: 'streak', color: 'accent',
             alpha: soft ? 0.85 * keep : 1, glow: 0.3, rand: c.late,
           });
         }
@@ -139,11 +137,11 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- the two ranks facing each other: each fighter is one upright card fixed in the scene, its parts drawn in the
-  // shape. Cards sit in rows at different depths, the near row in front, pinned with their feet on the floor.
+  // shape. Cards sit in rows at different depths, the near row in front, pinned with their feet along y = -SHIFT_Y.
   const rank = (f: Fighter, visible: boolean): void => {
     const scale = 1 - 0.3 * f.d;
     const paint: Role = f.alt ? 'accent' : f.side < 0 ? leftPaint : rightPaint;
-    const kAt = (t: number): number => alive(t, f.late) * inside(across(f.x, f.d, t), camera(t).zoom * HEAD * scale);
+    const kAt = (t: number): number => alive(t, f.late) * inside(across(f.x, f.d, t), camera(t).zoom * HEAD * scale - SHIFT_Y);
     const fsAt = (t: number): number => camera(t).zoom * scale * kAt(t);
     fx.shape(standoffFighter, {
       name: 'ranks',
@@ -151,7 +149,7 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
         const t = u * fx.duration;
         const cam = camera(t);
         // The right rank sits a hair in front of the left in the same row, so the pair faces across a true gap in depth.
-        return [across(f.x, f.d, t), FIG_MID * fsAt(t), cam.zoom * ((f.side > 0 ? 0.06 : 0) - DEPTH * f.d)];
+        return [across(f.x, f.d, t), FIG_MID * fsAt(t) - SHIFT_Y, cam.zoom * ((f.side > 0 ? 0.06 : 0) - DEPTH * f.d)];
       },
       size: [(u) => FIG_HALF_W * fsAt(u * fx.duration), (u) => FIG_HALF_H * fsAt(u * fx.duration)],
       facing: 'upright',
@@ -179,7 +177,7 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
       const t = u * fx.duration;
       const cam = camera(t);
       const k = alive(t, 0);
-      return [(hero.x - cam.x) * cam.zoom, cam.zoom * k * (HEAD + 0.03), cam.zoom * 0.03];
+      return [(hero.x - cam.x) * cam.zoom, cam.zoom * k * (HEAD + 0.03) - SHIFT_Y, cam.zoom * 0.03];
     },
     size: [(u) => spanAt(u * fx.duration), (u) => spanAt(u * fx.duration)],
     facing: 'upright',
@@ -224,8 +222,8 @@ function standoff(fx: Fx<Params>, calm: boolean): void {
   if (p.dust > 0) {
     fx.field({
       name: 'dust', sprite: 'mote', count: 26 * p.dust * fx.intensity, emit: 0.4, life: [1.2, 1.8],
-      from: { shape: 'box', w: 4.4, h: 2.6, at: [1, 1.35] },
-      from3d: { shape: 'box', at: [1, 1.35, 0], w: 4.4, h: 2.6, d: 2.4 },
+      from: { shape: 'box', w: 4.4, h: 2.6, at: [1, 1.35 - SHIFT_Y] },
+      from3d: { shape: 'box', at: [1, 1.35 - SHIFT_Y, 0], w: 4.4, h: 2.6, d: 2.4 },
       dir: Math.PI, spread: 0.5, speed: [0.4, 1.1], drag: 0.2, gravity: -0.15,
       flow: { strength: 0.08, z: 0.18, scale: 0.9 },
       size: [0.035, 0.07], sizeOver: keys([0, 0], [0.2, 1], [0.8, 1], [1, 0]),
@@ -251,7 +249,6 @@ export default defineEffect({
   timing: 'once',
   duration: 2.7,
   extent: 4.2,
-  center: [0, 1.1],
   extentMax: 5.8,
   source: 'turn-based/standoff-glance',
   params: {

@@ -28,20 +28,20 @@ vec4 shape(vec2 uv) {
   float d = min(body, min(rim, handle));
   // Body glaze: lit from the upper left, shaded to the right and darker at the foot.
   float nx = x / max(w, 0.05);
-  vec3 bodyCol = mix(c0, c1, 0.44 * smoothstep(0.55, -0.65, nx) * smoothstep(-0.86, 0.32, y));
+  vec3 bodyCol = mix(c0, c1, 0.44 * (1.0 - smoothstep(-0.65, 0.55, nx)) * smoothstep(-0.86, 0.32, y));
   bodyCol = mix(bodyCol, c0 * c0 * 0.72, 0.58 * smoothstep(0.10, 0.95, nx));
-  bodyCol = mix(bodyCol, c0 * c0 * 0.78, 0.4 * smoothstep(-0.46, -0.86, y));
+  bodyCol = mix(bodyCol, c0 * c0 * 0.78, 0.4 * (1.0 - smoothstep(-0.86, -0.46, y)));
   bodyCol = mix(bodyCol, mix(c2, c1, 0.18), 0.82 * fillw(abs(y + 0.44) - 0.064, 0.09));
   bodyCol = mix(bodyCol, c1, 0.5 * fillw(abs(bottom - 0.075 - y) - 0.02, 0.05) * fillw(body, 0.1));
   // Rolled rim: bright lip along the top, a soft lip shadow in front of the mouth.
   vec3 rimCol = mix(c0, c1, 0.5 + 0.4 * smoothstep(0.58, 0.75, y));
-  rimCol = mix(rimCol, c0 * c0 * 0.6, 0.6 * smoothstep(0.60, 0.50, y) * smoothstep(0.44, 0.50, y));
+  rimCol = mix(rimCol, c0 * c0 * 0.6, 0.6 * (1.0 - smoothstep(0.50, 0.60, y)) * smoothstep(0.44, 0.50, y));
   // Coffee surface inside the mouth, with a crescent of reflected light at the front.
-  vec3 mouthCol = mix(c2 * c0 * 0.42, c2, 0.3 + 0.28 * smoothstep(0.66, 0.52, y));
+  vec3 mouthCol = mix(c2 * c0 * 0.42, c2, 0.3 + 0.28 * (1.0 - smoothstep(0.52, 0.66, y)));
   float arc = max(abs(em - 0.8) * 0.105 - 0.011, y - 0.59);
   mouthCol = mix(mouthCol, c1, 0.4 * fillw(arc, 0.08));
   // Ear handles: the outer face catches the light, the inner edge falls to shade.
-  vec3 handleCol = mix(c0 * c0 * 0.82, c1, 0.42 * smoothstep(0.16, -0.02, hc.y) * smoothstep(0.10, -0.05, hc.x));
+  vec3 handleCol = mix(c0 * c0 * 0.82, c1, 0.42 * (1.0 - smoothstep(-0.02, 0.16, hc.y)) * (1.0 - smoothstep(-0.05, 0.10, hc.x)));
   // Compose by region: body, rim, coffee mouth, handle.
   float mRim = fillw(rim, 0.14);
   float mMouth = fillw(mouth, 0.12);
@@ -129,13 +129,13 @@ export const coffeeStream = defineShape({
   glsl: `vec4 shape(vec2 uv) {
   float y = uv.y;
   float wob = 0.07 * sin(y * 4.5 + T * 5.0);
-  float cap = smoothstep(1.0, 0.86, y) * smoothstep(-1.0, -0.78, y);
-  float taper = 0.42 + 0.58 * smoothstep(0.92, 0.26, y);
+  float cap = (1.0 - smoothstep(0.86, 1.0, y)) * smoothstep(-1.0, -0.78, y);
+  float taper = 0.42 + 0.58 * (1.0 - smoothstep(0.26, 0.92, y));
   float w = 0.58 * taper * cap * (0.86 + 0.14 * sin(y * 5.0 - T * 6.0));
   float d = abs(uv.x - wob) - w;
   float nx = clamp((uv.x - wob) / max(w, 0.02), -1.0, 1.0);
   vec3 col = mix(c0, c2, 0.52 * smoothstep(-0.15, 0.95, nx));
-  col = mix(col, c1, 0.46 * smoothstep(0.5, -0.7, nx));
+  col = mix(col, c1, 0.46 * (1.0 - smoothstep(-0.7, 0.5, nx)));
   float glint = fillw(abs((uv.x - wob) + w * 0.38) - w * 0.16, 0.12);
   col = mix(col, c1, 0.75 * glint);
   float beads = 0.5 + 0.5 * sin(y * 7.5 + T * 6.5);

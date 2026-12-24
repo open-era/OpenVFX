@@ -579,6 +579,8 @@ export interface EffectDef<K extends string = string> {
   timing: Timing;
   /** Seconds. once and transition: total length. loop, sustained, reactive: one period. */
   duration: number;
+  /** Seconds into the effect when its peak visual frame occurs (used for gallery showcases and thumbnails). */
+  readonly peakAgeSec?: number;
   /** loop, sustained, reactive: seconds the effect takes to end after stop(). More than 0, at most 10. */
   release?: number;
   /**
@@ -808,6 +810,8 @@ export interface Styling {
   hitstop?: number;
   /** Multiplies the opacity of its full-screen flashes, 0 to 1; 0 leaves them out. Default 1. */
   flash?: number;
+  /** Caps peak opacity of its full-screen flashes, 0 to 1. Use e.g. 0.35 to keep dark HDR scenes from washing out. Default 1. */
+  flashMax?: number;
   /** Play the calm reduced-motion version, even when the game has not asked for reduced motion. */
   reduced?: boolean;
   /** Draw order among effects: a higher number is drawn later, on top. Default 0: the order of play (in 3D, far to near). */
@@ -904,6 +908,12 @@ export interface PlayOptions extends Styling {
    * killed, cleared, or ended because its code failed.
    */
   onEnd?(): void;
+  /**
+   * Live entity position tracked automatically on every update (zero-closure alternative to `follow`).
+   * Reads `anchor.x`, `anchor.y` and optional `anchor.z` each update and moves the effect there (as `moveTo`).
+   * Also seeds the initial position when `x`, `y` or `z` are omitted.
+   */
+  anchor?: { readonly x: number; readonly y: number; readonly z?: number } | null;
   /**
    * Called as the clock advances, for an effect that tracks something that moves: return where it is now, as
    * [x, y] or [x, y, z] in the game's coordinates, and the effect moves there (as `moveTo`). Return null to leave

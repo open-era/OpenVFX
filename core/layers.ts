@@ -52,6 +52,8 @@ export interface Run {
   opacity: number;
   /** Multiplies the play's lights (Styling.light). */
   lightGain: number;
+  /** Caps peak opacity of full-screen flashes (Styling.flashMax). */
+  flashMax?: number;
   /** Attack fade of looping layers: 0 to 1 over the attack. */
   rise: number;
   /** Repeat every cycle exactly, for sprite sheets of loops. */
@@ -949,14 +951,15 @@ function postLayer(shape: ShapeDef, spec: PostSpec, def: EffectDef, look: Look, 
       const u = PHASE.u;
       ending(spec, clock, run, m);
       const alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
-      if (alpha * END.o <= 0.003) return;
+      const outAlpha = spec.flash ? Math.min(alpha * END.o, run.flashMax ?? 1) : alpha * END.o;
+      if (outAlpha <= 0.003) return;
       if (spec.flash && !run.flashOn(index, PHASE.k, (clock.stop ? run.stopAge : 0) + flashAt + PHASE.k * flashDur)) return;
       item.anchor = spec.anchored ? [run.ox, run.oy, run.oz] : null;
       item.pos[0] = run.ox; item.pos[1] = run.oy; item.pos[2] = run.oz;
       // A part's size (PartStyle.size) reaches a full-screen shape through its unit, which is what GLSL reads as UNIT.
       item.unit = run.s * m.size;
       fillShape(item, shape, spec, look, u, hash01(run.seed, 0x91a7), 0, 0);
-      item.t[0] = lt; item.t[1] = u; item.t[2] = hash01(run.seed, index); item.t[3] = alpha * END.o;
+      item.t[0] = lt; item.t[1] = u; item.t[2] = hash01(run.seed, index); item.t[3] = outAlpha;
       item.add = 0;
       run.frame.items.push(item);
     },
@@ -1077,6 +1080,8 @@ export class Builder implements Fx {
   private readonly parts: Readonly<Record<string, PartMods>> | null;
   /** Opacity of full-screen flashes (Styling.flash); at 0 they are left out. */
   private readonly flash: number;
+  /** Peak opacity cap of full-screen flashes (Styling.flashMax); at 0 they are left out. */
+  private readonly flashMax: number;
   /** Size of every particle (Styling.particleSize). */
   private readonly particleSize: number;
   /** Parts whose shapes a game's picture already stands in for. */
@@ -1087,7 +1092,7 @@ export class Builder implements Fx {
     density: number; reduced: boolean; inputs: Map<string, number>; aim: { target: [number, number] | null };
     /** The game's changes to named parts (Styling.parts), merged. */
     parts?: Readonly<Record<string, PartMods>> | null;
-    flash?: number; particleSize?: number; top?: boolean;
+    flash?: number; flashMax?: number; particleSize?: number; top?: boolean;
   }) {
     this.def = o.def;
     this.look = o.look;
@@ -1102,6 +1107,7 @@ export class Builder implements Fx {
     this.aim = o.aim;
     this.parts = o.parts ?? null;
     this.flash = o.flash ?? 1;
+    this.flashMax = o.flashMax ?? 1;
     this.particleSize = o.particleSize ?? 1;
     this.top = o.top === true;
   }
@@ -1281,8 +1287,8 @@ export class Builder implements Fx {
   post(def: ShapeDef, spec: PostSpec): void {
     if (spec.fallback && spec.fallback !== 'none' && spec.fallback.shape.flash) throw new Error('A flash cannot be a warp fallback');
     if (def.flash) spec = { ...spec, flash: true };
-    // Styling.flash dims every full-screen flash, and at 0 leaves them out like a part switched off.
-    const dim = spec.flash ? this.flash : 1;
+    // Styling.flash dims every full-screen flash, and at 0 (or flashMax: 0) leaves them out like a part switched off.
+    const dim = spec.flash ? (this.flashMax > 0 ? this.flash : 0) : 1;
     const named = dim > 0 ? this.part(spec.name, spec.color ?? 'primary', spec.color2, spec.color3) : null;
     const part = named && dim < 1 ? { look: named.look, mods: { ...named.mods, opacity: named.mods.opacity * dim } } : named;
     // A flash the game switched off is not drawn, so the flash limiter must not count it either.
