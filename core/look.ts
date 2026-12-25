@@ -14,7 +14,7 @@ export interface GameLook {
   /** '#rrggbb' overrides from the palette named. */
   roles?: Partial<Record<Role, string>>;
   /** For styles['*']. */
-  style: { intensity?: number; glow?: number; saturation?: number; brightness?: number };
+  style: { intensity?: number; glow?: number; saturation?: number; brightness?: number; outline?: number };
   backdrop?: 'dark' | 'light';
   /** Words it did not use. */
   unknown: string[];
@@ -49,7 +49,7 @@ const STYLE_WORDS: Readonly<Record<string, readonly [string, number]>> = Object.
   ['neon', 2, 'arcade vector futuristic'],
   ['pixel', 3, 'pixel pixelated pixelart 8bit 16bit gameboy voxel minecraft'],
   ['pixel', 2, 'retro lofi'],
-  ['toon', 3, 'toon cartoon cartoony comic kawaii lowpoly'],
+  ['toon', 3, 'toon cartoon cartoony comic kawaii'], ['toon', 2, 'lowpoly'],
   ['toon', 2, 'flat casual chunky bubbly celshaded'],
   ['toon', 1, 'cheerful playful candy kids puzzle party sports'],
   ['anime', 3, 'anime manga jrpg shonen'],
@@ -72,6 +72,8 @@ const MOODS: Readonly<Record<string, GameLook['style']>> = {
   soft: { intensity: 0.85, glow: 0.85 }, gentle: { intensity: 0.85 }, muted: { saturation: 0.75, glow: 0.8 }, faded: { saturation: 0.75 },
   desaturated: { saturation: 0.65 }, gritty: { saturation: 0.85, glow: 0.8 }, realistic: { glow: 0.85 }, vivid: { saturation: 1.15 },
   vibrant: { saturation: 1.15 }, saturated: { saturation: 1.15 }, bright: { brightness: 1.1 }, punchy: { intensity: 1.15 },
+  // Low-poly art has flat faces and no ink lines: the toon theme's outline would be the only line in the picture.
+  lowpoly: { outline: 0 },
   intense: { intensity: 1.15 }, bold: { intensity: 1.1 }, glowing: { glow: 1.15 }, glow: { glow: 1.1 }, matte: { glow: 0.6 },
 };
 
@@ -168,7 +170,7 @@ export function resolveLook(text: string): GameLook | undefined {
   if (theme === 'cinematic' && backdrop === 'light' && said.has('painterly')) theme = 'storybook';
   if (theme === 'storybook' && backdrop === 'dark' && weight < 3) theme = 'cinematic';
   if (!theme) theme = (backdrop !== 'dark' && FALLBACK.find(([list]) => [...said].some((w) => list.has(w)))?.[1]) || (backdrop === 'light' ? 'storybook' : 'cinematic');
-  for (const k of Object.keys(style) as (keyof GameLook['style'])[]) style[k] = Math.round(Math.min(1.2, Math.max(k === 'saturation' ? 0.5 : 0.65, style[k]!)) * 100) / 100;
+  for (const k of Object.keys(style) as (keyof GameLook['style'])[]) if (k !== 'outline') style[k] = Math.round(Math.min(1.2, Math.max(k === 'saturation' ? 0.5 : 0.65, style[k]!)) * 100) / 100;
 
   const look: GameLook = { text, theme, style, unknown: [...unknown] };
   // Black cannot be a light's colour, so it takes no role.
@@ -180,6 +182,8 @@ export function resolveLook(text: string): GameLook | undefined {
     if (gold) roles.gold = gold.hex;
     look.roles = roles;
   }
+  // A style that is drawn with lines keeps them ("low-poly anime").
+  if (theme !== 'toon' || said.has('cartoon') || said.has('comic') || said.has('celshaded')) delete style.outline;
   if (backdrop) look.backdrop = backdrop;
   return look;
 }
@@ -229,7 +233,7 @@ export function mountCode(look?: GameLook, host: 'canvas' | 'three' = 'canvas'):
   }
   const profile = { maxCover: 0.35, ...(look?.backdrop === 'dark' || look?.backdrop === 'light' ? { backdrop: look.backdrop } : {}) };
   const style: Record<string, number> = {};
-  for (const key of ['intensity', 'glow', 'saturation', 'brightness'] as const) {
+  for (const key of ['intensity', 'glow', 'saturation', 'brightness', 'outline'] as const) {
     const v = look?.style?.[key];
     if (typeof v === 'number' && Number.isFinite(v)) style[key] = Math.min(1.2, Math.max(0, v));
   }
