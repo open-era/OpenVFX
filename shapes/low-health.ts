@@ -81,10 +81,11 @@ vec4 shape(vec2 uv) {
   float feather = mix(0.26, 0.64, clamp((soft - 0.35) / 1.65, 0.0, 1.0));
   float edge = smoothstep(inner, inner + feather, d);
 
-  // On flat/toon and pixel themes, softly quantise into clean layered comic/pixel edge bands while keeping the centre 0.
+  // On flat/toon and pixel themes, hint at layered comic/pixel contour steps while keeping the centre 0. Only a hint:
+  // strong steps this wide read as solid bars across the play area.
   float bands = mix(4.0, 3.0, isPixel);
   float edgeStepped = floor(edge * bands + 0.22) / bands * step(0.08, edge);
-  float edgeMix = mix(edge, mix(edge, edgeStepped, 0.65), flatMode);
+  float edgeMix = mix(edge, mix(edge, edgeStepped, 0.25), flatMode);
 
   // ---- Pass 1: Main peripheral vignette body in vivid c0 (bad), deepening smoothly toward the far corners.
   float cornerShade = smoothstep(0.42, 1.0, edgeMix);
@@ -98,7 +99,7 @@ vec4 shape(vec2 uv) {
   float pulseEdge = smoothstep(pulseInner, pulseInner + feather * 0.85, d);
   float pulseBand = pulseEdge * (0.55 + 0.45 * smoothstep(pulseInner, 1.3, d));
   float pulseStepped = floor(pulseBand * bands + 0.25) / bands * step(0.1, pulseBand);
-  float pulseMask = mix(pulseBand, mix(pulseBand, pulseStepped, 0.62), flatMode);
+  float pulseMask = mix(pulseBand, mix(pulseBand, pulseStepped, 0.25), flatMode);
   // Subtle hot crimson lift on soft themes at peak beat, pure rich c0 on flat themes so toon/pixel stay vivid red.
   vec3 rimRgb = mix(c0, mix(c0, c1, 0.22 * (1.0 - flatMode)), beat);
   float rimA = p_rim * pulseMask * (0.14 + 0.56 * beat) * (0.45 + 0.55 * sev);

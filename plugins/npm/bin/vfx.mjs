@@ -535,6 +535,140 @@ const MANNER = {
   counterclockwise: { spin: -2 }
 };
 const manner = (w) => Object.hasOwn(MANNER, w);
+const EVENT_WORDS = {
+  "hit.light": "hit|hits|struck",
+  "hit.heavy": "hit|hits|struck|smack|wallop",
+  "hit.crit": "crit|critical hit",
+  "hit.blocked": "parry|parried|deflect|deflected|blocked",
+  "hit.miss": "dodged|evade|evaded",
+  "bullet.impact": "ricochet",
+  "attack.slash": "slash|slashes|slashing",
+  "attack.melee": "melee",
+  "attack.heavy": "heavy attack",
+  "attack.shoot": "shoot|shoots|shooting",
+  "projectile.fire": "launch|launched|fires a",
+  "spell.cast": "cast|casts|casting",
+  "spell.lightning": "",
+  "strike.lightning": "",
+  "explode.small": "explode|explodes|exploding|detonate|detonates|blow up|blows up",
+  "explode.large": "explode|explodes|exploding|detonate|detonates|blow up|blows up",
+  "barrel.explode": "",
+  "attack.warning": "telegraph|incoming attack",
+  spawn: "spawn|spawns|spawned|spawning|appears",
+  "spawn.enemy": "enemy spawn|enemy spawns|enemy appears",
+  "spawn.portal": "",
+  "death.enemy": "dies|died|dying|death|killed|kill|slain|defeated|perish|perishes",
+  "death.boss": "boss dies|boss death|boss killed|boss defeated",
+  "player.hurt": "hurt|hurts|damaged|wounded|injured|take damage|takes damage|taking damage",
+  "player.lowhealth": "low health|low hp|near death",
+  "player.death": "player dies|player death|you died|you die",
+  respawn: "respawn|respawns|respawning|revive|revived|resurrect|resurrection",
+  "enemy.alert": "alerted|enemy spots|spotted",
+  "enemy.lost": "loses sight|loses track",
+  heal: "heal|heals|healed|healing|recover|recovers|restore health",
+  "buff.regen": "regen|regenerate|regeneration",
+  "buff.defense": "defence up|defense up",
+  "buff.attack": "attack up|enrage|enraged",
+  "buff.speed": "speed up|speed boost|haste",
+  "buff.luck": "luck up",
+  "debuff.poison": "poisoned",
+  "debuff.slow": "slowed",
+  "debuff.burn": "set on fire|catches fire",
+  "debuff.freeze": "frozen solid|freezes",
+  "debuff.stun": "stunned",
+  "debuff.sleep": "asleep|falls asleep",
+  "debuff.confuse": "confused",
+  "debuff.charm": "charmed",
+  "debuff.silence": "silenced",
+  "debuff.curse": "cursed",
+  "debuff.bleed": "bleeding",
+  "debuff.blind": "blinded",
+  "debuff.petrify": "petrified|turned to stone",
+  "debuff.clear": "cleanse|cleansed|purify",
+  "shield.on": "shield up",
+  "shield.hit": "shield hit",
+  "shield.break": "shield break|shield breaks",
+  invincible: "invincible|invulnerable",
+  levelup: "level up|levels up|levelup|leveled up|rank up",
+  "charge.gather": "charging up|charge up",
+  "charge.release": "charged release",
+  absorb: "absorb|absorbs|absorbing",
+  graze: "graze|near miss",
+  "pickup.coin": "pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire",
+  "pickup.gem": "pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire",
+  "pickup.health": "health pickup",
+  "pickup.item": "pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire",
+  "pickup.key": "pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire",
+  "pickup.powerup": "power up|powerup",
+  "score.gain": "bank|banks|banked|banking|deposit|deposits|deposited|deliver|delivers|delivered|delivery|cash in|cashed in|turn in|score points|points scored",
+  combo: "combo",
+  "chest.open": "open chest|chest opens|opening chest",
+  "reward.big": "reward|jackpot|bank|banked|banking|deposit|deposited|cash in|cashed in",
+  achievement: "achievement|unlock|unlocked|unlocks",
+  "item.drop": "item drop|loot drop",
+  jump: "jump|jumps|jumping|leap|leaps|double jump",
+  land: "land|lands|landing|touchdown",
+  "land.heavy": "ground pound|hard landing",
+  dash: "dash|dashes|dashing|dodge roll",
+  footstep: "footstep|footsteps",
+  slide: "slides|sliding",
+  "teleport.out": "teleport|teleports|blink away|vanishes",
+  "teleport.in": "teleport|teleports|warp in",
+  "teleport.gate": "",
+  "portal.open": "",
+  "weather.rain": "",
+  "weather.storm": "",
+  "weather.snow": "",
+  "weather.thunder": "",
+  "weather.fog": "",
+  "world.quake": "earthquake|quake",
+  "ambient.dust": "",
+  "ambient.fireflies": "",
+  "fire.burn": "",
+  "water.splash": "splash|splashes|splashing",
+  "break.wood": "smash|smashed|shatter|shatters",
+  "break.glass": "smash|smashed|shatter|shatters",
+  "break.stone": "smash|smashed|shatter|shatters",
+  "scene.change": "scene change|change scene",
+  "level.start": "level start|wave start|round start",
+  "level.complete": "level complete|level clear|stage clear|wave clear|level cleared|stage cleared",
+  "game.over": "game over|lose|lost the game|defeat",
+  victory: "victory|win|wins|won|winning|victorious",
+  checkpoint: "checkpoint|save point",
+  "ui.confirm": "confirm|confirmed",
+  "ui.error": "invalid|denied|not allowed",
+  "ui.select": "selected|hover",
+  "ui.ready": "cooldown ready|ability ready|recharged",
+  "ui.target": "lock on|locked on",
+  objective: "objective"
+};
+const LOOK_WORDS = new Set("soft moody painterly cinematic elegant subtle gentle dreamy gritty grim cute stylised stylized realistic retro dark dim bright vivid pastel dramatic calm cozy cosy muted atmospheric juicy satisfying beautiful pretty".split(" "));
+const LATER_LOOK_WORDS = new Set("glow glowing light shimmer sheen sparkle sparkles sparkly shine shiny art mood style styled look nice clean crisp minimal flat warm cool cold deep sea lowpoly anime fantasy scifi noir vintage watercolor watercolour handdrawn comic colour color colored coloured tone toned palette theme themed".split(" "));
+function eventsSaid(all) {
+  const text = ` ${all.join(" ")} `;
+  const events = /* @__PURE__ */ new Set();
+  const said = /* @__PURE__ */ new Set();
+  let named = false;
+  for (const [name, phrases] of Object.entries(EVENT_WORDS)) {
+    const own2 = name.split(".");
+    for (const phrase of phrases ? phrases.split("|") : []) {
+      if (!text.includes(` ${phrase} `)) continue;
+      named = true;
+      const content = phrase.split(" ").filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w));
+      if (content.some((w) => own2.some((part) => w.startsWith(part)))) continue;
+      events.add(name);
+      for (const w of content) said.add(w);
+    }
+  }
+  return named ? { events: [...events], said: [...said] } : void 0;
+}
+function eventClause(query, themes) {
+  const [first = "", ...rest] = query.split(/[,;]/);
+  if (!rest.length || !eventsSaid(words(first))) return;
+  const later = words(rest.join(" "));
+  const look = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || manner(w) || themes.includes(own(THEME_ALIASES, w) ?? w) || LOOK_WORDS.has(w) || LATER_LOOK_WORDS.has(w);
+  return later.length && later.every(look) ? first.trim() : void 0;
+}
 const STOP_WORDS = /* @__PURE__ */ new Set(["a", "an", "the", "and", "of", "for", "with", "on", "vfx", "effects", "effect"]);
 const CJK = "[\\u3400-\\u9fff\\uf900-\\ufaff]";
 const CJK_RUN = new RegExp(`${CJK}+`, "g");
@@ -1038,17 +1172,18 @@ function queryPlan(query, themes, prose) {
   const phrase = phraseOf(query);
   const all = words(prose ? phrase.replace(/['’]s\b/g, "") : phrase);
   const themeSet = new Set(themes);
-  const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
+  const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
+  const events = cjk.length ? void 0 : eventsSaid(all);
+  const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) || !!events && LOOK_WORDS.has(w);
   const latin = [...new Set(all)];
   const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
   const search = (w) => !isStyle(w) && !(hasSubject && manner(w));
   const subject = latin.filter(search);
-  const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
   const terms = subject.length > 0 || cjk.length > 0 ? [...subject, ...cjk] : latin;
   const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
   const kept = all.filter((w) => search(w) || STOP_WORDS.has(w));
   const core = cjk.length === 0 && kept.length > 0 && kept.length < all.length ? kept.join(" ") : void 0;
-  const p = { phrase, all, tokens, ...core ? { core } : {} };
+  const p = { phrase, all, tokens, ...core ? { core } : {}, ...events ? { events } : {} };
   return prose && !cjk.length ? sentence(p) : p;
 }
 function latinAlts(word, factor, group) {
@@ -1425,6 +1560,8 @@ function keysOf(p) {
   for (const phrase of p.phrases ?? []) keys.add("=" + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
+  for (const name of p.events?.events ?? []) for (const w of name.split(".")) keys.add(stem(w));
+  if (p.events?.events.length) keys.add("ambient");
   return [...keys];
 }
 const NEAR_LINK = 0.5;
@@ -1481,7 +1618,34 @@ function sentenceScore(s, identity, fit, own2, q) {
   s.pq = s.sentenceP * q;
   s.order = own2 * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
 }
+const EVENT_WEIGHT = 6;
+function answering(events, lookup, effects) {
+  const out = /* @__PURE__ */ new Map();
+  const scenery = /* @__PURE__ */ new Set();
+  const ambient = lookup.get("ambient") ?? [];
+  for (let i = 0; i + 1 < ambient.length; i += 2) if (Math.floor(ambient[i + 1] / PRIOR_SCALE) >= 10) scenery.add(ambient[i]);
+  for (const name of events) {
+    let both;
+    for (const word of name.split(".")) {
+      const list = lookup.get(stem(word)) ?? [];
+      const next = /* @__PURE__ */ new Map();
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        const ord = list[i];
+        if (ord < effects && Math.floor(list[i + 1] / PRIOR_SCALE) >= EVENT_WEIGHT && (!both || both.has(ord))) next.set(ord, list[i + 1]);
+      }
+      both = next;
+    }
+    for (const [ord, value] of both ?? []) if (!scenery.has(ord)) out.set(ord, value);
+  }
+  return out;
+}
 function scoring(p, lookup, effects, priors) {
+  if (p.events) {
+    const { events: _named, ...wordsOnly } = p;
+    const plain = scoring(wordsOnly, lookup, effects, priors);
+    const sure = (s) => (s.ord < effects ? s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2 : s.pq) >= WEAK_P;
+    if (plain.top.some(sure)) return plain;
+  }
   const hits = [];
   const matched = /* @__PURE__ */ new Map();
   const total = /* @__PURE__ */ new Map();
@@ -1504,7 +1668,8 @@ function scoring(p, lookup, effects, priors) {
       if (ord < effects && Math.floor(list[i + 1] / PRIOR_SCALE) === 10) excluded.add(ord);
     }
   }
-  for (const { alts, optional } of p.tokens) {
+  const declared = p.events && answering(p.events.events, lookup, effects);
+  for (const { token, alts, optional } of p.tokens) {
     const a = /* @__PURE__ */ new Map();
     const b = /* @__PURE__ */ new Map();
     const s = /* @__PURE__ */ new Map();
@@ -1526,6 +1691,12 @@ function scoring(p, lookup, effects, priors) {
     }
     for (const [ord, v] of b) if (!a.has(ord)) a.set(ord, v);
     for (const [ord, v] of s) into(a, ord, v);
+    if (declared && p.events.said.includes(token)) {
+      for (const [ord, value] of declared) {
+        note(ord, value);
+        into(a, ord, EVENT_WEIGHT);
+      }
+    }
     hits.push(a);
     for (const [ord, v] of a) {
       if (v <= 0) continue;
@@ -2014,6 +2185,12 @@ function stages(query, o, standard, themes = []) {
   const plans = split.clauses.map((q) => partPlan(q, chain, themes));
   return { chain, ...split, plans, orders: /* @__PURE__ */ new Map() };
 }
+function read(query, o, themes = []) {
+  const clause = o.lang && !/^en(?:-|$)/i.test(o.lang) ? void 0 : eventClause(query, themes);
+  const standard = plan(clause ?? query, themes);
+  if (clause !== void 0) standard.all = words(phraseOf(query));
+  return [clause ?? query, standard];
+}
 function partPlan(q, chain, themes = []) {
   return clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, "").trim(), themes);
 }
@@ -2113,7 +2290,8 @@ function compoundAnswer(request, whole, parts, themes, o, fit) {
   return whole.slice(0, Math.ceil(o.limit ?? 10));
 }
 function rank(rows, query, o = {}) {
-  const standard = plan(query, o.themes);
+  const [subject, standard] = read(query, o, o.themes);
+  query = subject;
   const request = stages(query, o, standard, o.themes);
   const whole = rankSingle(rows, query, o, standard, request?.orders);
   if (!request || !whole.length || whole[0]?.lang) return withFirstElement(whole);
@@ -2485,7 +2663,8 @@ async function readFit(store) {
   return void 0;
 }
 async function findIndexed(query, store, o = {}) {
-  const standard = plan(query, store.manifest.themes);
+  const [subject, standard] = read(query, o, store.manifest.themes);
+  query = subject;
   const request = stages(query, o, standard, store.manifest.themes);
   if (!request) return withFirstElement(await indexedSingle(query, store, o, standard));
   const cache = /* @__PURE__ */ new Map();
@@ -2678,14 +2857,16 @@ function worldOptions(options) {
 const safeJsString = (s) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r/g, "\\r").replace(/\n/g, "\\n").replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const safeJson = (v) => JSON.stringify(v).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${safeJsString(v)}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
-function playCode(match, fx = "fx", profile = match.profile, host = "canvas") {
+function playCode(match, fx = "fx", profile = match.profile, host = "canvas", setup) {
   const three = host === "three";
-  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });
+  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });
 const ${fx} = host.vfx;
 ` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });
 host.start();
 const ${fx} = host.vfx;
 ` : "";
+  const before = setup === void 0 ? mount : setup && `${setup.replace(/\n$/, "")}
+`;
   const place = three ? ["x", "y", "z"] : ["x", "y"];
   if (match.target) {
     const angle = match.options.rotation;
@@ -2701,14 +2882,15 @@ const ${fx} = host.vfx;
       const anchor = three && !match.chain && s.q && s.placement !== "screen" ? [s.at === "target" ? "x: x + 3" : "x", s.placement === "floor" ? "y: 0" : "y", "z"] : [];
       return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(", ")} }`;
     });
-    return `${setup}${fx}.${match.chain ? "sequence" : "compose"}([${steps.join(", ")}], { ${place.join(", ")} });`;
+    return `${before}${fx}.${match.chain ? "sequence" : "compose"}([${steps.join(", ")}], { ${place.join(", ")} });`;
   }
-  return `${setup}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
+  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
 }
 {
   COLOR_WORDS,
   EFFECT_CAP,
   ELEMENT_ALIASES,
+  EVENT_WORDS,
   FIND_FORMAT,
   INLINE_HASHES,
   LINK_CAP,

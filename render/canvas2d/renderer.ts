@@ -128,12 +128,22 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
     ctx.fill('evenodd');
     return true;
   };
+  // In the screen's own shape, so a wide view keeps a clear middle and its sides fall off instead of turning into
+  // solid slabs: full colour only in the corners.
   const edge = (strength: number, radial = 1) => {
-    const g = ctx.createRadialGradient(x, y, 0.175 * height, x, y, 0.625 * height);
+    const hw = width / 2;
+    const hh = height / 2;
+    const cx = x / hw - 1;
+    const cy = y / hh - 1;
+    ctx.setTransform(hw, 0, 0, hh, hw, hh);
+    const g = ctx.createRadialGradient(cx, cy, 0.55, cx, cy, Math.SQRT2);
     g.addColorStop(0, colour(item.c, 0, 1 - radial));
+    g.addColorStop(0.5, colour(item.c, 0, 1 - radial * 0.7));
     g.addColorStop(1, colour(item.c));
     ctx.fillStyle = g;
-    return wash(strength);
+    ctx.globalAlpha *= unit(strength);
+    ctx.fillRect(-1, -1, 2, 2);
+    return strength > 0;
   };
   switch (item.def.name) {
     case 'cover':
@@ -162,7 +172,8 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
     case 'page-sheet': return wash(1 - p('prog'));
     case 'shatter-panes': return wash(p('cover') * (1 - p('prog')));
     case 'screen-tint': return edge(1, p('radial'));
-    case 'damage-vignette':
+    // Its layers stack, and its corner veins and rim (mode 2 and 3) have no wash that stands for them.
+    case 'damage-vignette': return p('mode') < 2 && edge(0.6);
     case 'low-health-vignette':
     case 'drain-vignette': return edge(0.8);
     case 'speed-edge-tint': return edge(p('strength'));

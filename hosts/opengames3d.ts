@@ -60,6 +60,7 @@ export interface OpenGames3DHost extends OpenGamesBridge {
   readonly warmed: Promise<WarmReport>;
 }
 
+// profile.maxCover is measured by hosts/three.ts from stage.camera: nothing to wire here.
 /** Effects in a Stage3D scene, in world units (1 effect unit = 1 world unit unless `unit` says otherwise), y up. */
 export function mountOpenGames3D(THREE: ThreeLib, stage: Stage3DLike, options: OpenGames3DOptions): OpenGames3DHost {
   const { renderOrder, depthTest, maxLights = 2, lightScale, ground, toneMapped, webgl, warmTarget, warm, lights = true, ...shared } = options;

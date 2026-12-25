@@ -204,6 +204,17 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   // Effects added later (vfx.add) are warmed as they are added, with the renderer handed over at mount if any.
   const vfx = warmAdded(projectedPlayer({ unit: 1, ...game, yDown: false }, surface?.projection),
     (added) => renderer.warm(flatWarm(warmList({ ...game, effects: added }, warm)), webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined));
+  // profile.maxCover: how many world units span the screen's shorter side at a point, from the camera's own
+  // projection, so it holds for perspective and orthographic cameras and follows their zoom.
+  vfx.measureScreen?.((x, y, z) => {
+    const cam = host.camera;
+    cam.updateMatrixWorld();
+    const v = cam.matrixWorldInverse.elements;
+    const p = cam.projectionMatrix.elements;
+    const at = (row: number): number => v[row]! * x + v[row + 4]! * y + v[row + 8]! * z + v[row + 12]!;
+    const w = p[3]! * at(0) + p[7]! * at(1) + p[11]! * at(2) + p[15]!;
+    return 2 * w / Math.max(Math.abs(p[0]!), Math.abs(p[5]!));
+  });
   const squash = vfx.options.groundSquash ?? 1;
   scene.add(renderer.object);
   const view: ViewBuffer = { right: [1, 0, 0], up: [0, 1, 0], normal: [0, 0, 1], groundX: [1, 0, 0], groundY: [0, 0, -1], groundN: [0, 1, 0] };

@@ -24,6 +24,13 @@ export interface Profile {
   hideCues?: boolean;
   /** A class, or a positive finite number of on-screen pixels per effect unit. Default 'normal'. */
   size?: SizeClass | number;
+  /**
+   * The most of the screen one effect may take: its scale x extent x unit (with the camera's zoom) against the
+   * screen's shorter side, more than 0 and at most 1. A larger play is scaled down to it; beams and trails still reach
+   * their target. Screen-wide effects are never capped, and nothing is while the host cannot tell the screen's size
+   * (Vfx.measureScreen); plays made before it can are capped when it does. Default: no cap.
+   */
+  maxCover?: number;
   /** What effects play over. 'auto' measures it where the host can see the scene. Default: the player's backdrop. */
   backdrop?: 'dark' | 'light' | 'auto';
   /** The scene's ambient light, '#rrggbb'. Default: none. */

@@ -14,7 +14,7 @@ import type { Art, ClipArea } from './frame.ts';
 import type { FlashClock, Layer, LayerUse, Run, Timed } from './layers.ts';
 import { Builder } from './layers.ts';
 import { floorView } from './part.ts';
-import { profileFallback, profileOptions, volumeLimit, warnProfile } from './profile.ts';
+import { profileFallback, profileOptions, screenWide, volumeLimit, warnProfile } from './profile.ts';
 import { checkParams, clipArea, dot, finite, floorIn, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
@@ -61,7 +61,12 @@ interface Built {
   liveStrength: Builder['strength'] | null;
   look: Look; reduced: boolean; art: Art | null; layers: Layer[]; timed: Timed[];
   motion: ((age: number) => Vec2 | Vec3) | null; grounded: boolean; flashClocks: readonly FlashClock[];
+  /** Meant to fill the screen: profile.maxCover does not apply. */
+  wide: boolean;
 }
+
+/** The length, in the game's units, of the screen's shorter side where an effect stands; 0 or NaN: not known. */
+export type ScreenMeasure = (x: number, y: number, z: number) => number;
 
 class Inst implements Run, Handle {
   /** The governor changes box admission only for plays not yet drawn. */
@@ -204,7 +209,23 @@ class Inst implements Run, Handle {
     if (o.target) this.aimHost = [o.target[0], o.target[1], o.target[2] ?? 0];
     this.dress(st);
     this.refreshAim();
-    this.adopt(this.assemble(st));
+    let built = this.assemble(st);
+    const fitted = this.fit(st, built.wide, this.px[0]!, this.py[0]!, this.pz[0]!);
+    if (fitted !== st) {
+      this.dress(fitted);
+      this.refreshAim();
+      built = this.assemble(fitted);
+    }
+    this.adopt(built);
+  }
+
+  /** profile.maxCover: the same style, scaled down where it would take more of the screen than the game allows. */
+  private fit(st: Style, wide: boolean, x: number, y: number, z: number): Style {
+    const max = this.sys.options.profile?.maxCover;
+    if (max === undefined || wide) return st;
+    const short = this.sys.screen?.(x, y, z) ?? 0;
+    const size = Math.abs(this.def.extent * this.sys.unit * st.scale) * Math.max(Math.abs(st.stretch?.[0] ?? 1), Math.abs(st.stretch?.[1] ?? 1));
+    return short > 0 && size > max * short ? { ...st, scale: st.scale * (max * short) / size } : st;
   }
 
   /** Take up what a style says that is read as the effect is drawn: no layer has to be built again for these. */
@@ -248,13 +269,14 @@ class Inst implements Run, Handle {
       // A build that read intensity may have baked it into sizes or counts. Otherwise only live reads need updating.
       liveStrength: b.strength.read ? null : b.strength,
       look, reduced, art, uses: sys.projection ? b.uses : [], layers: b.layers, timed: b.timed, motion: b.motionFn,
-      grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks,
+      grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks, wide: screenWide(def, b.uses),
     };
   }
 
   private adopt(b: Built): void {
     this.look = b.look; this.reduced = b.reduced; this.art = b.art; this.liveStrength = b.liveStrength;
     this.uses = b.uses;
+    this.wide = b.wide;
     this.layers = b.layers; this.authored = b.timed; this.motion = b.motion; this.grounded = b.grounded; this.flashClocks = b.flashClocks;
     this.directionOfTime();
   }
@@ -306,7 +328,8 @@ class Inst implements Run, Handle {
     if (keys.every((k) => k !== 'parts' && k !== 'params' && Object.is(own[k], changes[k]))) return;
     const warn = (message: string): void => sys.warn(message);
     const next = restyled(own, changes);
-    const st = resolveStyle(this.def, [...this.pieces.slice(0, last), next], warn, sys.options);
+    const asked = resolveStyle(this.def, [...this.pieces.slice(0, last), next], warn, sys.options);
+    const st = this.fit(asked, this.wide, this.ox, this.oy, this.oz);
     checkParams(this.def, [changes], warn);
     let built: Built | null = null;
     const resize = 'level' in changes && !this.liveStrength && st.intensity !== this.intensity;
@@ -343,6 +366,15 @@ class Inst implements Run, Handle {
     if (st.volume <= 0) this.endLoops();
   }
 
+  /** A play made before the host could tell the screen's size is capped as soon as it can. */
+  refit(): void {
+    const st = this.fit(this.st, this.wide, this.ox, this.oy, this.oz);
+    if (st === this.st) return;
+    this.dress(st);
+    this.refreshAim();
+    this.replace(this.assemble(st), true);
+  }
+
   private replace(built: Built, keep: boolean): void {
     if (keep) {
       for (let i = 0; i < built.layers.length; i += 1) {
@@ -358,6 +390,8 @@ class Inst implements Run, Handle {
 
   // Keep the measurement separate from the style: restyling colours must not pin an automatic play to one look.
   private auto?: AutoBackdrop;
+  /** Built.wide of the layers in play. */
+  private wide = false;
 
   needsBackdrop(now: number): boolean {
     return this.auto !== undefined && this.alive && now >= this.visibleAt && this.auto.due(now, this.cyclic);
@@ -776,6 +810,8 @@ class System {
   /** The options given to createVfx, or after setOptions() a copy with its changes (the caller's object is kept as it was). */
   options: VfxOptions;
   private counter = 0;
+  /** Set by a host that knows the screen (Vfx.measureScreen), for profile.maxCover. */
+  screen: ScreenMeasure | null = null;
   /** The chains, groups and combos this player started: clear() ends those still waiting for a step. */
   readonly groups = new Groups();
   readonly limiter: FlashLimiter;
@@ -1409,6 +1445,12 @@ export interface Vfx {
    * fits this type: call it as `vfx.setOptions?.(...)` through a wrapper.
    */
   setOptions?(options: { reducedMotion?: boolean; density?: number }): void;
+  /**
+   * For hosts: how to read the screen's shorter side, in the game's units, at a position, camera zoom included.
+   * profile.maxCover applies from then on, to the plays already running too; a custom host that never calls this has
+   * no cap.
+   */
+  measureScreen?(read: ScreenMeasure | null): void;
   /** Whether an effect or a combo of that name can be played. */
   has(effect: string): boolean;
   /**
@@ -1454,6 +1496,11 @@ export function projectedPlayer(options: VfxOptions, projection?: Projection): V
     sequence: (steps, shared) => sys.groups.keep(sequence(plays, steps, shared)),
     compose: (steps, shared) => sys.groups.keep(compose(plays, steps, shared)),
     setOptions: (o) => sys.setOptions(o),
+    measureScreen: (read) => {
+      const first = sys.screen === null;
+      sys.screen = read;
+      if (first && read) for (const inst of sys.insts) if (inst.alive) inst.refit();
+    },
     has: (effect) => sys.named(effect) !== undefined || sys.comboOf(effect) !== undefined,
     add: (defs) => sys.add(defs),
     get time() { return sys.time; },

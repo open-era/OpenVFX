@@ -1,1 +1,1 @@
-Use `find_effects` for any visual effect. Full reference: https://openvfx.ai/llms.txt
+Use `find_effects` for any visual effect, with the game's `look`. Then check each in the running game and fix any that clashes with the art or hides what the player must see. Full reference: https://openvfx.ai/llms.txt

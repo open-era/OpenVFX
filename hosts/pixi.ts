@@ -57,6 +57,7 @@ export interface PixiHost extends OverlayHost {
   readonly worldToScreen: Affine;
 }
 
+// profile.maxCover comes from the overlay, at the world container's zoom as last drawn: before the first render that zoom is 1.
 export function mountPixi(app: PixiAppLike, options: PixiHostOptions): PixiHost {
   const { world, autoUpdate, ...rest } = options;
   const renderer = app.renderer;

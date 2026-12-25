@@ -6,7 +6,7 @@ import { defineShape } from '../core/define.ts';
  * A blinking dark top-edge vignette separated into four independently styleable passes (`mode`):
  * 0 = main arched dark top canopy, 1 = curved upper-corner drapes, 2 = blinking top-edge rim and arch crest,
  * 3 = hanging atmospheric shadow wisps and subtle top scan ridges.
- * Smoothly feathered in soft themes and cleanly stepped into graphic bands in flat and pixel themes.
+ * Feathered in every theme, with faint contour steps in flat and pixel themes.
  * Uses only c0 and c1 so any single-colour or multi-colour recolour reaches every drawn pixel.
  */
 export const topEdgeVignette = defineShape({
@@ -75,10 +75,10 @@ export const topEdgeVignette = defineShape({
   float feather = mix(0.14, 0.56, clamp((softParam - 0.3) / 1.3, 0.0, 1.0));
   float rawCurtain = (1.0 - smoothstep(reachY - feather * 0.7, reachY + feather * 0.6, topDist)) * lowerClear;
 
-  // Flat and pixel themes step the vignette into crisp graphic shadow bands rather than muddy gradients.
+  // Flat and pixel themes hint at graphic contour steps; strong steps this wide read as solid bars over the play area.
   float bands = mix(4.0, 3.0, isPixel);
   float stepped = floor(rawCurtain * bands + 0.22) / bands * step(0.08, rawCurtain);
-  float curtain = mix(rawCurtain, mix(rawCurtain, stepped, 0.78), flatMode);
+  float curtain = mix(rawCurtain, mix(rawCurtain, stepped, 0.25), flatMode);
 
   // ---- Mode 0: Main dark top-edge shadow canopy (c0 primary, c1 secondary)
   if (p_mode < 0.5) {
@@ -100,7 +100,7 @@ export const topEdgeVignette = defineShape({
     float cRaw = (1.0 - smoothstep(cReach * 0.2, cReach + feather * 0.5, cr + cNoise)) * lowerClear;
     cRaw *= smoothstep(0.05, 0.42, ax);
     float cStep = floor(cRaw * bands + 0.22) / bands * step(0.09, cRaw);
-    float cMask = mix(cRaw, mix(cRaw, cStep, 0.78), flatMode);
+    float cMask = mix(cRaw, mix(cRaw, cStep, 0.25), flatMode);
 
     float apex = smoothstep(max(0.16, cReach), 0.0, cr);
     float baseFloor = mix(mix(0.06, 0.24, onDark), mix(0.05, 0.15, onDark), flatMode);
@@ -120,7 +120,7 @@ export const topEdgeVignette = defineShape({
 
     float rimRaw = max(archGlow * 0.92, topLip);
     float rimStep = floor(rimRaw * bands + 0.22) / bands * step(0.1, rimRaw);
-    float rimMask = mix(rimRaw, mix(rimRaw, rimStep, 0.78), flatMode);
+    float rimMask = mix(rimRaw, mix(rimRaw, rimStep, 0.25), flatMode);
 
     float topDepth = smoothstep(max(0.15, reachY), 0.0, topDist);
     float baseFloor = mix(mix(0.1, 0.34, onDark), mix(0.08, 0.2, onDark), flatMode);
@@ -143,7 +143,7 @@ export const topEdgeVignette = defineShape({
 
   float wRaw = pattern * smoothstep(0.08, 0.5, rawCurtain) * lowerClear;
   float wStep = floor(wRaw * bands + 0.22) / bands * step(0.12, wRaw);
-  float wMask = mix(wRaw, mix(wRaw, wStep, 0.78), flatMode);
+  float wMask = mix(wRaw, mix(wRaw, wStep, 0.25), flatMode);
 
   float baseFloor = mix(mix(0.08, 0.28, onDark), mix(0.06, 0.17, onDark), flatMode);
   float wFloor = mix(baseFloor, 0.48, recol);

@@ -452,6 +452,19 @@ export function mountOpenGames2D(stage: Stage2DLike, options: OpenGamesOptions):
   const bridge = createOpenGamesBridge(options, (o) => warmAdded(createVfx({ ...o, yDown: true, sceneImage: true }),
     (added) => renderer.warm(warmList({ ...o, effects: added, sceneImage: true }, options.warm))), pan);
   const warmed = renderer.warm(warmList(bridge.vfx.options, options.warm));
+  // profile.maxCover: the stage tells its camera only to a queued command, so the size is known from the first one on.
+  let width = 0;
+  let height = 0;
+  const screen = (): number => {
+    const zoom = Math.hypot((lastViewProj[0]! * width) / 2, (lastViewProj[1]! * height) / 2);
+    return zoom > 0 ? Math.min(width, height) / zoom : 0;
+  };
+  const look = (d: CustomDrawLike): void => {
+    lastViewProj.set(d.viewProj);
+    width = d.width;
+    height = d.height;
+    bridge.vfx.measureScreen?.(screen);
+  };
   return {
     get vfx() { return bridge.vfx; },
     play: bridge.play,
@@ -469,16 +482,27 @@ export function mountOpenGames2D(stage: Stage2DLike, options: OpenGamesOptions):
       if (disposed) return;
       const vfx = bridge.vfx;
       // An idle host adds no command at all, so the engine's frame is exactly what it would be without OpenVFX.
-      if (vfx.active === 0) return;
+      // With a cover cap it adds one that only reads the camera, so the next play is measured against it.
+      const capped = vfx.options.profile?.maxCover !== undefined;
+      if (vfx.active === 0) {
+        if (capped) stage.drawCustom(look);
+        return;
+      }
+      // A player made again since the last command is measured here, before it builds its frame. Before the first
+      // command of all the frame is built inside it, once the cap has reached the plays.
+      if (width > 0) vfx.measureScreen?.(screen);
       // Only a fresh snapshot needs the queued command's scene and camera. On a cache hit, build now so
       // we can tell the stage whether it needs a full-size copy for a warp, just as for a fixed backdrop.
       const measure = vfx.needsBackdrop;
       const probe = measure && backdrop.cached(vfx);
-      const ready = !measure ? vfx.frame() : probe ? vfx.frame(undefined, false, { probe }) : null;
-      if (ready && ready.items.length === 0) return;
+      const ready = capped && width === 0 ? null : !measure ? vfx.frame() : probe ? vfx.frame(undefined, false, { probe }) : null;
+      if (ready && ready.items.length === 0) {
+        if (capped) stage.drawCustom(look);
+        return;
+      }
       stage.drawCustom((d) => {
         if (disposed) return;
-        lastViewProj.set(d.viewProj);
+        look(d);
         const frame = ready ?? vfx.frame(undefined, false, { probe: backdrop.stage(vfx, d) });
         renderer.draw(frame, { viewProj: d.viewProj, width: d.width, height: d.height, pixelRatio: d.dpr, scene: d.scene });
       }, !ready || hasWarp(ready) ? { scene: true } : undefined);

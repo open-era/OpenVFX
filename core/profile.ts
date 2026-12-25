@@ -30,6 +30,7 @@ export function profileOptions(options: VfxOptions): VfxOptions {
   if (profile.view !== undefined && !['side', 'top', 'iso', '3d'].includes(profile.view)) delete profile.view;
   if (profile.look !== undefined && !['game', 'real'].includes(profile.look)) delete profile.look;
   if (profile.size !== undefined && !validSize(profile.size)) delete profile.size;
+  if (profile.maxCover !== undefined && !(typeof profile.maxCover === 'number' && profile.maxCover > 0 && profile.maxCover <= 1)) delete profile.maxCover;
   if (profile.quality !== undefined && !['low', 'mid', 'high'].includes(profile.quality)) delete profile.quality;
   if (profile.backdrop !== undefined && !['auto', 'dark', 'light'].includes(profile.backdrop)) delete profile.backdrop;
   if (profile.hideCues !== undefined && typeof profile.hideCues !== 'boolean') delete profile.hideCues;
@@ -48,6 +49,18 @@ export function profileOptions(options: VfxOptions): VfxOptions {
     game.density = detail * quality;
   }
   return game;
+}
+
+/**
+ * Whether an effect is meant to fill the screen, so profile.maxCover leaves it alone. The registry's placement rule
+ * ('screen': only full-screen layers; 'screen + camera-facing': such a layer on a kind that acts on the screen), and
+ * the categories and kinds that dress the whole view even where they are drawn in world units (rain, an aurora).
+ */
+export function screenWide(def: EffectDef, uses: readonly LayerUse[]): boolean {
+  if (['screen', 'transition', 'weather'].includes(def.category) || ['transition', 'wash', 'sky'].includes(def.kind ?? '')) return true;
+  const drawn = uses.filter((use) => use.kind !== 'light' && !use.empty);
+  const posts = drawn.filter((use) => use.kind === 'post').length;
+  return posts > 0 && (posts === drawn.length || def.kind === 'jolt' || def.kind === 'hud');
 }
 
 /** Report rejected input once, at player creation. Shader warm-up can resolve options without warning again. */

@@ -30,7 +30,7 @@ there's nothing to install. Ask the API:
 curl "https://openvfx.ai/api/search?q=blue+lightning+strike&format=code"
 ```
 
-**2. Get working code.** The best match comes back as one line:
+**2. Get working code.** The best match comes back as one line (`look=dark+teal` fits it to your game):
 
 ```js
 fx.play('lightning.strike', { x, y, element: OpenVFX.lightning, colors: ["#4295ff"] });
@@ -67,14 +67,14 @@ query for a whole working page.
 <script src="https://openvfx.ai/registry/dist/v0/classic/effects/explosion/blast.js"></script>
 <script>
 const canvas = document.querySelector('canvas');
-const { mountCanvas, neon, EFFECTS } = OpenVFX;
-const host = mountCanvas(canvas, { theme: neon, effects: EFFECTS });
+const { mountCanvas, toon, EFFECTS } = OpenVFX;
+// Your game's theme and palette (neon suits arcade games).
+const theme = { ...toon, roles: { ...toon.roles, primary: '#2aa6a0' } };
+const host = mountCanvas(canvas, { theme, effects: EFFECTS, profile: { maxCover: 0.35 } });
 host.start();
 host.vfx.play('explosion.blast', { x: 320, y: 180 });
 </script>
 ```
-
-The explosion itself is an under-200-line file (`effects/explosion/blast.ts`) that your project never has to hold or debug.
 
 **Or skip the lookup altogether.** In the page, play an effect by its words. The runtime finds the effect and loads
 its script when it's first asked for:
@@ -96,16 +96,17 @@ Add visual effects to my project with OpenVFX (https://openvfx.ai, zlib licence)
      curl "https://openvfx.ai/api/search?q=<words>&q=<more words>&format=code"
    (Repeat q, up to 50. Drop format=code for JSON.) Use each answer's line of code and load the scripts it lists.
    If a query comes back with no match, tell me nothing fits instead of forcing another effect.
-2. Mount the player once and reuse the project's render loop:
-     const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS }); host.start();
+2. Mount once, in the game's look (theme by art style, palette in its roles; neon suits arcade games):
+     const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, profile: { maxCover: 0.35 } }); host.start();
      const fx = host.vfx;
    Then call the fx.play(...) line on each event, with the event's x and y. Keep the handle of looping
-   effects and call handle.stop() when the event ends.
+   effects and call handle.stop() when the event ends. Check each in the running game; fix clashes
+   and anything hiding what the player must see (variant, colors, scale, intensity).
 3. For a TypeScript project or an engine (three.js, Phaser, PixiJS), install only the effects you use as local source
    (Node 22.18+), finding them in one call as well:
      curl -fsSLO https://openvfx.ai/registry/vfx.mjs
      node vfx.mjs find --each "<words>" "<more words>" --code
-     node vfx.mjs add <effect ids> --to . --host <canvas|canvas2d|three|phaser|pixi|overlay> --theme neon
+     node vfx.mjs add <effect ids> --to . --host <canvas|canvas2d|three|phaser|pixi|overlay> --theme <theme>
      node vfx.mjs verify --to .
 
 If you can use MCP tools, connect https://openvfx.ai/mcp instead of step 1 and call find_effects once with every effect.
@@ -132,7 +133,7 @@ For chat apps and agents that use tools rather than a shell, OpenVFX is also a r
 ```sh
 node vfx.mjs search coin                     # browse by keyword
 node vfx.mjs info pickup.coin                # its parameters, parts, variants and a ready snippet
-node vfx.mjs add impact.hit-spark explosion.blast --to ../my-project --host canvas --theme neon --events
+node vfx.mjs add impact.hit-spark explosion.blast --to ../my-project --host canvas --theme toon --events
 node vfx.mjs verify --to ../my-project       # every installed file still matches its checksum
 ```
 
@@ -141,10 +142,10 @@ Nothing is installed from npm. Then:
 
 ```ts
 import { mountCanvas } from './vfx/hosts/canvas.ts';
-import { neon } from './vfx/themes/neon.ts';
+import { toon } from './vfx/themes/toon.ts';   // your game's theme
 import { EFFECTS } from './vfx/effects/index.ts';
 
-const host = mountCanvas(canvas, { theme: neon, effects: EFFECTS });
+const host = mountCanvas(canvas, { theme: toon, effects: EFFECTS, profile: { maxCover: 0.35 } });
 host.start();
 host.vfx.play('explosion.blast', { x: 320, y: 180, colors: ['#ff2d95', '#7a00ff'], variant: 'huge' });
 ```
@@ -152,9 +153,7 @@ host.vfx.play('explosion.blast', { x: 320, y: 180, colors: ['#ff2d95', '#7a00ff'
 **Engines:** a plain canvas, Canvas 2D, [three.js (quick start and action pack)](docs/THREE-QUICK.md), Phaser 3 and 4,
 PixiJS 8, and OpenGames. Other engines can use the effects as baked sprite sheets. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
-**Every effect can be customised:** colours, size, strength, speed, gravity and wind, art style, its named parts,
-ready-made variants and your own images. Effects can also be combined into combos. The full option list is in
-[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md#customise-any-effect).
+Effects can also be combined into combos; [every option](docs/INTEGRATIONS.md#customise-any-effect) is listed.
 
 **Every effect also includes** timed sound cues, camera shake, hit-stop and zoom, a reduced-motion mode, and a
 limit on full-screen flashes.

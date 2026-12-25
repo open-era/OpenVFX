@@ -279,6 +279,8 @@ export function withCamera(vfx: Vfx, matrix: () => Affine): ReturnType<typeof cr
     // Read through, not copied: setOptions() replaces the player's options object.
     get options() { return vfx.options; },
     setOptions: (o) => vfx.setOptions?.(o),
+    // The host measures its screen; positions and sizes here are the world's, so the camera's zoom comes out of it.
+    measureScreen: (read) => vfx.measureScreen?.(read && ((x, y, z) => read(x, y, z) / mean(matrix()))),
   };
   return seen;
 }
@@ -491,6 +493,13 @@ export function mountGameOverlay(target: HTMLElement, options: OverlayOptions): 
     },
   };
   host.sync();
+  // profile.maxCover: the game screen's shorter side in world units, at the camera or matrix in effect now.
+  const seen: Affine = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  vfx.measureScreen?.(() => {
+    if (box.width < 1 || box.height < 1) return 0;
+    if (camera) cameraMatrix(camera, box.screenWidth, box.screenHeight, seen);
+    return Math.min(box.screenWidth, box.screenHeight) / mean(camera ? seen : matrix);
+  });
   return host;
 }
 

@@ -13,10 +13,11 @@ the game's art style. Read https://openvfx.ai/llms.txt for the reference; this p
 ## 1. Get the tool and find the effect
 
 List every effect the project needs and look them all up at once. With no install, ask the search API (repeat `q`,
-up to 50) or, if you have MCP tools, call `find_effects` on `https://openvfx.ai/mcp` with every description:
+up to 50) or, if you have MCP tools, call `find_effects` on `https://openvfx.ai/mcp` with every description. Give
+`look` (the game's art style, mood and palette) so lines come back fitted to it:
 
 ```sh
-curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&format=code"   # play lines + scripts to load
+curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&format=code&look=dark+painterly+teal"
 ```
 
 To install effects as source, use the fetch tool:
@@ -28,16 +29,9 @@ node vfx.mjs search "coin pickup"                            # any of 10 languag
 node vfx.mjs info pickup.coin                                # parameters, events, a ready snippet
 ```
 
-Search by what happens in the game ("enemy dies", "level up", "下雨"), not by technique.
+Search by what happens ("enemy dies", "level up", "下雨"), not by technique.
 
-In an OpenVFX source checkout, use the same commands with the included fetch tool. It reads the hosted registry by default:
-
-```sh
-node tools/vfx.mjs search "coin pickup"
-node tools/vfx.mjs info pickup.coin
-node tools/vfx.mjs add impact.hit-spark pickup.coin --to <game folder> --host canvas --theme neon --events
-node tools/vfx.mjs verify --to <game folder>
-```
+In an OpenVFX source checkout, run the same commands as `node tools/vfx.mjs` (it reads the hosted registry).
 
 ## 2. Install into the game
 
@@ -49,10 +43,9 @@ node vfx.mjs add impact.hit-spark explosion.blast pickup.coin --to . --host <hos
   `overlay` for a transparent overlay above an existing game canvas, `three` for three.js, `phaser`, `pixi`,
   `opengames2d`, `opengames3d`, `opengames-canvas`.
   For a three.js game, start with the [one-page three.js guide](https://github.com/open-era/OpenVFX/blob/main/docs/THREE-QUICK.md) and its `ACTION3D` pack.
-  `node vfx.mjs info` and llms.txt list them all with a set-up example each.
-- `--theme`: the art style. Core themes: `neon` (soft light on dark), `toon` (flat colour, ink outline), `pixel`
-  (pixel art). Opt-in themes: `cinematic`, `ink`, `storybook`, `anime`, `grim`; or `all`. Pick the one that
-  matches the game and use only that one: a game stays in one style.
+- `--theme`: the art style. Core: `toon` (flat colour, ink outline), `pixel` (pixel art), `neon` (arcade glow).
+  Opt-in: `cinematic`, `ink`, `storybook`, `anime`, `grim`; or `all`. Use the one that matches the game, and only
+  that one.
 - `--events` adds the default event bindings, so the game can say what happened and let the library choose.
 
 This copies source files into `./vfx/`, checksummed in `vfx/vfx.lock.json`. Do not edit files under `vfx/`;
@@ -61,12 +54,20 @@ add more effects by running `add` again. The files are TypeScript: bundle with a
 **A game with no bundler**, such as one HTML file: add `--js` to the same command. The files are then plain
 JavaScript modules with `.js` paths, loaded by `<script type="module">` from a page served over http. If
 llms.txt has a "No build step" section, it also gives script tags that need nothing installed: use the addresses
-exactly as printed there, with one effect script for each effect the game plays. If the tool says the registry has no plain JavaScript files, or llms.txt has no such
-section, that registry does not publish them: install the TypeScript and bundle it.
+exactly as printed there, with one effect script for each effect the game plays. Without such a section or files, install the TypeScript and bundle it.
 
 ## 3. Set up once, then say what happened
 
-Copy the set-up for your host from llms.txt (about ten lines). Then, at each game event:
+Mount in your game's own look, not the neon of the examples (it suits arcade games): theme by art style, the
+game's palette in its `roles`, and `maxCover` so no effect buries the screen. Every host takes these options:
+
+```ts
+const theme = { ...toon, roles: { ...toon.roles, primary: '#2aa6a0', accent: '#e8a33d' } };
+const host = mountCanvas(canvas, { theme, effects: EFFECTS, profile: { maxCover: 0.35 } });
+```
+
+Copy the rest of the set-up for your host (canvas, three.js, Phaser, PixiJS...) from llms.txt. Then, at each game
+event:
 
 ```ts
 fx.cue('hit.heavy', { x, y, rotation });          // the game says what happened; the theme picks the effect
@@ -83,7 +84,7 @@ does nothing and warns once, so a typo cannot crash the game. Read the warning. 
 
 ## 4. Make it match the game
 
-Never edit an effect to change how it looks. Every effect takes the same options for colour, art style, size and
+Never edit an effect's file. Every effect takes the same options for colour, art style, size and
 place, strength and time, forces, sound, camera feel and light, plus its own named parts, parameters and at least
 three ready-made `variant`s, which stack (`variant: ['toxic', 'mini']`). Give them for one play (in `fx.play` or
 `fx.cue`), for one game event (its binding in `events`) or for the whole game (`styles`, by effect id or `'*'`). The
@@ -209,8 +210,7 @@ const look = permute({ effects: EFFECTS, themes: THEMES, elements: ELEMENTS }, 4
 fx.play(look.effect, { x, y, ...look.style, theme: look.theme, element: look.element });
 ```
 
-A mixed or generated style is a starting point to look at, not a guarantee of taste: look at it in the game, and
-keep a number only when it reads well. Never edit an effect to suit one style.
+A generated style is a starting point: keep a number only when it reads well in the game.
 
 ## 6. Get these right
 
@@ -240,8 +240,9 @@ with the scene, trigger and motion they want. Never share private game code or a
 
 ## 8. Check it
 
-Run the game and look at it: trigger each effect, in the place and at the size you expect, and confirm the
-console shows no OpenVFX warning. `node vfx.mjs verify --to .` confirms the installed files are untouched.
+After wiring, look at each effect inside the running game; fix any that clashes with the art or hides something
+the player needs to see (variant, colors, scale, intensity). The console should show no OpenVFX warning, and
+`node vfx.mjs verify --to .` confirms the files are untouched.
 
 To keep it checked, add a test. Install the probe host beside the game's own (`node vfx.mjs add --to . --host probe`)
 and hand `createProbe({ theme, effects: EFFECTS, events: BINDINGS }).vfx` to the game code under test. Call the game

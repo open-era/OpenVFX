@@ -5,8 +5,8 @@ import { defineShape } from '../core/define.ts';
 /**
  * A four-edge damage vignette that can draw its four parts independently (`mode`: 0 dark edge shadow, 1 colour tint,
  * 2 jagged corner cracks/veins, 3 crisp outer impact rim) so a game can restyle or switch off each part by name.
- * Never fills the centre and never flashes the whole screen. Smoothly feathered in soft themes and cleanly stepped
- * into graphic bands in flat/pixel themes. The tint also uses c2 to feather the inner edge.
+ * Never fills the centre and never flashes the whole screen. Feathered in every theme; flat and pixel themes add
+ * faint contour steps and a crisp rim. The tint also uses c2 to feather the inner edge.
  */
 export const damageVignette = defineShape({
   name: 'damage-vignette',
@@ -47,14 +47,16 @@ export const damageVignette = defineShape({
   float centerClear = smoothstep(0.34, 0.58, length(a));
   vigSmooth *= centerClear;
 
-  // Flat and pixel themes step the vignette into crisp graphic bands; soft themes keep a smooth velvety feather.
+  // Flat and pixel themes only hint at contour steps over the same feather: full steps this wide read as solid bars
+  // across the play area. Their crisp edge is the narrow rim (mode 3).
+  float flatK = 0.25 * (1.0 - soft);
   float vigStep = floor(vigSmooth * 3.5 + 0.12) / 3.5;
-  float vig = mix(vigStep, vigSmooth, soft);
+  float vig = mix(vigSmooth, vigStep, flatK);
 
   // Mode 0: dark outer shadow tinted toward c1 so recolours shift it and light backgrounds gain depth.
   if (p_mode < 0.5) {
     float shad = pow(vigSmooth, 1.3) * smoothstep(0.46, 0.98, radial);
-    shad = mix(floor(shad * 3.0 + 0.15) / 3.0, shad, soft);
+    shad = mix(shad, floor(shad * 3.0 + 0.15) / 3.0, flatK);
     vec3 col = mix(c0, c1, 0.36);
     return vec4(col, shad);
   }

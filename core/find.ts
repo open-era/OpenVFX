@@ -106,6 +106,108 @@ const MANNER: Readonly<Record<string, PlainStyle>> = {
 };
 const manner = (w: string): boolean => Object.hasOwn(MANNER, w);
 
+// ---------------------------------------------------------------- game events
+
+/**
+ * Ways to say that something happened, for every event of events/vocabulary.ts (the test keeps the two in step; this
+ * file is embedded alone, so it cannot import it). Phrases are split by '|'. An event without a phrase is one whose
+ * only words are ordinary subjects ("rain", "portal"): searching those words already finds it.
+ */
+export const EVENT_WORDS: Readonly<Record<string, string>> = {
+  'hit.light': 'hit|hits|struck', 'hit.heavy': 'hit|hits|struck|smack|wallop', 'hit.crit': 'crit|critical hit',
+  'hit.blocked': 'parry|parried|deflect|deflected|blocked', 'hit.miss': 'dodged|evade|evaded',
+  'bullet.impact': 'ricochet', 'attack.slash': 'slash|slashes|slashing', 'attack.melee': 'melee', 'attack.heavy': 'heavy attack',
+  'attack.shoot': 'shoot|shoots|shooting', 'projectile.fire': 'launch|launched|fires a', 'spell.cast': 'cast|casts|casting',
+  'spell.lightning': '', 'strike.lightning': '', 'explode.small': 'explode|explodes|exploding|detonate|detonates|blow up|blows up',
+  'explode.large': 'explode|explodes|exploding|detonate|detonates|blow up|blows up', 'barrel.explode': '',
+  'attack.warning': 'telegraph|incoming attack', spawn: 'spawn|spawns|spawned|spawning|appears',
+  'spawn.enemy': 'enemy spawn|enemy spawns|enemy appears', 'spawn.portal': '',
+  'death.enemy': 'dies|died|dying|death|killed|kill|slain|defeated|perish|perishes', 'death.boss': 'boss dies|boss death|boss killed|boss defeated',
+  'player.hurt': 'hurt|hurts|damaged|wounded|injured|take damage|takes damage|taking damage',
+  'player.lowhealth': 'low health|low hp|near death', 'player.death': 'player dies|player death|you died|you die',
+  respawn: 'respawn|respawns|respawning|revive|revived|resurrect|resurrection', 'enemy.alert': 'alerted|enemy spots|spotted',
+  'enemy.lost': 'loses sight|loses track', heal: 'heal|heals|healed|healing|recover|recovers|restore health',
+  'buff.regen': 'regen|regenerate|regeneration', 'buff.defense': 'defence up|defense up', 'buff.attack': 'attack up|enrage|enraged',
+  'buff.speed': 'speed up|speed boost|haste', 'buff.luck': 'luck up', 'debuff.poison': 'poisoned', 'debuff.slow': 'slowed',
+  'debuff.burn': 'set on fire|catches fire', 'debuff.freeze': 'frozen solid|freezes', 'debuff.stun': 'stunned',
+  'debuff.sleep': 'asleep|falls asleep', 'debuff.confuse': 'confused', 'debuff.charm': 'charmed', 'debuff.silence': 'silenced',
+  'debuff.curse': 'cursed', 'debuff.bleed': 'bleeding', 'debuff.blind': 'blinded', 'debuff.petrify': 'petrified|turned to stone',
+  'debuff.clear': 'cleanse|cleansed|purify', 'shield.on': 'shield up', 'shield.hit': 'shield hit', 'shield.break': 'shield break|shield breaks',
+  invincible: 'invincible|invulnerable', levelup: 'level up|levels up|levelup|leveled up|rank up', 'charge.gather': 'charging up|charge up',
+  'charge.release': 'charged release', absorb: 'absorb|absorbs|absorbing', graze: 'graze|near miss',
+  'pickup.coin': 'pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire',
+  'pickup.gem': 'pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire',
+  'pickup.health': 'health pickup', 'pickup.item': 'pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire',
+  'pickup.key': 'pickup|pick up|picked up|collect|collects|collected|collecting|obtain|acquire',
+  'pickup.powerup': 'power up|powerup', 'score.gain': 'bank|banks|banked|banking|deposit|deposits|deposited|deliver|delivers|delivered|delivery|cash in|cashed in|turn in|score points|points scored',
+  combo: 'combo', 'chest.open': 'open chest|chest opens|opening chest', 'reward.big': 'reward|jackpot|bank|banked|banking|deposit|deposited|cash in|cashed in',
+  achievement: 'achievement|unlock|unlocked|unlocks', 'item.drop': 'item drop|loot drop', jump: 'jump|jumps|jumping|leap|leaps|double jump',
+  land: 'land|lands|landing|touchdown', 'land.heavy': 'ground pound|hard landing', dash: 'dash|dashes|dashing|dodge roll',
+  footstep: 'footstep|footsteps', slide: 'slides|sliding', 'teleport.out': 'teleport|teleports|blink away|vanishes',
+  'teleport.in': 'teleport|teleports|warp in', 'teleport.gate': '', 'portal.open': '', 'weather.rain': '', 'weather.storm': '',
+  'weather.snow': '', 'weather.thunder': '', 'weather.fog': '', 'world.quake': 'earthquake|quake', 'ambient.dust': '',
+  'ambient.fireflies': '', 'fire.burn': '', 'water.splash': 'splash|splashes|splashing', 'break.wood': 'smash|smashed|shatter|shatters',
+  'break.glass': 'smash|smashed|shatter|shatters', 'break.stone': 'smash|smashed|shatter|shatters',
+  'scene.change': 'scene change|change scene', 'level.start': 'level start|wave start|round start',
+  'level.complete': 'level complete|level clear|stage clear|wave clear|level cleared|stage cleared',
+  'game.over': 'game over|lose|lost the game|defeat', victory: 'victory|win|wins|won|winning|victorious',
+  checkpoint: 'checkpoint|save point', 'ui.confirm': 'confirm|confirmed', 'ui.error': 'invalid|denied|not allowed',
+  'ui.select': 'selected|hover', 'ui.ready': 'cooldown ready|ability ready|recharged', 'ui.target': 'lock on|locked on',
+  objective: 'objective',
+};
+
+/**
+ * Words for how it looks, not what happened. They stop being subjects only in a query that names an event, so none of
+ * them may be a thing an effect could be ("flat", "deep", "sea" and "warm" can).
+ */
+const LOOK_WORDS: ReadonlySet<string> = new Set((
+  'soft moody painterly cinematic elegant subtle gentle dreamy gritty grim cute stylised stylized realistic retro ' +
+  'dark dim bright vivid pastel dramatic calm cozy cosy muted atmospheric juicy satisfying beautiful pretty'
+).split(' '));
+/** Also only looks in a later clause, where the event is already said: light, mood, place and art-style words. */
+const LATER_LOOK_WORDS: ReadonlySet<string> = new Set((
+  'glow glowing light shimmer sheen sparkle sparkles sparkly shine shiny art mood style styled look nice clean crisp ' +
+  'minimal flat warm cool cold deep sea lowpoly anime fantasy scifi noir vintage watercolor watercolour handdrawn comic ' +
+  'colour color colored coloured tone toned palette theme themed'
+).split(' '));
+
+/**
+ * The events a query's words name. `said` are the words that stand for an event without being its own name ("bank",
+ * "hurt", "killed"), and `events` the events those stand for: only they add anything to a search, since an event's own
+ * word ("jump", "splashing") is already a search word of the effects that declare it.
+ */
+function eventsSaid(all: readonly string[]): { events: string[]; said: string[] } | undefined {
+  const text = ` ${all.join(' ')} `;
+  const events = new Set<string>();
+  const said = new Set<string>();
+  let named = false;
+  for (const [name, phrases] of Object.entries(EVENT_WORDS)) {
+    const own = name.split('.');
+    for (const phrase of phrases ? phrases.split('|') : []) {
+      if (!text.includes(` ${phrase} `)) continue;
+      named = true;
+      const content = phrase.split(' ').filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w));
+      if (content.some((w) => own.some((part) => w.startsWith(part)))) continue;
+      events.add(name);
+      for (const w of content) said.add(w);
+    }
+  }
+  return named ? { events: [...events], said: [...said] } : undefined;
+}
+
+/**
+ * "bank treasure, soft warm gold glow": the first comma clause says what happened and every later word says only how
+ * it looks, so the first clause alone chooses the effect. Otherwise undefined, and the query is read whole.
+ */
+function eventClause(query: string, themes: readonly string[]): string | undefined {
+  const [first = '', ...rest] = query.split(/[,;]/);
+  if (!rest.length || !eventsSaid(words(first))) return;
+  const later = words(rest.join(' '));
+  const look = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || manner(w) ||
+    themes.includes(own(THEME_ALIASES, w) ?? w) || LOOK_WORDS.has(w) || LATER_LOOK_WORDS.has(w);
+  return later.length && later.every(look) ? first.trim() : undefined;
+}
+
 /** Words that never name what is searched for. */
 export const STOP_WORDS: ReadonlySet<string> = new Set(['a', 'an', 'the', 'and', 'of', 'for', 'with', 'on', 'vfx', 'effects', 'effect']);
 
@@ -666,6 +768,8 @@ export interface Plan {
   phrases?: string[];
   /** Original words in a translation, including words omitted by an English gloss. */
   sources?: { word: string; index: number }[];
+  /** The game events the words name, and the words that named them. */
+  events?: { events: string[]; said: string[] };
 }
 
 // A comma alone often lists colours or parts. Only cut at an explicit hand-off, never at bare
@@ -867,17 +971,19 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const phrase = phraseOf(query);
   const all = words(prose ? phrase.replace(/['’]s\b/g, '') : phrase);
   const themeSet = new Set(themes);
-  const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
+  const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
+  const events = cjk.length ? undefined : eventsSaid(all);
+  const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) ||
+    (!!events && LOOK_WORDS.has(w));
   const latin = [...new Set(all)];
   const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
   const search = (w: string) => !isStyle(w) && !(hasSubject && manner(w));
   const subject = latin.filter(search);
-  const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
   const terms = subject.length > 0 || cjk.length > 0 ? [...subject, ...cjk] : latin;
   const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
   const kept = all.filter((w) => search(w) || STOP_WORDS.has(w));
   const core = cjk.length === 0 && kept.length > 0 && kept.length < all.length ? kept.join(' ') : undefined;
-  const p = { phrase, all, tokens, ...(core ? { core } : {}) };
+  const p = { phrase, all, tokens, ...(core ? { core } : {}), ...(events ? { events } : {}) };
   return prose && !cjk.length ? sentence(p) : p;
 }
 
@@ -1314,6 +1420,8 @@ export function keysOf(p: Plan): string[] {
   for (const phrase of p.phrases ?? []) keys.add('=' + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
+  for (const name of p.events?.events ?? []) for (const w of name.split('.')) keys.add(stem(w));
+  if (p.events?.events.length) keys.add('ambient');
   return [...keys];
 }
 
@@ -1412,7 +1520,40 @@ function sentenceScore(s: Scored, identity: number, fit: number, own: number, q:
   s.order = own * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
 }
 
+/** The weight a declared event or category has in the postings; a word in a title or find phrase weighs more. */
+const EVENT_WEIGHT = 6;
+
+/** Effects that answer one of these events, each with a posting value: every word of the event's name finds it. */
+function answering(events: readonly string[], lookup: Lookup, effects: number): Map<number, number> {
+  const out = new Map<number, number>();
+  // Background scenery often lists an event it can accompany, but it is not the answer to a moment.
+  const scenery = new Set<number>();
+  const ambient = lookup.get('ambient') ?? [];
+  for (let i = 0; i + 1 < ambient.length; i += 2) if (Math.floor(ambient[i + 1]! / PRIOR_SCALE) >= 10) scenery.add(ambient[i]!);
+  for (const name of events) {
+    let both: Map<number, number> | undefined;
+    for (const word of name.split('.')) {
+      const list = lookup.get(stem(word)) ?? [];
+      const next = new Map<number, number>();
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        const ord = list[i]!;
+        if (ord < effects && Math.floor(list[i + 1]! / PRIOR_SCALE) >= EVENT_WEIGHT && (!both || both.has(ord))) next.set(ord, list[i + 1]!);
+      }
+      both = next;
+    }
+    for (const [ord, value] of both ?? []) if (!scenery.has(ord)) out.set(ord, value);
+  }
+  return out;
+}
+
 function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Ranking {
+  // Events only help where the words alone found nothing sure: a confident answer is never reordered.
+  if (p.events) {
+    const { events: _named, ...wordsOnly } = p;
+    const plain = scoring(wordsOnly, lookup, effects, priors);
+    const sure = (s: Scored) => (s.ord < effects ? s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2 : s.pq) >= WEAK_P;
+    if (plain.top.some(sure)) return plain;
+  }
   const hits: Ranking['hits'] = [];
   const matched = new Map<number, number>();
   const total = new Map<number, number>();
@@ -1437,7 +1578,8 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
       if (ord < effects && Math.floor(list[i + 1]! / PRIOR_SCALE) === 10) excluded.add(ord);
     }
   }
-  for (const { alts, optional } of p.tokens) {
+  const declared = p.events && answering(p.events.events, lookup, effects);
+  for (const { token, alts, optional } of p.tokens) {
     const a = new Map<number, number>();
     const b = new Map<number, number>();
     const s = new Map<number, number>();
@@ -1457,6 +1599,10 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     }
     for (const [ord, v] of b) if (!a.has(ord)) a.set(ord, v);
     for (const [ord, v] of s) into(a, ord, v);
+    // The word that named an event also finds what declares that event, as the event's own name would.
+    if (declared && p.events!.said.includes(token)) {
+      for (const [ord, value] of declared) { note(ord, value); into(a, ord, EVENT_WEIGHT); }
+    }
     hits.push(a);
     for (const [ord, v] of a) {
       if (v <= 0) continue;
@@ -2034,6 +2180,17 @@ function stages(query: string, o: FindOptions, standard: Plan, themes: readonly 
   return { chain, ...split, plans, orders: new Map<Match, Order>() };
 }
 
+/**
+ * The words that choose the effect, and their plan. All the query's words still style the play, so the look clauses
+ * after an event ("coin pickup, soft gold") give colours and manner without being searched.
+ */
+function read(query: string, o: FindOptions, themes: readonly string[] = []): [string, Plan] {
+  const clause = o.lang && !/^en(?:-|$)/i.test(o.lang) ? undefined : eventClause(query, themes);
+  const standard = plan(clause ?? query, themes);
+  if (clause !== undefined) standard.all = words(phraseOf(query));
+  return [clause ?? query, standard];
+}
+
 // A relative distance describes where to play the effect, not a request for footsteps.
 function partPlan(q: string, chain: boolean, themes: readonly string[] = []): Plan {
   return clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, '').trim(), themes);
@@ -2139,7 +2296,8 @@ function compoundAnswer(request: Stages, whole: Match[], parts: Match[][], theme
  * with the same options is listed at its better place). Never empty while there is an effect: the nearest kind's lead.
  */
 export function rank(rows: readonly FindRow[], query: string, o: RankOptions = {}): Match[] {
-  const standard = plan(query, o.themes);
+  const [subject, standard] = read(query, o, o.themes);
+  query = subject;
   const request = stages(query, o, standard, o.themes);
   const whole = rankSingle(rows, query, o, standard, request?.orders);
   if (!request || !whole.length || whole[0]?.lang) return withFirstElement(whole);
@@ -2588,7 +2746,8 @@ async function readFit(store: FindStore): Promise<FitTable | undefined> {
  * Gives exactly what rank() gives over the same rows and input with prefix: false. A failed required fetch rejects.
  */
 export async function findIndexed(query: string, store: FindStore, o: FindOptions = {}): Promise<Match[]> {
-  const standard = plan(query, store.manifest.themes);
+  const [subject, standard] = read(query, o, store.manifest.themes);
+  query = subject;
   const request = stages(query, o, standard, store.manifest.themes);
   if (!request) return withFirstElement(await indexedSingle(query, store, o, standard));
   // The full query and its clauses share buckets, dictionary slices, fit table and effect pages.
@@ -2816,11 +2975,13 @@ const optionCode = (options: PlainStyle, three: boolean): string[] => Object.ent
  * --code` and the docs print. A pair plays as one combination through fx.compose. With a profile include the
  * setup too: the profile belongs on the host, not the play. Supply canvas, x and y, and use a fresh player name.
  * For three.js supply scene, camera, THREE, mountThree, neon, EFFECTS, x, y and z; install ALL_THEMES/ELEMENTS as needed.
+ * `setup` replaces that mount text with the caller's own statements, which must define `fx`; '' gives the play alone.
  */
-export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas'): string {
+export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas', setup?: string): string {
   const three = host === 'three';
-  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
+  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
     : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
+  const before = setup === undefined ? mount : setup && `${setup.replace(/\n$/, '')}\n`;
   const place = three ? ['x', 'y', 'z'] : ['x', 'y'];
   if (match.target) {
     const angle = match.options.rotation;
@@ -2837,7 +2998,7 @@ export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'ta
         ? [s.at === 'target' ? 'x: x + 3' : 'x', s.placement === 'floor' ? 'y: 0' : 'y', 'z'] : [];
       return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(', ')} }`;
     });
-    return `${setup}${fx}.${match.chain ? 'sequence' : 'compose'}([${steps.join(', ')}], { ${place.join(', ')} });`;
+    return `${before}${fx}.${match.chain ? 'sequence' : 'compose'}([${steps.join(', ')}], { ${place.join(', ')} });`;
   }
-  return `${setup}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
+  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
 }

@@ -179,6 +179,7 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
         h = Math.max(1, Math.round(fh * ratio));
         viewProj = ortho2d(fw, fh);
       }
+      measure(vfx, w, h, camera ?? { a: w / Math.max(1, width!), b: 0, c: 0, d: h / Math.max(1, height!) });
       if (canvas.width < w) canvas.width = w;
       if (canvas.height < h) canvas.height = h;
       const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / Math.max(1, ctx.canvas.width), h / Math.max(1, ctx.canvas.height)) : undefined;
@@ -248,6 +249,15 @@ function copy(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   }
 }
 
+/**
+ * profile.maxCover: the bridge learns the canvas, and the camera's zoom with it, only when it draws. Plays made before
+ * the first draw are capped there, before they are first seen.
+ */
+function measure(vfx: Vfx, width: number, height: number, t: { a: number; b: number; c: number; d: number }): void {
+  const short = Math.min(width, height) / Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
+  vfx.measureScreen?.(() => short);
+}
+
 function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof createLightMap>): Canvas2dBridge {
   const renderer = createCanvas2dRenderer(canvas);
   let pass: ReturnType<typeof createCanvasLightPass> | undefined;
@@ -266,6 +276,7 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
       const w = Math.max(1, fixed ? Math.round(fw * pixelRatio) : ctx.canvas.width);
       const h = Math.max(1, fixed ? Math.round(fh * pixelRatio) : ctx.canvas.height);
       const camera = () => fixed ? new DOMMatrix().scale(w / fw, h / fh) : ctx.getTransform();
+      measure(vfx, w, h, camera());
       const measured = vfx.needsBackdrop ? camera() : null;
       const frame = measured
         ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), measured, Math.max(1, ctx.canvas.width), Math.max(1, ctx.canvas.height)) })

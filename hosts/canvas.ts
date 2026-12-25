@@ -129,6 +129,8 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
   // Effects added later (vfx.add) are warmed as they are added.
   const vfx = warmAdded(createVfx({ unit: 48, ...options, lights: options.lights || options.sixWay === true || options.quality === 'best', budget: { ...options.budget, frameMs: undefined }, yDown: true, sceneImage: options.scene !== undefined }),
     (added) => renderer.warm(flatWarm(warmList({ ...options, effects: added, sceneImage: options.scene !== undefined }, options.warm))));
+  // One game unit is one CSS pixel here, so the screen's size is the canvas's (profile.maxCover).
+  vfx.measureScreen?.(() => Math.min(cssW, cssH));
   const warmed = renderer.warm(flatWarm(warmList({ ...options, sceneImage: options.scene !== undefined }, options.warm)));
   // The light path's own programs are built now too, not in the first frame that asks for it.
   const hdr = options.hdr ?? options.theme.hdr ?? 0;

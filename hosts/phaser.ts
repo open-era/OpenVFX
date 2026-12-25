@@ -102,6 +102,7 @@ function fromFields(c: PhaserCameraLike): PhaserMatrixLike {
   return { a, b, c: cc, d, e: tx - a * ox - cc * oy, f: ty - b * ox - d * oy };
 }
 
+// profile.maxCover comes from the overlay, at the camera's zoom as last drawn: before the first render that zoom is 1.
 export function mountPhaser(game: PhaserGameLike, options: PhaserHostOptions): PhaserHost {
   const { camera, autoUpdate, ...rest } = options;
   const overlay = mountGameOverlay(game.canvas, { ...rest, screen: () => ({ width: game.scale.width, height: game.scale.height }) });
