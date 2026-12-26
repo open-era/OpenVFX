@@ -35,7 +35,8 @@ import { parseColor } from '../core/style.ts';
 import type { Color, VfxOptions } from '../core/types.ts';
 import { createGl2Renderer, createSceneTexture, hasWarp, ortho2d } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
-import { liveAssets } from './lib/live-assets.ts';
+import { liveAssets, livePath } from './lib/live-assets.ts';
+import { installedPaths } from './lib/path-data.ts';
 import { flatWarm, hostQuality, visibility, type Quality, type QualityOptions, type QualityLevel } from './lib/quality.ts';
 import { frameClock } from './lib/clock.ts';
 import { inView, luma } from './lib/backdrop-probe.ts';
@@ -55,10 +56,14 @@ export interface CanvasHost {
   canvas: HTMLCanvasElement | OffscreenCanvas;
   /** Match the drawing buffer to the canvas's CSS size. Call when the layout changes. */
   resize(cssWidth?: number, cssHeight?: number, pixelRatio?: number): void;
+  /** Advance the clock by `dt` seconds unless `paused` is true. Sounds, camera feel and signals fire here. */
+  update(dt: number): void;
   /** Clear to transparent (or fill with `background`) and draw the current frame. */
   render(): void;
   /** Run update + render every animation frame. Returns a function that stops it. */
   start(): () => void;
+  /** Stop the automatic animation loop started by `start()`. Safe to call when not running. */
+  stop(): void;
   /**
    * Done when the shader programs the effects can need are built, so that no first play holds a frame up. The host
    * starts on them as it is mounted; effects can be played before it is done, and then build what they need at once.
@@ -123,7 +128,10 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }) as WebGL2RenderingContext | null;
   if (!gl) throw new Error('OpenVFX needs WebGL2, which this browser or device does not provide.');
   const renderer = createGl2Renderer(gl);
-  const quality = hostQuality(options), assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }])), visible = visibility(canvas);
+  const quality = hostQuality(options),
+    assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
+      (name, dir) => options.paths !== undefined || installedPaths.includes(name) ? livePath(name, dir) : undefined),
+    visible = visibility(canvas);
   const scene = createSceneTexture(gl);
   const backdrop = textureProbe(gl);
   // Effects added later (vfx.add) are warmed as they are added.
@@ -183,9 +191,12 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
       if (canvas.width !== bw) canvas.width = bw;
       if (canvas.height !== bh) canvas.height = bh;
     },
+    update(dt) {
+      if (clock.disposed || host.paused) return;
+      vfx.update(dt);
+    },
     render() {
-      if (host.paused || !visible.visible) return;
-      if (clock.disposed) return;
+      if (!visible.visible || clock.disposed) return;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       const picture = typeof back === 'function' ? back() : null;
@@ -201,9 +212,10 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
         : inView(backdrop.sample(vfx, () => picture ?? (sampled = options.scene === back ? null : options.scene?.() ?? null), filled), viewProj);
       quality.sample(Math.min(cssW, cssH));
       const [, sheetLightLimit] = quality.grant(0, quality.lights);
+      const pathDir = options.paths !== undefined ? quality.paths : (installedPaths.length > 0 && quality.paths);
       const frame = vfx.frame(undefined, false, { probe: probe ?? undefined, sheetLightLimit, fieldScale: quality.limits[4],
-        deferSpatial: assets.pending && (quality.spatial || !!quality.paths), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!quality.paths });
-      quality.spend(0, assets.prepare(frame, quality.sixWay, quality.paths, quality.upload));
+        deferSpatial: assets.pending && (quality.spatial || !!pathDir), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!pathDir });
+      quality.spend(0, assets.prepare(frame, quality.sixWay, pathDir, quality.upload));
       const warp = options.scene !== undefined && hasWarp(frame);
       // The background's picture is the scene's too when both come from one function: it is not uploaded twice.
       const source = warp && !(filled && options.scene === back) ? (sampled === undefined ? options.scene?.() ?? null : sampled) : null;
@@ -214,6 +226,7 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
       });
     },
     start: clock.start,
+    stop: clock.stop,
     dispose() {
       if (clock.disposed) return;
       visible.dispose();

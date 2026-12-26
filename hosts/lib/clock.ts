@@ -66,6 +66,9 @@ export function frameClock(tick: (dt: number) => void, shared = false) {
       active = stop;
       return stop;
     },
+    stop() {
+      active?.();
+    },
     dispose() {
       disposed = true;
       active?.();

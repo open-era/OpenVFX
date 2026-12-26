@@ -209,15 +209,15 @@ function onLightRoles(theme: string, roles: Partial<Record<Role, string>>): Part
 const pairs = (o: object): string => Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`).join(', ');
 const literal = (o: object): string => `{ ${pairs(o)} }`;
 
+export type MountEngine = 'canvas' | 'canvas2d' | 'webgl' | 'three' | 'phaser' | 'pixi';
+
 /**
- * The statement(s) that mount a player dressed for this look, defining `host` and `fx`. 'canvas' uses the prebuilt
- * global (supply canvas); 'three' the module names (supply THREE, scene, camera, mountThree, the theme and EFFECTS),
- * as playCode does.
+ * The statement(s) that mount a player dressed for this look, defining `host` and `fx` using the classic `OpenVFX`
+ * global for the target engine (`canvas2d`, `webgl`, `three`, `phaser`, `pixi`, or `'canvas'` alias for `'webgl'`).
  */
-export function mountCode(look?: GameLook, host: 'canvas' | 'three' = 'canvas'): string {
-  const three = host === 'three';
+export function mountCode(look?: GameLook, host: MountEngine = 'canvas'): string {
   const id = look && has(THEMES, look.theme) ? look.theme : 'neon';
-  const name = three ? id : `OpenVFX.${id}`;
+  const name = `OpenVFX.${id}`;
   const lines: string[] = [];
   if (!look) lines.push("// Neon is only a placeholder: describe your game's look (art style, colours, mood) and use the theme that fits it.");
   // Only known roles, valid colours and finite numbers reach the code.
@@ -237,10 +237,28 @@ export function mountCode(look?: GameLook, host: 'canvas' | 'three' = 'canvas'):
     const v = look?.style?.[key];
     if (typeof v === 'number' && Number.isFinite(v)) style[key] = Math.min(1.2, Math.max(0, v));
   }
-  const options = [theme, `effects: ${three ? '' : 'OpenVFX.'}EFFECTS`, `profile: ${literal(profile)}`,
+  const options = [theme, 'effects: OpenVFX.EFFECTS', `profile: ${literal(profile)}`,
     ...(Object.keys(style).length ? [`styles: { '*': ${literal(style)} }`] : [])];
-  lines.push(three ? `const host = mountThree(THREE, { scene, camera, ${options.join(', ')} });` : `const host = OpenVFX.mountCanvas(canvas, { ${options.join(', ')} });`);
-  lines.push(three ? '// Each frame, before renderer.render(scene, camera): host.update(dt);' : 'host.start();', 'const fx = host.vfx;');
+  const opts = options.join(', ');
+  if (host === 'three') {
+    lines.push(`const host = OpenVFX.mountThree(THREE, { scene, camera, webgl: renderer, ${opts} });`);
+    lines.push('// Each frame, before renderer.render(scene, camera): host.update(dt);');
+  } else if (host === 'canvas2d') {
+    lines.push(`const host = OpenVFX.mountCanvas2D(ctx, { ${opts} });`);
+    lines.push('// Each frame: host.update(dt); drawWorld(ctx); host.render(); drawHud(ctx);');
+    lines.push('// Or float over an existing canvas without touching ctx: OpenVFX.mountGameOverlay(gameCanvas, { ... });');
+  } else if (host === 'phaser') {
+    lines.push(`const host = OpenVFX.mountPhaser(this.game, { camera: () => this.cameras.main, ${opts} });`);
+    lines.push('// Phaser drives updates and draws automatically; set host.paused = true to pause.');
+  } else if (host === 'pixi') {
+    lines.push(`const host = OpenVFX.mountPixi(app, { world: () => world, ${opts} });`);
+    lines.push('// Pixi ticker drives updates and draws automatically; set host.paused = true to pause.');
+  } else {
+    lines.push(`const host = OpenVFX.mountCanvas(canvas, { ${opts} });`);
+    lines.push('host.start(); // own game loop: omit start() and call host.update(dt); host.render(); each frame');
+    lines.push('// To draw over an existing game canvas, use OpenVFX.mountGameOverlay(gameCanvas, { ... }) instead.');
+  }
+  lines.push('const fx = host.vfx;');
   return lines.join('\n');
 }
 

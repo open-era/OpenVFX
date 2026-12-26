@@ -3,7 +3,6 @@ import { reducedLights, type Frame, type VolumeItem } from '../../core/frame.ts'
 import type { ThreeLib, ThreeRendererOptions } from './renderer.ts';
 import { MARK_FLOATS, pictureUv } from '../../core/glsl.ts';
 import { NO_PANEL, SHEET_FLOATS, sheetUniforms } from '../../core/sheet-uniforms.ts';
-import { VOLUME_SHEETS } from '../../core/volume.ts';
 import type { Picture } from '../../core/types.ts';
 import { volumeCache } from './volume-cache.ts';
 import { vertex, march, composite } from './volume-shader.ts';
@@ -15,9 +14,7 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   pictureTexture: (pic: Picture) => { texture: T.Texture; size: readonly [number, number] } | null) {
   if (!lib.WebGLRenderTarget || !lib.Data3DTexture || !lib.Scene || !lib.RedFormat || !lib.RepeatWrapping) return null;
   const three = lib as ThreeLib & VolumeLib;
-  const sequences = volumeCache(three, typeof options.volumes === 'object' ? options.volumes : {
-    sequences: Object.fromEntries(VOLUME_SHEETS.map(name => [name, `./vfx/sheets/volumes/${name}.json`])),
-  });
+  const sequences = typeof options.volumes === 'object' ? volumeCache(three, options.volumes) : null;
   // Pack three offset copies for a single trilinear displacement lookup. Red
   // retains the original sequence used by explicitly authored volumes.
   const bytes = new Uint8Array(4 * 32 ** 3);
@@ -238,7 +235,7 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       used = 0;
     },
     draw(frame: Frame, item: VolumeItem, camera: T.Camera) {
-      const data = item.sequence ? sequences.get(item.sequence) : undefined;
+      const data = item.sequence ? sequences?.get(item.sequence) : undefined;
       if (stage < 0 || !ready(camera) || (item.sequence && !data)) return null;
       if (data && !uploaded.has(data)) {
         if (options.progressive && !options.progressive.admit()) return null;

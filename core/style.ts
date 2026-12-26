@@ -249,7 +249,9 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     if (pair(s.stretch) && s.stretch[0] > 0 && s.stretch[1] > 0) {
       stretch = [hold((stretch?.[0] ?? 1) * s.stretch[0], 0.1, 10), hold((stretch?.[1] ?? 1) * s.stretch[1], 0.1, 10)];
     }
-    if (s.sounds && typeof s.sounds === 'object') {
+    if (s.sounds === false) {
+      volume = 0;
+    } else if (s.sounds && typeof s.sounds === 'object') {
       for (const from of Object.keys(s.sounds) as SoundName[]) {
         const to = s.sounds[from];
         if (!SOUND_NAMES.includes(from)) continue;

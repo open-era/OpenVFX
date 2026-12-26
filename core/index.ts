@@ -5,4 +5,4 @@ export { FIND_FORMAT, findIndexed, liveId, playCode, playOptions, rank, splitQue
 export type { FindManifest, FindRow, FindStore, Level, LinkRow, Match, MatchStep } from './find.ts';
 // A game's look in words: the mount code that fits it, and the last touches to a found effect's options. The words
 // function is resolveGameLook here, as resolveLook above is the player's (theme, element, backdrop).
-export { finishOptions, mountCode, resolveLook as resolveGameLook, type EffectFacts, type GameLook } from './look.ts';
+export { finishOptions, mountCode, resolveLook as resolveGameLook, type EffectFacts, type GameLook, type MountEngine } from './look.ts';

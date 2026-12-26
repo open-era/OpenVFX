@@ -324,7 +324,7 @@ export interface OverlayHost {
   readonly canvas: HTMLCanvasElement;
   /** The game canvas (or any element) it covers. */
   readonly target: HTMLElement;
-  /** While true the automatic clock (start(), or an engine adapter's) does not advance: set it for hit-stop or a pause menu. */
+  /** While true neither update(dt) nor start() advances the clock; render() still draws the frozen frame. */
   paused: boolean;
   /** Follow a 2D camera. */
   setCamera(camera: Camera2d): void;
@@ -332,12 +332,16 @@ export interface OverlayHost {
   setMatrix(m: Affine): void;
   /** Re-read the game canvas's box and the device pixel ratio. render() does this every time. */
   sync(): void;
-  /** Advance the clock by `dt` seconds. Sounds, camera feel and signals fire here. */
+  /** Alias for `sync()`: re-read the target element's box and the device pixel ratio. */
+  resize(): void;
+  /** Advance the clock by `dt` seconds unless `paused` is true. Sounds, camera feel and signals fire here. */
   update(dt: number): void;
   /** Draw the current frame. Call after the game has drawn, so the effects use this frame's camera. */
   render(): void;
   /** Run update + render every animation frame, for games with no hook of their own. Returns a function that stops it. */
   start(): () => void;
+  /** Stop the automatic animation loop started by `start()`. Safe to call when not running. */
+  stop(): void;
   readonly box: OverlayBox;
   /**
    * Resolves when the shaders asked for at mount are built. render() then gives each its first, empty draw, one a
@@ -457,7 +461,11 @@ export function mountGameOverlay(target: HTMLElement, options: OverlayOptions): 
       }
       box.left = o.left; box.top = o.top;
     },
+    resize() {
+      host.sync();
+    },
     update(dt) {
+      if (clock.disposed || host.paused) return;
       vfx.update(dt);
     },
     render() {
@@ -482,6 +490,7 @@ export function mountGameOverlay(target: HTMLElement, options: OverlayOptions): 
       drewLast = frame.items.length > 0;
     },
     start: clock.start,
+    stop: clock.stop,
     dispose() {
       if (clock.disposed) return;
       clock.dispose();

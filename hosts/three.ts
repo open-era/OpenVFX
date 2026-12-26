@@ -86,7 +86,7 @@ export interface ThreeHostOptions extends QualityOptions, WorldOptions, Omit<Vfx
    * 'screen', `groundSquash` (1 = top-down, about 0.45 = side view) flattens ground layers as in the 2D hosts.
    */
   ground?: 'floor' | 'screen';
-  /** Folder of installed base sheets and six-way panels, or false to keep procedural drawings. */
+  /** Folder of installed base sheets and six-way panels (e.g. './vfx/sheets'), or false/omitted to keep procedural drawings. */
   matterSheets?: string | false;
   /**
    * The game's own WebGLRenderer. With it the effects' shaders are built as the host is mounted, and `host.warmed`
@@ -181,9 +181,9 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const quality = hostQuality(options), visible = visibility(webgl?.domElement);
   const reach: Reach = {
     fallback: billow,
-    picture: name => options.matterSheets === false ? undefined : matterPicture(name, options.matterSheets),
+    picture: name => typeof options.matterSheets === 'string' ? matterPicture(name, options.matterSheets) : undefined,
     // Both inferred flights and fields use this lookup. Explicit paths can point outside the install.
-    path: name => options.paths != null || installedPaths.includes(name) ? livePath(name, quality.paths) : undefined,
+    path: name => options.paths !== undefined || installedPaths.includes(name) ? livePath(name, quality.paths) : undefined,
   };
   const capable = !!(THREE.WebGLRenderTarget && THREE.Data3DTexture && THREE.Scene && THREE.RedFormat && THREE.RepeatWrapping)
     && webgl?.capabilities?.isWebGL2 !== false;
@@ -224,7 +224,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const host: ThreeHost = {
     vfx: withObjects(THREE, vfx, depth, webgl, () => host.camera), renderer, camera, warmed,
     get paused() { return paused; },
-    set paused(value) { paused = value; renderer.object.visible = !value && visible.visible; },
+    set paused(value) { paused = Boolean(value); renderer.object.visible = visible.visible; },
     get quality() { return quality.preset; },
     set quality(value) {
       quality.preset = value;
@@ -234,9 +234,9 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
     // Asked for by name, so it is done even where the warm-up at mount was switched off.
     warm: (gl, target, cam) => renderer.warm(programs(warm === false ? true : warm), { webgl: gl, camera: cam ?? host.camera, target }),
     update(dt) {
-      renderer.object.visible = !host.paused && visible.visible;
+      renderer.object.visible = visible.visible;
       if (!renderer.object.visible) return;
-      vfx.update(dt);
+      if (!host.paused) vfx.update(dt);
       host.sync();
     },
     seek(t) {
@@ -244,7 +244,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       host.sync();
     },
     sync() {
-      renderer.object.visible = !host.paused && visible.visible;
+      renderer.object.visible = visible.visible;
       if (!renderer.object.visible) return;
       const canvas = webgl?.domElement;
       const short = canvas ? Math.min(canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height) : Infinity;
@@ -265,7 +265,8 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
         unit(view.groundX, y, -x, 0);
         unit(view.groundY, z*x, z*y, -x*x-y*y);
       }
-      const paths = !!THREE.DataTexture && quality.paths;
+      const pathDir = options.paths !== undefined ? quality.paths : (installedPaths.length > 0 && quality.paths);
+      const paths = !!THREE.DataTexture && pathDir;
       const layout = ground !== 'screen' && quality.preset !== 'lite' && quality.level >= 4 && !quality.initial;
       const projection = surface?.begin();
       const frame = vfx.frame(view, false, {
@@ -276,7 +277,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
         volumeCeiling: remaining, volumeCap, volumeQuality: [steps, divisor], fieldScale, flatParticles: quality.initial || !quality.spatial,
         flatSolids: quality.preset === 'lite',
         spatialRibbons: quality.preset !== 'lite',
-        deferSpatial: assets.pending && (quality.spatial || !!paths), lazyPaths: !!paths, skipPaths: !paths, sheetLightLimit: lamps });
+        deferSpatial: assets.pending && (quality.spatial || !!paths), lazyPaths: !!paths, skipPaths: !(!!THREE.DataTexture && quality.paths), sheetLightLimit: lamps });
       const used = assets.prepare(frame, quality.sixWay || (layout && options.sixWay !== false && options.lights !== false), paths, quality.upload);
       let drawn = 0;
       for (const item of frame.items) if (item.kind === 'volume') {

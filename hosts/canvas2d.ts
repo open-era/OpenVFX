@@ -32,12 +32,14 @@
 //
 // On WebGL2 the shaders are built at the first `bridge.draw`, so a first play does not stutter. `await bridge.warm(fx)`
 // builds them earlier, on a loading screen (docs/WARM-UP.md).
-import { liveAssets } from './lib/live-assets.ts';
+import { liveAssets, livePath } from './lib/live-assets.ts';
+import { installedPaths } from './lib/path-data.ts';
 import { hostQuality, type Quality, type QualityLevel } from './lib/quality.ts';
 import { warmList } from '../core/describe.ts';
 import type { WarmOptions } from '../core/describe.ts';
+import { createVfx } from '../core/player.ts';
 import type { Vfx } from '../core/player.ts';
-import type { EffectDef } from '../core/types.ts';
+import type { EffectDef, VfxOptions } from '../core/types.ts';
 import type { Frame } from '../core/frame.ts';
 import type { LightAmounts, LightMap } from '../render/canvas2d/renderer.ts';
 import { createCanvas2dRenderer, createCanvasLightPass, createLightMap, localLayers } from '../render/canvas2d/renderer.ts';
@@ -49,6 +51,8 @@ import { textureProbe } from './lib/backdrop-texture.ts';
 export interface Canvas2dBridgeOptions {
   /** Accepted for shared configurations. The CPU fallback has no heavy rendering passes. */
   quality?: Quality;
+  /** Optional field path directory, true for installed paths, or false to disable live path fetching. */
+  paths?: boolean | string;
   /** Directory containing the optional field path pairs. */
   pathDirectory?: string;
   /**
@@ -91,6 +95,76 @@ export interface Canvas2dBridge {
   dispose(): void;
 }
 
+export interface Canvas2dHostOptions extends Omit<VfxOptions, 'lights'>, Omit<Canvas2dBridgeOptions, 'lights'> {
+  /** Show effect lights on both the player and the bridge. Default false. */
+  lights?: boolean | LightAmounts;
+}
+
+export interface Canvas2dHost {
+  /** The player: play, cue, sequence, compose and the rest, in the context's coordinates. */
+  readonly vfx: ReturnType<typeof createVfx>;
+  /** The underlying Canvas 2D bridge (WebGL2 with automatic Canvas 2D fallback). */
+  readonly bridge: Canvas2dBridge;
+  /** While true, `update(dt)` does not advance the clock; `render()` still draws the frozen frame. */
+  paused: boolean;
+  /** Advance the clock by `dt` seconds unless `paused` is true. Sounds, camera feel and signals fire here. */
+  update(dt: number): void;
+  /** Draw the current frame into the 2D context under its current transform. */
+  render(): void;
+  /** No-op: the bridge reads the canvas size and transform from `ctx` on every `render()`. */
+  resize(): void;
+  /** No-op: `mountCanvas2D` is driven by the game's own loop. */
+  stop(): void;
+  /** Resolves when the installed effects' shaders are built. Never rejects. */
+  readonly warmed: Promise<WarmReport>;
+  dispose(): void;
+}
+
+/**
+ * One-call host for a Canvas 2D game: wraps `createVfx` (defaulting to `unit: 48`, `yDown: true`, `sceneImage: true`)
+ * and `createCanvas2dBridge`. Call `host.update(dt)` and `host.render()` inside the game's own loop.
+ */
+export function mountCanvas2D(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  options: Canvas2dHostOptions,
+): Canvas2dHost {
+  const { quality, paths, pathDirectory, warm, lights, ...vfxOptions } = options;
+  const bridge = createCanvas2dBridge({ quality, paths, pathDirectory, warm, lights });
+  const vfx = createVfx({
+    ...vfxOptions,
+    unit: vfxOptions.unit ?? 48,
+    yDown: vfxOptions.yDown ?? true,
+    sceneImage: vfxOptions.sceneImage ?? true,
+    lights: Boolean(lights),
+  });
+  const warmed = bridge.warm(vfx);
+  let paused = false;
+  let disposed = false;
+  return {
+    vfx,
+    bridge,
+    get paused() { return paused; },
+    set paused(value) { paused = Boolean(value); },
+    update(dt) {
+      if (disposed || paused) return;
+      vfx.update(dt);
+    },
+    render() {
+      if (disposed) return;
+      bridge.draw(ctx, vfx);
+    },
+    resize() {},
+    stop() {},
+    get warmed() { return warmed; },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      vfx.clear();
+      bridge.dispose();
+    },
+  };
+}
+
 export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canvas2dBridge {
   const canvas = document.createElement('canvas');
   let gl: WebGL2RenderingContext | null;
@@ -104,8 +178,9 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   if (!gl) return fallbackBridge(canvas, field);
   if (gl.isContextLost()) return fallbackBridge(document.createElement('canvas'), field);
   const renderer = createGl2Renderer(gl);
-  const quality = hostQuality({ quality: options.quality ?? 'lite', lights: !!options.lights });
-  const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]));
+  const quality = hostQuality({ quality: options.quality ?? 'lite', lights: !!options.lights, paths: options.paths ?? options.pathDirectory });
+  const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
+    (name, dir) => (options.paths !== undefined || options.pathDirectory !== undefined || installedPaths.includes(name)) ? livePath(name, dir) : undefined);
   let disposed = false;
   const scene = createSceneTexture(gl);
   let pass: ReturnType<typeof createGlLightPass> | undefined;
@@ -185,10 +260,11 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
       const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / Math.max(1, ctx.canvas.width), h / Math.max(1, ctx.canvas.height)) : undefined;
       quality.sample(Math.min(w, h) / ratio);
       const [, lamps] = quality.grant(0, quality.lights);
+      const pathDir = options.paths !== undefined ? quality.paths : (options.pathDirectory ?? (installedPaths.length > 0 && quality.paths));
       const frame = options.quality === undefined ? vfx.frame(undefined, false, { probe }) : vfx.frame(undefined, false, {
-        probe, sheetLightLimit: lamps, deferSpatial: assets.pending && (quality.spatial || !!quality.paths), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!quality.paths, fieldScale: quality.limits[4],
+        probe, sheetLightLimit: lamps, deferSpatial: assets.pending && (quality.spatial || !!pathDir), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!pathDir, fieldScale: quality.limits[4],
       });
-      if (options.quality !== undefined) quality.spend(0, assets.prepare(frame, quality.sixWay, quality.paths && (options.pathDirectory ?? true), quality.upload));
+      if (options.quality !== undefined) quality.spend(0, assets.prepare(frame, quality.sixWay, pathDir, quality.upload));
       // The game's own canvas is the scene. It is the size of the target, so screen positions line up one to one.
       const same = ctx.canvas.width === w && ctx.canvas.height === h;
       const map = field?.(frame.lights, vfx.options, camera ?? {

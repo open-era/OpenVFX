@@ -799,9 +799,9 @@ export interface Styling {
    * Play something else in place of a sound it makes: another built-in sound, none, the game's own audio, or a
    * callback: { explosion: 'thunder', whoosh: false, hit: { url: '/sfx/clang.ogg' }, coin: (e) => myAudio.play(e) }.
    * A callback is called in place of the host's sound, so it needs no sound host; a loop it starts is still ended
-   * through `on.soundStop`.
+   * through `on.soundStop`. Pass `false` to silence every sound (the same as `volume: 0`).
    */
-  sounds?: Partial<Record<SoundName, SoundSwap>>;
+  sounds?: false | Partial<Record<SoundName, SoundSwap>>;
   /** Multiplies its camera shake; 0 for none. Held to 0..4. Default 1. */
   shake?: number;
   /** Multiplies its camera zoom punch; 0 for none. Held to 0..4. Default 1. */
