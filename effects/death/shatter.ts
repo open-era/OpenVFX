@@ -9,8 +9,10 @@ type Params = 'size' | 'shards' | 'shardSize' | 'throw' | 'bounce' | 'crackTime'
 interface Shard {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   rot: number;
   spin: number;
   size: number;
@@ -21,6 +23,7 @@ interface Shard {
   bounceFlash: number;
   bounceX: number;
   bounceY: number;
+  bounceZ: number;
   phase: number;
   role: Role;
   rand: number;
@@ -94,13 +97,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringSize = 1.45 * S * Math.sqrt(fx.p.throw) * k;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'shock', at: crackTime, dur: ringDur, size: ringSize,
+      name: 'shock', at: crackTime, dur: ringDur, size: ringSize, facing: [0.45, 0.25, 0.85],
       color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.26, 0.94, ease.outCubic), width: ramp(0.14, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'shock', at: crackTime, dur: ringDur, size: ringSize,
+      name: 'shock', at: crackTime, dur: ringDur, size: ringSize, facing: [0.45, 0.25, 0.85],
       color: 'accent', color2: 'core', alpha: fall(0.18, ease.out), glow: 0.5,
       p: { radius: ramp(0.24, 0.94, ease.outCubic), width: ramp(0.13, 0.02, ease.out), bloom: 0.65 },
     });
@@ -136,20 +139,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const nx = side * (0.2 + 0.8 * Math.sqrt(rng.next())) * maxW;
         const x = nx * bodyQuad;
         const y = ny * bodyQuad;
-        // Outward fan from the body centre plus a crisp upward lift so shards fly outward and up, then arc onto the floor.
+        const z = rng.range(-0.42, 0.42) * maxW * bodyQuad;
+        // Outward fan from the body centre plus a crisp upward lift so shards fly outward and up in 3D, then arc onto the floor.
         const outAng = Math.atan2(y + 0.12 * S, x + side * 0.08 * S);
         const spd = rng.range(1.9, 4.4) * throwMul * S;
-        const vx = Math.cos(outAng) * spd * rng.range(0.82, 1.2);
+        const depthTilt = rng.range(-0.68, 0.68);
+        const radial = spd * rng.range(0.82, 1.2);
+        const vx = Math.cos(outAng) * Math.cos(depthTilt) * radial;
         const vy = Math.max(0.6 * throwMul * S, Math.sin(outAng) * spd * 0.35 + rng.range(1.1, 3.0) * throwMul * S);
+        const vz = Math.sin(depthTilt) * radial;
         const life = rng.range(0.76, 0.94) * remain;
         const sz = rng.range(0.095, 0.175) * shardScale;
         const aspect = rng.range(1.4, 2.45);
         const spin = calm ? rng.range(-2.4, 2.4) : rng.sign() * rng.range(6.5, 15.5);
         const role = roles[i % roles.length] ?? 'primary';
         s.shards.push({
-          x, y,
-          vx, vy, rot: rng.angle(), spin, size: sz, aspect,
-          age: 0, life, bounces: 0, bounceFlash: 0, bounceX: x, bounceY: floorY, phase: rng.angle(), role, rand: rng.next(),
+          x, y, z,
+          vx, vy, vz, rot: rng.angle(), spin, size: sz, aspect,
+          age: 0, life, bounces: 0, bounceFlash: 0, bounceX: x, bounceY: floorY, bounceZ: z, phase: rng.angle(), role, rand: rng.next(),
         });
       }
     }
@@ -174,8 +181,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         p.vy -= g * dt;
         p.vx *= hDrag;
         p.vy *= vDrag;
+        p.vz *= hDrag;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        p.z += p.vz * dt;
         p.rot += p.spin * dt;
 
         if (bounceActive && p.y <= activeFloorY) {
@@ -185,13 +194,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
             p.bounceFlash = 1;
             p.bounceX = p.x;
             p.bounceY = activeFloorY;
+            p.bounceZ = p.z;
             if (activeBounce > 0.02) {
               p.vy = Math.abs(p.vy) * activeBounce * rng.range(0.84, 1.16);
               p.vx *= Math.max(0.1, 1 - 0.5 * activeFriction);
+              p.vz *= Math.max(0.1, 1 - 0.5 * activeFriction);
               p.spin = -p.spin * 0.55;
             } else {
               p.vy = 0;
               p.vx *= Math.max(0.05, 1 - 0.85 * activeFriction);
+              p.vz *= Math.max(0.05, 1 - 0.85 * activeFriction);
               p.spin *= 0.15;
             }
           } else {
@@ -199,6 +211,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             p.bounces = 2;
             p.vy = 0;
             p.vx *= Math.exp(-(4 + 6 * activeFriction) * dt);
+            p.vz *= Math.exp(-(4 + 6 * activeFriction) * dt);
             p.spin *= Math.exp(-9 * dt);
           }
         }
@@ -223,13 +236,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const sz = p.size * grow * shrink * (1 + 0.16 * glint);
           if (sz > 0.004) {
             pen.mark({
-              x: p.x, y: p.y, size: sz, aspect: p.aspect, rot: p.rot,
+              x: p.x, y: p.y, z: p.z, size: sz, aspect: p.aspect, rot: p.rot,
               sprite: 'shard', color, alpha: 1, glow: hot ? 0.45 : 0.08, rand: p.rand,
             });
             // Crisp floor-bounce catch-light glint at the impact point on the floor line.
             if (p.bounceFlash > 0.22 && u < 0.88) {
               pen.mark({
-                x: p.bounceX, y: p.bounceY, size: p.size * 0.75 * p.bounceFlash, aspect: 1, rot: 0,
+                x: p.bounceX, y: p.bounceY, z: p.bounceZ, size: p.size * 0.75 * p.bounceFlash, aspect: 1, rot: 0,
                 sprite: 'flare', color: 'core', alpha: 1, glow: 0.4, rand: p.rand,
               });
             }
@@ -239,26 +252,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const sz = p.size * (1 - 0.18 * u);
           if (alpha > 0.004) {
             pen.mark({
-              x: p.x, y: p.y, size: sz, aspect: p.aspect, rot: p.rot,
+              x: p.x, y: p.y, z: p.z, size: sz, aspect: p.aspect, rot: p.rot,
               sprite: 'shard', color, alpha, glow: hot ? 0.85 : 0.32, rand: p.rand,
             });
             // Inner bright specular facet highlight when a facet catches the light.
             if (glint > 0.25) {
               pen.mark({
-                x: p.x, y: p.y, size: sz * 0.5, aspect: p.aspect * 0.9, rot: p.rot,
+                x: p.x, y: p.y, z: p.z, size: sz * 0.5, aspect: p.aspect * 0.9, rot: p.rot,
                 sprite: 'shard', color: 'core', alpha: alpha * glint * 0.75, glow: 0.85, rand: p.rand,
               });
             }
             if (glint > 0.62 && u < 0.88) {
               pen.mark({
-                x: p.x, y: p.y, size: sz * 1.25, aspect: 1, rot: p.rot * 0.4,
+                x: p.x, y: p.y, z: p.z, size: sz * 1.25, aspect: 1, rot: p.rot * 0.4,
                 sprite: 'flare', color: 'core', alpha: alpha * glint * 0.9, glow: 1, rand: p.rand,
               });
             }
             // Floor-bounce catch-light spark marking the floor line when each shard bounces.
             if (p.bounceFlash > 0.1 && u < 0.9) {
               pen.mark({
-                x: p.bounceX, y: p.bounceY, size: sz * 1.05 * p.bounceFlash, aspect: 1, rot: 0,
+                x: p.bounceX, y: p.bounceY, z: p.bounceZ, size: sz * 1.05 * p.bounceFlash, aspect: 1, rot: 0,
                 sprite: 'flare', color: 'core', alpha: p.bounceFlash * 0.9, glow: 1, rand: p.rand,
               });
             }
@@ -270,19 +283,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.sim<ShardState>({ name: 'shards', at: crackTime, init, step, draw });
 
-  // ---- 5. Fast splinter sparks and specular glints spraying off the shatter break.
+  // ---- 5. Fast splinter sparks and specular glints spraying off the shatter break in 3D.
   fx.sprites({
     name: 'glints', at: crackTime, sprite: 'spark', count: Math.round(fx.p.shards * 0.42) * k, emit: 0.025,
     life: [0.15, 0.28], from: { shape: 'box', w: 0.85 * S, h: 1.15 * S },
     speed: calm ? [1.2 * S, 2.4 * S] : [3.8 * S * fx.p.throw, 7.2 * S * fx.p.throw],
     drag: 5.2, gravity: 5 * S, size: [0.05 * S, 0.08 * S], aspect: [2.2, 4.2],
     sizeOver: fall(0.25), alphaOver: fall(0.4), color: ['accent', 'primary', 'core'], glow: 0.65,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.3 * S * Math.min(1.2, fx.p.throw) * ease.out(p.u),
   });
   fx.sprites({
     name: 'glints', at: crackTime + 0.01, sprite: 'flare', count: Math.round(5 + fx.p.shards * 0.14) * k, emit: 0.06,
     life: [0.16, 0.3], from: { shape: 'box', w: 0.95 * S, h: 1.25 * S },
     speed: [0.4 * S, 1.5 * S], drag: 3.5, size: [0.08 * S, 0.145 * S],
     sizeOver: bump(0.25), spin: calm ? 0 : [-4, 4], color: ['accent', 'core'], glow: 0.75,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.2 * S * (0.3 + 0.7 * p.u),
   });
 
   // ---- 6. Cold puff of motes hanging at the centre after the shatter.
@@ -306,6 +321,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.048 * S, 0.088 * S], sizeOver: keys([0, 0.25], [0.14, 1], [0.76, 0.82], [1, 0]),
       alphaOver: fade(0.08, 0.36), wobble: { amp: 0.09 * S, freq: 1.9 },
       color: ['primary', 'secondary', 'accent'], glow: 0.45,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.35 * S * (0.35 + 0.65 * p.u),
     });
   }
 
@@ -339,8 +355,8 @@ export default defineEffect({
   duration: 1,
   extent: 2.4,
   center: [0, 0.1],
-  // Combined extremes (size 2, throw 1.7, shardSize 1.8, floor 1.5): shards reach ~5.5 units out.
-  extentMax: 5.8,
+  // Combined extremes (size 2, throw 1.7, shardSize 1.8, floor 1.5): shards reach ~6.4 units single-param, ~7.8 together.
+  extentMax: 6.6,
   elemental: true,
   params: {
     size: { default: 1, min: 0.5, max: 2, about: 'Overall size of the shattering body and burst in units; 1 suits a character one unit wide.' },

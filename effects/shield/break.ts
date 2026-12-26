@@ -88,7 +88,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'ring', at: snapAt, dur: 0.22,
-      size: ringQuad,
+      size: ringQuad, facing: 'upright', pos: [0, 0, 0.08 * R],
       color: 'secondary', color2: 'accent', glow: 0,
       p: {
         radius: ramp(startFrac, endFrac, ease.outCubic),
@@ -98,7 +98,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'ring', at: snapAt, dur: 0.25,
-      size: ringQuad,
+      size: ringQuad, facing: 'upright', pos: [0, 0, 0.08 * R],
       color: 'secondary', color2: 'accent', glow: 0.95,
       alpha: keys([0, 0.96], [0.35, 0.82], [1, 0]),
       p: {
@@ -120,11 +120,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const rimCount = totalShards * 0.45;
   const faceCount = totalShards * 0.55;
 
-  // Curved outer dome shards from the rim.
+  // Curved outer dome shards from the rim, bursting out across a full 3D sphere.
   fx.sprites({
     name: 'shards', sprite: 'petal', at: snapAt, count: rimCount, emit: 0.02,
     life: shardLife,
     from: { shape: 'ring', r: R * 0.92 },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * (R * 0.72 + topSpeed * 0.16 * p.u),
     speed: [topSpeed * 0.52, topSpeed * 1.02], drag: 2.2, gravity: grav,
     size: [0.145 * sz, 0.23 * sz], aspect: [1.65, 2.4],
     rot: [0, TAU], spin: calm ? [-2.5, 2.5] : [-12, 12],
@@ -134,11 +135,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
     each: calm ? undefined : tumble,
   });
 
-  // Sharp angular glass shards from across the dome face.
+  // Sharp angular glass shards from across the dome face, scattering through depth.
   fx.sprites({
     name: 'shards', sprite: 'shard', at: snapAt, count: faceCount, emit: 0.025,
     life: shardLife,
     from: { shape: 'disc', r: R * 0.85 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 2 * (R * 0.85 + topSpeed * 0.18 * p.u),
     speed: [topSpeed * 0.35, topSpeed * 0.9], drag: 2.3, gravity: grav,
     size: [0.14 * sz, 0.22 * sz], aspect: [1.35, 2.15],
     rot: [0, TAU], spin: calm ? [-2.5, 2.5] : [-14, 14],
@@ -154,6 +156,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'glints', sprite: 'star', at: snapAt + 0.01, count: glintCount, emit: 0.04,
     life: [0.24, Math.max(0.32, 0.62 - snapAt)],
     from: { shape: 'disc', r: R * 0.95 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 2 * (R * 0.8 + topSpeed * 0.14 * p.u),
     speed: [topSpeed * 0.35, topSpeed * 0.85], drag: 2.5, gravity: grav * 0.65,
     size: [0.125 * sz, 0.205 * sz],
     rot: [-0.25, 0.25], spin: calm ? 0 : [-4, 4],
@@ -165,6 +168,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'glints', sprite: 'spark', at: snapAt, count: Math.max(6, Math.round(totalShards * 0.4)), emit: 0.02,
     life: [0.16, 0.32],
     from: { shape: 'ring', r: R * 0.95 },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * (R * 0.78 + topSpeed * 0.16 * p.u),
     speed: [topSpeed * 0.65, topSpeed * 1.2], drag: 4.5, gravity: grav * 0.6,
     size: [0.055, 0.09], aspect: [2.4, 4.4], rot: 'velocity',
     sizeOver: fall(0.35), alphaOver: fall(0.45),

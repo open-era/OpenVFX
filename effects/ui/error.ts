@@ -164,9 +164,11 @@ export default defineEffect({
   id: 'ui.error',
   title: 'Error',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'An action is not allowed, locked or out of resources; play it at the UI control or slot the player tried to use.',
   find: {
-    en: ['ui error', 'denied', 'not allowed', 'invalid action', 'wrong', 'red x', 'buzz', 'locked', 'shake no', 'reject'],
+    en: ['ui error', 'error denied flash', 'denied flash', 'error flash', 'denied', 'not allowed', 'invalid action', 'wrong', 'red x', 'buzz', 'locked', 'shake no', 'reject'],
     zh: ['错误提示', '拒绝', '操作无效', '不可用', '红叉', '禁止操作', '摇晃拒绝', '失败提示'],
   },
   events: ['ui.error'],

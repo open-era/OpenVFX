@@ -21,6 +21,7 @@ import type { MeshSpec } from './mesh.ts';
 import { simLayer } from './sim.ts';
 import type { SimMem } from './sim.ts';
 import { partLook, rampAt, slotsOf, wholeRecolour } from './style.ts';
+import { SLIM_2D } from './target.ts';
 import type { PartMods } from './style.ts';
 import type {
   Curve, EffectDef, FeelSpec, Fx, LayerTiming, LightSpec, Look, MarkShape, Paint, Particle, PostSpec, Rgb,
@@ -293,9 +294,9 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
   const offset = spec.depthOffset;
   // A contact plane is not an emitter. Without real depth, every impact of a weather curtain would land on the
   // line where the camera-facing layer meets the ground. Other effects fall from a point and keep their impacts.
-  const weather = spread === 'weather';
+  const weather = !SLIM_2D && spread === 'weather';
   const flatCurtain = def.category === 'weather' && !spread && !spec.depth;
-  const response = !field && !clock.ground && !spec.orbit && !spec.pull && !weather
+  const response = !SLIM_2D && !field && !clock.ground && !spec.orbit && !spec.pull && !weather
     && (flight || (ay < 0 && !flatCurtain)) && impactFor(spec);
   const spatial = !!flight || (field && spatialField(field));
   // Recorded rebounds are instanced. Stretched streaks and animated pictures need the sprite cursor.
@@ -327,17 +328,17 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
       const pending = run.frame.deferSpatial && spatial && (field || track) && particles.limit > 0
         && lt < Math.min(stopLt, period === Infinity ? emit : Infinity) + maxOf(spec.life);
       if (pending) run.frame.needsSpatial = true;
-      const contact = response && run.frame.contact;
-      const world = (spatial || !!contact) && !pending && !run.frame.flatParticles && !clock.ground && floorView(run.view);
+      const contact = !SLIM_2D && response && run.frame.contact;
+      const world = !SLIM_2D && (spatial || !!contact) && !pending && !run.frame.flatParticles && !clock.ground && floorView(run.view);
       const frame = run.frame;
-      const depth = offset !== undefined && (frame.spatialRibbons ?? (!frame.flatParticles && floorView(run.view)));
+      const depth = !SLIM_2D && offset !== undefined && (frame.spatialRibbons ?? (!frame.flatParticles && floorView(run.view)));
       const uprightDepth = depth && !clock.ground && floorView(run.view);
-      const anchored = spread && spread !== 'cloud';
-      const uprightWorld = !clock.ground && floorView(run.view) && (Boolean(anchored) || uprightDepth || (world && !inferred));
+      const anchored = !SLIM_2D && spread && spread !== 'cloud';
+      const uprightWorld = !SLIM_2D && !clock.ground && floorView(run.view) && (Boolean(anchored) || uprightDepth || (world && !inferred));
       const pl = placed(run, clock.ground, spec.flat === true, m, uprightWorld);
       // A weather curtain owns its splash layer. End streaks at the floor
       // rather than bouncing them as sparks or emitting a second splash.
-      const rainFloor = weather && !floor && frame.contact
+      const rainFloor = !SLIM_2D && weather && !floor && frame.contact
         ? localFloor(frame.contact, pl, run.ox, run.oy, run.oz) : undefined;
       const upright = pic?.upright === true ? uprightRot(pl, run.view) : null;
       if (packet && (!track || (!pending && !run.frame.skipPaths && (world || run.frame.lazyPaths || (track.path && run.fieldPaths?.[track.path]))))) {
@@ -345,12 +346,12 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         return;
       }
       // Inferred sprites keep their authored screen path, so they never take the ground response.
-      const surface = world && contact && response && !inferred ? { ...response, y: localFloor(contact, pl, run.ox, run.oy, run.oz) } : null;
-      if ((world && flight && inferred) || (spread === 'cloud' && !surface)) {
+      const surface = !SLIM_2D && world && contact && response && !inferred ? { ...response, y: localFloor(contact, pl, run.ox, run.oy, run.oz) } : null;
+      if (!SLIM_2D && ((world && flight && inferred) || (spread === 'cloud' && !surface))) {
         // Point and disc centres can be attached to a billboard. Only displace its depth along world Z.
         pl.bnx = -run.view.groundY[0]; pl.bny = -run.view.groundY[1]; pl.bnz = -run.view.groundY[2];
       }
-      const path = inferred && world && flight?.path && !frame.skipPaths
+      const path = !SLIM_2D && inferred && world && flight?.path && !frame.skipPaths
         ? run.fieldPaths?.[flight.path] ?? frame.reach?.path(flight.path) : undefined;
       const stretching = amount > 0 && cap > 1 && Number.isFinite(cap) && !run.reduced && !pic;
       const texBefore = frame.tex;
@@ -417,7 +418,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         }
         const speed = pick(spec.speed, RNG.next(), 0);
         let z = 0, vz = 0, plane = speed, launchZ = 0, startZ = 0;
-        if (world && flight) {
+        if (!SLIM_2D && world && flight) {
           const height = 2 * (inferred ? pr[3] : ra) - 1, rad = flight.from3d.r * Math.cbrt(rb);
           const radius = rad * Math.sqrt(1 - height * height);
           if (!inferred) {
@@ -447,7 +448,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           d = (1 - decay) / drag;
           g = (age - d) / drag;
         }
-        if (spread === 'cloud') {
+        if (!SLIM_2D && spread === 'cloud') {
           // Keep impact births on their exact arc or line. Only a shallow velocity leaves the edge.
           const edge = from.shape === 'arc' || from.shape === 'line';
           const width = from.shape === 'box' ? from.w * .16 : from.shape === 'disc' || from.shape === 'ring' ? from.r * .35 : 0;
@@ -455,7 +456,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           startZ = h * Math.min(width, def.extent * .16);
           launchZ = h * Math.min(Math.abs(speed) * .24, def.extent * .14 / life) * (edge ? .5 : 1);
           z = startZ + launchZ * d;
-        } else if (spread === 'burst') {
+        } else if (!SLIM_2D && spread === 'burst') {
           const r = from.shape === 'disc' || from.shape === 'ring' ? from.r : 0;
           const h = 2 * pr[3] - 1;
           startZ = h * r * .65;
@@ -467,7 +468,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         let vxNow = vx * decay + gx * (drag > 1e-4 ? d : age);
         let vyNow = vy * decay + gy * (drag > 1e-4 ? d : age);
         let splat = 0;
-        if (surface && !floor) {
+        if (!SLIM_2D && surface && !floor) {
           bounced(x0, Math.max(surface.y, y0), vx, vy, gx, gy, drag, age, surface, startZ, launchZ, flight?.dragZ);
           if (FLIGHT.landed && surface.limit < 0) continue;
           if (FLIGHT.landed && surface.limit === 0) {
@@ -540,11 +541,11 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         p.rgb[0] = RGB[0]; p.rgb[1] = RGB[1]; p.rgb[2] = RGB[2];
         p.glow = add;
         if (spec.each) spec.each(p);
-        if (weather && rainFloor !== undefined && from.shape === 'box') {
+        if (!SLIM_2D && weather && rainFloor !== undefined && from.shape === 'box') {
           if (spec.name === 'splashes') p.y += rainFloor - (from.at?.[1] ?? 0) + from.h / 2;
           else if (p.y < rainFloor) continue;
         }
-        if (spread && !p.z) {
+        if (!SLIM_2D && spread && !p.z) {
           // Use the same birth samples on every seek, without consuming any of the author's random stream.
           const h = 2 * pr[3] - 1;
           if (spread === 'column' && from.shape === 'box') {
@@ -557,7 +558,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
             p.y *= Math.cos(tilt);
           }
         }
-        if (splat) { p.rot = 0; p.size *= .48; p.aspect = 3 + splat * 4; p.alpha *= 1 - splat; }
+        if (!SLIM_2D && splat) { p.rot = 0; p.size *= .48; p.aspect = 3 + splat * 4; p.alpha *= 1 - splat; }
         if (stretching && !splat) stretchMark(p, pl, run.view, m.rate, amount, cap, vz);
         // An alpha `each` lowered (the soft edge of an area, a flicker) is a fade like the fade over life.
         const eachFade = spec.each && p.alpha < baseAlpha * lifeFade ? Math.max(0, p.alpha) / (baseAlpha * lifeFade) : 1;
@@ -572,7 +573,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           run.originAt(own ? base + m.delay + ((finite ? k * period : 0) + bi) / m.rate : base + (finite ? k * period : 0) + bi, ORIGIN);
           wx = ORIGIN[0] - run.ox; wy = ORIGIN[1] - run.oy; wz = ORIGIN[2] - run.oz;
         }
-        if (surface && contact) {
+        if (!SLIM_2D && surface && contact) {
           const n = contact.normal;
           p.y = Math.max(p.y, surface.y - (wx*n[0] + wy*n[1] + wz*n[2]) / Math.max(1e-8, pl.s));
         }
@@ -680,11 +681,11 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
       }
       const pl = placed(run, clock.ground, true, m);
       const { frame, view } = run;
-      const depth = spatialDepth(run);
+      const depth = !SLIM_2D && spatialDepth(run);
       let authored = false;
       for (let j = 0; j <= segments; j += 1) {
         const pt = spec.path(lerp(tail, head, j / segments), u);
-        if (pt.length === 3) authored = true;
+        if (!SLIM_2D && pt.length === 3) authored = true;
         if (depth) {
           ribbonLocal[3 * j] = pt[0]; ribbonLocal[3 * j + 1] = pt[1]; ribbonLocal[3 * j + 2] = pt[2] ?? 0;
           if (authored) continue;
@@ -694,7 +695,7 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
         PY[j] = pl.oy + pl.s * (pl.bxy * pt[0] + pl.byy * pt[1]);
         PZ[j] = pl.oz + pl.s * (pl.bxz * pt[0] + pl.byz * pt[1]);
       }
-      if (authored && depth) {
+      if (!SLIM_2D && authored && depth) {
         // Use the same basis for the whole strip, including pairs (z = 0). Only the centreline
         // uses particle axes; the width still faces the camera or lies on the ground.
         const world = !clock.ground && floorView(view);
@@ -706,7 +707,7 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
           PZ[j] = pos.oz + pos.s * (pos.bxz * x + pos.byz * y + pos.bnz * z);
         }
       }
-      if (!authored && frame.reach && run.depthLayout !== false && !run.reduced && !frame.clip && !frame.blend
+      if (!SLIM_2D && !authored && frame.reach && run.depthLayout !== false && !run.reduced && !frame.clip && !frame.blend
         && (bow ??= ribbonDepth(def, spec, look, part))) {
         // Anchor the visible ends, even while the stroke is being written or erased. A shared
         // profile keeps coincident passes together regardless of their width or tessellation.
@@ -794,40 +795,44 @@ function fillShape(item: ShapeItem, shape: ShapeDef, spec: { color?: Role; color
 /** Keep the centre's axes (b) independent of the quad's axes (f), as Frame.mark does. */
 function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: ShapeSpec['facing'] }, m: Mods, pos: Vec2 | Vec3, out?: Layer): Place {
   const ground = spec.space === 'ground';
-  const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
-  if (out) out.spatialPos = spatial && pos.length === 3;
-  if (!spatial) return placed(run, ground, true, m);
+  if (SLIM_2D) {
+    return placed(run, ground, true, m);
+  } else {
+    const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
+    if (out) out.spatialPos = spatial && pos.length === 3;
+    if (!spatial) return placed(run, ground, true, m);
 
-  const world = pos.length === 3 && !ground && floorView(run.view);
-  const pl = placed(run, ground, true, m, world);
-  const facing = spec.facing ?? (ground ? 'floor' : 'camera');
-  const onFloor = facing !== 'camera';
-  // The player keeps separate view, floor and upright places. Take the artwork's transform from
-  // the matching plane when the centre and the face use different planes.
-  const face = onFloor === ground && !world ? pl : placed(run, onFloor, true, m);
-  pl.lying = face.lying;
-  pl.fxx = face.bxx; pl.fxy = face.bxy; pl.fxz = face.bxz;
-  pl.fyx = face.byx; pl.fyy = face.byy; pl.fyz = face.byz;
-  if (facing !== 'camera' && facing !== 'floor') {
-    // Turn the floor's right axis about its normal, then tilt the second axis up.
-    // A vertical normal keeps the floor's original right axis, including at either pole.
-    const x = facing === 'upright' ? 0 : facing[0];
-    const y = facing === 'upright' ? 0 : ground ? facing[2] : facing[1];
-    const z = facing === 'upright' ? 1 : ground ? -facing[1] : facing[2];
-    const h = Math.hypot(x, z), length = Math.hypot(h, y);
-    const c = h ? z / h : 1, s = h ? x / h : 0;
-    const tilt = length ? y / length : 0, rise = length ? h / length : 1;
-    const sx = Math.hypot(face.bxx, face.bxy, face.bxz), sy = Math.hypot(face.byx, face.byy, face.byz);
-    const across = s * sx / (sy || 1), along = s * sy / (sx || 1);
-    pl.fxx = c * face.bxx + across * face.byx;
-    pl.fxy = c * face.bxy + across * face.byy;
-    pl.fxz = c * face.bxz + across * face.byz;
-    pl.fyx = tilt * (c * face.byx - along * face.bxx) + rise * sy * face.bnx;
-    pl.fyy = tilt * (c * face.byy - along * face.bxy) + rise * sy * face.bny;
-    pl.fyz = tilt * (c * face.byz - along * face.bxz) + rise * sy * face.bnz;
-    pl.lying = h === 0 && length > 0;
+    const world = pos.length === 3 && !ground && floorView(run.view);
+    const pl = placed(run, ground, true, m, world);
+    const facing = spec.facing ?? (ground ? 'floor' : 'camera');
+    const onFloor = facing !== 'camera';
+    // The player keeps separate view, floor and upright places. Take the artwork's transform from
+    // the matching plane when the centre and the face use different planes.
+    const face = onFloor === ground && !world ? pl : placed(run, onFloor, true, m);
+    pl.lying = face.lying;
+    pl.fxx = face.bxx; pl.fxy = face.bxy; pl.fxz = face.bxz;
+    pl.fyx = face.byx; pl.fyy = face.byy; pl.fyz = face.byz;
+    if (facing !== 'camera' && facing !== 'floor') {
+      // Turn the floor's right axis about its normal, then tilt the second axis up.
+      // A vertical normal keeps the floor's original right axis, including at either pole.
+      const x = facing === 'upright' ? 0 : facing[0];
+      const y = facing === 'upright' ? 0 : ground ? facing[2] : facing[1];
+      const z = facing === 'upright' ? 1 : ground ? -facing[1] : facing[2];
+      const h = Math.hypot(x, z), length = Math.hypot(h, y);
+      const c = h ? z / h : 1, s = h ? x / h : 0;
+      const tilt = length ? y / length : 0, rise = length ? h / length : 1;
+      const sx = Math.hypot(face.bxx, face.bxy, face.bxz), sy = Math.hypot(face.byx, face.byy, face.byz);
+      const across = s * sx / (sy || 1), along = s * sy / (sx || 1);
+      pl.fxx = c * face.bxx + across * face.byx;
+      pl.fxy = c * face.bxy + across * face.byy;
+      pl.fxz = c * face.bxz + across * face.byz;
+      pl.fyx = tilt * (c * face.byx - along * face.bxx) + rise * sy * face.bnx;
+      pl.fyy = tilt * (c * face.byy - along * face.bxy) + rise * sy * face.bny;
+      pl.fyz = tilt * (c * face.byz - along * face.bxz) + rise * sy * face.bnz;
+      pl.lying = h === 0 && length > 0;
+    }
+    return pl;
   }
-  return pl;
 }
 
 function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer: Layer): Place {
@@ -887,7 +892,7 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
           pic?.upright === true ? uprightRot(pl, run.view) : at(spec.rot, u, 0), stand.shape, c0[0], c0[1], c0[2], a * END.o,
           sheet ? sheetTime(sheet, u * clock.dur, u, hash01(run.seed, index)) : soft ? 1 : look.edge, stand.param, standAdd, !pic && !soft && look.outline > 0 && standAdd < 0.5 ? look.outline : 0, 0.5, u);
         if (pic) frame.tex = texBefore;
-        if (matter && sheet && frame.volumeSlots !== undefined) {
+        if (!SLIM_2D && matter && sheet && frame.volumeSlots !== undefined) {
           fillShape(item, shape, spec, look, u, hash01(run.seed, 0x91a7), w, h);
           item.t[0] = lt; item.t[1] = u; item.t[2] = hash01(run.seed, index, PHASE.k); item.t[3] = a * END.o;
           item.add = add;
@@ -900,13 +905,13 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
       let hh = at(sizeY, u, 1) * END.s * (flat ? FLAT.size : 1);
       if (alpha * END.o <= 0.003 || hw <= 0 || hh <= 0) return;
       // Let the floor supply perspective while retaining some of the artist's ellipse.
-      if (foreshortened && hh < hw) hh = Math.sqrt(hw * hh);
+      if (!SLIM_2D && foreshortened && hh < hw) hh = Math.sqrt(hw * hh);
       const pos = sampled ?? centre(u);
       const pl = shapePlace(run, spec, m, pos, layer);
       const rot = at(spec.rot, u, 0);
       const c = Math.cos(rot);
       const s = Math.sin(rot);
-      if (layer.spatialPos) {
+      if (!SLIM_2D && layer.spatialPos) {
         item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * pos[2]!);
         item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * pos[2]!);
         item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * pos[2]!);
@@ -927,7 +932,7 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
       run.frame.items.push(item);
     },
   };
-  return matter ? volumeLayer(matter, layer, item) : layer;
+  return !SLIM_2D && matter ? volumeLayer(matter, layer, item) : layer;
 }
 
 function postLayer(shape: ShapeDef, spec: PostSpec, def: EffectDef, look: Look, index: number, m: Mods): Layer {
@@ -985,7 +990,7 @@ function textLayer(spec: TextSpec, def: EffectDef, look: Look, fallbackText: str
       const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
       const baseRot = at(spec.rot, u, 0);
       const k = size * 0.5;
-      const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
+      const spatial = !SLIM_2D && (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
       if (spatial) {
         const pl = orientedPlace(run, spec, m, pos);
         const c = Math.cos(baseRot);
@@ -1034,7 +1039,7 @@ function lightLayer(spec: LightSpec, def: EffectDef, look: Look, m: Mods): Layer
       ending(spec, clock, run, m);
       const intensity = at(spec.intensity, PHASE.u, 1) * END.a * (clock.loop ? run.rise : 1) * END.o * run.lightGain;
       if (intensity <= 0.003) return;
-      const spatial = spec.pos?.length === 3 && spatialDepth(run);
+      const spatial = !SLIM_2D && spec.pos?.length === 3 && spatialDepth(run);
       const world = spatial && !clock.ground && floorView(run.view);
       const pl = placed(run, clock.ground, false, m, world);
       const x = spec.pos?.[0] ?? 0;
@@ -1178,7 +1183,7 @@ export class Builder implements Fx {
     const i = this.layers.length, { look, mods } = part;
     const make = (s: FieldSpec) => spritesLayer(s, this.def, look, i, this.density * mods.density, this.grains(mods), this.top, s);
     const flat = make(spec);
-    this.layers.push(dressed(spatialField(spec) ? flat : automaticLayer(flat, this.def, spec, look,
+    this.layers.push(dressed(SLIM_2D || spatialField(spec) ? flat : automaticLayer(flat, this.def, spec, look,
       this.parts?.[spec.name ?? ''], i, rule => make({ ...spec, ...rule.launch })), look));
   }
   sprites(spec: SpritesSpec): void {
@@ -1192,7 +1197,7 @@ export class Builder implements Fx {
     const i = this.layers.length, { look, mods } = part;
     const make = (s: SpritesSpec, l: Look, inferred = false, paintLook = l, spread?: Plan['spread']) => spritesLayer(s, this.def, l, i,
       this.density * mods.density, this.grains(mods), this.top, undefined, inferred, paintLook, spread);
-    this.layers.push(dressed(automaticLayer(make(spec, look), this.def, spec, look, this.parts?.[spec.name ?? ''], i,
+    this.layers.push(dressed(SLIM_2D ? make(spec, look) : automaticLayer(make(spec, look), this.def, spec, look, this.parts?.[spec.name ?? ''], i,
       (rule, pic) => {
         if (!pic) {
           // Wind widens the spawn box upwind, not the footprint of the shower.
@@ -1224,12 +1229,12 @@ export class Builder implements Fx {
     // A picture stands in for a part once, where its first shape is: the part's other shapes are left out.
     const again = part !== null && typeof part.look.mark === 'object' && spec.name !== undefined && this.pictured.has(spec.name);
     if (part && typeof part.look.mark === 'object' && spec.name !== undefined) this.pictured.add(spec.name);
-    const matter = part && part.look.mark === undefined && (!spec.name || this.parts?.[spec.name]?.volumetric !== false)
+    const matter = !SLIM_2D && part && part.look.mark === undefined && (!spec.name || this.parts?.[spec.name]?.volumetric !== false)
       ? matterVolume(spec, def, spec.sheet ? part.look.pictures?.[spec.sheet] : undefined) : undefined;
     if (!part || again) { this.layers.push(OFF); return; }
     const i = this.layers.length, { look, mods } = part;
     const flat = shapeLayer(def, spec, this.def, look, i, mods, matter);
-    this.layers.push(dressed(automaticLayer(flat, this.def, spec, look, this.parts?.[spec.name ?? ''], i,
+    this.layers.push(dressed(SLIM_2D ? flat : automaticLayer(flat, this.def, spec, look, this.parts?.[spec.name ?? ''], i,
       (rule, pic) => {
         if (!pic || !rule.sheet) return shapeLayer(def, { ...spec, space: 'ground' }, this.def, look, i, mods, undefined, rule.foreshortened);
         const hot = look.rgb[spec.color], body = look.rgb[spec.color2 ?? spec.color];
@@ -1322,7 +1327,7 @@ export class Builder implements Fx {
     if (!part) { this.layers.push(OFF); return; }
     const make = (s: SimSpec<S>) => simLayer(s, part.look, this.layers.length, this.density * part.mods.density,
       this.grains(part.mods), this.duration, name => this.partOff(name));
-    const layer = this.def.category === 'weather' && spec.name === 'splashes' && spec.space !== 'ground'
+    const layer = !SLIM_2D && this.def.category === 'weather' && spec.name === 'splashes' && spec.space !== 'ground'
       ? weatherSpots(spec, make, this.p.area ?? 0, part.look, this.partMods(spec.name)) : make(spec);
     this.layers.push(dressed(layer, part.look));
   }

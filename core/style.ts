@@ -517,7 +517,7 @@ const ON_LIGHT: Partial<Record<Role, readonly [number, number]>> = {
   core: [0.48, 4], primary: [0.66, 2.3], secondary: [0.56, 2.8], accent: [0.64, 2.3], light: [0.62, 2.2],
   good: [0.62, 2.4], bad: [0.6, 2.6], gold: [0.72, 1.9],
 };
-export const LIGHT_ROLES = Object.keys(ON_LIGHT) as Role[];
+export const LIGHT_ROLES = /* @__PURE__ */ Object.keys(ON_LIGHT) as Role[];
 /**
  * How much a colour must stand out from a light backdrop to be kept as given (contrast ratio): what the rule below
  * gives the least, a yellow's (a deep yellow is olive, so a yellow stops at this), so its own colours always pass.

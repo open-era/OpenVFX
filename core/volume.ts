@@ -4,6 +4,7 @@ import type { MarksItem, ShapeItem, Standing, Styled } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
 import { materialLook, type Material } from './materials.ts';
 import { partLook, wholeRecolour, type Style } from './style.ts';
+import { SLIM_2D } from './target.ts';
 import type { Curve, Picture, ShapeDef, ShapeSpec, Vec3 } from './types.ts';
 
 /** Shipped density companions. A picture must opt in by naming its actual bake. */
@@ -54,14 +55,18 @@ function upright(run: Run, v: Vec3, offset: boolean): Vec3 {
 
 /** Match the installed simulation, not the slot it was assigned to or the fallback's palette. */
 export function matterVolume(spec: ShapeSpec, fallback: ShapeDef, picture?: Picture): VolumeSpec | undefined {
-  if (spec.volumetric === false || spec.space === 'ground' || (spec.facing && spec.facing !== 'camera') || !picture?.matter) return;
-  const sequence = VOLUME_SHEETS.find(name => name === picture.volumeSequence);
-  if (!sequence || ['core', 'glow', 'burst', 'disc', 'ring', 'shockfront'].includes(fallback.name)) return;
-  const material = spec.material ?? (sequence === 'fireball' || sequence === 'flame' || sequence === 'ember' ? 'fire'
-    : sequence === 'steam' || sequence === 'wisp' ? 'steam' : sequence.startsWith('dust') ? 'earth' : 'smoke');
-  // The simulation has 48 slices across a 64-cell face. Its projection looks along increasing solver z.
-  return { name: spec.name ?? fallback.name, fallback, material, size: spec.size, sequence,
-    thickness: sequence === 'dust-ring' ? 1 : .75, density: 1 };
+  if (SLIM_2D) {
+    return undefined;
+  } else {
+    if (spec.volumetric === false || spec.space === 'ground' || (spec.facing && spec.facing !== 'camera') || !picture?.matter) return;
+    const sequence = VOLUME_SHEETS.find(name => name === picture.volumeSequence);
+    if (!sequence || ['core', 'glow', 'burst', 'disc', 'ring', 'shockfront'].includes(fallback.name)) return;
+    const material = spec.material ?? (sequence === 'fireball' || sequence === 'flame' || sequence === 'ember' ? 'fire'
+      : sequence === 'steam' || sequence === 'wisp' ? 'steam' : sequence.startsWith('dust') ? 'earth' : 'smoke');
+    // The simulation has 48 slices across a 64-cell face. Its projection looks along increasing solver z.
+    return { name: spec.name ?? fallback.name, fallback, material, size: spec.size, sequence,
+      thickness: sequence === 'dust-ring' ? 1 : .75, density: 1 };
+  }
 }
 
 // A smoke shape limits theme chroma to suggest soot. For the lit box use the same lightness
@@ -82,81 +87,97 @@ function smokePalette(spec: VolumeSpec, run: Run & { st?: Style }, shape: ShapeI
 }
 
 export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem): Layer {
-  let box: Float32Array | undefined;
-  let smokePaint: Float32Array | null | undefined;
-  return { particles: flat.particles, draw(run, sampled) {
-    const f = run.frame, index = f.items.length;
-    flat.draw(run, sampled);
-    const drawn = f.items[index];
-    const sheet = generic && drawn?.kind === 'marks' && drawn.tex?.matter ? drawn : undefined;
-    if (generic && (!sheet || f.volumeSlots === undefined)) return;
-    const shape = sheet ? generic : drawn;
-    if (shape?.kind !== 'shape') return;
-    if (sheet) {
-      const offset = sheet.first * MARK_FLOATS;
-      for (let i = 0; i < 3; i++) {
-        shape.pos[i] = f.marks[offset + i]!;
-        shape.u[i] = f.marks[offset + 4 + i]!;
-        shape.v[i] = f.marks[offset + 8 + i]!;
+  if (SLIM_2D) {
+    if (generic) return flat;
+    return {
+      particles: flat.particles,
+      draw(run, sampled) {
+        const f = run.frame, index = f.items.length;
+        flat.draw(run, sampled);
+        const shape = f.items[index];
+        if (shape?.kind !== 'shape') return;
+        const density = Math.max(0, at(spec.density, shape.t[1], 1));
+        if (!density) { f.items.pop(); return; }
+        shape.t[3] *= Math.min(1, density);
+      },
+    };
+  } else {
+    let box: Float32Array | undefined;
+    let smokePaint: Float32Array | null | undefined;
+    return { particles: flat.particles, draw(run, sampled) {
+      const f = run.frame, index = f.items.length;
+      flat.draw(run, sampled);
+      const drawn = f.items[index];
+      const sheet = generic && drawn?.kind === 'marks' && drawn.tex?.matter ? drawn : undefined;
+      if (generic && (!sheet || f.volumeSlots === undefined)) return;
+      const shape = sheet ? generic : drawn;
+      if (shape?.kind !== 'shape') return;
+      if (sheet) {
+        const offset = sheet.first * MARK_FLOATS;
+        for (let i = 0; i < 3; i++) {
+          shape.pos[i] = f.marks[offset + i]!;
+          shape.u[i] = f.marks[offset + 4 + i]!;
+          shape.v[i] = f.marks[offset + 8 + i]!;
+        }
       }
-    }
-    // Keep the largest visible cross sections of this play. Never displace explicit volumes,
-    // earlier plays or equally sized layers, and never reorder the fallback draws.
-    let replace = -1;
-    if (generic && !f.volumeSlots && f.volumeStart !== undefined) {
-      let area = Math.hypot(...shape.u) * Math.hypot(...shape.v);
-      for (let i = index - 1; i >= f.volumeStart; i--) {
-        const other = f.items[i];
-        if (other?.kind !== 'volume' || !other.promoted) continue;
-        const size = Math.hypot(...other.fallback.u) * Math.hypot(...other.fallback.v);
-        if (size < area) { area = size; replace = i; }
+      // Keep the largest visible cross sections of this play. Never displace explicit volumes,
+      // earlier plays or equally sized layers, and never reorder the fallback draws.
+      let replace = -1;
+      if (generic && !f.volumeSlots && f.volumeStart !== undefined) {
+        let area = Math.hypot(...shape.u) * Math.hypot(...shape.v);
+        for (let i = index - 1; i >= f.volumeStart; i--) {
+          const other = f.items[i];
+          if (other?.kind !== 'volume' || !other.promoted) continue;
+          const size = Math.hypot(...other.fallback.u) * Math.hypot(...other.fallback.v);
+          if (size < area) { area = size; replace = i; }
+        }
       }
-    }
-    const eligible = (f.volumeSlots || replace >= 0) && !f.clip && !f.blend && !run.look.theme.pixel && !run.look.solid;
-    if (generic && !eligible) return;
-    const u = shape.t[1];
-    const density = Math.max(0, at(spec.density, u, 1));
-    if (!density) { f.items.pop(); return; }
-    if (!generic) shape.t[3] *= Math.min(1, density);
-    const { groundN, groundY, normal } = run.view;
-    const floor = groundN[0] !== normal[0] || groundN[1] !== normal[1] || groundN[2] !== normal[2];
-    // Only a planar centre needs remapping. A spatial shape already used the particle axes.
-    const projectCentre = floor && !flat.spatialPos;
-    if (projectCentre && !generic) {
-      const p = upright(run, shape.pos, true);
-      shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
-    }
-    // Unsupported styling stays on the fully styled fallback, including clip masks.
-    if (!eligible || f.volumeSlots === undefined) return;
-    box ??= new Float32Array(16);
-    if (shape.clip) delete shape.clip;
-    if (f.art) shape.art = f.art; else delete shape.art;
-    const depth = Math.hypot(...shape.u) * at(spec.thickness, u, 1);
-    if (!(depth > 0)) return;
-    box.set(floor ? upright(run, shape.u, false) : shape.u);
-    box.set(floor ? upright(run, shape.v, false) : shape.v, 4);
-    for (let i = 0; i < 3; i++) box[8 + i] = depth * (floor ? -groundY[i]! : normal[i]!);
-    if (projectCentre && generic) {
-      const p = upright(run, shape.pos, true);
-      shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
-    }
-    box.set(shape.pos, 12);
-    box[15] = 1;
-    if (replace >= 0) {
-      const other = f.items[replace] as VolumeItem;
-      f.items[replace] = other.sheet ?? other.fallback;
-    } else f.volumeSlots--;
-    const item = f.stamp<VolumeItem>({ kind: 'volume', fallback: shape, sheet, box, density,
-      ...(generic ? { promoted: spec.material, name: spec.name } : {}),
-      turbulence: at(spec.turbulence, u, 1), flow: at(spec.flow, u, 0.45) + run.look.lift, sequence: spec.sequence });
-    if (!generic && spec.material === 'smoke' && f.volumeQuality) {
-      // Restyling rebuilds this layer. Only the packed seed and half extents can vary between draws.
-      if (smokePaint === undefined) smokePaint = smokePalette(spec, run, shape);
-      if (smokePaint) {
-        for (let i = 3; i < 12; i += 4) smokePaint[i] = shape.c[i]!;
-        item.smokePaint = smokePaint;
+      const eligible = (f.volumeSlots || replace >= 0) && !f.clip && !f.blend && !run.look.theme.pixel && !run.look.solid;
+      if (generic && !eligible) return;
+      const u = shape.t[1];
+      const density = Math.max(0, at(spec.density, u, 1));
+      if (!density) { f.items.pop(); return; }
+      if (!generic) shape.t[3] *= Math.min(1, density);
+      const { groundN, groundY, normal } = run.view;
+      const floor = groundN[0] !== normal[0] || groundN[1] !== normal[1] || groundN[2] !== normal[2];
+      // Only a planar centre needs remapping. A spatial shape already used the particle axes.
+      const projectCentre = floor && !flat.spatialPos;
+      if (projectCentre && !generic) {
+        const p = upright(run, shape.pos, true);
+        shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
       }
-    }
-    f.items[index] = item;
-  } };
+      // Unsupported styling stays on the fully styled fallback, including clip masks.
+      if (!eligible || f.volumeSlots === undefined) return;
+      box ??= new Float32Array(16);
+      if (shape.clip) delete shape.clip;
+      if (f.art) shape.art = f.art; else delete shape.art;
+      const depth = Math.hypot(...shape.u) * at(spec.thickness, u, 1);
+      if (!(depth > 0)) return;
+      box.set(floor ? upright(run, shape.u, false) : shape.u);
+      box.set(floor ? upright(run, shape.v, false) : shape.v, 4);
+      for (let i = 0; i < 3; i++) box[8 + i] = depth * (floor ? -groundY[i]! : normal[i]!);
+      if (projectCentre && generic) {
+        const p = upright(run, shape.pos, true);
+        shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
+      }
+      box.set(shape.pos, 12);
+      box[15] = 1;
+      if (replace >= 0) {
+        const other = f.items[replace] as VolumeItem;
+        f.items[replace] = other.sheet ?? other.fallback;
+      } else f.volumeSlots--;
+      const item = f.stamp<VolumeItem>({ kind: 'volume', fallback: shape, sheet, box, density,
+        ...(generic ? { promoted: spec.material, name: spec.name } : {}),
+        turbulence: at(spec.turbulence, u, 1), flow: at(spec.flow, u, 0.45) + run.look.lift, sequence: spec.sequence });
+      if (!generic && spec.material === 'smoke' && f.volumeQuality) {
+        // Restyling rebuilds this layer. Only the packed seed and half extents can vary between draws.
+        if (smokePaint === undefined) smokePaint = smokePalette(spec, run, shape);
+        if (smokePaint) {
+          for (let i = 3; i < 12; i += 4) smokePaint[i] = shape.c[i]!;
+          item.smokePaint = smokePaint;
+        }
+      }
+      f.items[index] = item;
+    } };
+  }
 }

@@ -16,6 +16,10 @@ export interface WarmOn {
 
 /** A warm-up reads its list and makes meshes for at most this many milliseconds at a time. */
 const WARM_SLICE = 4;
+/** Above this many meshes, compile in small batches across event-loop turns so the main thread is never held up. */
+const COMPILE_BATCH = 6;
+/** Maximum meshes compiling in parallel across batches (mirrors gl2's WARM_AHEAD). */
+const COMPILE_INFLIGHT = 24;
 
 /** The mesh pools stay in the renderer. Only the driver work outlives a frame. */
 interface Meshes {
@@ -25,6 +29,7 @@ interface Meshes {
   add(key: string, use: ProgramUse): boolean;
   queueFirst(key: string): void;
   queueAll(): void;
+  warmExtras?(webgl: T.WebGLRenderer, camera: T.Camera, scene: T.Scene | null, to: T.WebGLRenderTarget | null): Promise<void>;
 }
 
 /** Build in the game's own scene and keep materials alive until three has finished checking them. */
@@ -103,34 +108,74 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
     const scene = root !== group && (root as T.Scene).isScene === true ? (root as T.Scene) : null;
     // three counts the lights under what it is handed once more on top of the scene's, and the number of lights is
     // part of a program. So with a light pool the meshes are handed over without the group that holds both.
-    let what: T.Object3D = group;
-    if (scene && meshes.hasLights()) {
-      what = new THREE.Group();
-      what.traverseVisible = () => {};
-      what.traverse = (visit) => {
-        for (const child of group.children) if ((child as T.Mesh).isMesh === true) visit(child);
+    const meshList: T.Mesh[] = [];
+    for (const child of group.children) if ((child as T.Mesh).isMesh === true) meshList.push(child as T.Mesh);
+    const wrapBatch = (batch: readonly T.Mesh[]): T.Object3D => {
+      const box = new THREE.Group();
+      box.traverseVisible = () => {};
+      box.traverse = (visit) => {
+        for (const child of batch) visit(child);
       };
-    }
-    let compiling: Promise<unknown>;
-    building += 1;
-    try {
+      return box;
+    };
+    const startBatch = (what: T.Object3D): Promise<unknown> => {
       const before = webgl.getRenderTarget();
       const face = webgl.getActiveCubeFace();
       const mip = webgl.getActiveMipmapLevel();
       try {
         if (to !== before) webgl.setRenderTarget(to);
-        compiling = webgl.compileAsync(what, camera, scene);
+        return webgl.compileAsync(what, camera, scene);
       } finally {
         if (webgl.getRenderTarget() !== before) webgl.setRenderTarget(before, face, mip);
+      }
+    };
+    let compiling: Promise<unknown>;
+    building += 1;
+    try {
+      if (meshList.length <= COMPILE_BATCH * 2) {
+        const what: T.Object3D = scene && meshes.hasLights() ? wrapBatch(meshList) : group;
+        compiling = startBatch(what);
+      } else {
+        // Slice large compilations into small chunks across turns so main-thread blocks stay well under one frame.
+        compiling = (async () => {
+          let inFlight = 0;
+          const all: Promise<unknown>[] = [];
+          const settled: Promise<void>[] = [];
+          for (let i = 0; i < meshList.length; i += COMPILE_BATCH) {
+            if (disposed || webgl.getContext?.().isContextLost()) break;
+            while (inFlight >= COMPILE_INFLIGHT && settled.length > 0) {
+              await Promise.race(settled);
+            }
+            if (disposed || webgl.getContext?.().isContextLost()) break;
+            const chunk = meshList.slice(i, i + COMPILE_BATCH);
+            inFlight += chunk.length;
+            const p = startBatch(wrapBatch(chunk));
+            all.push(p);
+            const tracked = p.then(() => undefined, () => undefined).finally(() => {
+              inFlight -= chunk.length;
+              const idx = settled.indexOf(tracked);
+              if (idx !== -1) settled.splice(idx, 1);
+            });
+            settled.push(tracked);
+            if (i + COMPILE_BATCH < meshList.length) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+          }
+          await Promise.all(all);
+        })();
       }
     } catch (error) {
       // A lost context, or a renderer that is not three's WebGLRenderer: the programs are built as they are drawn.
       compiling = Promise.reject(error);
     }
-    return Promise.race([lost, compiling.then(() => true, (error: unknown) => {
+    const extras = !disposed && !webgl.getContext?.().isContextLost() && meshes.warmExtras
+      ? meshes.warmExtras(webgl, camera, scene, to).catch(() => undefined)
+      : null;
+    const work = (extras ? Promise.all([compiling, extras]) : compiling).then(() => true, (error: unknown) => {
       console.warn(`OpenVFX: three could not build the effects' programs ahead of time: ${error instanceof Error ? error.message : String(error)}`);
       return false;
-    })]).finally(() => {
+    });
+    return Promise.race([lost, work]).finally(() => {
       pending.delete(cancel);
       building -= 1;
       release();

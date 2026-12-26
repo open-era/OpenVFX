@@ -8,10 +8,11 @@ import type { Frame, Place } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
 import type { PartMods } from './style.ts';
 import { MARK_SHAPES } from './types.ts';
+import { SLIM_2D } from './target.ts';
 import type { Curve, Look, MarkShape, Picture, ShapeDef, Sprite, ThemedSprite, View } from './types.ts';
 
 export function floorView(view: View): boolean {
-  return view.groundN[0] !== view.normal[0] || view.groundN[1] !== view.normal[1]
+  return SLIM_2D ? false : view.groundN[0] !== view.normal[0] || view.groundN[1] !== view.normal[1]
     || view.groundN[2] !== view.normal[2] || view.groundY[2] === -1;
 }
 
@@ -23,7 +24,7 @@ export function uprightBasis(pl: Place): void {
 }
 
 export function spatialDepth({ frame, view }: { frame: Frame; view: View }): boolean {
-  return frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
+  return SLIM_2D ? false : frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
 }
 
 /** What a play's style does to one layer: its part's multipliers, its own clock and its own place. */
@@ -232,7 +233,7 @@ function height(y0: number, vy: number, gy: number, drag: number, t: number): nu
 /** When, within `span` seconds, a particle that starts at or above the floor first goes under it; -1 when it does not. */
 function landing(y0: number, vy: number, gy: number, drag: number, span: number, floor: number, spatial = false): number {
   let hi = span;
-  if (spatial && drag <= 1e-4) {
+  if (!SLIM_2D && spatial && drag <= 1e-4) {
     const h = y0 - floor, det = vy*vy - 2*gy*h;
     if (det < 0 || (vy >= 0 && gy >= 0)) return -1;
     const speed = Math.sqrt(det);
@@ -246,7 +247,7 @@ function landing(y0: number, vy: number, gy: number, drag: number, span: number,
     const low = drag > 1e-4 ? Math.log(1 - (vy * drag) / gy) / drag : -vy / gy;
     if (!(low > 0 && low < span) || height(y0, vy, gy, drag, low) >= floor) return -1;
     hi = low;
-  } else if (spatial) {
+  } else if (!SLIM_2D && spatial) {
     // The same bracket at every age leaves a settled chip exactly stationary.
     if (gy > 0 && vy < 0) hi = Math.log(1 - vy*drag/gy) / drag;
     else {
@@ -279,8 +280,8 @@ export function bounced(
   FLIGHT.landed = false; FLIGHT.since = 0;
   let rest = age;
   for (let n = 0; ; n += 1) {
-    const hit = y0 >= floor.y ? landing(y0, vy, gy, drag, rest, floor.y, floor.limit !== undefined) : -1;
-    if (floor.limit !== undefined) {
+    const hit = y0 >= floor.y ? landing(y0, vy, gy, drag, rest, floor.y, !SLIM_2D && floor.limit !== undefined) : -1;
+    if (!SLIM_2D && floor.limit !== undefined) {
       const t = hit < 0 ? rest : hit;
       const decay = dragZ > 1e-4 ? Math.exp(-dragZ * t) : 1;
       z += vz * (dragZ > 1e-4 ? (1 - decay) / dragZ : t);

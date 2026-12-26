@@ -38,14 +38,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const side0 = fx.rand.sign();
 
   const pts: Vec2[] = [[0, 0]];
+  const ptsZ: number[] = [0];
+  const sideZ0 = fx.rand.sign();
   for (let i = 1; i <= hops; i += 1) {
     if (i === hops && hasTarget) {
       pts.push(endTarget);
+      ptsZ.push(0);
     } else {
       const side = side0 * (i % 2 === 1 ? 1 : -1);
       const frac = i === hops ? 1 : (i + fx.rand.range(-0.12, 0.12)) / hops;
       const lateral = side * zigzag * (i === hops ? 0.32 : fx.rand.range(0.75, 1.12));
       pts.push([ax * dist * frac + px * lateral, ay * dist * frac + py * lateral]);
+      const sideZ = sideZ0 * (i % 2 === 0 ? 1 : -1);
+      ptsZ.push(i === hops ? 0 : sideZ * zigzag * fx.rand.range(0.45, 0.85));
     }
   }
 
@@ -112,9 +117,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     const quadW = halfLen + Math.max(0.55, hopJag * 1.2);
     const quadH = Math.max(0.85, hopJag * 2.1 + segLen * 0.46);
+    const az = ptsZ[i] ?? 0;
+    const bz = ptsZ[i + 1] ?? 0;
+    const midZ = (az + bz) * 0.5;
 
     fx.shape(chainBolt, {
-      name: 'bolts', at: tStart, dur, pos: mid, size: [quadW, quadH], rot: ang,
+      name: 'bolts', at: tStart, dur, pos: [mid[0], mid[1], midZ], size: [quadW, quadH], rot: ang,
       ...materialShape('lightning'), glow: 0.92, alpha: alphaCurve,
       p: {
         halfLen,
@@ -132,9 +140,53 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
+  // ---- 1b. 3D ribbon arcs weaving in depth between each struck hop so the chain reads volumetrically from side angles.
+  const hash1 = (v: number): number => {
+    const h = Math.sin(v * 127.1 + 31.7) * 43758.5453;
+    return (h - Math.floor(h)) * 2 - 1;
+  };
+  for (let i = 0; i < hops; i += 1) {
+    const a = pts[i] ?? [0, 0];
+    const b = pts[i + 1] ?? [reach, 0];
+    const az = ptsZ[i] ?? 0;
+    const bz = ptsZ[i + 1] ?? 0;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const segLen = Math.max(0.25, Math.hypot(dx, dy));
+    const nx = -dy / segLen;
+    const ny = dx / segLen;
+    const tStart = i * hopDelay;
+    const dur = Math.max(0.18, tChainEnd - tStart);
+    const falloff = Math.pow(0.87, i);
+    const hopW = baseThick * falloff * (soft ? 0.58 : 0.72) * Math.min(1.25, k);
+    const hopJag = jag * (0.85 + 0.25 * (segLen / Math.max(1.2, dist / hops)));
+    const seed = hopSeeds[i] ?? 0.5;
+    const uSnap = Math.min(1, 0.024 / dur);
+    const vanishU = flat ? Math.min(1, (tFlicker + 0.115 - tStart) / dur) : 1;
+
+    fx.ribbon({
+      name: 'bolts', at: tStart, dur, segments: 10,
+      path: (s, u): [number, number, number] => {
+        const env = Math.sin(Math.PI * s);
+        const step = calm ? 0 : Math.floor(u * 6);
+        const idx = Math.round(s * 8);
+        const ky = hash1(idx * 3.7 + seed * 91 + step * 13.1) * hopJag * 0.45 * env;
+        const kz = hash1(idx * 5.3 + seed * 57 + step * 19.7 + 7) * hopJag * 1.15 * env;
+        return [a[0] + dx * s + nx * ky, a[1] + dy * s + ny * ky, az + (bz - az) * s + kz];
+      },
+      head: calm ? 1 : (u) => Math.min(1, u / Math.max(uSnap, 0.02)),
+      width: (u) => (u >= vanishU ? 0 : hopW * (1 - 0.5 * ease.in(u / Math.max(0.1, vanishU)))),
+      taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s),
+      color: ['core', 'primary', 'core'],
+      alpha: flat ? (u) => (u < vanishU ? 1 : 0) : keys([0, 0.8], [uSnap, 0.9], [0.85, 0.4], [1, 0]),
+      glow: soft ? 0.92 : 0.2,
+    });
+  }
+
   // ---- 2. Small impact ring at every struck point (drawn before batched sprite layers).
   for (let i = 0; i < hops; i += 1) {
     const b = pts[i + 1] ?? [reach, 0];
+    const bz = ptsZ[i + 1] ?? 0;
     const tHit = i * hopDelay + 0.018;
     const hitDur = Math.min(0.24, Math.max(0.14, DURATION - tHit - 0.03));
     const falloff = Math.pow(0.87, i);
@@ -142,13 +194,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     if (flat) {
       fx.shape(solidRing, {
-        name: 'rings', at: tHit, dur: hitDur, pos: b, size: ringR * 1.25,
+        name: 'rings', at: tHit, dur: hitDur, pos: [b[0], b[1], bz], size: ringR * 1.25,
         color: 'accent', color2: 'core', glow: 0,
         p: { radius: ramp(0.18, 0.86, ease.outCubic), width: ramp(0.22, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'rings', at: tHit, dur: hitDur, pos: b, size: ringR * 1.35,
+        name: 'rings', at: tHit, dur: hitDur, pos: [b[0], b[1], bz], size: ringR * 1.35,
         color: 'accent', color2: 'core', glow: 0.9, alpha: fall(0.25, ease.out),
         p: { radius: ramp(0.16, 0.84, ease.outCubic), width: ramp(0.15, 0.03, ease.out) },
       });
@@ -201,7 +253,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       });
     }
 
-    // Lingering electric motes drifting off each struck point.
+    // Lingering electric motes drifting off each struck point in 3D space.
+    const bz = ptsZ[i + 1] ?? 0;
     const mLifeMax = Math.min(0.32, Math.max(0.17, DURATION - tHit - 0.04));
     fx.sprites({
       name: 'motes', at: tHit + 0.01, sprite: 'mote', count: Math.max(2, Math.round(4.5 * falloff)) * k,
@@ -209,6 +262,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [0.35, 1.15], drag: 3.0, gravity: -1.2,
       size: [0.046, 0.076], sizeOver: bump(0.28), alphaOver: fade(0.08, 0.35),
       color: ['core', 'primary', 'secondary'], glow: 0.9,
+      depthOffset: (p) => bz + (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
     });
 
     // Timed electric zap per hop, subtly rising in pitch along the relay.

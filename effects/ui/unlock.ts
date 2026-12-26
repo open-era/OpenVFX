@@ -185,9 +185,11 @@ export default defineEffect({
   id: 'ui.unlock',
   title: 'Unlock',
   category: 'ui',
+  kind: 'rings',
+  objects: ['body', 'shackle'],
   use: 'Marks a door, level, skill or menu slot becoming unlocked: a padlock snaps open, tilts and drops away while a bright ring, diagonal shine and sparkles burst over the spot.',
   find: {
-    en: ['unlock', 'padlock', 'lock open', 'key unlock', 'door unlock', 'stage unlock', 'feature unlock', 'shackle', 'unseal'],
+    en: ['unlock', 'door unlock success', 'unlock success', 'padlock', 'lock open', 'key unlock', 'door unlock', 'stage unlock', 'feature unlock', 'shackle', 'unseal'],
     zh: ['解锁', '开锁', '挂锁打开', '关卡解锁', '功能解锁', '解封'],
   },
   events: ['pickup.key'],

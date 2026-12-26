@@ -1,5 +1,5 @@
-import { defineEffect, ease, fade, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import { defineEffect, ease, fade, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { airCollar } from '../../shapes/air-collar.ts';
 
 type Params = 'ringSize' | 'ringTilt' | 'ringWidth' | 'streakLength' | 'streaks' | 'streakWidth' | 'motes' | 'sparks';
@@ -24,55 +24,114 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Hard-edged themes thicken fine lines slightly so the collar reads clearly in toon and pixel.
   const rw = (fx.p.ringWidth * (1 + 0.3 * (fx.look.chunk - 1))) / ROOM;
   const quadH = R * ROOM * k;
-  // Trim the quad width tightly around the foreshortened ellipse plus its rim and halo room.
-  const quadW = quadH * Math.min(1, 0.64 * tilt + 0.38);
 
-  // ---- Main upright shock collar: snaps out across +x in 0.10 s, holds briefly, then thins cleanly away by 0.24 s.
+  // ---- Main upright shock collar: true 3D ring around the +x dash axis, snapping out in 0.10 s and thinning cleanly by 0.24 s.
   const collarDur = 0.25;
+  const soft = fx.look.edge > 0.2;
+  const flat = fx.look.solid > 0;
   const collarRadius = calm
     ? ramp(0.46 / ROOM, 0.84 / ROOM, ease.outCubic)
     : (u: number): number => (0.28 + 0.5 * ease.outCubic(Math.min(1, u / 0.4)) + 0.1 * ease.out(u)) / ROOM;
-  const collarWidth = keys([0, rw * 1.15], [0.22, rw * 1.05], [0.62, rw * 0.72], [0.92, 0]);
+  const collarWidth = flat
+    ? keys([0, rw * 1.15], [0.22, rw * 1.05], [0.62, rw * 0.72], [0.76, 0], [1, 0])
+    : keys([0, rw * 1.15], [0.22, rw * 1.05], [0.62, rw * 0.72], [0.92, 0]);
+  const zFactor = Math.sqrt(Math.max(0, 1 - tilt * tilt));
+  const collarLoop = (s: number, u: number): Vec3 => {
+    const a = TAU * s;
+    const r = quadH * collarRadius(u);
+    const xShift = calm ? 0 : -0.12 * R * ease.outCubic(u);
+    const across = r * Math.cos(a);
+    return [xShift + across * tilt, r * Math.sin(a), -across * zFactor];
+  };
+  const collarFade = soft ? fall(0.45, ease.out) : keys([0, 1], [0.74, 1], [0.78, 0]);
+  // Brief inner sheen flash at the launch instant using the collar shader, paired with the full 3D circular collar rim.
+  const quadW = quadH * Math.min(1, 0.64 * tilt + 0.38);
   fx.shape(airCollar, {
     name: 'collar',
-    dur: collarDur,
-    pos: calm ? [0, 0] : (u) => [-0.12 * R * ease.outCubic(u), 0],
-    size: [quadW, quadH],
+    facing: 'upright',
+    dur: 0.055,
+    pos: [0, 0, 0],
+    size: [quadW * 0.48, quadH * 0.48],
     color: 'primary',
     color2: 'core',
     color3: 'secondary',
-    glow: 0.9,
+    alpha: soft ? ramp(0.42, 0, ease.out) : keys([0, 1], [0.65, 1], [0.75, 0]),
+    glow: 0.85,
     p: {
-      radius: collarRadius,
+      radius: ramp(0.24 / ROOM, 0.72 / ROOM, ease.outCubic),
       tilt,
-      width: collarWidth,
-      sheen: calm ? 0.05 : ramp(0.22, 0, ease.outCubic),
-      bloom: fall(0.45, ease.out),
+      width: keys([0, rw * 0.9], [0.6, rw * 0.55], [0.85, 0]),
+      sheen: calm ? 0.05 : ramp(0.3, 0, ease.outCubic),
+      bloom: fall(0.3, ease.out),
     },
   });
+  if (soft) {
+    fx.ribbon({
+      name: 'collar',
+      dur: collarDur,
+      segments: 36,
+      path: collarLoop,
+      width: (u) => quadH * collarWidth(u) * 2.5,
+      taper: () => 1,
+      color: ['secondary', 'primary', 'secondary'],
+      alpha: (u) => 0.48 * collarFade(u),
+      glow: 0.9,
+    });
+  }
+  fx.ribbon({
+    name: 'collar',
+    dur: collarDur,
+    segments: 36,
+    path: collarLoop,
+    width: (u) => quadH * collarWidth(u) * 1.18,
+    taper: () => 1,
+    color: ['primary', 'core', 'secondary', 'core', 'primary'],
+    alpha: collarFade,
+    glow: 0.92,
+  });
 
-  // ---- Secondary forward echo collar: smaller, tighter upright ripple snapping just ahead along +x.
+  // ---- Secondary forward echo collar: smaller, tighter 3D upright ripple snapping just ahead along +x.
   const echoX = Math.min(L * 0.28, 0.9);
   const echoTilt = Math.max(0.16, tilt * 0.9);
   const echoH = quadH * 0.58;
-  const echoW = echoH * Math.min(1, 0.64 * echoTilt + 0.38);
-  fx.shape(airCollar, {
+  const echoZ = Math.sqrt(Math.max(0, 1 - echoTilt * echoTilt));
+  const echoRadius = ramp(0.28 / ROOM, 0.84 / ROOM, ease.outCubic);
+  const echoWidth = flat
+    ? keys([0, rw * 1.05], [0.32, rw * 0.82], [0.72, 0], [1, 0])
+    : keys([0, rw * 1.0], [0.32, rw * 0.78], [0.88, 0]);
+  const echoLoop = (s: number, u: number): Vec3 => {
+    const a = TAU * s;
+    const r = echoH * echoRadius(u);
+    const xBase = calm ? echoX : echoX * (0.65 + 0.4 * ease.outCubic(u));
+    const across = r * Math.cos(a);
+    return [xBase + across * echoTilt, r * Math.sin(a), -across * echoZ];
+  };
+  const echoFade = soft ? fall(0.4, ease.out) : keys([0, 1], [0.7, 1], [0.74, 0]);
+  if (soft) {
+    fx.ribbon({
+      name: 'echo',
+      at: 0.035,
+      dur: 0.2,
+      segments: 32,
+      path: echoLoop,
+      width: (u) => echoH * echoWidth(u) * 2.1,
+      taper: () => 1,
+      color: ['accent', 'secondary', 'accent'],
+      alpha: (u) => 0.44 * echoFade(u),
+      glow: 0.85,
+    });
+  }
+  fx.ribbon({
     name: 'echo',
     at: 0.035,
     dur: 0.2,
-    pos: calm ? [echoX, 0] : (u) => [echoX * (0.65 + 0.4 * ease.outCubic(u)), 0],
-    size: [echoW, echoH],
-    color: 'secondary',
-    color2: 'core',
-    color3: 'accent',
+    segments: 32,
+    path: echoLoop,
+    width: (u) => echoH * echoWidth(u) * 1.05,
+    taper: () => 1,
+    color: ['secondary', 'core', 'accent', 'core', 'secondary'],
+    alpha: echoFade,
     glow: 0.85,
-    p: {
-      radius: ramp(0.28 / ROOM, 0.84 / ROOM, ease.outCubic),
-      tilt: echoTilt,
-      width: keys([0, rw * 1.0], [0.32, rw * 0.78], [0.88, 0]),
-      sheen: 0,
-      bloom: fall(0.4, ease.out),
-    },
   });
 
   // ---- Ghostly air streaks: sweeping slipstream ribbons whipping forward along +x from the collar.
@@ -100,17 +159,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const head = calm ? ramp(0.2, 0.94, ease.outCubic) : ramp(0.16, 1, ease.outCubic);
     const tail = calm ? keys([0, 0], [0.48, 0.15], [0.98, 0.94]) : keys([0, 0], [0.22, 0.02], [0.68, 0.58], [0.98, 1]);
 
+    const zSign = i === 0 ? 0 : i % 2 === 1 ? 1 : -1;
+    const zSpan = zSign * Math.sqrt(Math.max(0.16, 1 - dist * dist)) * R * 0.52;
     fx.ribbon({
       name: 'streaks',
       at,
       dur,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const travel = calm ? 0 : 0.14 * L * ease.outCubic(u);
         const x = lerp(x0, x1, s) + travel;
-        // Quadratic curve through (y0, yMid, y1) for a sleek pinched slipstream silhouette.
+        // Quadratic curve through (y0, yMid, y1) for a sleek pinched slipstream silhouette in 3D space.
         const inv = 1 - s;
         const y = inv * inv * y0 + 2 * inv * s * yMid + s * s * y1;
-        return [x, y];
+        const z = zSpan * (1 - 0.42 * s);
+        return [x, y, z];
       },
       head,
       tail,
@@ -140,6 +202,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.06, 0.11],
     sizeOver: keys([0, 0.5], [0.16, 1], [0.68, 0.78], [1, 0]),
     alphaOver: fade(0.05, 0.22),
+    depthOffset: (p) => (p.r[3]! - 0.5) * R * 1.35 * (0.45 + 0.55 * p.u),
     color: ['core', 'primary', 'accent'],
     glow: 0.9,
   });
@@ -164,6 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rot: 'velocity',
       sizeOver: keys([0, 0.7], [0.15, 1], [0.74, 0.65], [1, 0]),
       alphaOver: fade(0.05, 0.22),
+      depthOffset: (p) => (p.r[3]! - 0.5) * R * 1.15 * (0.4 + 0.6 * p.u),
       color: ['core', 'primary', 'secondary'],
       glow: 1,
     });

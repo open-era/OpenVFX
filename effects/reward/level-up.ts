@@ -141,7 +141,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 5. Ring of stars bursting out overhead and raining gently down around the character under real gravity.
+  // ---- 5. Ring of stars bursting out overhead in 3D and raining gently down around the character under real gravity.
   const starCount = fx.p.stars * fx.intensity;
   const starChunk = 1 / Math.sqrt(fx.look.chunk);
   fx.sprites({
@@ -149,6 +149,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
     count: starCount * 0.55, emit: 0.05,
     life: flat ? [0.75, 0.98] : [0.8, 1.06],
     from: { shape: 'ring', r: R * 0.34, at: [0, H] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.45 + 1.05 * p.u),
     dir: UP, spread: 4.5,
     speed: calm ? [1.2, 2.1] : [1.8, 3.4],
     gravity: 3.6, drag: 1.45,
@@ -165,6 +166,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
     count: starCount * 0.45, emit: 0.06,
     life: flat ? [0.72, 0.96] : [0.78, 1.04],
     from: { shape: 'ring', r: R * 0.36, at: [0, H] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.45 + 1.05 * p.u),
     dir: UP, spread: 4.5,
     speed: calm ? [1.1, 2.0] : [1.7, 3.2],
     gravity: 3.6, drag: 1.45,
@@ -177,7 +179,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
     color: coolTrail, glow: 0.95,
   });
 
-  // ---- 6. Golden sparks and twinkling motes raining down from the burst around the character.
+  // ---- 6. Golden sparks and twinkling motes raining down in 3D from the burst around the character.
   if (fx.p.sparks >= 1) {
     const sparkCount = fx.p.sparks * fx.intensity;
     fx.sprites({
@@ -185,6 +187,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
       count: sparkCount * 0.55, emit: 0.06,
       life: flat ? [0.55, 0.88] : [0.6, 0.96],
       from: { shape: 'ring', r: R * 0.38, at: [0, H] },
+      depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.5 + 1.15 * p.u),
       dir: UP, spread: 4.8,
       speed: calm ? [1.0, 2.2] : [1.8, 3.6],
       gravity: 4.2, drag: 1.8,
@@ -198,6 +201,7 @@ function makeLevelUp(fx: Fx<Param>, calm: boolean): void {
       count: sparkCount * 0.45, emit: 0.12,
       life: flat ? [0.62, 0.92] : [0.68, 1.02],
       from: { shape: 'disc', r: R * 0.65, at: [0, H * 0.95] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * R,
       dir: UP, spread: 3.4,
       speed: calm ? [0.6, 1.3] : [0.9, 2.1],
       gravity: 2.8, drag: 1.3,
@@ -244,7 +248,7 @@ export default defineEffect({
   objects: [],
   use: 'A character gains a level: a bright floor ring, rising light pillars, a climbing body ring, an overhead star burst and rising LEVEL UP text. Play it at the character feet.',
   find: {
-    en: ['level up', 'levelup', 'rank up', 'promotion', 'upgrade', 'character level', 'celebration', 'pillar of light'],
+    en: ['level up', 'levelup', 'level up upgrade glow', 'tower upgrade sparkle', 'upgrade glow', 'rank up', 'promotion', 'upgrade', 'character level', 'celebration', 'pillar of light'],
     zh: ['升级', '等级提升', '进阶', '晋升', '升级光柱', '角色升级'],
   },
   events: ['levelup'],
@@ -288,6 +292,12 @@ export default defineEffect({
       colors: ['#ff8a1f', '#e02840', '#fff08a'],
       params: { height: 2.55, radius: 1.35, stars: 22, starSize: 1.25, burstSize: 1.45, textSize: 0.72 },
       volume: 1.25,
+    },
+    upgrade: {
+      about: 'A golden-blue building, tower or gear upgrade glow: rising light pillars and dense sparkling stars with no floating text.',
+      colors: ['#ffd95c', '#29b6f6', '#fff8d6'],
+      params: { height: 2.1, radius: 1.25, pillars: 6, stars: 20, sparks: 40, burstSize: 1.2 },
+      parts: { label: { off: true } },
     },
     subtle: {
       about: 'A clean, understated stat gain: low climb, gentle emerald light, few stars and no heavy spark shower.',

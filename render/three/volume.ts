@@ -130,7 +130,9 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
     for (let i = 0; i < frame.lights.length && packed < 4; i++) {
       const l = frame.lights[i]!;
       if (reducedLights.has(l) || !(l.radius > 0 && l.intensity > 0)) continue;
-      lights.set([l.x, l.y, l.z, l.radius, l.r * l.intensity, l.g * l.intensity, l.b * l.intensity, 0], packed * 8);
+      const o = packed * 8;
+      lights[o] = l.x; lights[o + 1] = l.y; lights[o + 2] = l.z; lights[o + 3] = l.radius;
+      lights[o + 4] = l.r * l.intensity; lights[o + 5] = l.g * l.intensity; lights[o + 6] = l.b * l.intensity; lights[o + 7] = 0;
       packed++;
     }
     // A nested render just before this layer preserves transparent ordering and reuses one target for every box.
@@ -163,7 +165,7 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   const slots: ReturnType<typeof slot>[] = [];
   let used = 0;
   // Compile the march and composite separately. Until each is ready, keep drawing the ordinary layer.
-  let stage = 0, pending = false, retired = false, released = false, gen = 0;
+  let stage = 0, pending = 0, retired = false, released = false, gen = 0;
   function release() {
     if (released) return;
     released = true;
@@ -171,10 +173,13 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   }
   let unwatch: (() => void) | undefined;
   let watchedCanvas: EventTarget | undefined;
+  const lostWaiters = new Set<() => void>();
   function onContextChange() {
     gen++;
-    pending = false;
+    pending = 0;
     stage = 0;
+    for (const cancel of lostWaiters) cancel();
+    lostWaiters.clear();
     if (retired) {
       unwatch?.();
       release();
@@ -196,6 +201,63 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   }
   watch(options.progressive?.webgl);
   const uploaded = new WeakSet<object>();
+  let warmDisplay: T.Mesh | undefined;
+  function hostSceneOf(): T.Scene | null {
+    let root: T.Object3D = group;
+    while (root.parent) root = root.parent;
+    return root !== group && (root as T.Scene).isScene === true ? (root as T.Scene) : null;
+  }
+  async function compileStage(gl: T.WebGLRenderer, camera: T.Camera, which: 0 | 1, hostScene: T.Scene | null, to: T.WebGLRenderTarget | null): Promise<boolean> {
+    watch(gl);
+    if (retired || gl.getContext?.()?.isContextLost()) return false;
+    if (!gl.compileAsync) return true;
+    const object = which === 0 ? scene : (warmDisplay ??= new three.Mesh(geo, display));
+    const token = gen;
+    pending++;
+    let cancel!: () => void;
+    const lost = new Promise<false>((resolve) => {
+      cancel = () => resolve(false);
+      lostWaiters.add(cancel);
+    });
+    const previous = gl.getRenderTarget(), face = gl.getActiveCubeFace(), mip = gl.getActiveMipmapLevel();
+    let compiling: Promise<unknown>;
+    try {
+      const dst = which === 0 ? target : to;
+      if (dst !== previous) gl.setRenderTarget(dst);
+      compiling = which === 0 ? gl.compileAsync(object, camera) : gl.compileAsync(object, camera, hostScene);
+    } catch {
+      compiling = Promise.reject(new Error('volume compile failed'));
+    } finally {
+      if (gl.getRenderTarget() !== previous) gl.setRenderTarget(previous, face, mip);
+    }
+    try {
+      const ok = await Promise.race([lost, compiling.then(() => true, () => false)]);
+      return ok && token === gen && !retired;
+    } finally {
+      lostWaiters.delete(cancel);
+      if (token === gen) {
+        pending = Math.max(0, pending - 1);
+        if (retired && pending === 0) {
+          unwatch?.();
+          release();
+        }
+      }
+    }
+  }
+  async function warm(gl: T.WebGLRenderer, camera: T.Camera, hostScene: T.Scene | null, to: T.WebGLRenderTarget | null): Promise<void> {
+    if (retired || stage === 2 || stage < 0 || pending > 0) return;
+    if (stage === 0) {
+      const [ok0, ok1] = await Promise.all([
+        compileStage(gl, camera, 0, hostScene, to),
+        compileStage(gl, camera, 1, hostScene, to),
+      ]);
+      if (ok0 && ok1 && !retired) stage = 2;
+      else if (ok0 && !retired) stage = 1;
+    } else if (stage === 1 && !retired) {
+      const ok = await compileStage(gl, camera, 1, hostScene, to);
+      if (ok && !retired) stage = 2;
+    }
+  }
   function ready(camera: T.Camera) {
     const schedule = options.progressive;
     if (!schedule) return true;
@@ -203,33 +265,19 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
     watch(gl);
     if (gl?.getContext?.()?.isContextLost()) return false;
     if (stage === 2) return true;
-    if (pending || !schedule.admit()) return false;
+    if (pending > 0 || !schedule.admit()) return false;
     if (!gl?.compileAsync) { stage = 2; return false; }
-    const object = stage === 0 ? scene : new three.Mesh(geo, display);
-    const token = ++gen;
-    pending = true;
-    const previous = gl.getRenderTarget(), face = gl.getActiveCubeFace(), mip = gl.getActiveMipmapLevel();
-    try {
-      if (stage === 0) gl.setRenderTarget(target);
-      void gl.compileAsync(object, camera).then(
-        () => { if (token === gen) stage++; },
-        () => { if (token === gen) stage = -1; },
-      ).finally(() => {
-        if (token !== gen) return;
-        pending = false;
-        if (retired) {
-          unwatch?.();
-          release();
-        }
-      });
-    } catch {
-      if (token === gen) { pending = false; stage = -1; }
-    } finally {
-      if (gl.getRenderTarget() !== previous) gl.setRenderTarget(previous, face, mip);
-    }
+    const hostScene = hostSceneOf();
+    const to = gl.getRenderTarget();
+    const which = stage === 0 ? 0 : 1;
+    void compileStage(gl, camera, which, hostScene, to).then((ok) => {
+      if (ok && stage === which) stage = which + 1;
+      else if (!ok && !gl.getContext?.()?.isContextLost() && !retired) stage = -1;
+    });
     return false;
   }
   return {
+    warm,
     reset() {
       for (const s of slots) { s.mesh.visible = false; s.item = null; s.frame = null; }
       used = 0;

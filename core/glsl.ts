@@ -2,7 +2,9 @@
 // a short header and in how the final colour is written, so the same effect looks the same in every host.
 import type { ClipArea } from './frame.ts';
 import { SHEET_FS } from './flipbook-glsl.ts';
+import { FIXED_TARGET } from './target.ts';
 import type { Picture, ShapeDef } from './types.ts';
+export { LIGHT_VERTEX, LIGHT_FRAGMENTS } from './glsl-light.ts';
 
 export type Target = 'gl2' | 'three';
 
@@ -76,19 +78,20 @@ const GL2_ASPECT = 'length(vec3(uViewProj[0][1], uViewProj[1][1], uViewProj[2][1
 
 /** `depth`: the three.js target also corrects the depth each pixel is tested at (see above). */
 const header = (target: Target, stage: 'vs' | 'fs', depth = false): string => {
-  if (target === 'gl2') {
+  if ((FIXED_TARGET ?? target) === 'gl2') {
     return `#version 300 es\nprecision highp float;\nprecision highp int;\n${
       stage === 'vs'
-        ? `uniform mat4 uViewProj;\n#define VFX_VIEWPROJ uViewProj\n#define VFX_ASPECT (${GL2_ASPECT})\n#define VFX_PULL(world, size)\n`
-        : 'out vec4 vfxFrag;\n#define VFX_DEPTH\n'
+        ? `uniform mat4 uViewProj;\n#define VFX_VIEWPROJ uViewProj\n#define VFX_ASPECT (${GL2_ASPECT})\n`
+        : 'out vec4 vfxFrag;\n'
     }`;
+  } else {
+    // three.js ShaderMaterial with glslVersion GLSL3 adds #version, precision, the camera uniforms and the colour
+    // space functions, but declares no fragment output (three r174 only adds pc_fragColor for GLSL1 materials).
+    // Its tonemapping and colorspace chunks write gl_FragColor, so alias that to the output, as three does itself.
+    return stage === 'vs'
+      ? `#define VFX_VIEWPROJ (projectionMatrix * viewMatrix)\n#define VFX_ASPECT abs(projectionMatrix[1][1] / projectionMatrix[0][0])\n${depth ? PULL_VS : '#define VFX_PULL(world, size)\n'}`
+      : `layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n${depth ? PULL_FS : '#define VFX_DEPTH\n'}${THREE_CONTACT}`;
   }
-  // three.js ShaderMaterial with glslVersion GLSL3 adds #version, precision, the camera uniforms and the colour
-  // space functions, but declares no fragment output (three r174 only adds pc_fragColor for GLSL1 materials).
-  // Its tonemapping and colorspace chunks write gl_FragColor, so alias that to the output, as three does itself.
-  return stage === 'vs'
-    ? `#define VFX_VIEWPROJ (projectionMatrix * viewMatrix)\n#define VFX_ASPECT abs(projectionMatrix[1][1] / projectionMatrix[0][0])\n${depth ? PULL_VS : '#define VFX_PULL(world, size)\n'}`
-    : `layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n${depth ? PULL_FS : '#define VFX_DEPTH\n'}${THREE_CONTACT}`;
 };
 
 // How an item is laid over the picture, each written for the blend factors its renderer sets:
@@ -107,8 +110,8 @@ const BLEND = (out: string, rgb: string, hot: string): string => `#if defined(VF
 #elif defined(VFX_MULTIPLY)
   { vec3 s = clamp(${rgb}, 0.0, 1.0); ${out} = vec4(1.0 - a + a * s, a * (1.0 - dot(s, VFX_LUMA))); }
 #else
-  if (uLight.x < 0.5) ${out} = vec4(${rgb} * a, a * (1.0 - add));
-  else ${out} = vfxLit(${rgb}, a, add, ${hot});
+  ${FIXED_TARGET === 'three' ? `${out} = vec4(${rgb} * a, a * (1.0 - add));` : `if (uLight.x < 0.5) ${out} = vec4(${rgb} * a, a * (1.0 - add));
+  else ${out} = vfxLit(${rgb}, a, add, ${hot});`}
 #endif`;
 
 /** The define that builds a fragment program for an item's blend (see BLEND); null for the usual mix. */
@@ -125,7 +128,7 @@ export const withDefine = (source: string, name: string | null): string =>
  * in the scene (text, a tint over the whole screen). The usual output never reads it.
  */
 const emit = (target: Target, hot = '1.0'): string =>
-  target === 'gl2'
+  (FIXED_TARGET ?? target) === 'gl2'
     ? BLEND('vfxFrag', 'rgb', hot)
     // Effect colours are display sRGB. Decode with three's exact sRGB curve so that its colorspace chunk (the exact
     // inverse when drawing to an sRGB canvas) gives back the authored value; then premultiply as gl2 does.
@@ -179,7 +182,7 @@ float fbm(vec2 p) {
   return v;
 }
 mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-const vec3 VFX_LUMA = vec3(0.2126, 0.7152, 0.0722);
+const vec3 VFX_LUMA = vec3(0.2126, 0.7152, 0.0722);${FIXED_TARGET === 'three' ? '' : `
 // The light path (render/gl2, DrawOptions.hdr) draws every item twice. x: 0 the usual output (all a renderer that
 // never sets this gets), 1 the body pass, 2 the light pass. y: emissive gain.
 uniform vec4 uLight;
@@ -196,7 +199,7 @@ vec4 vfxLit(vec3 rgb, float a, float add, float hot) {
   if (uLight.x < 1.5) return vec4(rgb * (a * (1.0 - s)), cover);
   vec3 lin = pow(max(rgb, 0.0), vec3(2.2));
   return vec4(lin * (s * a * sqrt(a) * (1.0 + uLight.y * (0.25 + dot(lin, VFX_LUMA)) * hot)), cover);
-}
+}`}
 uniform vec4 uClipA;  // clip area: xy centre in host x and y, zw half width and half height (a circle's radius is z)
 uniform vec4 uClipB;  // x: width of the soft edge in host units, y: 1 keeps the outside, z: 0 no clip, 1 box, 2 circle, w: 1 with a mask
 uniform vec4 uClipUv; // the mask over the box: texture uv = xy + (place in the box, 0..1 along host x and y) * zw
@@ -235,7 +238,7 @@ export const meshShader = { header, COMMON_FS, emit };
 
 export function marksVertex(target: Target, depth = false, field = false, spatial = false): string {
   return `${header(target, 'vs', depth)}
-${field ? (spatial ? (target === 'three' ? CONTACT_FIELD : SPATIAL_INPUT) : FIELD_INPUT) : 'in vec4 a0; in vec4 a1; in vec4 a2; in vec4 a3; in vec4 a4;'}
+${field ? (spatial ? ((FIXED_TARGET ?? target) === 'three' ? CONTACT_FIELD : SPATIAL_INPUT) : FIELD_INPUT) : 'in vec4 a0; in vec4 a1; in vec4 a2; in vec4 a3; in vec4 a4;'}
 uniform vec4 uStyle; // x: art pixel size in device pixels (0 off), w: viewport height in device pixels
 out vec3 vSheetPos; flat out vec3 vSheetCenter;
 flat out vec4 vSheetU; flat out vec3 vSheetV;
@@ -244,7 +247,7 @@ void main() {${CORNER}${field ? `
   vec4 a0, a1, a2, a3, a4;
   fieldMark(gl_InstanceID, a0, a1, a2, a3, a4);
   if (a3.w <= 0.003) { gl_Position = vec4(2.0,2.0,2.0,1.0); return; }` : ''}
-  ${field && spatial && target === 'gl2' ? `if (uField[22].w > 0.0 && uViewProj[2][2] == -1.0 && uViewProj[2][3] == 0.0) a0.z = uField[14].z;
+  ${(FIXED_TARGET ?? target) === 'gl2' && field && spatial ? `if (uField[22].w > 0.0 && uViewProj[2][2] == -1.0 && uViewProj[2][3] == 0.0) a0.z = uField[14].z;
   ` : ''}vUV = corner;
   vColor = a3;
   vA = vec4(a0.w, a1.w, a2.w, a4.x);
@@ -272,8 +275,7 @@ void main() {${CORNER}${field ? `
     vSheetU.w = dn.z * c.w > dn.w * c.z ? -1.0 : 1.0;
   }
   gl_Position = VFX_VIEWPROJ * vec4(world, 1.0);
-  ${target === 'gl2' ? 'gl_Position.z = 0.0;\n  ' : ''}vfxClipH = vec3(world.xy, 1.0);
-  VFX_PULL(world, min(length(U), length(V)))
+  ${(FIXED_TARGET ?? target) === 'gl2' ? 'gl_Position.z = 0.0;\n  ' : ''}vfxClipH = vec3(world.xy, 1.0);${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_PULL(world, min(length(U), length(V)))'}
 }`;
 }
 
@@ -318,8 +320,7 @@ float thick(int s, float k) {
   if (s == 7) return 0.4;
   return R;
 }
-void main() {
-  VFX_DEPTH
+void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   vec2 uv = pixelUv(${surface ? 'vfxSurface(vUV)' : 'vUV'});
   int shape = int(vA.x + 0.5);
   float soft = vA.y, add = vA.w, outline = vB.y;
@@ -364,8 +365,7 @@ void main() {
   vColor = b2;
   vAdd = b0.w;
   gl_Position = VFX_VIEWPROJ * vec4(b0.xyz, 1.0);
-  vfxClipH = vec3(b0.xy, 1.0);
-  VFX_PULL(b0.xyz, 0.0)
+  vfxClipH = vec3(b0.xy, 1.0);${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_PULL(b0.xyz, 0.0)'}
 }`;
 }
 
@@ -373,8 +373,7 @@ export function ribbonFragment(target: Target, depth = false): string {
   return `${header(target, 'fs', depth)}
 in vec4 vR; in vec4 vColor; in float vAdd;
 ${COMMON_FS}
-void main() {
-  VFX_DEPTH
+void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   float v = abs(vR.y);
   float aa = fwidth(v) * 0.75 + 0.0005;
   float w = max(aa, vR.z * 0.5);
@@ -403,8 +402,7 @@ void main() {${CORNER}
   vUV = corner;
   vec3 world = uPos.xyz + uU * corner.x + uV * corner.y;
   gl_Position = uPos.w > 0.5 ? vec4(world.xy, 0.0, 1.0) : VFX_VIEWPROJ * vec4(world, 1.0);
-  vfxClipH = uPos.w > 0.5 ? uClipM * vec3(world.xy, 1.0) : vec3(world.xy, 1.0);
-  VFX_PULL(world, min(length(uU), length(uV)))
+  vfxClipH = uPos.w > 0.5 ? uClipM * vec3(world.xy, 1.0) : vec3(world.xy, 1.0);${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_PULL(world, min(length(uU), length(uV)))'}
 }`;
 }
 
@@ -468,8 +466,7 @@ export function shapeFragment(target: Target, def: ShapeDef, depth = false, surf
 ${COMMON_FS}${SHAPE_HEAD}${surface}
 ${paramDefines(def)}
 ${def.glsl}
-void main() {
-  VFX_DEPTH
+void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   vec4 c = shape(pixelUv(${surface ? 'vfxSurface(vUV)' : 'vUV'}));
   vec3 rgb = c.rgb;
   float add = uQ.x;
@@ -492,14 +489,14 @@ export function warpFragment(def: ShapeDef, target: Target = 'gl2', displayCopy 
   const [sampling, sample] = warpRead(def);
   return `${header(target, 'fs')}
 ${COMMON_FS}${SHAPE_HEAD}
-uniform sampler2D uScene; ${target === 'three' ? 'uniform vec4 uContactViewport;' : 'uniform vec2 uViewport;'}
+uniform sampler2D uScene; ${(FIXED_TARGET ?? target) === 'three' ? 'uniform vec4 uContactViewport;' : 'uniform vec2 uViewport;'}
 ${paramDefines(def)}
 ${def.glsl}
 void main() {
   // A clipped warp fades back to the unbent picture at the clip's edge: drawn over it with this as alpha.
   float keep = vfxClip();
   // Pixel themes bend whole blocks, so the warped picture keeps the theme's grid.
-  ${target === 'three' ? `vec2 uViewport = uContactViewport.zw;
+  ${(FIXED_TARGET ?? target) === 'three' ? `vec2 uViewport = uContactViewport.zw;
   vec2 fc = gl_FragCoord.xy - uContactViewport.xy;
   if (uStyle.x > 1.0) fc = (floor(fc / uStyle.x) + 0.5) * uStyle.x;` : 'vec2 fc = uStyle.x > 1.0 ? (floor(gl_FragCoord.xy / uStyle.x) + 0.5) * uStyle.x : gl_FragCoord.xy;'}
   vec2 st = fc / uViewport;
@@ -508,7 +505,7 @@ void main() {
   if (far < 0.0002) discard;
   // Pixel themes: a bend of under half an art pixel would move only a few blocks here and there, as broken dashes.
   if (uStyle.x > 1.0 && far * uViewport.y < 0.5 * uStyle.x) discard;
-  ${sampling || 'if (far > 0.25) off *= 0.25 / far;\n  '}${target === 'three' ? `// Render-target samples are already linear, including any HDR light.
+  ${sampling || 'if (far > 0.25) off *= 0.25 / far;\n  '}${(FIXED_TARGET ?? target) === 'three' ? `// Render-target samples are already linear, including any HDR light.
   pc_fragColor = ${sample};
   ${displayCopy ? '' : `#include <tonemapping_fragment>
   #include <colorspace_fragment>`}
@@ -523,8 +520,7 @@ export function textFragment(target: Target, depth = false): string {
 in vec2 vUV;
 ${COMMON_FS}
 uniform sampler2D uTex; uniform vec4 uTint;
-void main() {
-  VFX_DEPTH
+void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   vec4 t = texture(uTex, vec2(vUV.x * 0.5 + 0.5, 0.5 - vUV.y * 0.5));
   // Pixel themes: hard-edged letters that fade in the theme's steps. They keep the screen's own resolution, because
   // letters a few art pixels tall cannot be read.
@@ -694,83 +690,4 @@ export function screenToPlane(viewProj: ArrayLike<number>, z: number, out: Float
   if (a * (out[0] ?? 0) + b * (out[1] ?? 0) + c * (out[2] ?? 0) < 0) for (let k = 0; k < 9; k += 1) out[k] = -(out[k] ?? 0);
 }
 
-// ---------------------------------------------------------------- the light path's own passes (render/gl2)
 
-/** One triangle over the whole target; vSt runs 0..1 across it. */
-export const LIGHT_VERTEX = `#version 300 es
-precision highp float;
-out vec2 vSt;
-void main() {
-  vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
-  vSt = p * 0.5 + 0.5;
-  gl_Position = vec4(p, 0.0, 1.0);
-}`;
-
-const LIGHT_HEAD = `#version 300 es
-precision highp float;
-in vec2 vSt;
-out vec4 vfxFrag;
-uniform sampler2D uTex;
-uniform vec2 uTexel; // one texel of uTex
-uniform vec4 uK;
-`;
-
-/**
- * The passes that follow the light pass (see vfxLit), each over a whole target. All work on linear light.
- * - `bright`: what is bright enough to bloom, at half size. uK.x: the threshold, uK.y: the width of the soft knee
- *   above it. The colour is kept and only the part over the threshold passes; a single very hot texel is held down,
- *   so it does not flicker as it moves.
- * - `down`: half the size again, the middle counted most.
- * - `up`: back up one size over a 3 x 3 tent, added to the level it lands on. uK.x: that level's weight.
- * - `out`: the light and its bloom, onto the picture. uK.x: bloom strength, uK.y: where the shoulder begins, uK.z: 1
- *   dithers, uK.w: the linear level the picture under the light is taken to have. Up to the shoulder the strongest
- *   channel is left as it is; above it it bends toward 1 and never clips. The other channels keep their share of it,
- *   so a light keeps its hue as it brightens, and only what is far over 1 loses colour toward white, as a hot light
- *   does on film. The renderer does not have the picture under the light (it may be a page under a
- *   see-through canvas), so the light is laid on that assumed level and what it adds there in display colour is
- *   written, with no alpha, for a screen blend that leaves the target's alpha alone. Without the assumed level a
- *   faint light would be written far too strong (display colour rises steeply from black) and every bloom would end
- *   in a grey disc. A texel with no light is not drawn.
- */
-export const LIGHT_FRAGMENTS = {
-  bright: `${LIGHT_HEAD}void main() {
-  vec3 c = 0.25 * (texture(uTex, vSt + uTexel * vec2(-0.5, -0.5)).rgb + texture(uTex, vSt + uTexel * vec2(0.5, -0.5)).rgb
-    + texture(uTex, vSt + uTexel * vec2(-0.5, 0.5)).rgb + texture(uTex, vSt + uTexel * vec2(0.5, 0.5)).rgb);
-  float peak = max(c.r, max(c.g, c.b));
-  float k = smoothstep(uK.x, uK.x + uK.y, peak);
-  vfxFrag = vec4(c * k * max(peak - uK.x * 0.5, 0.0) / max(peak, 0.0001) / (1.0 + 0.04 * peak), 1.0);
-}`,
-  down: `${LIGHT_HEAD}void main() {
-  vec3 c = texture(uTex, vSt).rgb * 0.28;
-  c += (texture(uTex, vSt + uTexel * vec2(-1.0, -1.0)).rgb + texture(uTex, vSt + uTexel * vec2(1.0, -1.0)).rgb
-    + texture(uTex, vSt + uTexel * vec2(-1.0, 1.0)).rgb + texture(uTex, vSt + uTexel * vec2(1.0, 1.0)).rgb) * 0.12;
-  c += (texture(uTex, vSt + uTexel * vec2(-2.0, 0.0)).rgb + texture(uTex, vSt + uTexel * vec2(2.0, 0.0)).rgb
-    + texture(uTex, vSt + uTexel * vec2(0.0, -2.0)).rgb + texture(uTex, vSt + uTexel * vec2(0.0, 2.0)).rgb) * 0.06;
-  vfxFrag = vec4(c, 1.0);
-}`,
-  up: `${LIGHT_HEAD}void main() {
-  vec3 c = texture(uTex, vSt).rgb * 4.0;
-  c += (texture(uTex, vSt + uTexel * vec2(-1.0, 0.0)).rgb + texture(uTex, vSt + uTexel * vec2(1.0, 0.0)).rgb
-    + texture(uTex, vSt + uTexel * vec2(0.0, -1.0)).rgb + texture(uTex, vSt + uTexel * vec2(0.0, 1.0)).rgb) * 2.0;
-  c += texture(uTex, vSt + uTexel * vec2(-1.0, -1.0)).rgb + texture(uTex, vSt + uTexel * vec2(1.0, -1.0)).rgb
-    + texture(uTex, vSt + uTexel * vec2(-1.0, 1.0)).rgb + texture(uTex, vSt + uTexel * vec2(1.0, 1.0)).rgb;
-  vfxFrag = vec4(c / 16.0 * uK.x, 1.0);
-}`,
-  out: `${LIGHT_HEAD}uniform sampler2D uBloom;
-float vfxRoll(float x, float k) { return x < k ? x : k + (1.0 - k) * (1.0 - exp(-(x - k) / (1.0 - k))); }
-float vfxGrain(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-void main() {
-  vec3 c = max(texture(uTex, vSt).rgb, 0.0) + texture(uBloom, vSt).rgb * uK.x;
-  float peak = max(c.r, max(c.g, c.b));
-  if (peak < 0.00002) discard;
-  // The strongest channel is rolled off and the others follow it, so a light keeps its hue as it brightens; only what
-  // is far over 1 turns white.
-  float base = vfxRoll(uK.w, uK.y);
-  c = base + mix(c / peak, vec3(1.0), smoothstep(1.2, 7.0, peak)) * (vfxRoll(uK.w + peak, uK.y) - base);
-  // What a screen blend must be given so that the assumed level becomes this colour: full light is then white on any picture.
-  float under = pow(base, 1.0 / 2.2);
-  c = (pow(c, vec3(1.0 / 2.2)) - under) / (1.0 - under);
-  if (uK.z > 0.5) c = max(c + (vfxGrain(gl_FragCoord.xy) + vfxGrain(gl_FragCoord.xy + 71.3) - 1.0) / 255.0, 0.0);
-  vfxFrag = vec4(c, 0.0);
-}`,
-} as const;

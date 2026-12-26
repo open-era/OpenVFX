@@ -211,7 +211,7 @@ function strike(fx: Fx<Param>, calm: boolean): void {
     const emLifeMax = Math.min(1.15, rem * 0.86);
     const emLifeMin = Math.min(0.5, emLifeMax * 0.55);
 
-    // Chunks lifted out of the ground around the column and pulled back down by real gravity.
+    // Chunks lifted out of the ground around the column in 3D and pulled back down by real gravity.
     fx.sprites({
       name: 'debris', sprite: 'shard', at: impact, count: chunkCount,
       emit: Math.min(0.32, hold * 0.65), life: [debLifeMin, debLifeMax],
@@ -223,6 +223,7 @@ function strike(fx: Fx<Param>, calm: boolean): void {
       sizeOver: keys([0, 0.55], [0.14, 1], [0.78, 0.85], [1, 0]),
       alphaOver: fade(0.05, 0.28),
       color: ['core', 'primary', 'secondary'], glow: 0.9,
+      depthOffset: (p) => (p.r[3] - 0.5) * (W * 2.4 + 1.4 * p.u),
     });
 
     // Hot thermal sparks and embers lifting upward alongside the blazing sky column (negative buoyant gravity).
@@ -236,6 +237,7 @@ function strike(fx: Fx<Param>, calm: boolean): void {
       size: [0.075, 0.115], aspect: calm ? [2.0, 3.0] : [2.6, 4.6],
       sizeOver: bump(0.22), alphaOver: fade(0.06, 0.35),
       color: ['core', 'primary', 'secondary'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * (W * 2.2 + 0.8 * p.u),
     });
   }
 
@@ -266,6 +268,8 @@ export default defineEffect({
   id: 'beam.sky-beam',
   title: 'Orbital strike',
   category: 'beam',
+  kind: 'lightcast',
+  objects: [],
   use: 'An orbital beam locks onto a target on the ground, slams down as a wide vertical column with a fiery blast ring, and leaves a cooling scorch. Play it at the ground strike point.',
   find: {
     en: ['orbital strike', 'sky beam', 'satellite laser', 'sky pillar', 'orbital laser', 'pillar of light', 'beam from sky', 'ion cannon'],
@@ -286,8 +290,8 @@ export default defineEffect({
     hold: { default: 0.6, min: 0.25, max: 0.9, about: 'Seconds the full column holds at peak width before narrowing to a line.' },
     height: { default: 5.4, min: 3.2, max: 7.4, about: 'How far above the ground spot the sky beam reaches, in units.' },
     blast: { default: 2.6, min: 1.3, max: 4.0, about: 'Radius of the expanding ground ring of fire and shockwave on impact, in units.' },
-    debris: { default: 18, min: 0, max: 42, about: 'How many fiery shards and lifting sparks scatter upward from the strike zone.' },
-    dust: { default: 16, min: 0, max: 36, about: 'How many fiery dust puffs roll outward in the ground blast ring.' },
+    debris: { default: 18, min: 0, max: 42, about: 'How many fiery shards and lifting sparks scatter upward from the strike zone; 0 for none.' },
+    dust: { default: 16, min: 0, max: 36, about: 'How many fiery dust puffs roll outward in the ground blast ring; 0 for none.' },
     scorch: { default: 1.25, min: 0.5, max: 2.2, about: 'Radius of the glowing scorched crater disc left cooling on the ground, in units.' },
   },
   variants: {

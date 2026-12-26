@@ -32,12 +32,15 @@ interface OrbitMote {
   x: number;
   y: number;
   z: number;
+  pz: number;
   vx: number;
   vy: number;
+  vz: number;
   detached: boolean;
   tx: number[];
   ty: number[];
   tz: number[];
+  tpz: number[];
 }
 
 interface SimState {
@@ -142,8 +145,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         for (let mi = 0; mi < perRing; mi += 1) {
           const theta = ringPhase + (mi / perRing) * TAU + s.rng.range(-0.14, 0.14);
           const [x, y, z] = project(g, R * 0.15, theta);
+          const pz = z * R * 0.15 * g.rScale;
           s.motes.push({
-            ring: ri, theta, r: s.rng.next(), x, y, z, vx: 0, vy: 0, detached: false, tx: [], ty: [], tz: [],
+            ring: ri, theta, r: s.rng.next(), x, y, z, pz, vx: 0, vy: 0, vz: 0, detached: false, tx: [], ty: [], tz: [], tpz: [],
           });
         }
       }
@@ -159,16 +163,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
         m.x = nx;
         m.y = ny;
         m.z = nz;
+        m.pz = nz * R * openFactor * g.rScale;
       } else {
         if (!m.detached) {
           m.detached = true;
-          // Exact tangential orbital velocity plus an outward kick from the widening ring.
+          // Exact tangential orbital velocity plus an outward kick from the widening ring in 3D.
           const a = R * openFactor * g.rScale;
           const b = a * g.tScale;
           const dlx = -a * Math.sin(m.theta) * g.omega;
           const dly = b * Math.cos(m.theta) * g.omega;
           const vtx = dlx * g.cosA - dly * g.sinA;
           const vty = dlx * g.sinA + dly * g.cosA;
+          const vtz = -a * Math.cos(m.theta) * g.omega;
           const tanMag = Math.hypot(vtx, vty);
           const maxTan = (1.35 + 0.4 * R) * flyOff;
           const tanScale = tanMag > 1e-4 ? Math.min(tanMag, maxTan) / tanMag : 0;
@@ -176,28 +182,34 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const radKick = (1.05 + 0.42 * R) * flyOff * (0.85 + 0.35 * m.r);
           m.vx = vtx * tanScale * 0.65 + (m.x / dist) * radKick;
           m.vy = vty * tanScale * 0.65 + (m.y / dist) * radKick;
+          m.vz = vtz * tanScale * 0.55 + m.z * radKick * 0.85;
         }
         // Real game forces: gentle upward buoyancy scaled by io.gravity, plus wind along x.
         m.vx += io.wind * dt;
         m.vy += (0.9 * io.gravity + fx.look.lift) * dt;
         m.vx *= damp;
         m.vy *= damp;
+        m.vz *= damp;
         m.x += m.vx * dt;
         m.y += m.vy * dt;
+        m.pz += m.vz * dt;
         if (io.floor && m.y < io.floor.y) {
           m.y = io.floor.y;
           m.vy = Math.abs(m.vy) * io.floor.bounce;
           m.vx *= 1 - io.floor.friction;
+          m.vz *= 1 - io.floor.friction;
         }
       }
-      // Record path history for curved tails while orbiting and during fly-off.
+      // Record path history for curved 3D tails while orbiting and during fly-off.
       m.tx.unshift(m.x);
       m.ty.unshift(m.y);
       m.tz.unshift(m.z);
+      m.tpz.unshift(m.pz);
       if (m.tx.length > 22) {
         m.tx.pop();
         m.ty.pop();
         m.tz.pop();
+        m.tpz.pop();
       }
     }
   };
@@ -233,22 +245,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const dSize = 0.68 + 0.38 * depth;
             const x = m.tx[idx]!;
             const y = m.ty[idx]!;
+            const z = m.tpz[idx]!;
             if (soft) {
               const depthAlpha = 0.3 + 0.7 * depth;
               const sz = (0.054 + 0.02 * m.r) * moteScale * dSize * (0.25 + 0.75 * frac) * life;
               const col: Role = front && frac > 0.35 ? 'primary' : 'secondary';
-              pen.mark({ x, y, size: sz * 2.15, sprite: 'glow', color: col, alpha: 0.52 * frac * depthAlpha * life, rand: m.r });
-              pen.mark({ x, y, size: sz * 0.72, sprite: 'mote', color: front && frac > 0.55 ? 'core' : 'primary', alpha: 0.82 * frac * depthAlpha * life, glow: 1, rand: m.r });
+              pen.mark({ x, y, z, size: sz * 2.15, sprite: 'glow', color: col, alpha: 0.52 * frac * depthAlpha * life, rand: m.r });
+              pen.mark({ x, y, z, size: sz * 0.72, sprite: 'mote', color: front && frac > 0.55 ? 'core' : 'primary', alpha: 0.82 * frac * depthAlpha * life, glow: 1, rand: m.r });
             } else if (pixel) {
               const sz = 0.038 * moteScale * dSize * (0.45 + 0.55 * frac) * life;
               if (sz >= 0.014) {
-                pen.mark({ x, y, size: sz, sprite: 'mote', color: front ? 'primary' : 'secondary', alpha: 1, glow: 0, rand: m.r });
+                pen.mark({ x, y, z, size: sz, sprite: 'mote', color: front ? 'primary' : 'secondary', alpha: 1, glow: 0, rand: m.r });
               }
             } else {
               // Toon: solid tapered comet trail, full alpha (no muddy grey streaks), secondary behind / primary in front.
               const sz = (0.052 + 0.015 * m.r) * moteScale * dSize * (0.26 + 0.74 * frac) * life;
               if (sz >= 0.014) {
-                pen.mark({ x, y, size: sz, sprite: 'mote', color: front ? 'primary' : 'secondary', alpha: 1, glow: 0, rand: m.r });
+                pen.mark({ x, y, z, size: sz, sprite: 'mote', color: front ? 'primary' : 'secondary', alpha: 1, glow: 0, rand: m.r });
               }
             }
           }
@@ -272,25 +285,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const depthAlpha = 0.3 + 0.7 * depth;
           // Bold luminous outer halo + bright hot core light so motes stand out cleanly against the rings.
           pen.mark({
-            x: m.x, y: m.y, size: baseSz * 3.1, sprite: 'glow',
+            x: m.x, y: m.y, z: m.pz, size: baseSz * 3.1, sprite: 'glow',
             color: front ? head : 'secondary', alpha: 0.72 * depthAlpha * life, rand: m.r,
           });
           pen.mark({
-            x: m.x, y: m.y, size: baseSz * 1.15, sprite: 'mote',
+            x: m.x, y: m.y, z: m.pz, size: baseSz * 1.15, sprite: 'mote',
             color: front ? 'core' : 'primary', alpha: depthAlpha * life, glow: 1, rand: m.r,
           });
         } else if (pixel) {
           // Pixel: crisp bright block, core highlight at front crest, deeper secondary behind, shrinking cleanly on stop.
           const col: Role = !front ? 'secondary' : depth > 0.72 ? 'core' : head;
-          pen.mark({ x: m.x, y: m.y, size: baseSz * 0.88, sprite: 'mote', color: col, alpha: 1, glow: 0, rand: m.r });
+          pen.mark({ x: m.x, y: m.y, z: m.pz, size: baseSz * 0.88, sprite: 'mote', color: col, alpha: 1, glow: 0, rand: m.r });
         } else {
           // Toon: bold inked orb with bright inner core dot in front; smaller secondary orb behind.
           pen.mark({
-            x: m.x, y: m.y, size: baseSz * 1.05, sprite: 'mote',
+            x: m.x, y: m.y, z: m.pz, size: baseSz * 1.05, sprite: 'mote',
             color: front ? head : 'secondary', alpha: 1, glow: 0, rand: m.r,
           });
           if (front && baseSz * 0.45 > 0.016) {
-            pen.mark({ x: m.x, y: m.y, size: baseSz * 0.45, sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: m.r });
+            pen.mark({ x: m.x, y: m.y, z: m.pz, size: baseSz * 0.45, sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: m.r });
           }
         }
       }
@@ -302,19 +315,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ====================================================================
   if (ringWidth > 0) {
     fx.shape(orbitRings, {
-      name: 'rings', size: quad,
+      name: 'rings', size: quad, facing: 'upright', pos: [0, 0, -0.07 * R],
       color: 'primary', color2: 'secondary', color3: fx.recoloured('rings') ? 'accent' : 'core', glow: soft ? 0.75 : 0,
       p: { ...ringParams, half: -1 }, close: ringClose,
     });
   }
   fx.sim<SimState>({
     name: 'tails',
+    facing: 'upright',
     init: initSim,
     step: (s, dt, t, _rng, io) => stepSim(s, dt, t, io),
     draw: (s, pen, t, io) => drawTails(s, pen, t, io, false),
   });
   fx.sim<SimState>({
     name: 'motes',
+    facing: 'upright',
     init: initSim,
     step: (s, dt, t, _rng, io) => stepSim(s, dt, t, io),
     draw: (s, pen, t, io) => drawMotes(s, pen, t, io, false),
@@ -335,7 +350,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       fx.shape(disc, {
         name: 'core', size: (u) => coreRadius * (0.92 + 0.14 * breathe(u)),
         color: 'primary', color2: 'core', glow: 0, alpha: 1,
-        p: { radius: 0.72, hole: 0, bloom: 0 }, close: coreClose,
+        p: { radius: 0.72, hole: -0.1, bloom: 0 }, close: coreClose,
       });
     }
   }
@@ -345,19 +360,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ====================================================================
   if (ringWidth > 0) {
     fx.shape(orbitRings, {
-      name: 'rings', size: quad,
+      name: 'rings', size: quad, facing: 'upright', pos: [0, 0, 0.07 * R],
       color: 'primary', color2: 'secondary', color3: fx.recoloured('rings') ? 'accent' : 'core', glow: soft ? 0.85 : 0,
       p: { ...ringParams, half: 1 }, close: ringClose,
     });
   }
   fx.sim<SimState>({
     name: 'tails',
+    facing: 'upright',
     init: initSim,
     step: (s, dt, t, _rng, io) => stepSim(s, dt, t, io),
     draw: (s, pen, t, io) => drawTails(s, pen, t, io, true),
   });
   fx.sim<SimState>({
     name: 'motes',
+    facing: 'upright',
     init: initSim,
     step: (s, dt, t, _rng, io) => stepSim(s, dt, t, io),
     draw: (s, pen, t, io) => drawMotes(s, pen, t, io, true),
@@ -369,12 +386,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', loop: false, sprite: 'flare', count: (calm ? 4 : 8) * k, emit: 0.12, life: [0.22, 0.36],
     from: { shape: 'ring', r: R * 0.45 }, speed: [1.2 * R, 2.4 * R], drag: 4.5, gravity: -0.7,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * R * (0.3 + 0.7 * p.u),
     size: [0.05 * moteScale, 0.08 * moteScale], sizeOver: bump(0.25), alphaOver: fade(0.1, 0.4),
     spin: calm ? 0 : [-4, 4], color: ['core', 'primary', 'accent'], glow: soft ? 1 : 0,
   });
   fx.sprites({
     name: 'sparks', when: 'stop', sprite: 'spark', count: (calm ? 5 : 12) * k, emit: 0.08, life: [0.26, 0.42],
     from: { shape: 'ring', r: R * 0.92 }, speed: [(1.1 + 0.5 * R) * flyOff, (1.8 + 0.8 * R) * flyOff],
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.0 * R * (0.4 + 0.6 * p.u),
     drag: 3.4, gravity: -0.9, size: [0.045 * moteScale, 0.075 * moteScale], aspect: soft ? [2.2, 3.6] : pixel ? 1 : [1.5, 2.4],
     sizeOver: keys([0, 0.7], [0.2, 1], [0.75, 0.7], [1, 0]), alphaOver: fall(0.35),
     color: ['core', 'primary', 'secondary'], glow: soft ? 1 : 0,
@@ -403,6 +422,8 @@ export default defineEffect({
   id: 'aura.orbit-motes',
   title: 'Orbiting motes',
   category: 'aura',
+  kind: 'orbit',
+  objects: [],
   use: 'Small lights circle a character or charged relic on tilted crossing rings, passing in front and behind until stopped, when the rings widen and the motes fly off.',
   find: {
     en: ['orbiting motes', 'orbit aura', 'mage aura', 'electron rings', 'spirit companion', 'charged relic', 'floating lights', 'arcane orbit'],

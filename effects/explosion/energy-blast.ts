@@ -85,7 +85,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const upDur = calm ? 0.38 : 0.3;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'rings', at: 0.02, dur: upDur, size: upQuad,
+      name: 'rings', at: 0.02, dur: upDur, size: upQuad, facing: [0.45, 0.22, 0.86],
       color: 'accent', color2: 'core', glow: 0.15,
       p: {
         radius: ramp(0.18, 0.78, ease.outCubic),
@@ -94,7 +94,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'rings', at: 0.02, dur: upDur, size: upQuad,
+      name: 'rings', at: 0.02, dur: upDur, size: upQuad, facing: [0.45, 0.22, 0.86],
       color: 'accent', color2: 'core', glow: 0.95,
       alpha: keys([0, 0.95], [0.16, 1], [0.62, 0.75], [0.92, 0]),
       p: {
@@ -117,7 +117,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const arcQuad = arcOuter / 0.78;
     const baseArcW = 0.025 * Math.sqrt(chunk) * (flat ? 1.05 : 1.08) * (R / arcQuad) * 1.75;
     fx.shape(plasmaArcs, {
-      name: 'arcs', at: 0.04, dur: 0.4,
+      name: 'arcs', at: 0.04, dur: 0.4, facing: [-0.42, 0.28, 0.86],
       size: (u) => (u > 0.94 ? 0 : arcQuad),
       ...materialShape('lightning'),
       glow: soft ? 0.95 : 0.2,
@@ -152,6 +152,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.095 * moteScale, 0.165 * moteScale], sizeOver: winkSize, alphaOver: winkAlpha,
       rot: [0, TAU], spin: calm ? 0 : [-4.5, 4.5],
       color: ['core', 'primary', 'secondary'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * R * 2.2 * fx.p.spread * ease.out(p.u),
     });
   }
   if (squareCount > 0) {
@@ -162,6 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.082 * moteScale, 0.145 * moteScale], sizeOver: winkSize, alphaOver: winkAlpha,
       rot: [0, TAU], spin: calm ? 0 : [-3.5, 3.5],
       color: ['core', 'primary', 'secondary'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * R * 1.9 * fx.p.spread * ease.out(p.u),
     });
   }
 

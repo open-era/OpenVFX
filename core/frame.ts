@@ -1,5 +1,6 @@
 // One frame of drawing, as plain data. The core fills it; a renderer only has to put it on screen.
 import { MARK_FLOATS, RIBBON_FLOATS } from './glsl.ts';
+import { SLIM_2D } from './target.ts';
 import type { Picture, ShapeDef, View } from './types.ts';
 
 /**
@@ -90,17 +91,18 @@ export class Place {
 
   /** Positions on `view`, ground, or upright world plane, turned by `rot`; marks face the camera unless `flat`. */
   set(view: View, ground: boolean, flat: boolean, rot: number, ox: number, oy: number, oz: number, s: number, upright = false): this {
-    const ax = ground || upright ? view.groundX : view.right;
-    const ay = upright ? view.groundN : ground ? view.groundY : view.up;
-    const an = upright ? [-view.groundY[0], -view.groundY[1], -view.groundY[2]] as const : ground ? view.groundN : view.normal;
+    const up = !SLIM_2D && upright;
+    const ax = ground || up ? view.groundX : view.right;
+    const ay = up ? view.groundN : ground ? view.groundY : view.up;
+    const an = up ? [-view.groundY[0], -view.groundY[1], -view.groundY[2]] as const : ground ? view.groundN : view.normal;
     const c = Math.cos(rot);
     const sn = Math.sin(rot);
     this.ox = ox; this.oy = oy; this.oz = oz; this.s = s;
     this.bxx = ax[0] * c + ay[0] * sn; this.bxy = ax[1] * c + ay[1] * sn; this.bxz = ax[2] * c + ay[2] * sn;
     this.byx = ay[0] * c - ax[0] * sn; this.byy = ay[1] * c - ax[1] * sn; this.byz = ay[2] * c - ax[2] * sn;
     this.bnx = an[0]; this.bny = an[1]; this.bnz = an[2];
-    this.lying = ground && flat && !upright;
-    if (flat || (!ground && !upright)) {
+    this.lying = ground && flat && !up;
+    if (flat || (!ground && !up)) {
       this.fxx = this.bxx; this.fxy = this.bxy; this.fxz = this.bxz;
       this.fyx = this.byx; this.fyy = this.byy; this.fyz = this.byz;
     } else {
@@ -177,17 +179,19 @@ export class Frame {
   ground: [number, number, number] = [0, 0, 1];
 
   begin(): void {
-    if (this.reach) delete this.reach;
-    if (this.volumeSlots !== undefined) delete this.volumeSlots;
-    if (this.volumeQuality) delete this.volumeQuality;
-    if (this.contact) delete this.contact;
+    if (!SLIM_2D) {
+      if (this.reach) delete this.reach;
+      if (this.volumeSlots !== undefined) delete this.volumeSlots;
+      if (this.volumeQuality) delete this.volumeQuality;
+      if (this.contact) delete this.contact;
+      if (this.flatSolids) delete this.flatSolids;
+      if (this.spatialRibbons !== undefined) delete this.spatialRibbons;
+    }
     if (this.deferSpatial) delete this.deferSpatial;
     if (this.needsSpatial) delete this.needsSpatial;
     if (this.lazyPaths) delete this.lazyPaths;
     if (this.skipPaths) delete this.skipPaths;
     if (this.flatParticles) delete this.flatParticles;
-    if (this.flatSolids) delete this.flatSolids;
-    if (this.spatialRibbons !== undefined) delete this.spatialRibbons;
     this.markCount = 0;
     this.vertCount = 0;
     this.items.length = 0;

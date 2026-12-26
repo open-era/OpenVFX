@@ -44,7 +44,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
    * Phase 1 (0..CRACK_AT): an S-curve wave travels along +x from origin to tip (L, 0).
    * Phase 2 (CRACK_AT..RIBBON_DUR): the cord recoils toward the origin and loosens into an open spiral curl.
    */
-  const whipPath = (lag: number, yShift: number) => (s: number, u: number): Vec2 => {
+  const whipPath = (lag: number, yShift: number) => (s: number, u: number): [number, number, number] => {
     const tu = clamp01(u - lag);
     const t = tu * RIBBON_DUR;
     const env = Math.sin(Math.PI * s) * (0.45 + 0.55 * s);
@@ -54,9 +54,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const p = t / CRACK_AT;
       const phase = TAU * (s * waves - p * basePhase);
       const y0 = flip * H * env * Math.sin(phase) * (1 - 0.16 * p);
+      const z0 = flip * H * 0.48 * env * Math.cos(phase) * (1 - 0.16 * p);
       // Slight physical foreshortening along x where the wave bends deepest.
       const x0 = s * L - Math.abs(y0) * 0.18 * (1 - s);
-      return [x0, y0 + yShift * env];
+      return [x0, y0 + yShift * env, z0];
     }
 
     // Recoil phase: draw reach back toward the origin while rolling the outer section into a tangent-matched spiral loop.
@@ -64,6 +65,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const recoil = 1 - 0.44 * ease.inOut(r);
     const phaseShift = basePhase + r * 0.42;
     const damp = 0.84 - 0.56 * r;
+    const z0 = flip * H * 0.48 * env * Math.cos(TAU * (s * waves - phaseShift)) * damp;
     const baseAt = (q: number): Vec2 => {
       const e = Math.sin(Math.PI * q) * (0.45 + 0.55 * q);
       const y = flip * H * e * Math.sin(TAU * (q * waves - phaseShift)) * damp;
@@ -73,7 +75,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
     // For s > pivot, match the exact tangent at pivot and bend smoothly into a loosening whip curl (zero kink at any r).
     const pivot = 0.42;
-    if (s <= pivot) return [x0, y0 + yShift * env];
+    if (s <= pivot) return [x0, y0 + yShift * env, z0];
 
     const c = (s - pivot) / (1 - pivot);
     const [xP, yP] = baseAt(pivot);
@@ -93,7 +95,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       yArc = yP + invK * (Math.cos(theta0) - Math.cos(theta0 + a));
     }
     const blend = ease.smooth(r);
-    return [x0 + (xArc - x0) * blend, y0 + (yArc - y0) * blend + yShift * env];
+    return [x0 + (xArc - x0) * blend, y0 + (yArc - y0) * blend + yShift * env, z0 * (1 - 0.35 * blend) + flip * c * 0.35 * H * blend];
   };
 
   // Unroll rapidly to full reach by CRACK_AT (0.18 s), hold through the crack and recoil curl, then pull back cleanly.
@@ -193,6 +195,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? undefined : fall(0.45),
       color: 'accent',
       glow: flat ? 0 : 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * ease.out(p.u),
     });
   }
 
@@ -207,6 +210,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? undefined : fall(0.42),
       color: ['core', 'primary', 'secondary'],
       glow: flat ? 0 : 0.85,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * ease.out(p.u),
     });
   }
 

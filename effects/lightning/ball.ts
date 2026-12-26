@@ -55,7 +55,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: coreQuad,
     color: 'primary',
     color2: 'secondary',
-    color3: 'core', material: 'lightning',
+    color3: 'core',
     glow: soft ? 0.92 : 0,
     alpha: 1,
     p: {
@@ -77,7 +77,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: coreQuad * 1.32,
       color: 'accent',
       color2: 'secondary',
-      color3: 'core', material: 'lightning',
+      color3: 'core',
       glow: soft ? 0.96 : 0,
       alpha: flat ? 1 : clamp01(0.8 + 0.2 * fx.p.crackle),
       p: {
@@ -107,14 +107,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Spread angles around the circle with golden-angle stepping plus per-play jitter so lashes never stack.
     const ang = baseAngle + i * 2.39996 + fx.rand.range(-0.35, 0.35);
     const seedOff = fx.rand.range(0.5, 4.5) + i * 1.7;
+    const tilt = ((i % 3) - 1) * 0.52;
 
     fx.shape(ballTendril, {
       name: 'tendrils',
       pos: ballPos,
+      facing: [tilt, (i % 2 === 0 ? 0.3 : -0.3), Math.sqrt(Math.max(0.15, 1 - tilt * tilt - 0.09))],
       size: tendrilQuad,
       color: 'primary',
       color2: 'secondary',
-      color3: 'accent', material: 'lightning',
+      color3: 'accent',
       glow: soft ? 0.95 : 0,
       alpha: flat
         ? 1
@@ -166,6 +168,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: orbAlphaOver,
       color: materialPaint('lightning'),
       glow: soft ? 0.95 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 2.4 * Math.sin(p.u * Math.PI + p.r[1] * TAU),
       close: closeSparks,
     });
   }
@@ -191,6 +194,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.06, 0.35),
       color: materialPaint('lightning'),
       glow: soft ? 0.95 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 2.6 * (0.3 + 0.7 * p.u),
       close: closeSparks,
     });
   }
@@ -218,10 +222,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'tendrils',
       when: 'stop',
       dur: burstDur,
+      facing: [((b % 3) - 1) * 0.48, (b % 2 === 0 ? 0.25 : -0.25), 0.82],
       size: burstQuad,
       color: 'primary',
       color2: 'secondary',
-      color3: 'accent', material: 'lightning',
+      color3: 'accent',
       glow: soft ? 1 : 0,
       alpha: flat ? 1 : (u) => (calm ? 0.78 : 1) * keys([0, 0.95], [0.18, 1], [0.58, 0.76], [1, 0])(u),
       p: {
@@ -247,7 +252,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: (u) => S * 2.2 * keys([0, 0.3], [0.22, 1], [0.55, 0.75], [1, 0])(u),
       rot: burstAng,
       color: 'accent',
-      color2: 'core', material: 'lightning',
+      color2: 'core',
       glow: 0,
       alpha: 1,
       p: { radius: 0.9, spikes: 8, sharp: 2.0, inner: 0.32, jitter: 0.45 },
@@ -259,7 +264,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: flashDur,
       size: ramp(S * 1.1, S * 2.5, ease.outCubic),
       color: 'accent',
-      color2: 'core', material: 'lightning',
+      color2: 'core',
       glow: 1,
       alpha: (u) => (calm ? 0.45 : 0.92) * keys([0, 0.85], [0.22, 1], [1, 0])(u),
       p: { radius: 1, power: 1.5 },
@@ -286,6 +291,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fall(0.35),
       color: materialPaint('lightning'),
       glow: soft ? 1 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * reach * 1.6 * ease.out(p.u),
     });
   }
 
@@ -313,6 +319,8 @@ export default defineEffect({
   id: 'lightning.ball',
   title: 'Ball lightning',
   category: 'lightning',
+  kind: 'branch',
+  objects: [],
   use: 'A drifting or flying sphere of crackling lightning with restless lashing tendrils; move it with the projectile or hazard and stop it to burst in a flash of arcs.',
   find: {
     en: ['ball lightning', 'lightning orb', 'electric sphere', 'plasma ball', 'spark orb', 'shock orb', 'spark coil ball', 'thunder orb'],

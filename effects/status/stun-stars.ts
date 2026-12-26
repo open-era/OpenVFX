@@ -36,8 +36,8 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
   const hot: Role = lum(fx.look.rgb.core) > lum(fx.look.rgb.gold) ? 'core' : 'gold';
   const phase = fx.rand.next();
 
-  // Compute one star's tilted orbit point and frontness (1 in front of the head, 0 behind).
-  const orbitPoint = (index: number, count: number, t: number): { x: number; y: number; ang: number; front: number } => {
+  // Compute one star's 3D tilted orbit point and frontness (1 in front of the head, 0 behind).
+  const orbitPoint = (index: number, count: number, t: number): { x: number; y: number; z: number; ang: number; front: number } => {
     const ang = phase * TAU + (index / count) * TAU + t * TAU * turns;
     const ox = Math.cos(ang) * R;
     const oy = Math.sin(ang) * R * tilt;
@@ -45,7 +45,8 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     const y = H + ox * sinC + oy * cosC;
     // Lower y on the tilted ellipse (-sin(ang) > 0) is the near/front side of the head.
     const front = 0.5 - 0.5 * Math.sin(ang);
-    return { x, y, ang, front };
+    const z = -Math.sin(ang) * R * 0.55;
+    return { x, y, z, ang, front };
   };
 
   // ---- 1. Faint tilted orbit ring tracing the stars' path ----
@@ -75,7 +76,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // ---- 2. Dizzy golden sparkles drifting gently off the circling ring (real gravity + wind) ----
+  // ---- 2. Dizzy golden sparkles drifting gently off the circling ring in 3D (real gravity + wind) ----
   if (fx.p.sparkles > 0) {
     fx.sprites({
       name: 'sparkles',
@@ -83,6 +84,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
       rate: fx.p.sparkles * n,
       life: [0.35, 0.5],
       from: { shape: 'box', w: R * 1.9, h: R * tilt * 1.6, at: [0, H] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.9 * R,
       speed: [0.25, 0.7],
       gravity: 1.9,
       drag: 1.8,
@@ -96,10 +98,11 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Circling spinning gold stars (standing loop) ----
+  // ---- 3. Circling spinning gold stars (standing loop, true 3D orbit around the head) ----
   const selfSpin = calm ? 0 : (turns < 0 ? -2 : 2) * TAU;
   fx.sim<{ ok: boolean }>({
     name: 'stars',
+    facing: 'upright',
     init: () => ({ ok: true }),
     step() {
       // Orbit is evaluated analytically from t while standing so loops close with 0.0% seam.
@@ -120,6 +123,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
               pen.mark({
                 x: pt.x,
                 y: pt.y,
+                z: pt.z,
                 size: starR * (breath + twinkleBoost) * popScale,
                 sprite: 'star',
                 // Stars stay predominantly gold, with deeper secondary shading on the far back star for depth and multi-colour support.
@@ -139,6 +143,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
   // ---- 4. Crisp front-pass twinkle glints flashing on the near stars ----
   fx.sim<{ ok: boolean }>({
     name: 'twinkles',
+    facing: 'upright',
     init: () => ({ ok: true }),
     step() {
       // Evaluated analytically from t in lockstep with the stars.
@@ -157,6 +162,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
             pen.mark({
               x: pt.x + offset,
               y: pt.y + offset,
+              z: pt.z + 0.04 * R,
               size: starR * flareWeight * glint,
               sprite: 'flare',
               color: glint > 0.65 ? hot : 'accent',
@@ -171,7 +177,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // ---- 5. Stop ending: stars scatter outward and wink out solidly (never faded by release alpha) ----
+  // ---- 5. Stop ending: stars scatter outward in 3D and wink out solidly (never faded by release alpha) ----
   // Using `when: 'stop'` sprites keeps stars 100% solid in pixel & toon while they shrink to a crisp wink.
   fx.sprites({
     name: 'stars',
@@ -180,6 +186,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     count: starCount,
     life: [RELEASE * 0.68, RELEASE * 0.84],
     from: { shape: 'ring', r: R * 0.82, at: [0, H] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.82 + 0.85 * p.u),
     speed: calm ? [1.0 * (R / 0.72), 1.5 * (R / 0.72)] : [2.4 * (R / 0.72), 3.5 * (R / 0.72)],
     gravity: 2.6,
     drag: 2.6,
@@ -200,6 +207,7 @@ function buildStunStars(fx: Fx<Param>, calm: boolean): void {
     count: Math.max(3, starCount),
     life: [RELEASE * 0.36, RELEASE * 0.56],
     from: { shape: 'ring', r: R * 0.9, at: [0, H] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.9 + 0.85 * p.u),
     speed: calm ? [1.1, 1.7] : [2.5, 3.7],
     gravity: 1.5,
     drag: 2.8,

@@ -1,12 +1,12 @@
 // Replaces only the five mark attributes. Projection, pixel snapping, depth, shading and light stay marks'.
 import { FIELD_FLOATS } from './field.ts';
 import { FLIGHT, PATH_INPUT, PATH_MOTION, PROJECT_AXIS } from './glsl-flight.ts';
-
 import { CONTACT, CONTACT_INPUT } from './glsl-contact.ts';
+import { FIXED_TARGET } from './target.ts';
 
 function fieldInput(spatial: boolean, contact = false): string {
   return `
-uniform highp vec4 uField[${FIELD_FLOATS / 4}];${spatial ? PATH_INPUT : ''}${contact ? CONTACT_INPUT : ''}
+uniform highp vec4 uField[${FIELD_FLOATS / 4}];${spatial ? PATH_INPUT : ''}${FIXED_TARGET !== 'gl2' && contact ? CONTACT_INPUT : ''}
 float fieldRand(uint seed, uint lane) {
   highp uint h = seed + lane * 2654435761u;
   h = (h ^ (h >> 16u)) * 2246822507u;
@@ -98,7 +98,7 @@ void fieldMark(int id, out vec4 a0, out vec4 a1, out vec4 a2, out vec4 a3, out v
     float weight = pow(fade,styleF.z); radius *= sqrt(weight); alphaF /= weight;
   }
   if (alphaF <= 0.003 || radius <= 0.0) return;
-  float aspectF = mix(sizes.z,sizes.w,fieldRand(seed,9u));${contact ? CONTACT : ''}
+  float aspectF = mix(sizes.z,sizes.w,fieldRand(seed,9u));${FIXED_TARGET !== 'gl2' && contact ? CONTACT : ''}
   vec2 axis = endF.z == 1.0 ? speedF : posF;${spatial ? PROJECT_AXIS : ''}
   float rot = mix(spinF.x,spinF.y,fieldRand(seed,10u)) + age*mix(spinF.z,spinF.w,fieldRand(seed,11u));
   vec2 facing = keyF.w > 0.0 ? fieldDir(endF.w) : endF.z == 0.0 ? fieldDir(rot) : dot(axis,axis) > 0.0 ? normalize(axis) : vec2(1.0,0.0);
@@ -113,6 +113,6 @@ void fieldMark(int id, out vec4 a0, out vec4 a1, out vec4 a2, out vec4 a3, out v
 }`;
 }
 
-export const FIELD_INPUT = fieldInput(false);
-export const SPATIAL_INPUT = fieldInput(true);
-export const CONTACT_FIELD = fieldInput(true, true);
+export const FIELD_INPUT = /* @__PURE__ */ fieldInput(false);
+export const SPATIAL_INPUT = FIXED_TARGET === 'three' ? '' : /* @__PURE__ */ fieldInput(true);
+export const CONTACT_FIELD = FIXED_TARGET === 'gl2' ? '' : /* @__PURE__ */ fieldInput(true, true);

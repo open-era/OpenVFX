@@ -132,20 +132,23 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
     assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
       (name, dir) => options.paths !== undefined || installedPaths.includes(name) ? livePath(name, dir) : undefined),
     visible = visibility(canvas);
-  const scene = createSceneTexture(gl);
+  const scene = createSceneTexture(gl, true);
   const backdrop = textureProbe(gl);
   // Effects added later (vfx.add) are warmed as they are added.
   const vfx = warmAdded(createVfx({ unit: 48, ...options, lights: options.lights || options.sixWay === true || options.quality === 'best', budget: { ...options.budget, frameMs: undefined }, yDown: true, sceneImage: options.scene !== undefined }),
     (added) => renderer.warm(flatWarm(warmList({ ...options, effects: added, sceneImage: options.scene !== undefined }, options.warm))));
   // One game unit is one CSS pixel here, so the screen's size is the canvas's (profile.maxCover).
   vfx.measureScreen?.(() => Math.min(cssW, cssH));
-  const warmed = renderer.warm(flatWarm(warmList({ ...options, sceneImage: options.scene !== undefined }, options.warm)));
-  // The light path's own programs are built now too, not in the first frame that asks for it.
   const hdr = options.hdr ?? options.theme.hdr ?? 0;
-  if (hdr > 0 && options.warm !== false) renderer.prepareHdr();
+  const baseWarm = renderer.warm(flatWarm(warmList({ ...options, sceneImage: options.scene !== undefined }, options.warm)));
+  // The light path's own programs are built asynchronously with the rest of the warm-up instead of blocking mountCanvas.
+  const warmed = hdr > 0 && options.warm !== false && renderer.warmHdr
+    ? Promise.all([baseWarm, renderer.warmHdr()]).then(([report]) => report)
+    : baseWarm;
   const back = options.background;
   const fillColor = back === undefined || typeof back === 'function' ? null : backgroundColor(back);
-  const backTexture = typeof back === 'function' ? createSceneTexture(gl) : null;
+  const backTexture = typeof back === 'function' ? createSceneTexture(gl, true) : null;
+  const viewProjBuf = new Float32Array(16);
   let readBuffer: WebGLFramebuffer | null = null;
   /** Copy a picture over the whole drawing buffer; its texture, or null when there was nothing to copy. */
   const fill = (source: TexImageSource): WebGLTexture | null => {
@@ -205,7 +208,7 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
         gl.clearColor(fillColor?.[0] ?? 0, fillColor?.[1] ?? 0, fillColor?.[2] ?? 0, fillColor ? 1 : 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
-      const viewProj = ortho2d(cssW, cssH);
+      const viewProj = ortho2d(cssW, cssH, true, viewProjBuf);
       // Never ask a scene provider twice for a measurement and a warp on the same frame, even if it returns null.
       let sampled: TexImageSource | null | undefined;
       const probe = !vfx.needsBackdrop ? null : fillColor ? () => luma(...fillColor)

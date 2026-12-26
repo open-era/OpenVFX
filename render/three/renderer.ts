@@ -39,6 +39,8 @@ export type ThreeLib = Pick<typeof T,
 export interface ThreeRendererOptions {
   /** Automatic ray marching unless disabled. Direct players also request frame(..., false, { volumes: true }). */
   volumes?: boolean | 'auto' | import('./volume-cache.ts').VolumeOptions;
+  /** Pre-initialize and warm the volume ray-march shaders during renderer.warm() instead of on first play. */
+  warmVolumes?: boolean;
   /** Host scheduler for progressive volume warm-up; direct renderers may supply their own. */
   progressive?: { webgl?: T.WebGLRenderer; admit(): boolean };
   /** renderOrder of the first draw item; item i of a frame gets base + i, which keeps the painter's order. Default 0. */
@@ -300,10 +302,24 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   };
 
   /** Pixel size and screen aspect from the renderer drawing this mesh, unless update() was given a size. */
+  let vpRenderer: T.WebGLRenderer | null = null;
+  let vpFrame = -1;
+  let vpTarget: T.WebGLRenderTarget | null | undefined;
+  let vpRatio = 1;
   const live = (r: T.WebGLRenderer, look: Look, q: V4 | null): void => {
-    if (!fixedSize || soft || sceneColor || copy) r.getCurrentViewport(viewport);
+    const rf = r.info?.render?.frame;
+    const rt = r.getRenderTarget?.();
+    if (!fixedSize || soft || sceneColor || copy) {
+      if (typeof rf !== 'number' || r !== vpRenderer || rf !== vpFrame || rt !== vpTarget) {
+        r.getCurrentViewport(viewport);
+        vpRatio = r.getPixelRatio();
+        vpRenderer = r;
+        vpFrame = typeof rf === 'number' ? rf : -1;
+        vpTarget = rt;
+      }
+    }
     if (fixedSize) return;
-    look.style.value.x = look.pixel * r.getPixelRatio();
+    look.style.value.x = look.pixel * vpRatio;
     look.style.value.w = viewport.w;
     if (q) q.value.y = viewport.z / Math.max(1, viewport.w);
   };
@@ -445,11 +461,13 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     return m;
   };
 
-  /** Six placeholder vertices: the vertex shaders build their corners from gl_VertexID. */
-  const placeholder = (): T.BufferAttribute => new THREE.BufferAttribute(new Float32Array(18), 3);
+  /** Six placeholder vertices shared across all procedural quads/instances: vertex shaders build corners from gl_VertexID. */
+  const sharedPlaceholder = new THREE.BufferAttribute(new Float32Array(18), 3);
+  const placeholder = (): T.BufferAttribute => sharedPlaceholder;
 
   // ---------------------------------------------------------------- marks: instanced quads
 
+  const MARKS_INIT_CAP = 256;
   const marksGeometry = (cap: number): { geometry: T.InstancedBufferGeometry; data: Float32Array; buffer: T.InterleavedBuffer } => {
     const geometry = new THREE.InstancedBufferGeometry();
     const data = new Float32Array(cap * MARK_FLOATS);
@@ -474,7 +492,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   };
   const markPool = (field: boolean, spatial = false) => new Pool<Slot<T.InstancedBufferGeometry>>(() => {
     // gl_InstanceID indexes fields; no instance attributes or dynamic vertex buffers.
-    const g = field ? { geometry: new THREE.InstancedBufferGeometry(), data: new Float32Array(FIELD_FLOATS), buffer: null } : marksGeometry(64);
+    const g = field ? { geometry: new THREE.InstancedBufferGeometry(), data: new Float32Array(FIELD_FLOATS), buffer: null } : marksGeometry(MARKS_INIT_CAP);
     if (field) g.geometry.setAttribute('position', placeholder());
     const floor: V4 = { value: new THREE.Vector4() };
     const pull: V2 = { value: new THREE.Vector2() };
@@ -485,7 +503,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const uniforms = { uStyle: look.style, uInk: look.ink, uFloor: floor, uPull: pull, uTex: tex, uTexUv: texUv, uSixWay: { value: null }, uSheet: { value: new Float32Array(SHEET_FLOATS) }, ...clipSet(x) };
     const mat = field ? material(fieldVertex('three', deep, spatial), src.marksFs, { ...uniforms, uField: { value: g.data }, ...(spatial ? { uPath: { value: null }, uImpact: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}) }, depthTest)
       : material(src.marksVs, src.marksFs, uniforms, depthTest);
-    return { mesh: mesh(g.geometry, mat, look, null), cap: 64, data: g.data, buffer: g.buffer, floor, pull, look, x, tex, texUv };
+    return { mesh: mesh(g.geometry, mat, look, null), cap: MARKS_INIT_CAP, data: g.data, buffer: g.buffer, floor, pull, look, x, tex, texUv };
   });
 
   const marks = markPool(false), fields = markPool(true), spatialFields = markPool(true, true);
@@ -543,6 +561,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       g.geometry.boundingSphere = big;
       g.geometry.userData.isVfx = true;
       s.mesh.geometry = g.geometry;
+      old.deleteAttribute('position');
       old.dispose();
       s.cap = cap; s.data = g.data; s.buffer = g.buffer;
     }
@@ -571,8 +590,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     return { geometry, data, buffer };
   };
 
-  const solids = new Pool<Slot<T.InstancedBufferGeometry>>(() => {
-    const g = solidGeometry(THREE, 'shards', 16);
+  const makeSolidPool = (kind: MeshItem['geometry'], silhouette?: boolean) => new Pool<Slot<T.InstancedBufferGeometry>>(() => {
+    const g = solidGeometry(THREE, kind, 16, silhouette);
     const look = newLook(), x = newExtras();
     const uniforms = { uStyle: look.style, uInk: look.ink, uMesh: { value: new Float32Array(48) }, ...clipSet(x) };
     const mat = material(meshVertex('three'), meshFragment('three'), uniforms, depthTest);
@@ -580,8 +599,17 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     return { mesh: mesh(g.geometry, mat, look, null), cap: g.cap, data: g.data, buffer: g.buffer, look, x,
       floor: { value: new THREE.Vector4() }, pull: { value: new THREE.Vector2() }, tex: { value: null }, texUv: { value: new THREE.Vector4() } };
   });
+  const solids = makeSolidPool('shards');
+  const solidPools = new Map<string, Pool<Slot<T.InstancedBufferGeometry>>>([['shards', solids]]);
   const drawSolid = (frame: Frame, item: MeshItem, camera: T.Camera): T.Object3D => {
-    const s = solids.next();
+    const key = typeof item.geometry === 'string' ? (item.silhouette ? `${item.geometry}|s` : item.geometry) : 'silhouette';
+    let pool = solidPools.get(key);
+    if (!pool) {
+      pool = makeSolidPool(item.geometry, item.silhouette);
+      solidPools.set(key, pool);
+      allPools.push(pool);
+    }
+    const s = pool.next();
     const old = s.mesh.geometry;
     if (old.userData.meshKind !== item.geometry || old.userData.silhouette !== item.silhouette || s.cap < item.count) {
       const g = solidGeometry(THREE, item.geometry, Math.max(s.cap, item.count), item.silhouette);
@@ -680,6 +708,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       const fs = def.warp ? warpFragment(def, 'three', !!copy) : shapeFragment('three', def, deep);
       pool = new Pool(() => quadSlot(fs, screen, false, def.warp));
       shapes.set(key, pool);
+      allPools.push(pool);
     }
     return pool;
   };
@@ -821,7 +850,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   // ---------------------------------------------------------------- frame sync
 
-  const pools = (): Pool<QuadSlot | Slot<T.BufferGeometry>>[] => [marks, fields, spatialFields, ribbons, solids, textPool, ...shapes.values()];
+  const allPools: Pool<QuadSlot | Slot<T.BufferGeometry>>[] = [marks, fields, spatialFields, ribbons, solids, textPool];
   let drawn = 0;
 
   // ---------------------------------------------------------------- warm-up
@@ -850,7 +879,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   /** The mesh a program is warmed with: one of its pool, in its blend. Null for a warp without a picture. */
   const warmSlot = (use: ProgramUse): { slot: Slot<T.BufferGeometry> | QuadSlot; pool: Pool<Slot<T.BufferGeometry> | QuadSlot>; index: number } | null => {
-    if (use.kind === 'shape' && (!use.shape || (use.shape.warp && !sceneColor))) return null;
+    if (use.kind === 'shape' && (!use.shape || (use.shape.warp && !sceneColor && !(copy && use.shape.name === 'haze')))) return null;
     const pool: Pool<Slot<T.BufferGeometry> | QuadSlot> = use.kind === 'marks' ? marks : use.kind === 'field' ? (use.spatial ? spatialFields : fields) : use.kind === 'ribbon' ? ribbons
       : use.kind === 'mesh' ? solids : use.kind === 'text' ? textPool : shapePool(use.shape as ShapeItem['def'], use.screen === true);
     // One mesh for each blend of a pool. A material keeps every program it has drawn with, so each of these keeps
@@ -883,6 +912,12 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       if (first && !shown && ghosts.size === 0) queue([first]);
     },
     queueAll: () => queue(plan.values()),
+    warmExtras: options.warmVolumes && options.volumes !== false
+      ? async (webgl, camera, hostScene, to) => {
+          const pass = volumes ??= volumePass(THREE, group, options, gain, pictureTexture);
+          if (pass) await pass.warm(webgl, camera, hostScene, to);
+        }
+      : undefined,
   });
 
   /**
@@ -952,29 +987,38 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     volumes?.reset();
     fixedSize = size ?? null;
     groundN.set(frame.ground[0], frame.ground[1], frame.ground[2]);
-    for (const p of pools()) p.used = 0;
+    for (let i = 0; i < allPools.length; i += 1) allPools[i]!.used = 0;
     drawn = 0;
     viewProjFor = null;
-    frame.items.forEach((item, i) => {
-      if (!ready(item)) return;
+    let drewUnprimed = false;
+    const checkPriming = ghosts.size > 0 || shown !== null;
+    for (let i = 0; i < frame.items.length; i += 1) {
+      const item = frame.items[i]!;
+      if (!ready(item)) continue;
       const obj = item.kind === 'marks' || item.kind === 'field' ? drawMarks(frame, item, camera)
         : item.kind === 'ribbon' ? drawRibbon(frame, item, camera)
         : item.kind === 'mesh' ? drawSolid(frame, item, camera)
         : item.kind === 'volume' ? drawVolume(frame, item, camera)
         : item.kind === 'shape' ? drawShape(frame, item, camera)
         : drawText(frame, item, camera);
-      if (!obj) return;
+      if (!obj) continue;
       obj.renderOrder = baseOrder + i;
       obj.visible = true;
       drawn += 1;
-    });
-    for (const p of pools()) {
-      for (let i = p.used; i < p.list.length; i += 1) {
-        const s = p.list[i];
+      if (checkPriming && !drewUnprimed) {
+        const mat = (obj as T.Mesh<T.BufferGeometry, T.ShaderMaterial>).material;
+        if (mat && (ghosts.has(mat) || shown?.slot.mesh.material === mat)) drewUnprimed = true;
+      }
+    }
+    for (let p = 0; p < allPools.length; p += 1) {
+      const pool = allPools[p]!;
+      for (let i = pool.used; i < pool.list.length; i += 1) {
+        const s = pool.list[i];
         if (s) s.mesh.visible = false;
       }
     }
-    if (shown || ghosts.size > 0) haunt();
+    // Never pile an unrelated ghost first-draw onto a frame that already draws unprimed real items.
+    if (!drewUnprimed && (shown || ghosts.size > 0)) haunt();
     if (pictures.size > PICTURE_CACHE) evictUnused(pictures, PICTURE_CACHE);
     if (texts.size > TEXT_CACHE) evictUnused(texts, TEXT_CACHE);
     if (options.lights) syncLights(frame.lights);
@@ -1003,7 +1047,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       ghosts.clear();
       shown = null;
       const materials: T.ShaderMaterial[] = [];
-      for (const p of pools()) {
+      for (const p of allPools) {
         for (const s of p.list) {
           s.mesh.geometry.dispose();
           materials.push(s.mesh.material);
@@ -1012,6 +1056,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
         p.list.length = 0;
         p.used = 0;
       }
+      allPools.length = 0;
+      solidPools.clear();
       volumes?.dispose();
       sceneDepth.value = null;
       copy?.dispose();

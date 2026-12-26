@@ -26,7 +26,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const band = 0.14 * fx.p.bandWidth;
   const gapDelay = 0.14 + fx.p.ringGap * 0.34;
   fx.shape(hexRipple, {
-    name: 'hexGrid', dur: 0.45, size: [quadR * squashX, quadR],
+    name: 'hexGrid', dur: 0.45, size: [quadR * squashX, quadR], facing: 'upright', pos: [0, 0, 0],
     color: 'primary', color2: 'core', color3: 'accent', glow: flat ? 0.2 : 0.92,
     alpha: flat ? 1 : keys([0, 0.95], [0.72, 0.88], [1, 0]),
     p: {
@@ -45,17 +45,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // 2. Twin energy shock rings riding the crests of the two cell ripples.
+  // 2. Twin energy shock rings riding the crests of the two cell ripples, stepped forward along the curved surface in 3D.
   const ringQuad = R * 1.04 * k;
   const ring2At = 0.06 + fx.p.ringGap * 0.16;
   const ringSpecs = [
-    { at: 0.01, dur: 0.27, color: 'primary' as const, wStart: 0.09, alphaPeak: 0.84 },
-    { at: ring2At, dur: Math.max(0.18, 0.41 - ring2At), color: 'accent' as const, wStart: 0.072, alphaPeak: 0.7 },
+    { at: 0.01, dur: 0.27, color: 'primary' as const, wStart: 0.09, alphaPeak: 0.84, z: 0.06 * R },
+    { at: ring2At, dur: Math.max(0.18, 0.41 - ring2At), color: 'accent' as const, wStart: 0.072, alphaPeak: 0.7, z: 0.12 * R },
   ];
   for (const rs of ringSpecs) {
     if (flat) {
       fx.shape(solidRing, {
         name: 'rings', at: rs.at, dur: rs.dur, size: [ringQuad * squashX, ringQuad],
+        facing: 'upright', pos: [0, 0, rs.z],
         color: rs.color, color2: 'core', glow: 0,
         p: {
           radius: ramp(0.12, 0.78, ease.outCubic),
@@ -65,6 +66,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     } else {
       fx.shape(ring, {
         name: 'rings', at: rs.at, dur: rs.dur, size: [ringQuad * squashX, ringQuad],
+        facing: 'upright', pos: [0, 0, rs.z],
         color: rs.color, color2: 'core', glow: 0.9,
         alpha: keys([0, 0.25], [0.16, rs.alphaPeak], [1, 0]),
         p: {
@@ -79,7 +81,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 3. Contact flare: bright pop right where the blow meets the shield surface.
   if (soft) {
     fx.shape(glow, {
-      name: 'flare', dur: 0.15, size: ramp(0.35 * flareS * k, 0.82 * flareS * k, ease.outCubic),
+      name: 'flare', dur: 0.15, pos: [0, 0, 0.1 * R], size: ramp(0.35 * flareS * k, 0.82 * flareS * k, ease.outCubic),
       color: 'primary', color2: 'core', glow: 1,
       alpha: ramp(calm ? 0.55 : 0.92, 0, ease.out),
       p: { power: 1.75 },
@@ -87,17 +89,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.sprites({
     name: 'flare', sprite: 'flare', count: 1, life: 0.14,
+    depthOffset: 0.12 * R,
     size: 0.36 * flareS * k * (flat ? 1.15 : 1), rot: fx.rand.angle(),
     sizeOver: keys([0, 0.55], [0.22, 1], [0.82, 0.25], [1, 0]),
     alphaOver: flat ? 1 : fall(0.25, ease.out),
     color: ['core', 'primary', 'accent'], glow: 1,
   });
 
-  // 4. Glancing sparks: ricochet sideways and back off the curved shield face, falling under real gravity.
+  // 4. Glancing sparks: ricochet sideways and back off the curved shield face in a 3D cone, falling under real gravity.
   if (fx.p.sparks >= 1) {
     fx.sprites({
       name: 'sparks', at: 0.01, sprite: 'spark', count: fx.p.sparks * fx.intensity, emit: 0.025,
       life: [0.18, 0.36], from: { shape: 'point', at: [-0.14, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 2.2 * R * (0.18 + 0.82 * p.u),
       dir: Math.PI, spread: 2.15, speed: [spSpd * 0.55, spSpd], drag: 4.3, gravity: 6.5,
       size: [0.062, 0.098], aspect: [2.8, 5.5],
       sizeOver: fall(0.35), alphaOver: fall(0.45),
@@ -116,9 +120,11 @@ export default defineEffect({
   id: 'shield.hit-ripple',
   title: 'Shield hit',
   category: 'shield',
-  use: 'An attack hits an energy shield and is absorbed. Place it at the contact point on the shield surface, pointing along the direction of the blow (+x).',
+  kind: 'rings',
+  objects: [],
+  use: 'An attack hits an energy shield or bubble barrier and is absorbed. Place it at the contact point on the shield surface, pointing along the direction of the blow (+x).',
   find: {
-    en: ['shield hit', 'shield ripple', 'hex ripple', 'energy shield impact', 'barrier hit', 'deflect', 'forcefield hit', 'absorb hit'],
+    en: ['shield hit', 'shield ripple', 'shield bubble hit', 'shield bubble hit ripple', 'energy shield bubble hit', 'hex ripple', 'energy shield impact', 'barrier hit', 'deflect', 'forcefield hit', 'absorb hit'],
     zh: ['护盾受击', '护盾波纹', '六边形波纹', '能量盾命中', '屏障吸收', '护盾涟漪'],
   },
   events: ['shield.hit'],

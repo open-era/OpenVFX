@@ -68,6 +68,11 @@ export interface Gl2Renderer {
    * four their first draw, over empty targets of that draw's size, which leaves the picture as it is.
    */
   prepareHdr(): boolean;
+  /**
+   * Build the light path's own four programs asynchronously (off-thread with KHR_parallel_shader_compile) so mounting
+   * a host with `hdr > 0` does not block the main thread. Never rejects.
+   */
+  warmHdr?(): Promise<boolean>;
   /** Shader programs built so far (those still being built by a warm-up are not counted). The light path's four count once built. */
   readonly programs: number;
   /**
@@ -94,6 +99,38 @@ interface Program {
   drawn: boolean;
   /** What uLight holds: the pass and the gain (0, 0 in a program the light path never drew with). */
   light: [number, number];
+  /** Direct uniform location slots for hot-path uniforms (undefined = not looked up yet). */
+  uViewProj?: WebGLUniformLocation | null;
+  uStyle?: WebGLUniformLocation | null;
+  uInk?: WebGLUniformLocation | null;
+  uLight?: WebGLUniformLocation | null;
+  uClipA?: WebGLUniformLocation | null;
+  uClipB?: WebGLUniformLocation | null;
+  uClipUv?: WebGLUniformLocation | null;
+  uClipM?: WebGLUniformLocation | null;
+  uClipMask?: WebGLUniformLocation | null;
+  uPos?: WebGLUniformLocation | null;
+  uU?: WebGLUniformLocation | null;
+  uV?: WebGLUniformLocation | null;
+  uP0?: WebGLUniformLocation | null;
+  uP1?: WebGLUniformLocation | null;
+  uP2?: WebGLUniformLocation | null;
+  uP3?: WebGLUniformLocation | null;
+  uC0?: WebGLUniformLocation | null;
+  uC1?: WebGLUniformLocation | null;
+  uC2?: WebGLUniformLocation | null;
+  uT?: WebGLUniformLocation | null;
+  uQ?: WebGLUniformLocation | null;
+  uScene?: WebGLUniformLocation | null;
+  uViewport?: WebGLUniformLocation | null;
+  uTex?: WebGLUniformLocation | null;
+  uTexUv?: WebGLUniformLocation | null;
+  uSheet?: WebGLUniformLocation | null;
+  uSixWay?: WebGLUniformLocation | null;
+  uField?: WebGLUniformLocation | null;
+  uPath?: WebGLUniformLocation | null;
+  uTint?: WebGLUniformLocation | null;
+  uMesh?: WebGLUniformLocation | null;
 }
 
 /** A half-float target of the light path. */
@@ -394,6 +431,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   const ribbonVao = gl.createVertexArray();
   const ribbonBuffer = gl.createBuffer();
   const quadVao = gl.createVertexArray();
+  let lastMarksFirst = -1;
   gl.bindVertexArray(marksVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, marksBuffer);
   for (let i = 0; i < 5; i += 1) {
@@ -409,6 +447,8 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
+  let textCanvas: HTMLCanvasElement | null = null;
+  let textCtx: CanvasRenderingContext2D | null = null;
   const texts = new Map<string, { texture: WebGLTexture; aspect: number }>();
   const textTexture = (item: TextItem): { texture: WebGLTexture; aspect: number } | null => {
     const key = `${item.family}|${item.weight}|${item.outline}|${item.text}`;
@@ -418,14 +458,24 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       texts.set(key, hit);
       return hit;
     }
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    if (!textCanvas) {
+      textCanvas = document.createElement('canvas');
+      textCtx = textCanvas.getContext('2d');
+    }
+    const canvas = textCanvas;
+    const ctx = textCtx;
     if (!ctx) return null;
     const font = `${item.weight} ${TEXT_PX}px ${item.family}`;
     ctx.font = font;
     const pad = Math.ceil(TEXT_PX * (0.2 + item.outline));
-    canvas.width = Math.max(4, Math.ceil(ctx.measureText(item.text).width) + pad * 2);
-    canvas.height = Math.ceil(TEXT_PX * 1.3) + pad * 2;
+    const tw = Math.max(4, Math.ceil(ctx.measureText(item.text).width) + pad * 2);
+    const th = Math.ceil(TEXT_PX * 1.3) + pad * 2;
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw;
+      canvas.height = th;
+    } else {
+      ctx.clearRect(0, 0, tw, th);
+    }
     ctx.font = font;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
@@ -433,10 +483,10 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (item.outline > 0) {
       ctx.lineWidth = TEXT_PX * item.outline * 2;
       ctx.strokeStyle = '#000';
-      ctx.strokeText(item.text, canvas.width / 2, canvas.height / 2);
+      ctx.strokeText(item.text, tw / 2, th / 2);
     }
     ctx.fillStyle = '#fff';
-    ctx.fillText(item.text, canvas.width / 2, canvas.height / 2);
+    ctx.fillText(item.text, tw / 2, th / 2);
     const texture = gl.createTexture();
     if (!texture) return null;
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -447,7 +497,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const made = { texture, aspect: canvas.width / canvas.height };
+    const made = { texture, aspect: tw / th };
     texts.set(key, made);
     if (texts.size > TEXT_CACHE) {
       const oldest = texts.keys().next().value;
@@ -579,20 +629,25 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     // while one is set.
     if (p.clip !== clip || (clip !== null && p.clipPass !== pass)) {
       clipUniforms(clip ?? undefined, mask ? mask.size : null, o.viewProj, clipValues);
-      gl.uniform4fv(loc(p, 'uClipA'), clipValues.subarray(0, 4));
-      gl.uniform4fv(loc(p, 'uClipB'), clipValues.subarray(4, 8));
-      gl.uniform4fv(loc(p, 'uClipUv'), clipValues.subarray(8, 12));
+      if (p.uClipA === undefined) {
+        p.uClipA = loc(p, 'uClipA'); p.uClipB = loc(p, 'uClipB'); p.uClipUv = loc(p, 'uClipUv');
+      }
+      gl.uniform4f(p.uClipA, clipValues[0]!, clipValues[1]!, clipValues[2]!, clipValues[3]!);
+      gl.uniform4f(p.uClipB!, clipValues[4]!, clipValues[5]!, clipValues[6]!, clipValues[7]!);
+      gl.uniform4f(p.uClipUv!, clipValues[8]!, clipValues[9]!, clipValues[10]!, clipValues[11]!);
       p.clip = clip;
       p.clipPass = pass;
     }
     if (clip && item.kind === 'shape' && item.screen) {
       screenToPlane(o.viewProj, item.pos[2], planeValues);
-      gl.uniformMatrix3fv(loc(p, 'uClipM'), false, planeValues);
+      if (p.uClipM === undefined) p.uClipM = loc(p, 'uClipM');
+      gl.uniformMatrix3fv(p.uClipM, false, planeValues);
     }
     if (mask) {
       // The mask on unit 1: unit 0 holds a picture, a text or the scene.
       if (!p.maskUnit) {
-        gl.uniform1i(loc(p, 'uClipMask'), 1);
+        if (p.uClipMask === undefined) p.uClipMask = loc(p, 'uClipMask');
+        gl.uniform1i(p.uClipMask, 1);
         p.maskUnit = true;
       }
       if (savedUnit1 === undefined && o.isolate) {
@@ -611,7 +666,8 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   const useProgram = (p: Program, frame: Frame, o: DrawOptions, art: Art | undefined): void => {
     gl.useProgram(p.program);
     if (p.pass !== pass) {
-      gl.uniformMatrix4fv(loc(p, 'uViewProj'), false, o.viewProj as Float32Array);
+      if (p.uViewProj === undefined) p.uViewProj = loc(p, 'uViewProj');
+      gl.uniformMatrix4fv(p.uViewProj, false, o.viewProj as Float32Array);
       p.pass = pass;
     }
     const x = (art ? art.pixel : frame.style[0]) * (o.pixelRatio ?? 1);
@@ -620,19 +676,30 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     const s = p.style;
     if (s[0] !== x || s[1] !== y || s[2] !== z || s[3] !== o.height) {
       s[0] = x; s[1] = y; s[2] = z; s[3] = o.height;
-      gl.uniform4f(loc(p, 'uStyle'), x, y, z, o.height);
+      if (p.uStyle === undefined) p.uStyle = loc(p, 'uStyle');
+      gl.uniform4f(p.uStyle, x, y, z, o.height);
     }
     const ink = art ? art.ink : frame.ink;
     const k = p.ink;
     if (k[0] !== ink[0] || k[1] !== ink[1] || k[2] !== ink[2]) {
       k[0] = ink[0]; k[1] = ink[1]; k[2] = ink[2];
-      gl.uniform4f(loc(p, 'uInk'), ink[0], ink[1], ink[2], 1);
+      if (p.uInk === undefined) p.uInk = loc(p, 'uInk');
+      gl.uniform4f(p.uInk, ink[0], ink[1], ink[2], 1);
     }
     // A program the light path never drew with holds zeros, the usual output, and is never sent anything here.
     const l = p.light;
     if (l[0] !== lightPass || l[1] !== lightGain) {
       l[0] = lightPass; l[1] = lightGain;
-      gl.uniform4f(loc(p, 'uLight'), lightPass, lightGain, 0, 0);
+      if (p.uLight === undefined) p.uLight = loc(p, 'uLight');
+      gl.uniform4f(p.uLight, lightPass, lightGain, 0, 0);
+    }
+  };
+
+  let drewUnprimed = false;
+  const markDrawn = (p: Program): void => {
+    if (!p.drawn) {
+      p.drawn = true;
+      drewUnprimed = true;
     }
   };
 
@@ -644,6 +711,12 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (!p) return;
     useProgram(p, frame, o, item.art);
     if (!useExtras(p, item, o, warp)) return;
+    if (p.uPos === undefined) {
+      p.uPos = loc(p, 'uPos'); p.uU = loc(p, 'uU'); p.uV = loc(p, 'uV');
+      p.uP0 = loc(p, 'uP0'); p.uP1 = loc(p, 'uP1'); p.uP2 = loc(p, 'uP2'); p.uP3 = loc(p, 'uP3');
+      p.uC0 = loc(p, 'uC0'); p.uC1 = loc(p, 'uC1'); p.uC2 = loc(p, 'uC2');
+      p.uT = loc(p, 'uT'); p.uQ = loc(p, 'uQ');
+    }
     let ax = 0;
     let ay = 0;
     let unit = item.c[11] ?? 0;
@@ -652,9 +725,9 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       const m = o.viewProj;
       const w = Math.abs((m[3] ?? 0) * item.pos[0] + (m[7] ?? 0) * item.pos[1] + (m[11] ?? 0) * item.pos[2] + (m[15] ?? 1)) || 1;
       unit = ((item.unit ?? 0) * Math.hypot(m[1] ?? 0, m[5] ?? 0, m[9] ?? 0)) / w;
-      gl.uniform4f(loc(p, 'uPos'), 0, 0, 0, 1);
-      gl.uniform3f(loc(p, 'uU'), 1, 0, 0);
-      gl.uniform3f(loc(p, 'uV'), 0, 1, 0);
+      gl.uniform4f(p.uPos, 0, 0, 0, 1);
+      gl.uniform3f(p.uU!, 1, 0, 0);
+      gl.uniform3f(p.uV!, 0, 1, 0);
       if (item.anchor) {
         const m = o.viewProj;
         const [x, y, z] = item.anchor;
@@ -663,28 +736,31 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         ay = ((m[1] ?? 0) * x + (m[5] ?? 0) * y + (m[9] ?? 0) * z + (m[13] ?? 0)) / w;
       }
     } else {
-      gl.uniform4f(loc(p, 'uPos'), item.pos[0], item.pos[1], item.pos[2], 0);
-      gl.uniform3f(loc(p, 'uU'), item.u[0], item.u[1], item.u[2]);
-      gl.uniform3f(loc(p, 'uV'), item.v[0], item.v[1], item.v[2]);
+      gl.uniform4f(p.uPos, item.pos[0], item.pos[1], item.pos[2], 0);
+      gl.uniform3f(p.uU!, item.u[0], item.u[1], item.u[2]);
+      gl.uniform3f(p.uV!, item.v[0], item.v[1], item.v[2]);
     }
-    gl.uniform4fv(loc(p, 'uP0'), item.p.subarray(0, 4));
-    gl.uniform4fv(loc(p, 'uP1'), item.p.subarray(4, 8));
-    gl.uniform4fv(loc(p, 'uP2'), item.p.subarray(8, 12));
-    gl.uniform4fv(loc(p, 'uP3'), item.p.subarray(12, 16));
-    gl.uniform4fv(loc(p, 'uC0'), item.c.subarray(0, 4));
-    gl.uniform4fv(loc(p, 'uC1'), item.c.subarray(4, 8));
-    gl.uniform4f(loc(p, 'uC2'), item.c[8] ?? 0, item.c[9] ?? 0, item.c[10] ?? 0, unit);
-    gl.uniform4f(loc(p, 'uT'), item.t[0], item.t[1], item.t[2], item.t[3]);
-    gl.uniform4f(loc(p, 'uQ'), item.add, item.screen ? o.width / Math.max(1, o.height) : item.aspect, ax, ay);
+    const ip = item.p;
+    const ic = item.c;
+    gl.uniform4f(p.uP0!, ip[0]!, ip[1]!, ip[2]!, ip[3]!);
+    gl.uniform4f(p.uP1!, ip[4]!, ip[5]!, ip[6]!, ip[7]!);
+    gl.uniform4f(p.uP2!, ip[8]!, ip[9]!, ip[10]!, ip[11]!);
+    gl.uniform4f(p.uP3!, ip[12]!, ip[13]!, ip[14]!, ip[15]!);
+    gl.uniform4f(p.uC0!, ic[0]!, ic[1]!, ic[2]!, ic[3]!);
+    gl.uniform4f(p.uC1!, ic[4]!, ic[5]!, ic[6]!, ic[7]!);
+    gl.uniform4f(p.uC2!, ic[8] ?? 0, ic[9] ?? 0, ic[10] ?? 0, unit);
+    gl.uniform4f(p.uT!, item.t[0], item.t[1], item.t[2], item.t[3]);
+    gl.uniform4f(p.uQ!, item.add, item.screen ? o.width / Math.max(1, o.height) : item.aspect, ax, ay);
     if (warp && o.scene) {
+      if (p.uScene === undefined) { p.uScene = loc(p, 'uScene'); p.uViewport = loc(p, 'uViewport'); }
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, o.scene);
-      gl.uniform1i(loc(p, 'uScene'), 0);
-      gl.uniform2f(loc(p, 'uViewport'), o.width, o.height);
+      gl.uniform1i(p.uScene, 0);
+      gl.uniform2f(p.uViewport!, o.width, o.height);
     }
     gl.bindVertexArray(quadVao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    p.drawn = true;
+    markDrawn(p);
     calls += 1;
   };
 
@@ -694,17 +770,21 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (!tex || !p) return;
     useProgram(p, frame, o, item.art);
     if (!useExtras(p, item, o, false)) return;
+    if (p.uPos === undefined) {
+      p.uPos = loc(p, 'uPos'); p.uU = loc(p, 'uU'); p.uV = loc(p, 'uV');
+      p.uTint = loc(p, 'uTint'); p.uTex = loc(p, 'uTex');
+    }
     const k = tex.aspect * 1.3;
-    gl.uniform4f(loc(p, 'uPos'), item.pos[0], item.pos[1], item.pos[2], 0);
-    gl.uniform3f(loc(p, 'uU'), item.u[0] * k, item.u[1] * k, item.u[2] * k);
-    gl.uniform3f(loc(p, 'uV'), item.v[0] * 1.3, item.v[1] * 1.3, item.v[2] * 1.3);
-    gl.uniform4f(loc(p, 'uTint'), item.rgba[0], item.rgba[1], item.rgba[2], item.rgba[3]);
+    gl.uniform4f(p.uPos, item.pos[0], item.pos[1], item.pos[2], 0);
+    gl.uniform3f(p.uU!, item.u[0] * k, item.u[1] * k, item.u[2] * k);
+    gl.uniform3f(p.uV!, item.v[0] * 1.3, item.v[1] * 1.3, item.v[2] * 1.3);
+    gl.uniform4f(p.uTint!, item.rgba[0], item.rgba[1], item.rgba[2], item.rgba[3]);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex.texture);
-    gl.uniform1i(loc(p, 'uTex'), 0);
+    gl.uniform1i(p.uTex!, 0);
     gl.bindVertexArray(quadVao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    p.drawn = true;
+    markDrawn(p);
     calls += 1;
   };
 
@@ -732,8 +812,11 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       gl.bindVertexArray(marksVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, marksBuffer);
       // The buffer has to hold one mark for the draw to be allowed; an empty frame left it without.
-      if (marks < 1) gl.bufferData(gl.ARRAY_BUFFER, zeros.subarray(0, MARK_FLOATS), gl.DYNAMIC_DRAW);
-      for (let i = 0; i < 5; i += 1) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, MARK_FLOATS * 4, i * 16);
+      if (marks < 1) gl.bufferData(gl.ARRAY_BUFFER, zeros, gl.DYNAMIC_DRAW, 0, MARK_FLOATS);
+      if (lastMarksFirst !== 0) {
+        for (let i = 0; i < 5; i += 1) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, MARK_FLOATS * 4, i * 16);
+        lastMarksFirst = 0;
+      }
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, 1);
     } else if (use.kind === 'mesh') {
       (meshes ??= meshBuffers(gl)).prime();
@@ -761,8 +844,11 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
   /** The light path's programs and targets. undefined: not asked for yet. null: this context cannot have it. */
   let light: LightPass | null | undefined;
   let lit = false;
+  interface PendingLight { program: WebGLProgram | null; v: WebGLShader | null; f: WebGLShader | null }
+  let pendingLight: PendingLight[] | null = null;
+  let lightWarmPromise: Promise<boolean> | null = null;
 
-  const lightProgram = (fs: string): LightProgram | null => {
+  const beginLightProgram = (fs: string): PendingLight => {
     const make = (type: number, source: string): WebGLShader | null => {
       const shader = gl.createShader(type);
       if (!shader) return null;
@@ -778,20 +864,38 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       gl.attachShader(program, f);
       gl.linkProgram(program);
     }
-    const ok = program !== null && (gl.getProgramParameter(program, gl.LINK_STATUS) as boolean);
-    if (program && !ok && !gl.isContextLost()) {
-      console.warn(`OpenVFX: the light path is off, one of its programs did not build:\n${(f && gl.getShaderInfoLog(f)) || gl.getProgramInfoLog(program) || ''}`);
+    return { program, v, f };
+  };
+
+  const finishLightProgram = (p: PendingLight): LightProgram | null => {
+    const ok = p.program !== null && (gl.getProgramParameter(p.program, gl.LINK_STATUS) as boolean);
+    if (p.program && !ok && !gl.isContextLost()) {
+      console.warn(`OpenVFX: the light path is off, one of its programs did not build:\n${(p.f && gl.getShaderInfoLog(p.f)) || gl.getProgramInfoLog(p.program) || ''}`);
     }
-    if (v) gl.deleteShader(v);
-    if (f) gl.deleteShader(f);
-    if (!program || !ok) {
-      if (program) gl.deleteProgram(program);
+    if (p.v) gl.deleteShader(p.v);
+    if (p.f) gl.deleteShader(p.f);
+    if (!p.program || !ok) {
+      if (p.program) gl.deleteProgram(p.program);
       return null;
     }
     return {
-      program, tex: gl.getUniformLocation(program, 'uTex'), texel: gl.getUniformLocation(program, 'uTexel'),
-      k: gl.getUniformLocation(program, 'uK'), bloom: gl.getUniformLocation(program, 'uBloom'),
+      program: p.program, tex: gl.getUniformLocation(p.program, 'uTex'), texel: gl.getUniformLocation(p.program, 'uTexel'),
+      k: gl.getUniformLocation(p.program, 'uK'), bloom: gl.getUniformLocation(p.program, 'uBloom'),
     };
+  };
+
+  const canFloatTarget = (): boolean =>
+    !gl.isContextLost() && (!!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'));
+
+  const finalizeLight = (items: PendingLight[]): LightPass | null => {
+    pendingLight = null;
+    const built = items.map(finishLightProgram);
+    const [bright, down, up, out] = built;
+    if (!bright || !down || !up || !out) {
+      for (const p of built) if (p) gl.deleteProgram(p.program);
+      return gl.isContextLost() ? null : (light = null);
+    }
+    return (light = { bright, down, up, out, vao: gl.createVertexArray(), layer: null, chain: [], drawn: false });
   };
 
   /** The light path, built the first time it is asked for. No binding is touched. */
@@ -799,15 +903,51 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     if (light !== undefined) return light;
     // A lost context can build nothing, and is not the reason to give the light path up for good.
     if (gl.isContextLost()) return null;
+    if (pendingLight) return finalizeLight(pendingLight);
     // WebGL2 can sample a half-float texture but draws into one only with one of these.
-    if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return (light = null);
-    const built = [lightProgram(LIGHT_FRAGMENTS.bright), lightProgram(LIGHT_FRAGMENTS.down), lightProgram(LIGHT_FRAGMENTS.up), lightProgram(LIGHT_FRAGMENTS.out)];
-    const [bright, down, up, out] = built;
-    if (!bright || !down || !up || !out) {
-      for (const p of built) if (p) gl.deleteProgram(p.program);
-      return gl.isContextLost() ? null : (light = null);
-    }
-    return (light = { bright, down, up, out, vao: gl.createVertexArray(), layer: null, chain: [], drawn: false });
+    if (!canFloatTarget()) return (light = null);
+    return finalizeLight([
+      beginLightProgram(LIGHT_FRAGMENTS.bright),
+      beginLightProgram(LIGHT_FRAGMENTS.down),
+      beginLightProgram(LIGHT_FRAGMENTS.up),
+      beginLightProgram(LIGHT_FRAGMENTS.out),
+    ]);
+  };
+
+  /** Build the light path's four programs asynchronously so mounting with hdr > 0 never blocks the main thread. */
+  const warmHdr = (): Promise<boolean> => {
+    if (disposed) return Promise.resolve(false);
+    if (light !== undefined) return Promise.resolve(light !== null);
+    if (lightWarmPromise) return lightWarmPromise;
+    lightWarmPromise = new Promise<boolean>((resolve) => {
+      const done = (ok: boolean): void => {
+        lightWarmPromise = null;
+        resolve(ok);
+      };
+      setTimeout(() => {
+        if (disposed || gl.isContextLost()) { done(false); return; }
+        if (light !== undefined) { done(light !== null); return; }
+        if (!canFloatTarget()) { light = null; done(false); return; }
+        pendingLight ??= [
+          beginLightProgram(LIGHT_FRAGMENTS.bright),
+          beginLightProgram(LIGHT_FRAGMENTS.down),
+          beginLightProgram(LIGHT_FRAGMENTS.up),
+          beginLightProgram(LIGHT_FRAGMENTS.out),
+        ];
+        const poll = (): void => {
+          if (disposed || gl.isContextLost()) { done(false); return; }
+          if (light !== undefined) { done(light !== null); return; }
+          if (!pendingLight) { done(false); return; }
+          if (parallel && pendingLight.some((p) => p.program && !gl.getProgramParameter(p.program, COMPLETION_STATUS))) {
+            setTimeout(poll, WARM_POLL);
+            return;
+          }
+          done(finalizeLight(pendingLight) !== null);
+        };
+        setTimeout(poll, parallel ? WARM_POLL : 0);
+      }, 0);
+    });
+    return lightWarmPromise;
   };
 
   const freeTargets = (l: LightPass): void => {
@@ -1011,13 +1151,14 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     gl.disable(gl.SCISSOR_TEST);
     if (frame.markCount > 0) {
       gl.bindBuffer(gl.ARRAY_BUFFER, marksBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, frame.marks.subarray(0, frame.markCount * MARK_FLOATS), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, frame.marks, gl.DYNAMIC_DRAW, 0, frame.markCount * MARK_FLOATS);
     }
     if (frame.vertCount > 0) {
       gl.bindBuffer(gl.ARRAY_BUFFER, ribbonBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, frame.verts.subarray(0, frame.vertCount * RIBBON_FLOATS), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, frame.verts, gl.DYNAMIC_DRAW, 0, frame.vertCount * RIBBON_FLOATS);
     }
     // Lit, the items are drawn twice: here as always but without their light share, then that share alone below.
+    drewUnprimed = false;
     lightPass = lit ? 1 : 0;
     lightGain = lit ? LIGHT_GAIN * amount : 0;
     drawItems(frame, o);
@@ -1034,7 +1175,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     }
     lightPass = 0;
     lightGain = 0;
-    if (unprimed.length > 0) prime(frame.markCount, frame.vertCount);
+    if (!drewUnprimed && unprimed.length > 0) prime(frame.markCount, frame.vertCount);
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     if (saved) {
@@ -1087,6 +1228,9 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         useProgram(p, frame, o, item.art);
         if (!useExtras(p, item, o, false)) continue;
         if (item.tex && picture) {
+          if (p.uTexUv === undefined) {
+            p.uTexUv = loc(p, 'uTexUv'); p.uSheet = loc(p, 'uSheet[0]'); p.uSixWay = loc(p, 'uSixWay');
+          }
           const panel = sheetUniforms(sheet, item.tex, frame.lights, frame);
           if (panel) {
             gl.activeTexture(gl.TEXTURE2);
@@ -1098,38 +1242,43 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
             const six = pictureTexture(panel);
             if (six) {
               gl.bindTexture(gl.TEXTURE_2D, six.texture);
-              gl.uniform1i(loc(p, 'uSixWay'), 2);
+              gl.uniform1i(p.uSixWay!, 2);
               sheet[3] = 2;
             } else sheetUniforms(sheet, item.tex, frame.lights, NO_PANEL);
           }
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, picture.texture);
           pictureUv(item.tex, picture.size, uvValues);
-          gl.uniform4fv(loc(p, 'uTexUv'), uvValues);
-          gl.uniform4fv(loc(p, 'uSheet[0]'), sheet);
+          gl.uniform4f(p.uTexUv, uvValues[0]!, uvValues[1]!, uvValues[2]!, uvValues[3]!);
+          gl.uniform4fv(p.uSheet!, sheet);
         }
         if (item.kind === 'field') {
+          if (p.uField === undefined) { p.uField = loc(p, 'uField[0]'); p.uPath = loc(p, 'uPath'); }
           if (spatial) {
             if (item.path) bindPath(item.path, o.isolate);
-            gl.uniform1i(loc(p, 'uPath'), item.path ? 3 : 0);
+            gl.uniform1i(p.uPath!, item.path ? 3 : 0);
           }
-          gl.uniform4fv(loc(p, 'uField[0]'), item.data);
+          gl.uniform4fv(p.uField, item.data);
           gl.bindVertexArray(quadVao);
           gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, item.count);
-          if (item.path) gl.uniform1i(loc(p, 'uPath'), 0);
-          if (item.tex && sheet[3] === 2) gl.uniform1i(loc(p, 'uSixWay'), 0);
-          p.drawn = true;
+          if (item.path) gl.uniform1i(p.uPath!, 0);
+          if (item.tex && sheet[3] === 2) gl.uniform1i(p.uSixWay!, 0);
+          markDrawn(p);
           calls += 1;
           continue;
         }
         gl.bindVertexArray(marksVao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, marksBuffer);
-        const stride = MARK_FLOATS * 4;
-        for (let i = 0; i < 5; i += 1) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, stride, item.first * stride + i * 16);
+        if (item.first !== lastMarksFirst) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, marksBuffer);
+          const stride = MARK_FLOATS * 4;
+          const base = item.first * stride;
+          for (let i = 0; i < 5; i += 1) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, stride, base + i * 16);
+          lastMarksFirst = item.first;
+        }
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, item.count);
         // A host may render into the image it keeps on unit 2 on the next draw.
-        if (item.tex && sheet[3] === 2) gl.uniform1i(loc(p, 'uSixWay'), 0);
-        p.drawn = true;
+        if (item.tex && sheet[3] === 2) gl.uniform1i(p.uSixWay!, 0);
+        markDrawn(p);
         calls += 1;
       } else if (item.kind === 'ribbon') {
         const p = compile({ kind: 'ribbon', blend: item.blend });
@@ -1138,7 +1287,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         if (!useExtras(p, item, o, false)) continue;
         gl.bindVertexArray(ribbonVao);
         gl.drawArrays(gl.TRIANGLES, item.first, item.count);
-        p.drawn = true;
+        markDrawn(p);
         calls += 1;
       } else if (item.kind === 'mesh') {
         if (item.silhouette && item.fallback) {
@@ -1149,8 +1298,9 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         if (!p) continue;
         useProgram(p, frame, o, item.art);
         if (!useExtras(p, item, o, false)) continue;
-        (meshes ??= meshBuffers(gl)).draw(frame, item, loc(p, 'uMesh[0]'));
-        p.drawn = true;
+        if (p.uMesh === undefined) p.uMesh = loc(p, 'uMesh[0]');
+        (meshes ??= meshBuffers(gl)).draw(frame, item, p.uMesh);
+        markDrawn(p);
         calls += 1;
       } else if (item.kind === 'volume') drawShape(item.fallback, frame, o);
       else if (item.kind === 'shape') drawShape(item, frame, o);
@@ -1166,6 +1316,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
     draw,
     warm,
     prepareHdr: () => !disposed && lightOf() !== null,
+    warmHdr,
     get programs() {
       let n = light ? LIGHT_PROGRAMS : 0;
       for (const p of programs.values()) if (p) n += 1;
@@ -1182,8 +1333,17 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
       if (disposed) return;
       disposed = true;
       unprimed.length = 0;
+      if (pendingLight) {
+        for (const p of pendingLight) {
+          if (p.v) gl.deleteShader(p.v);
+          if (p.f) gl.deleteShader(p.f);
+          if (p.program) gl.deleteProgram(p.program);
+        }
+        pendingLight = null;
+      }
       disposeLight();
       light = null;
+      if (textCanvas) { textCanvas.width = 0; textCanvas.height = 0; textCanvas = null; textCtx = null; }
       for (const p of pending.values()) {
         if (p.v) gl.deleteShader(p.v);
         if (p.f) gl.deleteShader(p.f);
@@ -1211,37 +1371,108 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
 export interface SceneTexture {
   /** Copy a canvas, image or video frame into the texture and return it, ready for DrawOptions.scene. */
   upload(source: TexImageSource): WebGLTexture | null;
+  /** Pre-allocate texture storage at (width, height) on an idle frame so the first warp/relight uses texSubImage2D. */
+  reserve?(width: number, height: number): void;
   dispose(): void;
 }
 
 /** A texture that holds the host's picture. Upload only on frames that use the scene: it copies the picture. */
-export function createSceneTexture(gl: WebGL2RenderingContext): SceneTexture {
+export function createSceneTexture(gl: WebGL2RenderingContext, owned = false): SceneTexture {
   let texture: WebGLTexture | null = null;
+  let texW = 0;
+  let texH = 0;
   return {
     upload(source) {
-      texture ??= gl.createTexture();
-      if (!texture) return null;
+      let fresh = false;
+      if (!texture) {
+        texture = gl.createTexture();
+        if (!texture) return null;
+        fresh = true;
+      }
+      const size = pictureSize(source);
+      const sameSize = !fresh && size !== null && size[0] === texW && size[1] === texH;
+      const doUpload = (): void => {
+        if (sameSize) {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        } else {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+          texW = size ? size[0] : 0;
+          texH = size ? size[1] : 0;
+        }
+      };
+      if (owned) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        if (fresh) {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        try {
+          doUpload();
+        } finally {
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        }
+        return texture;
+      }
       const unit = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
       gl.activeTexture(gl.TEXTURE0);
       const bound = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
       gl.bindTexture(gl.TEXTURE_2D, texture);
       try {
-        withUnpack(gl, { flip: true, premul: true }, () => {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-        });
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (fresh) {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        withUnpack(gl, { flip: true, premul: true }, doUpload);
       } finally {
         gl.bindTexture(gl.TEXTURE_2D, bound);
         gl.activeTexture(unit);
       }
       return texture;
     },
+    reserve(width, height) {
+      if (!(width > 0 && height > 0) || gl.isContextLost()) return;
+      if (texture && texW === width && texH === height) return;
+      let fresh = false;
+      if (!texture) {
+        texture = gl.createTexture();
+        if (!texture) return;
+        fresh = true;
+      }
+      const unit = owned ? gl.TEXTURE0 : (gl.getParameter(gl.ACTIVE_TEXTURE) as number);
+      gl.activeTexture(gl.TEXTURE0);
+      const bound = owned ? null : (gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      try {
+        if (fresh) {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        texW = width;
+        texH = height;
+      } finally {
+        if (!owned) {
+          gl.bindTexture(gl.TEXTURE_2D, bound);
+          gl.activeTexture(unit);
+        }
+      }
+    },
     dispose() {
       if (texture) gl.deleteTexture(texture);
       texture = null;
+      texW = 0;
+      texH = 0;
     },
   };
 }
@@ -1253,13 +1484,13 @@ export function hasWarp(frame: Frame): boolean {
 }
 
 /** Matrix for a flat host whose space is `width` x `height` host pixels with the origin at the top left, y down. */
-export function ortho2d(width: number, height: number, yDown = true): Float32Array {
-  const m = new Float32Array(16);
-  m[0] = 2 / width;
-  m[5] = yDown ? -2 / height : 2 / height;
-  m[10] = -1;
-  m[12] = -1;
-  m[13] = yDown ? 1 : -1;
-  m[15] = 1;
-  return m;
+export function ortho2d(width: number, height: number, yDown = true, out = new Float32Array(16)): Float32Array {
+  out.fill(0);
+  out[0] = 2 / width;
+  out[5] = yDown ? -2 / height : 2 / height;
+  out[10] = -1;
+  out[12] = -1;
+  out[13] = yDown ? 1 : -1;
+  out[15] = 1;
+  return out;
 }

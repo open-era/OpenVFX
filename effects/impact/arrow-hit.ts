@@ -38,7 +38,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'streak',
     at: 0,
     dur: 0.085,
-    path: (s) => [-streakLen * (1 - s), 0],
+    path: (s): [number, number, number] => [-streakLen * (1 - s), 0, 0],
     head: ramp(0.82, 1, ease.outExpo),
     tail: keys([0, 0], [0.18, 0.2], [0.85, 1]),
     width: keys([0, 0.095 * wScale * k], [0.28, 0.075 * wScale * k], [0.85, 0]),
@@ -55,7 +55,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'notch',
     at: 0.015,
     dur: 0.14,
-    pos: [-0.04, 0],
+    pos: [-0.04, 0, 0],
+    facing: 'upright',
     size: [notchSize, notchSize * 1.05],
     color: 'primary',
     color2: 'secondary',
@@ -69,16 +70,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 3. Embedded shaft line from the whipping tail (-L) to the pinned tip (0, 0), flexing visibly as it settles.
+  // 3. Embedded shaft line from the whipping tail (-L) to the pinned tip (0, 0), flexing visibly in 3D as it settles.
   const shaftW = (flat ? 0.056 : 0.046) * wScale * Math.sqrt(chunk);
   fx.ribbon({
     name: 'shaft',
     at: 0.02,
     dur: 0.34,
-    path: (s, u) => {
+    path: (s, u): [number, number, number] => {
       // s = 0 is tail (-L), s = 1 is pinned tip (0, 0).
       const t = 1 - s;
-      return [-L * t, cantilever(t) * amp * 0.52 * swing(u)];
+      const flex = cantilever(t) * amp * 0.52;
+      return [-L * t, flex * swing(u), flex * 0.14 * decay(u) * Math.cos(theta(u))];
     },
     head: 1,
     tail: 0,
@@ -114,7 +116,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'quiver',
     at: QUIVER_AT,
     dur: QUIVER_DUR,
-    pos: [-L * 0.5, 0],
+    pos: [-L * 0.5, 0, 0],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'accent',
     color2: 'primary',
@@ -158,6 +161,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? undefined : fall(0.55),
       color: ['accent', 'primary', 'secondary'],
       glow: flat ? 0 : 0.72,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * Math.min(1.5, fx.p.spread) * ease.out(p.u),
     });
   }
 
@@ -185,6 +189,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? undefined : fade(0.08, 0.55),
       color: ['secondary', 'secondary', 'dark'],
       glow: flat ? 0 : 0.1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.75 * ease.out(p.u),
     });
   }
 
@@ -197,6 +202,8 @@ export default defineEffect({
   id: 'impact.arrow-hit',
   title: 'Arrow hit',
   category: 'impact',
+  kind: 'spray',
+  objects: ['shaft', 'notch'],
   use: 'An arrow, bolt or thrown spear thunks into a surface or body. Place it at the impact point facing along the shot (+x); splinters kick back and the stuck shaft quivers.',
   find: {
     en: ['arrow hit', 'arrow impact', 'bolt hit', 'spear impact', 'arrow quiver', 'thunk', 'wood splinters', 'archery hit'],

@@ -87,7 +87,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
   }
 
   fx.shape(gemGlint, {
-    name: 'glint', dur: GLINT_DUR, size: glintQuad,
+    name: 'glint', dur: GLINT_DUR, size: glintQuad, facing: 'upright', pos: [0, 0, 0.06],
     color: 'primary', color2: 'secondary', color3: 'core', glow: calm ? 0.55 : 0.88,
     p: {
       rayR: armCurve(0, peakH),
@@ -107,7 +107,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
     const facetQuad = Math.max(0.55, 0.96 * facetScale * Math.sqrt(S / 1.35) * k);
     const flatW = fx.look.solid > 0 ? 1.35 : 1;
     fx.shape(gemFacet, {
-      name: 'facet', dur: calm ? 0.34 : 0.28, size: facetQuad,
+      name: 'facet', dur: calm ? 0.34 : 0.28, size: facetQuad, facing: 'upright', pos: [0, 0, -0.06],
       color: 'accent', color2: 'core', color3: 'secondary', glow: calm ? 0.5 : 0.88,
       p: {
         radius: ramp(0.18, 0.82, ease.outCubic),
@@ -132,10 +132,11 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
     const sizeCurve = pix ? keys([0, 0.55], [0.15, 1], [0.74, 0.82], [1, 0]) : keys([0, 0.4], [0.14, 1], [0.72, 0.82], [1, 0]);
     const alphaCurve = pix ? undefined : fade(0.05, 0.34);
 
-    // Main + secondary faceted shards.
+    // Main + secondary faceted shards scattering in 3D.
     fx.sprites({
       name: 'shards', sprite: 'shard', at: 0.01, count: Math.max(1, Math.round(mainCount * n)), emit: 0.02,
       life: [0.38, 0.48], from: { shape: 'ring', r: 0.26 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.9 * toss * (0.2 + 0.8 * p.u),
       dir: up, spread: 1.55, speed: [spdLo, spdHi], drag: 0.7, gravity: grav,
       size: shardSize, aspect: [1.35, 1.85], rot: [0, 6.28], spin: spinRange,
       sizeOver: sizeCurve, alphaOver: alphaCurve,
@@ -148,6 +149,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
       fx.sprites({
         name: 'shards', sprite: 'shard', at: 0.015, count: Math.max(1, Math.round(accentCount * n)), emit: 0.02,
         life: [0.38, 0.48], from: { shape: 'ring', r: 0.26 },
+        depthOffset: (p) => (p.r[3] - 0.5) * 1.9 * toss * (0.2 + 0.8 * p.u),
         dir: up, spread: 1.65, speed: [spdLo * 1.05, spdHi * 1.05], drag: 0.7, gravity: grav,
         size: shardSize, aspect: [1.35, 1.85], rot: [0, 6.28], spin: spinRange,
         sizeOver: sizeCurve, alphaOver: alphaCurve,
@@ -157,7 +159,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
     }
   }
 
-  // ---- 4. Crisp prismatic twinkles winking around the tumbling shards, plus fine rising crystal dust.
+  // ---- 4. Crisp prismatic twinkles winking around the tumbling shards in 3D, plus fine rising crystal dust.
   const twk = Math.round(fx.p.twinkles);
   if (twk >= 1) {
     const flareCount = Math.max(1, Math.round(twk * 0.55 * n));
@@ -165,6 +167,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'twinkles', sprite: 'flare', at: 0.04, count: flareCount, emit: 0.1,
       life: [0.24, 0.38], from: { shape: 'ring', r: 0.5 * toss },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * toss * (0.25 + 0.75 * p.u),
       dir: Math.PI / 2, spread: 2.1, speed: [1.8 * toss, 3.4 * toss], drag: 2.2, gravity: 4.0,
       size: [0.12 * k, 0.2 * k], rot: [0, 1.57], spin: calm ? 0 : [-4, 4],
       sizeOver: pix ? keys([0, 0.4], [0.25, 1], [0.75, 0.8], [1, 0]) : bump(0.28),
@@ -175,6 +178,7 @@ function buildGem(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'dust', sprite: 'mote', at: 0.03, count: moteCount, emit: 0.1,
       life: [0.28, 0.44], from: { shape: 'ring', r: 0.38 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * toss * (0.25 + 0.75 * p.u),
       dir: Math.PI / 2, spread: 1.9, speed: [1.0 * toss, 2.2 * toss], drag: 2.0, gravity: -1.8,
       wobble: { amp: 0.06, freq: 3 },
       size: [0.065 * k, 0.11 * k],
@@ -203,7 +207,7 @@ export default defineEffect({
   objects: [],
   use: 'A gem, crystal or diamond is collected: a long four-point star glint holds and retracts ray by ray while faceted shards tumble out and fall. Play it where the gem sat.',
   find: {
-    en: ['gem pickup', 'crystal pickup', 'diamond pickup', 'jewel collect', 'gem sparkle', 'star glint', 'loot gem', 'precious stone'],
+    en: ['gem pickup', 'match 3 gem pop', 'gem pop', 'crystal pickup', 'diamond pickup', 'jewel collect', 'gem sparkle', 'star glint', 'loot gem', 'precious stone'],
     zh: ['宝石拾取', '水晶拾取', '钻石收集', '宝石闪光', '星芒闪耀', '拾取宝石'],
   },
   events: ['pickup.gem'],

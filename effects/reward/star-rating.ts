@@ -255,6 +255,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       fx.sprites({
         name: 'sparkles', sprite: 'flare', at: hit, count: sparkCount, emit: 0.03,
         life: [maxLife * 0.62, maxLife], from: { shape: 'ring', r: baseR * 0.62 * boost, at: [bx, by] },
+        depthOffset: (p) => (p.r[3] - 0.5) * baseR * 1.4 * (0.25 + 0.75 * p.u),
         speed: calm ? [0.8 * baseR, 1.8 * baseR] : [2.1 * baseR * burstScale, 4.1 * baseR * burstScale],
         drag: 3.4, gravity: (calm ? 1.6 : 4.2) * baseR,
         size: [0.11 * baseR, 0.2 * baseR], sizeOver: bump(0.24),
@@ -267,6 +268,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         fx.sprites({
           name: 'sparkles', sprite: 'spark', at: hit, count: fleckCount, emit: 0.025,
           life: [maxLife * 0.5, maxLife * 0.82], from: { shape: 'ring', r: baseR * 0.58 * boost, at: [bx, by] },
+          depthOffset: (p) => (p.r[3] - 0.5) * baseR * 1.4 * (0.25 + 0.75 * p.u),
           speed: calm ? [1.0 * baseR, 2.0 * baseR] : [2.5 * baseR * burstScale, 4.8 * baseR * burstScale],
           drag: 4.0, gravity: (calm ? 2.2 : 5.5) * baseR,
           size: [0.048 * baseR, 0.08 * baseR], aspect: [2.2, 3.6], sizeOver: fall(0.35),
@@ -303,6 +305,7 @@ export default defineEffect({
   id: 'reward.star-rating',
   title: 'Star rating',
   category: 'reward',
+  kind: 'hud',
   objects: ['slots', 'stars'],
   use: 'A results screen awards zero to three stars in a row: empty outlines appear and each earned star slams in with a gold fill, ring, sparkles and row jolt. Play it centred on the results banner.',
   find: {

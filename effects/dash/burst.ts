@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
 
 type Param = 'length' | 'dust' | 'streaks' | 'streakWidth' | 'spread' | 'ringSize' | 'pebbles' | 'kick';
@@ -101,14 +101,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
           ? ['secondary', 'secondary', 'core']
           : ['primary', 'primary', 'core'];
 
+    const zBase = Math.sin((frac - 0.5) * Math.PI) * 0.28 * spread * (i % 2 === 0 ? 1 : -1);
     fx.ribbon({
       name: 'streaks',
       at,
       dur,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const x = lerp(xStart, reach, s);
         const y = yBase + lift * (1 - s) + 0.025 * Math.sin(s * Math.PI + u * 2) * (1 - edgeDist * 0.5);
-        return [x, y];
+        const z = zBase * (0.45 + 0.55 * s);
+        return [x, y, z];
       },
       head: headCurve,
       tail: tailCurve,
@@ -139,6 +141,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     aspect: calm ? [1.8, 3.0] : [2.6, 4.6],
     sizeOver: keys([0, 0.65], [0.15, 1], [0.7, 0.65], [1, 0]),
     alphaOver: fall(0.7),
+    depthOffset: (p) => (p.r[3]! - 0.5) * spread * 0.85 * (0.35 + 0.65 * p.u),
     color: ['core', 'primary', 'accent'],
     glow: 0.9,
   });
@@ -164,6 +167,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: fade(0.04, 0.3),
       rot: [0, TAU],
       spin: [-2.2, 2.2],
+      depthOffset: (p) => (p.r[3]! - 0.5) * 0.72 * kick * (0.3 + 0.7 * p.u),
       color: ['primary', 'secondary', 'secondary'],
       glow: soft ? 0.52 : 0.2,
     });
@@ -186,6 +190,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         alphaOver: fade(0.04, 0.3),
         rot: [0, TAU],
         spin: [-1.8, 1.8],
+        depthOffset: (p) => (p.r[3]! - 0.5) * 0.54 * kick * (0.3 + 0.7 * p.u),
         color: 'secondary',
         glow: soft ? 0.38 : 0.14,
       });
@@ -213,6 +218,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       spin: [-12, 12],
       sizeOver: keys([0, 0.8], [0.14, 1], [0.68, 0.85], [1, 0]),
       alphaOver: fall(0.75),
+      depthOffset: (p) => (p.r[3]! - 0.5) * 0.78 * kick * (0.25 + 0.75 * p.u),
       color: ['core', 'accent', 'primary'],
       glow: soft ? 0.65 : 0.3,
     });
@@ -287,6 +293,14 @@ export default defineEffect({
       colors: ['#ff7b1c', '#b81d13', '#fff07c'],
       lift: 2.5,
       params: { length: 3.4, dust: 18, pebbles: 14, streakWidth: 0.24, ringSize: 1.35 },
+    },
+    jetpack: {
+      about: 'A fiery jetpack boost burst: bright orange-gold thruster plume kicking back behind blazing forward streaks with no ground pebbles.',
+      colors: ['#ff8822', '#c82810', '#ffe878'],
+      glow: 1.3,
+      lift: 1.8,
+      params: { length: 3.6, dust: 20, pebbles: 0, streaks: 7, streakWidth: 0.24, ringSize: 1.25, kick: 1.55 },
+      parts: { pebbles: { off: true } },
     },
   },
   build(fx) {

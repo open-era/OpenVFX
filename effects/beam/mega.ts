@@ -307,7 +307,7 @@ export default defineEffect({
   objects: [],
   use: 'An ultimate energy beam fires along +x after a wind-up, tearing up dust below before thinning away; place it on the caster and point it toward the target.',
   find: {
-    en: ['giant beam', 'mega beam', 'ultimate beam', 'hyper beam', 'super beam', 'energy cannon', 'charge beam', 'finisher beam'],
+    en: ['giant beam', 'mega beam', 'mega laser', 'laser cannon', 'mega laser cannon', 'ultimate beam', 'hyper beam', 'super beam', 'energy cannon', 'charge beam', 'finisher beam'],
     zh: ['巨型光束', '超级光束', '大招激光', '能量炮', '终极光束', '蓄力炮'],
   },
   events: ['charge.release', 'spell.cast'],

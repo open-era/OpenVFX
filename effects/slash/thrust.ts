@@ -84,9 +84,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const lw = baseLw * (1 + 0.26 * (chunk - 1)) * fx.rand.range(0.86, 1.16);
     const lPeak = Math.min(0.46, Math.max(0.18, thrustT / lineDur));
 
+    const zOff = (i % 3 - 1) * lineSpread * 0.65;
     fx.ribbon({
       name: 'speedLines', at: delay, dur: lineDur,
-      path: (s) => [xStart + s * (xEnd - xStart), yOff],
+      path: (s): [number, number, number] => [xStart + s * (xEnd - xStart), yOff, zOff],
       head: (u) => (u >= lPeak ? 1 : ease.outCubic(u / lPeak)),
       tail: (u) => (u <= lPeak * 0.65 ? 0 : ease.in(Math.min(1, (u - lPeak * 0.65) / (0.94 - lPeak * 0.65)))),
       width: keys([0, lw * 0.7], [lPeak, lw], [0.94, 0]),
@@ -105,13 +106,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringW = ringBase * (1 + 0.3 * (chunk - 1)) * Math.min(1.25, k);
   fx.ribbon({
     name: 'airRing', at: ringAt, dur: ringDur,
-    path: (s, u) => {
+    path: (s, u): [number, number, number] => {
       const grow = 0.28 + 0.72 * ease.outCubic(u);
       const cx = reach * (0.62 + 0.16 * ease.outCubic(u));
       const ry = airR * grow * k;
       const rx = ry * 0.34;
       const a = s * TAU;
-      return [cx + Math.cos(a) * rx, Math.sin(a) * ry];
+      return [cx + Math.cos(a) * rx, Math.sin(a) * ry, Math.cos(a) * ry * 0.92];
     },
     width: keys([0, ringW * 0.88], [0.24, ringW], [0.7, ringW * 0.72], [0.94, 0]),
     taper: () => 1,
@@ -152,6 +153,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.045, 0.072], aspect: [2.5, 4.4], sizeOver: keys([0, 1], [0.68, 0.85], [1, 0]),
       alphaOver: flat ? fade(0.04, 0) : fade(0.04, 0.35),
       color: ['core', 'accent', 'primary'], glow: 0.95,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * ease.out(p.u),
     });
     fx.sprites({
       name: 'sparks', at: flareAt, sprite: 'mote', count: Math.max(2, Math.round(sparkCount * 0.4)) * fx.intensity,
@@ -161,6 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.045, 0.068], sizeOver: keys([0, 1], [0.65, 0.8], [1, 0]),
       alphaOver: flat ? fade(0.05, 0) : fade(0.06, 0.35),
       color: ['core', 'primary'], glow: 0.85,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * ease.out(p.u),
     });
   }
 
@@ -181,6 +184,8 @@ export default defineEffect({
   id: 'slash.thrust',
   title: 'Spear thrust',
   category: 'slash',
+  kind: 'trail',
+  objects: [],
   use: 'A spear, rapier or lance stabs straight ahead: place it on the attacker pointing along +x (or rotated to their facing).',
   find: {
     en: ['spear thrust', 'thrust', 'stab', 'pierce', 'lunge', 'lance', 'rapier', 'poke', 'jab', 'impale'],

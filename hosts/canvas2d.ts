@@ -41,6 +41,7 @@ import { createVfx } from '../core/player.ts';
 import type { Vfx } from '../core/player.ts';
 import type { EffectDef, VfxOptions } from '../core/types.ts';
 import type { Frame } from '../core/frame.ts';
+import { MARK_FLOATS, RIBBON_FLOATS } from '../core/glsl.ts';
 import type { LightAmounts, LightMap } from '../render/canvas2d/renderer.ts';
 import { createCanvas2dRenderer, createCanvasLightPass, createLightMap, localLayers } from '../render/canvas2d/renderer.ts';
 import { createGl2Renderer, createSceneTexture, hasWarp, ortho2d } from '../render/gl2/renderer.ts';
@@ -129,7 +130,7 @@ export function mountCanvas2D(
   options: Canvas2dHostOptions,
 ): Canvas2dHost {
   const { quality, paths, pathDirectory, warm, lights, ...vfxOptions } = options;
-  const bridge = createCanvas2dBridge({ quality, paths, pathDirectory, warm, lights });
+  const bridge = createBridge({ quality, paths, pathDirectory, warm, lights }, ctx.canvas.width, ctx.canvas.height);
   const vfx = createVfx({
     ...vfxOptions,
     unit: vfxOptions.unit ?? 48,
@@ -166,7 +167,15 @@ export function mountCanvas2D(
 }
 
 export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canvas2dBridge {
+  return createBridge(options, 0, 0);
+}
+
+function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: number): Canvas2dBridge {
   const canvas = document.createElement('canvas');
+  if (initW > 0 && initH > 0) {
+    canvas.width = Math.max(1, initW);
+    canvas.height = Math.max(1, initH);
+  }
   let gl: WebGL2RenderingContext | null;
   try {
     gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
@@ -182,7 +191,7 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
     (name, dir) => (options.paths !== undefined || options.pathDirectory !== undefined || installedPaths.includes(name)) ? livePath(name, dir) : undefined);
   let disposed = false;
-  const scene = createSceneTexture(gl);
+  const scene = createSceneTexture(gl, true);
   let pass: ReturnType<typeof createGlLightPass> | undefined;
   let extra = 0;
   const backdrop = textureProbe(gl);
@@ -195,6 +204,55 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   const own = new Float32Array(16);
   own[10] = -1;
   own[15] = 1;
+  const fixedProj = new Float32Array(16);
+  const fixedCam = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  // Avoid per-frame forced layout reflow from reading ctx.canvas.clientWidth.
+  let obsCanvas: object | null = null;
+  let obsCw = 0;
+  let obsBw = -1;
+  let obsBh = -1;
+  let hasObsCw = false;
+  let resizeObserver: ResizeObserver | undefined;
+  const clientWidthOf = (target: { width: number; height: number; clientWidth?: number }): number => {
+    if (obsCanvas !== target) {
+      resizeObserver?.disconnect();
+      resizeObserver = undefined;
+      obsCanvas = target;
+      hasObsCw = false;
+      obsBw = -1;
+      obsBh = -1;
+      if (typeof ResizeObserver === 'function' && typeof Element === 'function' && target instanceof Element) {
+        resizeObserver = new ResizeObserver((entries) => {
+          const w = entries[entries.length - 1]?.contentRect?.width ?? 0;
+          if (w > 0) {
+            obsCw = w;
+            obsBw = target.width;
+            obsBh = target.height;
+            hasObsCw = true;
+          } else {
+            hasObsCw = false;
+          }
+        });
+        resizeObserver.observe(target);
+      }
+    }
+    if (!hasObsCw || target.width !== obsBw || target.height !== obsBh) {
+      obsBw = target.width;
+      obsBh = target.height;
+      obsCw = target.clientWidth ?? 0;
+      hasObsCw = true;
+    }
+    return obsCw;
+  };
+  // Track the screen-space dirty rect on the private WebGL canvas so local effects only clear & copy their bounds.
+  let prevX0 = 0, prevY0 = 0, prevX1 = 0, prevY1 = 0;
+  let lastW = 0, lastH = 0;
+  let bridgePrimed = false;
+  let lastCalls = 0;
+  const boundsBuf: [number, number, number, number] = [0, 0, 0, 0];
+  let measureShort = 0;
+  const readMeasureShort = () => measureShort;
+  const measuredVfx = new WeakSet<Vfx>();
   /** The warm-up of each player met so far. */
   const warmed = new WeakMap<Vfx, Promise<WarmReport>>();
   /** The effect list each player was last warmed for: a player that added effects since (vfx.add) gets them warmed. */
@@ -202,7 +260,22 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   const warm = (vfx: Vfx): Promise<WarmReport> => {
     let done = warmed.get(vfx);
     if (!done) {
-      done = disposed ? renderer.warm([]) : backup()?.warm(vfx) ?? renderer.warm(warmList(vfx.options, options.warm));
+      if (disposed) {
+        done = renderer.warm([]);
+      } else {
+        const cpu = backup();
+        if (cpu) {
+          done = cpu.warm(vfx);
+        } else {
+          const base = renderer.warm(warmList(vfx.options, options.warm));
+          if (field && options.warm !== false) {
+            pass ??= createGlLightPass(gl);
+            done = pass ? Promise.all([base, pass.warm()]).then(([r]) => r) : base;
+          } else {
+            done = base;
+          }
+        }
+      }
       warmed.set(vfx, done);
       warmedFor.set(vfx, vfx.options.effects);
     }
@@ -240,7 +313,7 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
         const t = ctx.getTransform();
         camera = t;
         // Art pixels follow the screen, not the camera: the pixel theme's blocks keep their size when the game zooms.
-        const shown = (ctx.canvas as { clientWidth?: number }).clientWidth ?? 0;
+        const shown = clientWidthOf(ctx.canvas as { width: number; height: number; clientWidth?: number });
         ratio = pixelRatio ?? (shown > 0 ? w / shown : 1);
         viewProj = own;
         own[0] = (2 * t.a) / w; own[1] = (-2 * t.b) / h;
@@ -252,11 +325,15 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
         ratio = pixelRatio ?? 1;
         w = Math.max(1, Math.round(fw * ratio));
         h = Math.max(1, Math.round(fh * ratio));
-        viewProj = ortho2d(fw, fh);
+        viewProj = ortho2d(fw, fh, true, fixedProj);
+        fixedCam.a = w / fw; fixedCam.b = 0; fixedCam.c = 0; fixedCam.d = h / fh;
       }
-      measure(vfx, w, h, camera ?? { a: w / Math.max(1, width!), b: 0, c: 0, d: h / Math.max(1, height!) });
-      if (canvas.width < w) canvas.width = w;
-      if (canvas.height < h) canvas.height = h;
+      const mt = camera ?? fixedCam;
+      measureShort = Math.min(w, h) / Math.sqrt(Math.abs(mt.a * mt.d - mt.b * mt.c));
+      if (!measuredVfx.has(vfx)) {
+        measuredVfx.add(vfx);
+        vfx.measureScreen?.(readMeasureShort);
+      }
       const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / Math.max(1, ctx.canvas.width), h / Math.max(1, ctx.canvas.height)) : undefined;
       quality.sample(Math.min(w, h) / ratio);
       const [, lamps] = quality.grant(0, quality.lights);
@@ -271,6 +348,40 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
         a: viewProj[0]! * w / 2, b: 0, c: 0, d: -viewProj[5]! * h / 2, e: 0, f: 0,
       }, w, h, same);
       if (map && pass === undefined) pass = createGlLightPass(gl);
+      const lightPrime = !!(pass && pass.unprimed);
+      if (frame.items.length === 0 && !map && renderer.unprimed === 0 && !lightPrime) {
+        extra = 0;
+        lastCalls = 0;
+        return;
+      }
+      let resized = false;
+      if (canvas.width < w) { canvas.width = w; resized = true; }
+      if (canvas.height < h) { canvas.height = h; resized = true; }
+      if (resized) {
+        prevX0 = prevY0 = prevX1 = prevY1 = 0;
+        lastW = w; lastH = h;
+      } else if (lastW !== w || lastH !== h) {
+        prevX0 = 0; prevY0 = 0; prevX1 = w; prevY1 = h;
+        lastW = w; lastH = h;
+      }
+      if (frame.items.length === 0 && !map) {
+        // Idle priming frame: prime one renderer program (or the light pass + bridge textures) without altering any pixel.
+        extra = 0;
+        lastCalls = 0;
+        gl.viewport(0, 0, w, h);
+        if (renderer.unprimed > 0) {
+          renderer.draw(frame, { viewProj, width: w, height: h, pixelRatio: ratio, scene: null });
+        } else if (lightPrime) {
+          pass!.prime(w, h);
+        }
+        if (!bridgePrimed && prevX1 === prevX0) {
+          bridgePrimed = true;
+          if (vfx.options.sceneImage && same) scene.reserve?.(w, h);
+          // One 1x1 transparent copy initializes Chromium's WebGL2->Canvas2D interop off the first-play critical path.
+          copyRect(ctx, canvas, w, h, 0, 0, 1, 1);
+        }
+        return;
+      }
       const warp = hasWarp(frame);
       let picture = null;
       if ((warp || (pass && map?.relight)) && same) {
@@ -281,22 +392,46 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
           if (!map || !(error instanceof DOMException && error.name === 'SecurityError')) throw error;
         }
       }
+      const rect = !map && !warp ? framePixelBounds(frame, viewProj, w, h, ratio, boundsBuf) : null;
       gl.viewport(0, 0, w, h);
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, 0, w, h);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.disable(gl.SCISSOR_TEST);
+      if (prevX1 > prevX0 && prevY1 > prevY0) {
+        const cx0 = rect ? Math.min(prevX0, w) : 0;
+        const cy0 = rect ? Math.min(prevY0, h) : 0;
+        const cx1 = rect ? Math.min(prevX1, w) : w;
+        const cy1 = rect ? Math.min(prevY1, h) : h;
+        if (cx1 > cx0 && cy1 > cy0) {
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(cx0, h - cy1, cx1 - cx0, cy1 - cy0);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.disable(gl.SCISSOR_TEST);
+        }
+      }
       const draw = { viewProj, width: w, height: h, pixelRatio: ratio, scene: picture };
       extra = map && pass ? pass.draw(renderer, frame, draw, map, warp) : 0;
       renderer.draw(frame, draw);
-      if (!renderer.calls && !extra) return;
-      copy(ctx, canvas, w, h);
+      lastCalls = renderer.calls + extra;
+      if (!lastCalls) {
+        prevX0 = prevY0 = prevX1 = prevY1 = 0;
+        return;
+      }
+      if (rect && !extra) {
+        bridgePrimed = true;
+        const [x0, y0, x1, y1] = rect;
+        prevX0 = x0; prevY0 = y0; prevX1 = x1; prevY1 = y1;
+        if (x1 > x0 && y1 > y0) copyRect(ctx, canvas, w, h, x0, y0, x1 - x0, y1 - y0);
+      } else {
+        bridgePrimed = true;
+        prevX0 = 0; prevY0 = 0; prevX1 = w; prevY1 = h;
+        copy(ctx, canvas, w, h);
+      }
     },
-    get calls() { return fallback?.calls ?? (renderer.calls + extra); },
+    get calls() { return fallback?.calls ?? lastCalls; },
     dispose() {
       if (disposed) return;
       disposed = true;
+      resizeObserver?.disconnect();
+      resizeObserver = undefined;
       fallback?.dispose();
       pass?.dispose();
       scene.dispose();
@@ -307,8 +442,113 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
   };
 }
 
+/**
+ * Conservative top-down pixel bounding box [x0, y0, x1, y1] on the bridge's canvas for local frames, or null to use
+ * the full canvas. Every pixel outside the returned rect is guaranteed transparent (0,0,0,0).
+ */
+function framePixelBounds(
+  frame: Frame,
+  m: Float32Array,
+  w: number,
+  h: number,
+  ratio: number,
+  out: [number, number, number, number],
+): [number, number, number, number] | null {
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const ax = m[0]! * hw, cx = m[4]! * hw, ex = (m[12]! + 1) * hw;
+  const ay = -m[1]! * hh, cy = -m[5]! * hh, ey = (1 - m[13]!) * hh;
+  let minX = w, minY = h, maxX = 0, maxY = 0;
+  let any = false;
+  const expand = (x0: number, y0: number, x1: number, y1: number) => {
+    if (x0 < minX) minX = x0;
+    if (y0 < minY) minY = y0;
+    if (x1 > maxX) maxX = x1;
+    if (y1 > maxY) maxY = y1;
+    any = true;
+  };
+  const basePx = frame.style[0] * ratio;
+  const marks = frame.marks;
+  const verts = frame.verts;
+  for (let idx = 0; idx < frame.items.length; idx++) {
+    const item = frame.items[idx]!;
+    if (item.clip?.invert) return null;
+    const artPx = item.art ? item.art.pixel * ratio : basePx;
+    const pad = Math.ceil(16 * ratio + artPx * 2);
+    if (item.kind === 'marks') {
+      const end = item.first + item.count;
+      for (let n = item.first; n < end; n++) {
+        const o = n * MARK_FLOATS;
+        const x = marks[o]!, y = marks[o + 1]!;
+        const px = ax * x + cx * y + ex;
+        const py = ay * x + cy * y + ey;
+        const ux = marks[o + 4]!, uy = marks[o + 5]!;
+        const vx = marks[o + 8]!, vy = marks[o + 9]!;
+        const rx = Math.abs(ax * ux + cx * uy) + Math.abs(ax * vx + cx * vy) + pad;
+        const ry = Math.abs(ay * ux + cy * uy) + Math.abs(ay * vx + cy * vy) + pad;
+        expand(px - rx, py - ry, px + rx, py + ry);
+      }
+    } else if (item.kind === 'ribbon') {
+      const end = item.first + item.count;
+      for (let n = item.first; n < end; n++) {
+        const o = n * RIBBON_FLOATS;
+        const x = verts[o]!, y = verts[o + 1]!;
+        const px = ax * x + cx * y + ex;
+        const py = ay * x + cy * y + ey;
+        expand(px - pad, py - pad, px + pad, py + pad);
+      }
+    } else if (item.kind === 'shape') {
+      if (item.screen) return null;
+      const [x, y] = item.pos;
+      const [ux, uy] = item.u;
+      const [vx, vy] = item.v;
+      const px = ax * x + cx * y + ex;
+      const py = ay * x + cy * y + ey;
+      const rx = Math.abs(ax * ux + cx * uy) + Math.abs(ax * vx + cx * vy) + pad;
+      const ry = Math.abs(ay * ux + cy * uy) + Math.abs(ay * vx + cy * vy) + pad;
+      expand(px - rx, py - ry, px + rx, py + ry);
+    } else if (item.kind === 'text') {
+      const [x, y] = item.pos;
+      const [ux, uy] = item.u;
+      const [vx, vy] = item.v;
+      const px = ax * x + cx * y + ex;
+      const py = ay * x + cy * y + ey;
+      const maxAspect = Math.max(2, item.text.length * 1.4 + 2 + item.outline * 4) * 1.4;
+      const rx = Math.abs(ax * ux + cx * uy) * maxAspect + Math.abs(ax * vx + cx * vy) * 1.5 + pad;
+      const ry = Math.abs(ay * ux + cy * uy) * maxAspect + Math.abs(ay * vx + cy * vy) * 1.5 + pad;
+      expand(px - rx, py - ry, px + rx, py + ry);
+    } else {
+      return null;
+    }
+  }
+  if (!any) {
+    out[0] = out[1] = out[2] = out[3] = 0;
+    return out;
+  }
+  const x0 = Math.max(0, Math.floor(minX));
+  const y0 = Math.max(0, Math.floor(minY));
+  const x1 = Math.min(w, Math.ceil(maxX));
+  const y1 = Math.min(h, Math.ceil(maxY));
+  if ((x1 - x0) * (y1 - y0) >= w * h * 0.72) return null;
+  out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1;
+  return out;
+}
+
 /** Copy the effects, preserving the game's current path, clip, transform, blend, filter, shadow and opacity. */
 function copy(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, canvas: HTMLCanvasElement, w: number, h: number): void {
+  copyRect(ctx, canvas, w, h, 0, 0, w, h);
+}
+
+function copyRect(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  _w: number,
+  h: number,
+  x: number,
+  y: number,
+  rw: number,
+  rh: number,
+): void {
   ctx.save();
   try {
     ctx.resetTransform();
@@ -319,7 +559,7 @@ function copy(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
     ctx.shadowColor = 'rgba(0, 0, 0, 0)';
-    ctx.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+    ctx.drawImage(canvas, x, canvas.height - h + y, rw, rh, x, y, rw, rh);
   } finally {
     ctx.restore();
   }
@@ -430,31 +670,36 @@ void main() {
   result = vec4(screen - scene.rgb * (1.0 - a), a);
 }`;
 
+const COMPLETION_STATUS_KHR = 0x91b1;
+
 function createGlLightPass(gl: WebGL2RenderingContext) {
-  const program = gl.createProgram();
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') !== null;
+  let program: WebGLProgram | null = gl.createProgram();
   if (!program) return null;
+  const shaders: WebGLShader[] = [];
   for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type);
     if (shader) {
       gl.shaderSource(shader, text);
       gl.compileShader(shader);
       gl.attachShader(program, shader);
-      gl.deleteShader(shader);
+      shaders.push(shader);
     }
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (!gl.isContextLost()) console.warn('OpenVFX: light pass unavailable', gl.getProgramInfoLog(program));
-    gl.deleteProgram(program);
-    return null;
-  }
-  const loc = (name: string) => gl.getUniformLocation(program, name);
-  const pass = loc('pass'), axis = loc('axis'), strength = loc('strength');
-  gl.useProgram(program);
-  gl.uniform1i(loc('source'), 0);
-  gl.uniform1i(loc('field'), 1);
-  gl.uniform1i(loc('picture'), 2);
-  const texture = () => {
+  let ready: boolean | null = null; // null = pending, true = linked ok, false = failed
+  let primed = false;
+  let disposed = false;
+  let passLoc: WebGLUniformLocation | null = null;
+  let axisLoc: WebGLUniformLocation | null = null;
+  let strengthLoc: WebGLUniformLocation | null = null;
+  let field: WebGLTexture | null = null;
+  let source: WebGLTexture | null = null;
+  let warped: WebGLTexture | null = null;
+  let fw = 0, fh = 0, sw = 0, sh = 0;
+  let warmPromise: Promise<void> | null = null;
+
+  const makeTexture = () => {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -463,11 +708,83 @@ function createGlLightPass(gl: WebGL2RenderingContext) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tex;
   };
-  const field = texture(), source = texture();
-  let warped: WebGLTexture | null = null;
-  let fw = 0, fh = 0, sw = 0, sh = 0;
+
+  const finalize = (): boolean => {
+    if (ready !== null) return ready;
+    if (disposed || !program) return (ready = false);
+    for (const shader of shaders) gl.deleteShader(shader);
+    shaders.length = 0;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      if (!gl.isContextLost()) console.warn('OpenVFX: light pass unavailable', gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      program = null;
+      return (ready = false);
+    }
+    const loc = (name: string) => gl.getUniformLocation(program!, name);
+    passLoc = loc('pass'); axisLoc = loc('axis'); strengthLoc = loc('strength');
+    gl.useProgram(program);
+    gl.uniform1i(loc('source'), 0);
+    gl.uniform1i(loc('field'), 1);
+    gl.uniform1i(loc('picture'), 2);
+    field = makeTexture();
+    source = makeTexture();
+    return (ready = true);
+  };
+
+  const warm = (): Promise<void> => {
+    if (ready !== null || disposed) return Promise.resolve();
+    if (warmPromise) return warmPromise;
+    warmPromise = new Promise<void>((resolve) => {
+      const poll = () => {
+        if (disposed || gl.isContextLost() || ready !== null) { resolve(); return; }
+        if (parallel && program && !gl.getProgramParameter(program, COMPLETION_STATUS_KHR)) {
+          setTimeout(poll, 4);
+          return;
+        }
+        finalize();
+        resolve();
+      };
+      setTimeout(poll, parallel ? 4 : 0);
+    });
+    return warmPromise;
+  };
+
+  const prime = (targetW = 0, targetH = 0): void => {
+    if (primed || disposed || gl.isContextLost() || !finalize() || !program) return;
+    primed = true;
+    // Pre-allocate quarter-res bloom/field textures and issue zero-pixel scissor draws for all shader branches
+    // so the driver finishes PSO creation on an idle frame without touching any pixel.
+    const qw = targetW > 0 ? Math.ceil(targetW / 4) : 1;
+    const qh = targetH > 0 ? Math.ceil(targetH / 4) : 1;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, source);
+    if (sw !== qw || sh !== qh) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, qw, qh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); sw = qw; sh = qh; }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, field);
+    if (fw !== qw || fh !== qh) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, qw, qh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); fw = qw; fh = qh; }
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, field);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 0, 0);
+    gl.disable(gl.BLEND);
+    gl.useProgram(program);
+    gl.uniform1i(passLoc, 0);
+    gl.uniform2f(axisLoc, 1 / qw, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1i(passLoc, 2);
+    gl.uniform2f(strengthLoc, 0.5, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+  };
+
   return {
+    warm,
+    prime,
+    get unprimed() { return ready === true && !primed; },
     draw(renderer: Gl2Renderer, frame: Frame, o: DrawOptions, map: LightMap, warp: boolean): number {
+      if (!finalize() || !program) return 0;
+      primed = true;
       const { width: w, height: h } = map;
       const local = map.bloom ? localLayers(frame) : null;
       const bloom = local?.items.length ? map.bloom : 0;
@@ -506,20 +823,20 @@ function createGlLightPass(gl: WebGL2RenderingContext) {
         const step = Math.max(0.75, Math.min(w, h) / 100);
         for (let i = 0; i < 2; i++) {
           gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-          gl.uniform1i(pass, i);
-          gl.uniform2f(axis, i ? 0 : step / w, i ? step / h : 0);
+          gl.uniform1i(passLoc, i);
+          gl.uniform2f(axisLoc, i ? 0 : step / w, i ? step / h : 0);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
         gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
         calls += 2;
       }
       gl.viewport(0, 0, o.width, o.height);
-      gl.uniform1i(pass, 2);
-      gl.uniform2f(strength, bloom, relight);
+      gl.uniform1i(passLoc, 2);
+      gl.uniform2f(strengthLoc, bloom, relight);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (warp && o.scene && relight) {
         // A warp would otherwise paste the original unlit picture over the lit one.
-        warped ??= texture();
+        warped ??= makeTexture();
         gl.bindTexture(gl.TEXTURE_2D, warped);
         gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, o.width, o.height, 0);
         o.scene = warped;
@@ -527,8 +844,13 @@ function createGlLightPass(gl: WebGL2RenderingContext) {
       return calls + 1;
     },
     dispose() {
-      gl.deleteProgram(program);
-      for (const tex of [field, source, warped]) gl.deleteTexture(tex);
+      disposed = true;
+      for (const shader of shaders) gl.deleteShader(shader);
+      shaders.length = 0;
+      if (program) gl.deleteProgram(program);
+      program = null;
+      for (const tex of [field, source, warped]) if (tex) gl.deleteTexture(tex);
+      field = source = warped = null;
     },
   };
 }

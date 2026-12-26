@@ -154,7 +154,7 @@ export default defineEffect({
   objects: [],
   use: 'A player collects a power-up and gets charged by it: a bright ring contracts onto the body in 0.2 s, flaring up in a short light column while stars pop outward and sparks spiral around the player.',
   find: {
-    en: ['powerup', 'power-up', 'pickup powerup', 'collect powerup', 'power charge', 'boost pickup', 'ability pickup', 'energize'],
+    en: ['powerup', 'power-up', 'pickup powerup', 'collect powerup', 'power cell pickup', 'energy cell pickup', 'upgrade pickup', 'upgrade pickup glow burst', 'power charge', 'boost pickup', 'ability pickup', 'energize'],
     zh: ['能量道具', '拾取强化', '道具拾取', '充能', '能力强化', '吃到道具'],
   },
   events: ['pickup.powerup'],
@@ -209,6 +209,13 @@ export default defineEffect({
       scale: 0.75, speed: 1.25,
       params: { ringSize: 1, starCount: 5, sparks: 5, columnHeight: 1.2 },
       volume: 0.65, shake: 0.3, zoom: 0.3,
+    },
+    powerCell: {
+      about: 'A glowing sci-fi power cell pickup: crisp cyan-amber plasma ring, bright vertical charge column and brisk electric spiral sparks.',
+      colors: ['#00f0ff', '#0077cc', '#ffb833'],
+      speed: 1.15,
+      params: { ringSize: 1.35, columnHeight: 1.75, columnWidth: 0.42, starCount: 8, sparks: 16, spiral: 1.5, burst: 1.2 },
+      pitch: 1.2,
     },
     tubeLaunch: {
       about: 'A firework launch tube firing straight up: a tall narrow violet flare column with dense sparks corkscrewing tightly around it.',

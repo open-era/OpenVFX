@@ -83,12 +83,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // The ring rides the growing rim, then thins away onto it: thinning, not fading, so it leaves no grey band.
     const t = (u: number): number => Math.min(1, (u * 0.32) / OPEN);
     fx.shape(solidRing, {
-      name: 'ring', loop: false, dur: 0.32, size: quad * ROOM, color: 'primary', color2: 'core', glow: 0,
+      name: 'ring', loop: false, dur: 0.32, size: quad * ROOM, facing: 'upright', pos: [0, 0, 0.14 * R], color: 'primary', color2: 'core', glow: 0,
       p: { radius: (u) => (SPHERE * grow(t(u))) / ROOM, width: ramp(0.12, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', loop: false, dur: 0.32, size: quad * ROOM, color: 'primary', color2: 'core', glow: 0.9, alpha: fall(0.4, ease.out),
+      name: 'ring', loop: false, dur: 0.32, size: quad * ROOM, facing: 'upright', pos: [0, 0, 0.14 * R], color: 'primary', color2: 'core', glow: 0.9, alpha: fall(0.4, ease.out),
       p: { radius: ramp(0.3 / ROOM, SPHERE / ROOM, ease.outBack), width: ramp(0.16, 0.03, ease.outCubic) },
     });
     fx.shape(glow, {
@@ -99,11 +99,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // the twinkles that go on riding the rim. The hot core colour is the third colour of a list.
   fx.sprites({
     name: 'sparks', loop: false, at: 0.09, sprite: 'spark', count: fx.p.sparks * k, life: [0.18, 0.36], from: { shape: 'ring', r: R * 0.97 },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.95 + 0.55 * p.u),
     speed: by(2.5, 5, big), drag: 6, size: by(0.045, 0.075, big), aspect: [2.5, 4], sizeOver: fall(0.3),
     color: ['core', 'primary'], glow: 1,
   });
   fx.sprites({
     name: 'sparks', loop: false, at: 0.1, sprite: 'flare', count: fx.p.sparks * (7 / 12) * k, life: [0.25, 0.45], from: { shape: 'disc', r: R * 0.9 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * R,
     speed: by(0.2, 0.8, big), drag: 3, size: by(0.08, 0.14, big), sizeOver: bump(0.25), spin: [-3, 3],
     color: ['core', 'secondary'], glow: 1,
   });
@@ -115,6 +117,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const tw = fx.p.twinkleSize * Math.sqrt(big) * (pixel ? 1.16 : 1);
   fx.sprites({
     name: 'twinkles', sprite: 'flare', rate: fx.p.twinkles * fx.intensity, life: [0.5, 1], from: { shape: 'ring', r: R * 0.93 }, speed: 0,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU + p.u * 1.8) * R * 0.92,
     orbit: calm ? 0 : [0.3, 0.7], size: by(0.13, 0.22, tw), sizeOver: bump(0.4), alphaOver: bump(0.4),
     spin: calm || pixel ? 0 : [-2, 2],
     color: fx.recoloured('twinkles', true) ? ['primary', 'secondary'] : ['core', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
@@ -132,7 +135,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const reach = keys([0, 1.08], [0.3, 1.25], [1, 0.95]);
     const outer = (u: number): number => (SPHERE * reach(u)) / ROOM;
     fx.shape(solidRing, {
-      name: 'ring', when: 'stop', dur: 0.24, size: quad * ROOM, color: 'primary', color2: 'core', glow: 0,
+      name: 'ring', when: 'stop', dur: 0.24, size: quad * ROOM, facing: 'upright', pos: [0, 0, 0.14 * R], color: 'primary', color2: 'core', glow: 0,
       p: { radius: (u) => (inner + outer(u)) / 2, width: (u) => Math.max(0, outer(u) - inner) },
     });
   } else {
@@ -142,7 +145,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.shape(ring, {
       // Hot inside, the lattice's colour at its outer edge.
-      name: 'ring', when: 'stop', dur: 0.24, size: quad * ROOM, color: 'core', color2: 'secondary', glow: 1, alpha: keys([0, 0.8], [0.2, 1], [1, 0]),
+      name: 'ring', when: 'stop', dur: 0.24, size: quad * ROOM, facing: 'upright', pos: [0, 0, 0.14 * R], color: 'core', color2: 'secondary', glow: 1, alpha: keys([0, 0.8], [0.2, 1], [1, 0]),
       p: { radius: ramp(SPHERE / ROOM, (SPHERE * 1.12) / ROOM, ease.outCubic), width: ramp(0.05, 0.12, ease.outCubic) },
     });
   }
@@ -153,7 +156,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (const c of ['primary', 'secondary'] as const) {
     fx.sprites({
       name: 'shards', when: 'stop', at: flat ? 0.1 : 0.04, sprite: 'shard', count: fx.p.shards * 0.5 * k, life: flat ? [0.22, 0.34] : [0.26, 0.42],
-      from: { shape: 'ring', r: R * (flat ? 1.06 : 0.98) }, speed: by(calm ? 0.8 : 2, calm ? 1.6 : 4, big), drag: 3.6, gravity: 3,
+      from: { shape: 'ring', r: R * (flat ? 1.06 : 0.98) },
+      depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.98 + 0.85 * p.u),
+      speed: by(calm ? 0.8 : 2, calm ? 1.6 : 4, big), drag: 3.6, gravity: 3,
       // Pixel art: smaller, squarer, unturned blocks; big turned slabs crowd the rim into one jagged heap.
       size: by(0.09, 0.16, pixel ? 0.6 * big : big), aspect: pixel ? [1, 1.5] : [1.3, 2.4], rot: pixel ? 0 : [0, TAU],
       spin: calm || pixel ? 0 : [-9, 9], sizeOver: fall(0.4),
@@ -162,7 +167,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.sprites({
     name: 'shards', when: 'stop', at: flat ? 0.11 : 0.05, sprite: 'mote', count: fx.p.shards * (10 / 18) * k, life: flat ? [0.18, 0.32] : [0.2, 0.38],
-    from: { shape: 'ring', r: R * (flat ? 1.06 : 1) }, speed: by(0.4, 1.4, big), drag: 3, size: by(0.05, 0.08, big), sizeOver: fall(0.2),
+    from: { shape: 'ring', r: R * (flat ? 1.06 : 1) },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.95 + 0.6 * p.u),
+    speed: by(0.4, 1.4, big), drag: 3, size: by(0.05, 0.08, big), sizeOver: fall(0.2),
     color: flat ? 'core' : ['core', 'secondary'], glow: 1,
   });
 
@@ -178,6 +185,8 @@ export default defineEffect({
   id: 'shield.bubble',
   title: 'Shield bubble',
   category: 'shield',
+  kind: 'rim',
+  objects: [],
   use: 'A character is protected for a while: a see-through bubble snaps on around them, holds while the protection lasts and shatters when the game stops it.',
   find: {
     en: ['shield', 'bubble shield', 'force field', 'barrier', 'protection', 'invincible', 'energy shield', 'defense up', 'hex shield'],

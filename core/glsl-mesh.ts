@@ -2,6 +2,7 @@ import { meshShader } from './glsl.ts';
 import type { Target } from './glsl.ts';
 import type { Frame } from './frame.ts';
 import type { MeshItem } from './mesh.ts';
+import { FIXED_TARGET } from './target.ts';
 
 const SAFE_NORM = `vec3 safeNorm(vec3 v, vec3 fb) { float l = dot(v, v); return l > 1e-12 ? v * inversesqrt(l) : fb; }`;
 
@@ -18,7 +19,7 @@ void main() {
   vSmooth = safeNorm(basis * (aSmooth.xyz / max(vec3(dot(aX.xyz,aX.xyz), dot(aY.xyz,aY.xyz), dot(aZ.xyz,aZ.xyz)), vec3(1e-12))), vec3(0.0, 0.0, 1.0));
   vfxClipH = vec3(vWorld.xy, 1.0);
   gl_Position = VFX_VIEWPROJ * vec4(vWorld, 1.0);
-  ${target === 'gl2' ? 'gl_Position.z = 0.0;' : ''}
+  ${(FIXED_TARGET ?? target) === 'gl2' ? 'gl_Position.z = 0.0;' : ''}
 }`;
 }
 
@@ -29,7 +30,7 @@ ${meshShader.COMMON_FS}
 uniform vec4 uMesh[12];
 ${SAFE_NORM}
 void main() {
-  vec3 eye = ${target === 'gl2' ? 'vec3(0.0,0.0,1.0)' : 'isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : safeNorm(cameraPosition - vWorld, vec3(0.0,0.0,1.0))'};
+  vec3 eye = ${(FIXED_TARGET ?? target) === 'gl2' ? 'vec3(0.0,0.0,1.0)' : 'isOrthographic ? vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]) : safeNorm(cameraPosition - vWorld, vec3(0.0,0.0,1.0))'};
   vec3 face = safeNorm(cross(dFdx(vWorld), dFdy(vWorld)), eye);
   face *= dot(face,eye) < 0.0 ? -1.0 : 1.0;
   vec3 smoothN = safeNorm(vSmooth, face);

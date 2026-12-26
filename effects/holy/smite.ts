@@ -48,7 +48,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'glint',
     at: 0,
     dur: 0.11,
-    pos: [0, skyY],
+    pos: [0, skyY, 0.12 * S],
     size: (0.9 + 0.25 * guard) * S,
     color: main('glint'),
     color2: hot('glint'),
@@ -105,7 +105,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'rays',
     at: HIT_AT,
     dur: 0.62,
-    pos: [0, raySize * 0.82],
+    facing: 'upright',
+    pos: [0, raySize * 0.82, -0.24 * S],
     size: [raySize * 1.08, raySize],
     color: main('rays'),
     color2: hot('rays'),
@@ -126,16 +127,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const hw = Math.max(bw * (0.9 + 1.48 * Math.max(guard, 0.45)) + 0.45 * S, 1.08 * S);
   const hh = len * 0.56 + pad;
   const plungeEndU = PLUNGE_DUR / bladeDur;
-  const bladePos = (u: number): readonly [number, number] => {
+  const bladePos = (u: number): readonly [number, number, number] => {
     const t = Math.min(1, u / plungeEndU);
     const tipY = (1 - ease.inCubic(t)) * dropDist - 0.05 * S;
-    return [0, tipY + hh - pad];
+    return [0, tipY + hh - pad, 0];
   };
   const dissolveStartU = 0.24; // begins dissolving ~0.32 s after start, gone by 1.15 s
   fx.shape(holyBlade, {
     name: 'blade',
     at: PLUNGE_AT,
     dur: bladeDur,
+    facing: 'upright',
     pos: bladePos,
     size: [hw, hh],
     color: main('blade'),
@@ -160,7 +162,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'impactFlash',
     at: HIT_AT,
     dur: calm ? 0.26 : 0.24,
-    pos: [0, 0.06 * S],
+    pos: [0, 0.06 * S, 0.2 * S],
     size: flashSize,
     color: main('impactFlash'),
     color2: hot('impactFlash'),
@@ -193,7 +195,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // Crisp sparks spraying outward and arcing back to the floor under real gravity.
+  // Crisp sparks spraying outward in 3D and arcing back to the floor under real gravity.
   fx.sprites({
     name: 'impactFlash',
     sprite: 'spark',
@@ -202,6 +204,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.03,
     life: [0.22, 0.48],
     from: { shape: 'disc', r: 0.25 * S, at: [0, 0.06 * S] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.2 * S * (0.2 + 0.8 * p.u),
     dir: UP,
     spread: 2.6,
     speed: calm ? [1.8 * S, 3.6 * S] : [3.2 * S, 7.2 * S],
@@ -215,7 +218,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     glow: 0.95,
   });
 
-  // ---- 5. Feathers of light drifting gently down around the smite ----
+  // ---- 5. Feathers of light drifting gently down in 3D around the smite ----
   if (fx.p.feathers >= 1) {
     fx.sprites({
       name: 'feathers',
@@ -225,6 +228,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: 0.24,
       life: [0.6, 0.8],
       from: { shape: 'box', w: (2.3 + 0.4 * guard) * S, h: len * 0.72, at: [0, len * 0.64] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (2.2 + 0.4 * guard) * S,
       dir: UP,
       spread: 2.2,
       speed: [0.22 * S, 0.8 * S],
@@ -243,7 +247,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 6. Dissolving motes & glints rising upward off the blade as it vanishes by 1.2 s ----
+  // ---- 6. Dissolving motes & glints rising upward in 3D off the blade as it vanishes by 1.2 s ----
   fx.sprites({
     name: 'motes',
     sprite: 'mote',
@@ -252,6 +256,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.44,
     life: [0.36, 0.56],
     from: { shape: 'box', w: Math.max(bw * 1.4, 0.55 * S), h: len * 0.82, at: [0, len * 0.48] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * S,
     dir: UP,
     spread: 0.55,
     speed: [0.45 * S, 1.35 * S],
@@ -274,6 +279,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.4,
     life: [0.28, 0.48],
     from: { shape: 'box', w: Math.max(bw * 1.6, 0.7 * S), h: len * 0.78, at: [0, len * 0.52] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.7 * S,
     dir: UP,
     spread: 0.7,
     speed: [0.35 * S, 1.0 * S],
@@ -320,7 +326,7 @@ export default defineEffect({
   objects: ['blade'],
   use: 'A blade of holy light drops from the sky onto a foe, bursts in a four-point flash, floor ring and upward rays, then dissolves into rising motes; place at the target on the ground.',
   find: {
-    en: ['holy smite', 'smite', 'divine strike', 'heavenly sword', 'light blade', 'paladin smite', 'judgment', 'holy spear', 'sacred strike'],
+    en: ['holy smite', 'smite', 'holy smite beam', 'smite beam', 'divine strike', 'divine beam strike', 'heavenly sword', 'light blade', 'paladin smite', 'judgment', 'holy spear', 'sacred strike'],
     zh: ['圣光惩戒', '惩戒', '天罚之剑', '神圣打击', '光之剑', '圣枪'],
   },
   events: ['spell.cast', 'strike.lightning'],

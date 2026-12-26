@@ -64,7 +64,7 @@ import { objectDepth, withObjects, type ThreePlayer } from './lib/three-object.t
 export type { ThreeObjectOptions, ThreePlayOptions, ThreePlayer } from './lib/three-object.ts';
 export { loadThemeSheets } from './lib/theme-sheets.ts';
 import type { Vec3, VfxOptions, View } from '../core/types.ts';
-import { worldProjection } from '../render/three/world.ts';
+import { worldProjection, worldWarmShapes } from '../render/three/world.ts';
 import { createThreeRenderer } from '../render/three/renderer.ts';
 import type { RenderSize, ThreeLib, ThreeRenderer, ThreeRendererOptions, WarmReport } from '../render/three/renderer.ts';
 
@@ -192,10 +192,13 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const surface = ground === 'screen' ? undefined : worldProjection(THREE, scene, plane, quality, !!sceneColor || copyHeat);
   const depthEnabled = depthTest !== false && depthBias !== 0;
   const depth = objectDepth();
+  const hasExplicitVolume = options.effects.some((d) => typeof d.build === 'function' && d.build.toString().includes('.volume('));
+  const warmVolumes = capable && volumes !== false && (forced || (quality.preset !== 'lite' && (hasExplicitVolume
+    || (typeof options.matterSheets === 'string' && ground !== 'screen'))));
   const renderer = createThreeRenderer(THREE, {
     copyHeat, brightestLights: () => ground !== 'screen' && quality.world,
     renderOrder, depthTest, depthBias, maxLights, lightScale, toneMapped, lights: options.lights === true,
-    volumes, softParticles, sceneColor, emissiveGain, progressive: { webgl, admit: quality.upload },
+    volumes, warmVolumes, softParticles, sceneColor, emissiveGain, progressive: { webgl, admit: quality.upload },
   }, depthEnabled ? depth.pulls : undefined);
   const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }],
     webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined), reach.path);
@@ -218,8 +221,54 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const squash = vfx.options.groundSquash ?? 1;
   scene.add(renderer.object);
   const view: ViewBuffer = { right: [1, 0, 0], up: [0, 1, 0], normal: [0, 0, 1], groundX: [1, 0, 0], groundY: [0, 0, -1], groundN: [0, 1, 0] };
-  const programs = (how: boolean | WarmOptions | undefined): ReturnType<typeof warmList> => warmList(game, how);
+  function* programs(how: boolean | WarmOptions | undefined): Generator<import('../core/glsl.ts').ProgramUse, void, undefined> {
+    yield* warmList(game, how);
+    if (how !== false && surface && quality.preset !== 'lite') {
+      const wantDecals = options.decals !== false;
+      const wantShadows = options.contactShadows !== false;
+      const wantHeat = (!!sceneColor || copyHeat) && options.heatHaze !== false;
+      if (wantDecals || wantShadows || wantHeat) {
+        yield* worldWarmShapes(options.effects, {
+          decals: wantDecals, contactShadows: wantShadows, heatHaze: wantHeat,
+          canWarp: !!sceneColor || copyHeat, element: options.element,
+        });
+      }
+    }
+  }
   const warmed = renderer.warm(flatWarm(programs(warm)), webgl ? { webgl, camera, target: warmTarget } : undefined);
+  // Avoid per-frame forced layout reflow from reading canvas.clientWidth / clientHeight inside sync().
+  let cachedShort = Infinity;
+  let cachedBw = -1;
+  let cachedBh = -1;
+  let hasCachedShort = false;
+  const domCanvas = webgl?.domElement;
+  const readShort = (): number => {
+    if (!domCanvas) return Infinity;
+    const bw = domCanvas.width;
+    const bh = domCanvas.height;
+    if (!hasCachedShort || bw !== cachedBw || bh !== cachedBh) {
+      cachedBw = bw;
+      cachedBh = bh;
+      cachedShort = Math.min(domCanvas.clientWidth || bw, domCanvas.clientHeight || bh);
+      hasCachedShort = true;
+    }
+    return cachedShort;
+  };
+  let resizeObserver: ResizeObserver | undefined;
+  if (domCanvas && typeof ResizeObserver === 'function' && typeof Element === 'function' && domCanvas instanceof Element) {
+    resizeObserver = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (box && box.width > 0 && box.height > 0) {
+        cachedShort = Math.min(box.width, box.height);
+        cachedBw = domCanvas.width;
+        cachedBh = domCanvas.height;
+        hasCachedShort = true;
+      } else {
+        hasCachedShort = false;
+      }
+    });
+    resizeObserver.observe(domCanvas);
+  }
   let paused = false;
   const host: ThreeHost = {
     vfx: withObjects(THREE, vfx, depth, webgl, () => host.camera), renderer, camera, warmed,
@@ -246,8 +295,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
     sync() {
       renderer.object.visible = visible.visible;
       if (!renderer.object.visible) return;
-      const canvas = webgl?.domElement;
-      const short = canvas ? Math.min(canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height) : Infinity;
+      const short = readShort();
       quality.sample(short);
       const [steps, divisor, boxes, , fieldScale] = quality.limits;
       const count = forced ? options.budget?.volumes ?? 3 : quality.preset === 'auto' && options.profile?.quality === 'mid' ? Math.min(2, boxes) : boxes;
@@ -294,6 +342,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       renderer.update(frame, host.camera, size?.());
     },
     dispose() {
+      resizeObserver?.disconnect();
       visible.dispose();
       vfx.clear();
       renderer.dispose();

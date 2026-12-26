@@ -169,6 +169,8 @@ export default defineEffect({
   id: 'impact.block',
   title: 'Block',
   category: 'impact',
+  kind: 'rings',
+  objects: [],
   use: 'A hit lands on a raised guard, shield or weapon and does no harm. Place it at the guard point and aim it along +x, the direction of the blow.',
   find: {
     en: ['block', 'guard', 'guard flash', 'blocked hit', 'shield block', 'deflect', 'clank', 'no damage'],
@@ -184,12 +186,12 @@ export default defineEffect({
   source: 'fighting-games/guard-flash',
   params: {
     plateSize: { default: 0.95, min: 0.45, max: 1.8, about: 'Half-height of the curved guard plate in units; 0.95 covers a character\'s guard.' },
-    sparks: { default: 12, min: 0, max: 32, about: 'How many sparks scrape sideways off the rim of the guard plate.' },
+    sparks: { default: 12, min: 0, max: 32, about: 'How many sparks scrape sideways off the rim of the guard plate; 0 for none.' },
     plateCurve: { default: 0.42, min: 0.08, max: 0.85, about: 'How strongly the guard plate curves back toward the attacker: 0.08 is nearly a flat wall, 0.85 a deep buckler arc.' },
     plateThick: { default: 1, min: 0.45, max: 2, about: 'Thickness of the guard plate slab: 0.45 is a slender energy pane, 2 is a heavy tower-shield barrier.' },
     hold: { default: 0.1, min: 0.03, max: 0.18, about: 'Seconds the guard plate holds solid before thinning away.' },
     sparkSpeed: { default: 7.5, min: 3.5, max: 14, about: 'Top speed of the sparks scraping sideways off the plate rim, in units per second.' },
-    dust: { default: 7, min: 0, max: 18, about: 'Small dust puffs skidding backward along the floor as the defender is pushed.' },
+    dust: { default: 7, min: 0, max: 18, about: 'Small dust puffs skidding backward along the floor as the defender is pushed; 0 for none.' },
     push: { default: 0.65, min: 0.2, max: 1.4, about: 'How far backward along +x the floor dust skids as the defender braces, in units.' },
   },
   variants: {

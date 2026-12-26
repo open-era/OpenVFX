@@ -322,6 +322,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
       p.vy *= 1 - 1.1 * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (io.floor && p.y < io.floor.y) {
+        p.y = io.floor.y;
+        if (p.vy < 0) {
+          p.vy = -p.vy * io.floor.bounce;
+          p.vx *= Math.max(0, 1 - io.floor.friction);
+        }
+      }
       if (p.age >= p.life) {
         s.sparks.splice(i, 1);
       }

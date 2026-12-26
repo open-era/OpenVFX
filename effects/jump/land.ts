@@ -103,7 +103,7 @@ export default defineEffect({
   category: 'jump',
   use: 'A character touches down from a jump: a low, even ring of dust grains spreads outward along the floor with two soft puffs blooming left and right.',
   find: {
-    en: ['landing dust', 'land', 'touchdown', 'jump land', 'dust ring', 'floor puff', 'footstep dust', 'landing puff'],
+    en: ['landing dust', 'land', 'touchdown', 'jump land', 'dust ring', 'floor puff', 'jump landing dust', 'landing puff'],
     zh: ['落地尘土', '着陆', '落地烟尘', '落尘', '踏地', '落地环'],
   },
   events: ['land', 'footstep'],

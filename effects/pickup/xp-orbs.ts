@@ -603,9 +603,11 @@ export default defineEffect({
   id: 'pickup.xp-orbs',
   title: 'XP orbs',
   category: 'pickup',
+  kind: 'trail',
+  objects: [],
   use: 'Experience orbs pop out from a defeated enemy, hang briefly, then curve and accelerate with comet tails into the player: play it at the enemy with target set to the player.',
   find: {
-    en: ['xp orbs', 'experience orbs', 'exp', 'xp', 'magnet pickup', 'orb gather', 'soul orbs', 'loot orbs', 'homing pickup'],
+    en: ['xp orbs', 'xp orbs vacuum pickup', 'xp vacuum', 'experience orbs', 'exp', 'xp', 'magnet pickup', 'orb gather', 'soul orbs', 'loot orbs', 'homing pickup'],
     zh: ['经验球', '经验珠', '经验拾取', '吸收经验', '磁吸拾取', '光球吸收'],
   },
   events: ['score.gain'],

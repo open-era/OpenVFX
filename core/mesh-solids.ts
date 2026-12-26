@@ -1,4 +1,5 @@
 import type { Vec2, Vec3 } from './types.ts';
+import { SLIM_2D } from './target.ts';
 
 /** Local coordinates are right, away, up. Treat these descriptors and their arrays as immutable. */
 export type SolidSpec =
@@ -6,7 +7,7 @@ export type SolidSpec =
   | { kind: 'extrude'; outline: readonly Vec2[]; depth: number; bevel?: number }
   | { kind: 'custom'; positions: readonly number[]; indices: readonly number[]; normals?: readonly number[] };
 
-type Buffers = { solid: Float32Array; flat: Float32Array };
+type Buffers = { solid: Float32Array; flat: Float32Array; solidVertices: number };
 const cache = new WeakMap<SolidSpec, Buffers>();
 const limit = 6000;
 const finite = (n: number) => Number.isFinite(Math.fround(n));
@@ -51,29 +52,35 @@ function lathe({ profile, segments: n = 24 }: Extract<SolidSpec, { kind: 'lathe'
       if (r) triangle(flat, [-prev,0,h], [r,0,z], [-r,0,z]);
     }
   }
-  need(flat.length > 0 && 2*n*(last + 1 - Number(!profile[0]![0]) - Number(!profile[last]![0])) <= limit, 'lathe needs height and at most 6000 triangles including caps');
-  // Average adjacent unit slopes, not edge lengths. Share ring samples across the seam.
-  const rings = profile.map(([r, z], j) => {
-    const a = tangents[Math.max(0, j-1)]!, b = tangents[Math.min(last-1, j)]!;
-    const normal = r ? unit(a[0]+b[0], 0, a[2]+b[2]) : unit(0, 0, j ? 1 : -1);
-    return Array.from({ length: n }, (_, i) => {
-      const t = i * 2 * Math.PI / n, x = Math.cos(t), y = Math.sin(t);
-      return [r*x, r*y, z, x*normal[0], y*normal[0], normal[2]] as const;
+  const solidTris = 2 * n * (last + 1 - Number(!profile[0]![0]) - Number(!profile[last]![0]));
+  need(flat.length > 0 && solidTris <= limit, 'lathe needs height and at most 6000 triangles including caps');
+  if (SLIM_2D) {
+    return solidTris * 3;
+  } else {
+    // Average adjacent unit slopes, not edge lengths. Share ring samples across the seam.
+    const rings = profile.map(([r, z], j) => {
+      const a = tangents[Math.max(0, j-1)]!, b = tangents[Math.min(last-1, j)]!;
+      const normal = r ? unit(a[0]+b[0], 0, a[2]+b[2]) : unit(0, 0, j ? 1 : -1);
+      return Array.from({ length: n }, (_, i) => {
+        const t = i * 2 * Math.PI / n, x = Math.cos(t), y = Math.sin(t);
+        return [r*x, r*y, z, x*normal[0], y*normal[0], normal[2]] as const;
+      });
     });
-  });
-  for (let i = 0; i < n; i++) {
-    const k = (i+1) % n;
-    for (let j = 0; j < last; j++) {
-      const a = rings[j]!, b = rings[j+1]!;
-      if (profile[j]![0]) solid.push(...a[i]!, ...a[k]!, ...b[k]!);
-      if (profile[j+1]![0]) solid.push(...a[i]!, ...b[k]!, ...b[i]!);
+    for (let i = 0; i < n; i++) {
+      const k = (i+1) % n;
+      for (let j = 0; j < last; j++) {
+        const a = rings[j]!, b = rings[j+1]!;
+        if (profile[j]![0]) solid.push(...a[i]!, ...a[k]!, ...b[k]!);
+        if (profile[j+1]![0]) solid.push(...a[i]!, ...b[k]!, ...b[i]!);
+      }
+      for (const j of [0, last]) {
+        const [r, z] = profile[j]!;
+        if (!r) continue;
+        const a = rings[j]![j ? i : k]!, b = rings[j]![j ? k : i]!;
+        triangle(solid, [0,0,z], [a[0],a[1],z], [b[0],b[1],z], [0,0,j ? 1 : -1]);
+      }
     }
-    for (const j of [0, last]) {
-      const [r, z] = profile[j]!;
-      if (!r) continue;
-      const a = rings[j]![j ? i : k]!, b = rings[j]![j ? k : i]!;
-      triangle(solid, [0,0,z], [a[0],a[1],z], [b[0],b[1],z], [0,0,j ? 1 : -1]);
-    }
+    return solid.length / 6;
   }
 }
 
@@ -116,31 +123,36 @@ function extrude({ outline, depth, bevel = 0 }: Extract<SolidSpec, { kind: 'extr
   simple(p);
   if (p.reduce((sum, a, i) => sum + cross(p[0]!, a, p[(i+1)%n]!), 0) < 0) p.reverse();
   cap(p, (a,b,c) => triangle(flat, front(a), front(b), front(c)));
-  const h = depth / 2, edge = h - bevel;
-  const normals = p.map(([x,z], i) => {
-    const b = p[(i+1)%n]!;
-    return unit(z - b[1], b[0] - x, 0);
-  });
-  // Intersect adjacent inward offset lines. Reject collapsed edges instead of folding the bevel.
-  const inset = !bevel ? p : p.map(([x,z], i): Vec2 => {
-    const a = normals[(i+n-1)%n]!, b = normals[i]!;
-    const d = bevel / (1 + a[0]*b[0] + a[1]*b[1]);
-    return [x + d*(a[0]+b[0]), z + d*(a[1]+b[1])];
-  });
-  if (bevel) simple(inset);
-  for (let i = 0; i < n; i++) {
-    const j = (i+1)%n, a = p[i]!, b = p[j]!, c = inset[i]!, d = inset[j]!;
-    quad(solid, front(a,edge), front(b,edge), front(b,-edge), front(a,-edge));
-    if (bevel) {
-      need((d[0]-c[0])*(b[0]-a[0]) + (d[1]-c[1])*(b[1]-a[1]) > 0, 'bevel collapses outline edge');
-      quad(solid, front(a,-edge), front(b,-edge), front(d,-h), front(c,-h));
-      quad(solid, front(c,h), front(d,h), front(b,edge), front(a,edge));
+  if (SLIM_2D) {
+    return 3 * (n * (bevel ? 6 : 2) + 2 * (n - 2));
+  } else {
+    const h = depth / 2, edge = h - bevel;
+    const normals = p.map(([x,z], i) => {
+      const b = p[(i+1)%n]!;
+      return unit(z - b[1], b[0] - x, 0);
+    });
+    // Intersect adjacent inward offset lines. Reject collapsed edges instead of folding the bevel.
+    const inset = !bevel ? p : p.map(([x,z], i): Vec2 => {
+      const a = normals[(i+n-1)%n]!, b = normals[i]!;
+      const d = bevel / (1 + a[0]*b[0] + a[1]*b[1]);
+      return [x + d*(a[0]+b[0]), z + d*(a[1]+b[1])];
+    });
+    if (bevel) simple(inset);
+    for (let i = 0; i < n; i++) {
+      const j = (i+1)%n, a = p[i]!, b = p[j]!, c = inset[i]!, d = inset[j]!;
+      quad(solid, front(a,edge), front(b,edge), front(b,-edge), front(a,-edge));
+      if (bevel) {
+        need((d[0]-c[0])*(b[0]-a[0]) + (d[1]-c[1])*(b[1]-a[1]) > 0, 'bevel collapses outline edge');
+        quad(solid, front(a,-edge), front(b,-edge), front(d,-h), front(c,-h));
+        quad(solid, front(c,h), front(d,h), front(b,edge), front(a,edge));
+      }
     }
+    cap(inset, (a,b,c) => {
+      triangle(solid, front(a,-h), front(b,-h), front(c,-h));
+      triangle(solid, front(c,h), front(b,h), front(a,h));
+    });
+    return solid.length / 6;
   }
-  cap(inset, (a,b,c) => {
-    triangle(solid, front(a,-h), front(b,-h), front(c,-h));
-    triangle(solid, front(c,h), front(b,h), front(a,h));
-  });
 }
 
 // A conservative silhouette of the referenced vertices; try another plane for an edge-on model.
@@ -172,11 +184,13 @@ function custom({ positions, indices, normals }: Extract<SolidSpec, { kind: 'cus
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = point(indices[i]!), b = point(indices[i+1]!), c = point(indices[i+2]!);
-    const f = face(a,b,c);
-    if (!normals) triangle(solid, a,b,c,f);
-    else for (let j = i; j < i+3; j++) {
-      const k = indices[j]!, t = 3*k;
-      solid.push(...points.get(k)!, ...unit(normals[t]!, normals[t+1]!, normals[t+2]!));
+    if (!SLIM_2D) {
+      const f = face(a,b,c);
+      if (!normals) triangle(solid, a,b,c,f);
+      else for (let j = i; j < i+3; j++) {
+        const k = indices[j]!, t = 3*k;
+        solid.push(...points.get(k)!, ...unit(normals[t]!, normals[t+1]!, normals[t+2]!));
+      }
     }
   }
   for (const [x,y] of [[0,2],[0,1],[1,2]] as const) {
@@ -186,6 +200,7 @@ function custom({ positions, indices, normals }: Extract<SolidSpec, { kind: 'cus
     }
     if (flat.length) break;
   }
+  return SLIM_2D ? indices.length : solid.length / 6;
 }
 
 /** Compile once per descriptor, not per frame. Weak keys let discarded effects release their buffers. */
@@ -193,11 +208,15 @@ export function solidBuffers(spec: SolidSpec): Buffers {
   const found = cache.get(spec);
   if (found) return found;
   const solid: number[] = [], flat: number[] = [];
-  if (spec.kind === 'lathe') lathe(spec, solid, flat);
-  else if (spec.kind === 'extrude') extrude(spec, solid, flat);
-  else custom(spec, solid, flat);
-  const data = { solid: new Float32Array(solid), flat: new Float32Array(flat) };
+  const solidVertices = spec.kind === 'lathe' ? lathe(spec, solid, flat)
+    : spec.kind === 'extrude' ? extrude(spec, solid, flat)
+    : custom(spec, solid, flat);
+  const data = { solid: new Float32Array(solid), flat: new Float32Array(flat), solidVertices };
   need(data.solid.every(Number.isFinite) && data.flat.every(Number.isFinite), 'coordinates exceed float range');
   cache.set(spec, data);
   return data;
+}
+
+export function solidVertexCount(spec: SolidSpec): number {
+  return solidBuffers(spec).solidVertices;
 }

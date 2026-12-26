@@ -725,6 +725,8 @@ function localWords(text, locale) {
 const PRIORS = { own: 0.8, kind: 0.2, none: 0.05 };
 const variantsOf = (row) => (Array.isArray(row.variants) ? row.variants : []).map((v) => typeof v === "string" ? { name: v, about: "" } : { name: String(v?.name ?? ""), about: String(v?.about ?? "") });
 const paramNames = (row) => Array.isArray(row.params) ? [...row.params] : Object.keys(row.params ?? {});
+const paramAbouts = (row) => Array.isArray(row.params) ? [] : Object.values(row.params ?? {}).map((v) => v && typeof v === "object" && "about" in v ? String(v.about ?? "") : "");
+const positiveAbout = (text) => text.replace(/\b(?:no|without)\s+\w+(?:\s+(?:or|and)\s+\w+)?/gi, " ");
 const unit = (x, fallback2) => typeof x === "number" && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : fallback2;
 function put(keys, key, weight) {
   if (key && (keys.get(key) ?? 0) < weight) keys.set(key, weight);
@@ -743,12 +745,24 @@ function standardKeys(row) {
   latin([...words(row.id.replace(/[.-]/g, " ")), ...words(row.title)], 10);
   latin((row.find?.en ?? []).flatMap(words), 8);
   latin([...(row.events ?? []).flatMap(words), ...words(row.category)], 6);
-  latin([...Array.isArray(row.parts) ? row.parts : [], ...paramNames(row), ...variantsOf(row).map((v) => v.name)].flatMap(nameWords), 4);
-  latin([...words(row.use), ...variantsOf(row).flatMap((v) => words(v.about))], 2);
+  latin([...paramNames(row), ...variantsOf(row).map((v) => v.name)].flatMap(nameWords), 5);
+  latin((Array.isArray(row.parts) ? row.parts : []).flatMap(nameWords), 4);
+  latin([...variantsOf(row).flatMap((v) => words(v.about)), ...paramAbouts(row).flatMap((t) => words(positiveAbout(t)))], 3);
+  latin(words(row.use), 2);
   put(keys, `=${phraseOf(row.id)}`, 100);
   for (const alias of row.aliases ?? []) put(keys, `=${phraseOf(alias)}`, row.aliasVariants?.[alias] ? PRESET_ID : 100);
-  for (const p of [row.title, ...row.find?.en ?? [], ...row.find?.zh ?? []]) put(keys, `=${phraseOf(p)}`, 20);
-  const short = words(row.id.split(".").at(-1)).join(" ");
+  const idSegs = row.id.split(".");
+  const short = idSegs.length === 2 ? words(idSegs[1]).join(" ") : "";
+  const idParts = idSegs.length === 2 ? words(row.id.replace(/[.-]/g, " ")) : [];
+  const idStemKey = idParts.length ? [...new Set(idParts.map(stem))].sort().join(" ") : "";
+  if (row.title) put(keys, `=${phraseOf(row.title)}`, 20);
+  for (const p of [...row.find?.en ?? [], ...row.find?.zh ?? []]) {
+    const key = phraseOf(p);
+    if (!key) continue;
+    const pw = words(key);
+    const matchesId = !!(short && (key === short || pw.length === idParts.length && [...new Set(pw.map(stem))].sort().join(" ") === idStemKey));
+    put(keys, `=${key}`, matchesId ? 22 : 20);
+  }
   for (const first of [row.find?.en?.[0], row.find?.zh?.[0]]) {
     if (first) put(keys, `=${phraseOf(first)}`, phraseOf(first) === short ? 22 : 21);
   }
@@ -1099,7 +1113,7 @@ function splitQuery(query) {
 const FUNCTION_WORDS = new Set("at to in into onto from over under up down out off through by as across around along between above below behind front near toward towards it its itself that this these those them their they he she his her him you your we our me my then where when while if before after during until once upon which who is are was were be being been has have had does do can will would should some few about just only each every all any or but also there here".split(" "));
 const SCENE_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate arena room level scene world battlefield path floor ground screen sky".split(" "));
 const ACTOR_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate".split(" "));
-const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across onto on at in for".split(" "));
+const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across onto on at in for between".split(" "));
 const STYLE_PREP = new Set("to from into in".split(" "));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
 function forms(word) {
@@ -1153,16 +1167,24 @@ function hasActorFraming(all) {
   return false;
 }
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
+const AMOUNT_WORDS = new Set("lots lot plenty more less fewer few many extra tons heaps loads much bit little slight barely minimal abundant additional higher lower stronger weaker heavier lighter thicker thinner longer shorter taller wider narrower deeper farther further faster slower".split(" "));
+const DIM_WORDS = new Set("tall long short thick thin heavy high low subtle gentle massive large enormous colossal mini miniature compact rapid swift snappy brisk".split(" "));
+const QUERY_NEG = /\b(?:no|without)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)(?:\s+or\s+(?:(?:an?|the)\s+)?([a-z0-9]+))?/gi;
 function sentence(p) {
-  const excluded = [];
-  const positive = p.phrase.replace(/['’]s\b/g, "").replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word) => {
+  const excluded = [...p.excluded ?? []];
+  const base = p.phrase.replace(/['’]s\b/g, "").replace(QUERY_NEG, (_, a, b) => {
+    excluded.push(a);
+    if (b) excluded.push(b);
+    return " ";
+  });
+  const positive = base.replace(/\bnot\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/gi, (_, word) => {
     excluded.push(word);
     return " ";
   });
   if (excluded.length) {
     p.all = words(positive);
     p.tokens = p.tokens.filter(({ token }) => p.all.includes(token));
-    p.excluded = excluded.filter((w) => !p.all.includes(w));
+    p.excluded = [...new Set(excluded)].filter((w) => !p.all.includes(w));
   }
   for (const list of positive.matchAll(alternatives)) {
     const choices = words(list[0]).filter((w) => w !== "or" && !STOP_WORDS.has(w));
@@ -1179,7 +1201,7 @@ function sentence(p) {
     if (!t.alternatives && (framing(w) || introductions.has(w) || w === "plus")) t.optional = true;
   }
   if (p.tokens.every((t) => t.optional)) {
-    const subject = p.tokens.find((t) => scene(t.token));
+    const subject = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0];
     if (subject) delete subject.optional;
   }
   for (const t of p.tokens) if (!t.optional) {
@@ -1201,13 +1223,28 @@ function clausePlan(query, themes = []) {
 }
 function queryPlan(query, themes, prose) {
   const phrase = phraseOf(query);
-  const all = words(prose ? phrase.replace(/['’]s\b/g, "") : phrase);
-  const themeSet = new Set(themes);
   const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
+  const excluded = [];
+  let positivePhrase = phrase;
+  if (!cjk.length) {
+    const foundExcluded = [];
+    const stripped = phrase.replace(QUERY_NEG, (_, a, b) => {
+      foundExcluded.push(a);
+      if (b) foundExcluded.push(b);
+      return " ";
+    });
+    if (foundExcluded.length && words(stripped).some((w) => !STOP_WORDS.has(w))) {
+      positivePhrase = phraseOf(stripped);
+      excluded.push(...foundExcluded);
+    }
+  }
+  const all = words(prose ? positivePhrase.replace(/['’]s\b/g, "") : positivePhrase);
+  const themeSet = new Set(themes);
   const events = cjk.length ? void 0 : eventsSaid(all);
   const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) || !!events && LOOK_WORDS.has(w);
+  const isMod = (w) => (AMOUNT_WORDS.has(w) || DIM_WORDS.has(w)) && !events?.said.includes(w);
   const latin = [...new Set(all)];
-  const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
+  const hasSubject = latin.some((w) => !isStyle(w) && !manner(w) && !isMod(w));
   const search = (w) => !isStyle(w) && !(hasSubject && manner(w));
   const dangling = /* @__PURE__ */ new Set();
   if (hasSubject) {
@@ -1221,13 +1258,31 @@ function queryPlan(query, themes, prose) {
   const active = all.filter((w, i) => !dangling.has(i) && search(w));
   const subject = active.length > 0 ? [...new Set(active)] : latin.filter(search);
   const terms = subject.length > 0 || cjk.length > 0 ? [...subject, ...cjk] : latin;
-  const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
-  const kept = all.filter((w, i) => !dangling.has(i) && (search(w) || STOP_WORDS.has(w)));
+  const tokens = terms.map((token) => ({
+    token,
+    alts: altsOf(token),
+    ...hasSubject && isMod(token) ? { optional: true } : {}
+  }));
+  const kept = [];
+  for (let i = 0; i < all.length; i++) {
+    const w = all[i];
+    if (dangling.has(i) || hasSubject && isMod(w)) continue;
+    if (search(w)) kept.push(w);
+    else if (STOP_WORDS.has(w) && kept.length > 0 && !STOP_WORDS.has(kept.at(-1))) kept.push(w);
+  }
   while (kept.length > 1 && STOP_WORDS.has(kept[0])) kept.shift();
   while (kept.length > 1 && STOP_WORDS.has(kept.at(-1))) kept.pop();
   const coreText = kept.join(" ");
   const core = cjk.length === 0 && coreText.length > 0 && coreText !== phrase ? coreText : void 0;
-  const p = { phrase, all, tokens, ...core ? { core } : {}, ...events ? { events } : {} };
+  const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
+  const p = {
+    phrase,
+    all,
+    tokens,
+    ...core ? { core } : {},
+    ...events ? { events } : {},
+    ...cleanExcluded.length ? { excluded: cleanExcluded } : {}
+  };
   return prose && !cjk.length ? sentence(p) : p;
 }
 function latinAlts(word, factor, group) {
@@ -1599,8 +1654,17 @@ function searchPlans(query, standard, lang, decision) {
   return preferred ? [preferred, standard] : [standard];
 }
 const exactKey = (p, phrase = p.phrase) => `${p.gloss ? "" : p.ns ?? ""}=${phrase}`;
+function singularCore(p) {
+  if (p.ns || subjectCount(p) !== 1) return "";
+  const single = p.core ?? p.phrase;
+  if (!single || single.includes(" ")) return "";
+  const s = stem(single);
+  return s !== single ? s : "";
+}
 function keysOf(p) {
   const keys = /* @__PURE__ */ new Set([exactKey(p), ...p.core ? [exactKey(p, p.core)] : []]);
+  const singular = singularCore(p);
+  if (singular) keys.add(exactKey(p, singular));
   for (const phrase of p.phrases ?? []) keys.add("=" + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
@@ -1717,7 +1781,9 @@ const ACTION_KINDS = {
   spawn: ["spawn", "portal", "summon"],
   muzzle: ["muzzle"],
   footstep: ["footstep"],
-  jump: ["jump"]
+  jump: ["jump"],
+  flame: ["fire"],
+  flames: ["fire"]
 };
 const SCENERY_CATS = /* @__PURE__ */ new Set(["ambient", "ui", "light", "shadow"]);
 const SCENERY_QUERY = /* @__PURE__ */ new Set(["ambient", "atmosphere", "background", "ui", "hud", "bar", "gauge", "meter", "button", "icon", "menu", "light", "spotlight", "lamp", "shadow", "silhouette"]);
@@ -1778,16 +1844,25 @@ const ATTACK_QUERY = /* @__PURE__ */ new Set([
   "shock"
 ]);
 const HOSTILE_CATS = /* @__PURE__ */ new Set(["death", "debuff", "poison", "explosion", "destruction", "slash", "impact"]);
-function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact) {
+function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements = []) {
   const reqTokens = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => !t.optional);
   const reqStems = new Set(reqTokens.flatMap(({ t }) => (t.alternatives ?? [t.token]).map(stem)));
   const ownAll = p.all;
+  const said = ` ${ownAll.join(" ")} `;
   const ctxAll = p.context ?? ownAll;
   const wantsHeal = ownAll.some((w) => HEAL_QUERY.has(w) || HEAL_QUERY.has(stem(w))) || !!p.events?.events.some((e) => e === "heal" || e === "respawn" || e === "debuff.clear") || /[治加回恢癒愈]/.test(p.phrase);
   const wantsAttack = ctxAll.some((w) => ATTACK_QUERY.has(w) || ATTACK_QUERY.has(stem(w)));
   const wantsScenery = ownAll.some((w) => SCENERY_QUERY.has(w) || SCENERY_QUERY.has(stem(w)));
   const wantsLight = ownAll.some((w) => LIGHT_QUERY.has(w) || LIGHT_QUERY.has(stem(w)));
   const requestedKinds = reqTokens.map(({ t, i }) => ({ index: i, token: t.token, cats: own(ACTION_KINDS, t.token) ?? own(ACTION_KINDS, stem(t.token)) })).filter((k) => !!k.cats);
+  const elementTokens = elements.length ? reqTokens.filter(({ t }) => {
+    const w = t.token;
+    if (w === "fire") {
+      const at = ownAll.indexOf("fire");
+      if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? "") || ownAll[at + 1] === "rate")) return false;
+    }
+    return elements.includes(own(ELEMENT_ALIASES, w) ?? w);
+  }) : [];
   shortlist.forEach((s, i) => {
     const e = rows[i];
     if (!e || s.preserved) return;
@@ -1812,6 +1887,27 @@ function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExa
       s.order *= 0.1;
       return;
     }
+    if (!s.exact && subjects >= 2 && e.elemental && elementTokens.length > 0) {
+      const missingEl = elementTokens.filter(({ i: idx }) => !hits[idx]?.has(s.ord));
+      const hasStrongSubject = reqTokens.some(({ i: idx }) => !elementTokens.some((et) => et.i === idx) && (hits[idx]?.get(s.ord) ?? 0) >= 8);
+      if (missingEl.length > 0 && hasStrongSubject) {
+        s.score += missingEl.length * 8;
+        s.matched += missingEl.length;
+        const newFit = ownFit(s.score, subjects);
+        const q = prior.get(s.ord) ?? e.q;
+        if (!p.phrases) {
+          s.pq = priors.own * newFit ** 2 * q;
+          s.order = s.pq;
+        } else if (s.sentenceP !== void 0) {
+          const boostP = priors.own * newFit ** 2;
+          if (boostP > s.sentenceP) {
+            s.sentenceP = boostP;
+            s.pq = boostP * q;
+            s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
+          }
+        }
+      }
+    }
     if (requestedKinds.length > 0 && (!s.exact || subjects === 1)) {
       const missedKind = !p.phrases && !s.exact && requestedKinds.some((k) => !hits[k.index]?.has(s.ord));
       const matchedCat = requestedKinds.some((k) => k.cats.includes(cat));
@@ -1829,11 +1925,24 @@ function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExa
         }
       }
     }
+    let gotTitleBoost = false;
     if (!p.phrases && !hasExact && subjects >= 2 && subjects <= 3 && !s.exact && s.matched >= subjects && tWords.length > 0) {
       const tStems = tWords.map(stem);
       if (tStems.every((w) => reqStems.has(w)) && (tStems.length >= 2 || !materialId(tStems[0]))) {
         const q = prior.get(s.ord) ?? e.q;
         s.order *= Math.min(3, 1.35 / Math.max(0.4, q));
+        gotTitleBoost = true;
+      }
+    }
+    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && s.matched >= subjects && e.variants.length > 0) {
+      const tSet = new Set(tWords.map(stem));
+      const matchedVariant = e.variants.some((v) => {
+        const parts = words(String(v).replace(/([a-z0-9])([A-Z])/g, "$1 $2"));
+        return parts.length > 0 && said.includes(` ${parts.join(" ")} `) && parts.some((w) => !tSet.has(stem(w)));
+      });
+      if (matchedVariant) {
+        const q = prior.get(s.ord) ?? e.q;
+        s.order *= Math.min(2.2, 1.15 / Math.max(0.4, q));
       }
     }
   });
@@ -1888,23 +1997,29 @@ function scoring(p, lookup, effects, priors) {
     }
   }
   const declared = p.events && answering(p.events.events, lookup, effects);
+  const strong = /* @__PURE__ */ new Set();
+  const paramHits = /* @__PURE__ */ new Map();
+  const aboutHits = /* @__PURE__ */ new Map();
   for (const { token, alts, optional } of p.tokens) {
     const a = /* @__PURE__ */ new Map();
     const b = /* @__PURE__ */ new Map();
     const s = /* @__PURE__ */ new Map();
+    const direct = /* @__PURE__ */ new Map();
     const into = (m, ord, v) => {
       if (v > (m.get(ord) ?? 0)) m.set(ord, v);
     };
     for (const alt of alts) {
       const target = alt.group === "a" ? a : alt.group === "b" ? b : s;
+      const isDirect = alt.group === "a" && !alt.prefix && alt.factor === 1 && alt.value === void 0;
       const keys = alt.prefix ? [...lookup.prefixes?.(alt.key) ?? []].filter((k) => k !== alt.key) : [alt.key];
       for (const key of keys) {
         const list = lookup.get(key);
         if (!list) continue;
         for (let i = 0; i + 1 < list.length; i += 2) {
           const ord = list[i];
-          into(target, ord, alt.value ?? note(ord, list[i + 1]) * alt.factor);
-          if (alt.value !== void 0) note(ord, list[i + 1]);
+          const raw = note(ord, list[i + 1]);
+          into(target, ord, alt.value ?? raw * alt.factor);
+          if (isDirect && ord < effects) into(direct, ord, raw);
         }
       }
     }
@@ -1925,10 +2040,19 @@ function scoring(p, lookup, effects, priors) {
       }
       matched.set(ord, (matched.get(ord) ?? 0) + 1);
       total.set(ord, (total.get(ord) ?? 0) + v);
+      if (ord < effects) {
+        if (v >= 7) strong.add(ord);
+        const raw = direct.get(ord);
+        if (raw === 5 && v === 5) paramHits.set(ord, (paramHits.get(ord) ?? 0) + 1);
+        else if (raw === 3 && v === 3) aboutHits.set(ord, (aboutHits.get(ord) ?? 0) + 1);
+      }
     }
   }
   const literal = lookup.get(exactKey(p)) ?? [];
-  const exact = [...literal, ...p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : []];
+  const coreExact = p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : [];
+  const singular = singularCore(p);
+  const singularExact = singular ? lookup.get(exactKey(p, singular)) ?? [] : [];
+  const exact = [...literal, ...coreExact, ...singularExact];
   const whole = /* @__PURE__ */ new Map();
   for (let i = 0; i + 1 < exact.length; i += 2) {
     const ord = exact[i];
@@ -1943,9 +2067,15 @@ function scoring(p, lookup, effects, priors) {
   }
   const out = [];
   for (const [ord, m] of matched) {
-    const sc = total.get(ord) ?? 0;
+    let sc = total.get(ord) ?? 0;
     const q = prior.get(ord) ?? 1;
     if (excluded.has(ord) && !whole.has(ord)) continue;
+    if (ord < effects && !whole.has(ord) && subjects >= 2 && strong.has(ord)) {
+      const ph = paramHits.get(ord) ?? 0;
+      const ah = aboutHits.get(ord) ?? 0;
+      if (ph > 0) sc += ph * 3;
+      if (ah > 0) sc += ah * (ph > 0 ? 4 : 3);
+    }
     const fit = ownFit(sc, subjects);
     const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * fit;
     const pq = ord < effects ? priors.own * fit ** 2 * q : q * share;
@@ -1961,8 +2091,8 @@ function scoring(p, lookup, effects, priors) {
     if (!effectsOnly.length) return { hits, top: out };
     const byRawScore = [...effectsOnly].sort((a, b) => b.score - a.score || byScore(a, b));
     const shortlist2 = [.../* @__PURE__ */ new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20)])];
-    return { hits, top: out, titles: { candidates: shortlist2, apply(rows) {
-      refineEffects(p, hits, subjects, shortlist2, rows, prior, priors, hasExact);
+    return { hits, top: out, titles: { candidates: shortlist2, apply(rows, elements) {
+      refineEffects(p, hits, subjects, shortlist2, rows, prior, priors, hasExact, elements);
       out.sort(byScore);
     } } };
   }
@@ -1979,11 +2109,11 @@ function scoring(p, lookup, effects, priors) {
   for (const s of candidates) consider(s);
   out.sort(byScore);
   const shortlist = [.../* @__PURE__ */ new Set([...ordinary, ...out.slice(0, 12).filter((s) => s.ord < effects)])];
-  return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
+  return { hits, top: out, titles: { candidates: shortlist, apply(rows, elements) {
     shortlist.forEach((s, i) => {
       if (!s.exact) consider(s, evidence.titleFit(rows[i].title));
     });
-    refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact);
+    refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements);
     out.sort(byScore);
   } } };
 }
@@ -2021,6 +2151,7 @@ function nearestKind(p, kinds) {
   }
   return best;
 }
+const GUNFIRE_BEFORE = new Set("rapid gun friendly muzzle rifle turret shotgun burst auto suppressing open return cross cease pistol".split(" "));
 function styleFromWords(all, effect, themes = [], elements = []) {
   const style = {};
   for (const w of all) if (manner(w)) Object.assign(style, MANNER[w]);
@@ -2029,11 +2160,22 @@ function styleFromWords(all, effect, themes = [], elements = []) {
   if (palette.length > 0) style.colors = palette;
   const theme = all.map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   if (theme) style.theme = theme;
-  const element = all.map((w) => own(ELEMENT_ALIASES, w) ?? w).find((w) => elements.includes(w));
+  const element = all.filter((w, i) => !(w === "fire" && (GUNFIRE_BEFORE.has(all[i - 1] ?? "") || all[i + 1] === "rate"))).map((w) => own(ELEMENT_ALIASES, w) ?? w).find((w) => elements.includes(w));
   if (effect.elemental && element) style.element = element;
   const said = ` ${all.join(" ")} `;
-  const variant = effect.variants.find((name) => said.includes(` ${words(String(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2")).join(" ")} `));
-  if (variant) style.variant = variant;
+  let bestVariant;
+  let bestRank = -1;
+  for (const name of effect.variants) {
+    const parts = words(String(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2"));
+    if (!parts.length || !said.includes(` ${parts.join(" ")} `)) continue;
+    const isManner = parts.length === 1 && manner(parts[0]);
+    const rank2 = (isManner ? 0 : 1e3) + parts.length * 100 + name.length;
+    if (rank2 > bestRank) {
+      bestVariant = name;
+      bestRank = rank2;
+    }
+  }
+  if (bestVariant) style.variant = bestVariant;
   return style;
 }
 function missing(p, themes, elements, covered) {
@@ -2551,7 +2693,7 @@ function rankSingle(rows, query, o, standard, orders) {
   const routes = o.input?.phrases?.routes;
   const check = lang === void 0 ? languageCheck(query, standard, use, themes, elements, !!routes) : void 0;
   const results = (p, ranking) => {
-    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]));
+    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]), elements);
     const { out, full, add } = answers(standard.all, o, index.fit, orders);
     const matchAt = (s) => {
       const link = s.ord >= n ? index.links[s.ord - n] : void 0;
@@ -2565,7 +2707,7 @@ function rankSingle(rows, query, o, standard, orders) {
     }
     const replayed = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
     if (replayed) {
-      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]));
+      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]), elements);
     }
     const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
@@ -2951,7 +3093,7 @@ async function indexedSingle(query, store, o, standard, orders) {
   const choices = [];
   const fit = o.profile ? await readFit(store) : void 0;
   const results = async (p, ranking) => {
-    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))));
+    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))), m.elements);
     const { hits } = ranking;
     const replay = replayPlans(p, ranking, standard, m.themes, m.elements);
     if (replay) {
@@ -2970,7 +3112,7 @@ async function indexedSingle(query, store, o, standard, orders) {
     }
     const replayed = replay?.score(lookup, m.effects, m.priors);
     if (replayed?.titles.length) {
-      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))))));
+      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))), m.elements)));
     }
     const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
@@ -3100,8 +3242,8 @@ function worldOptions(options) {
 }
 const safeJsString = (s) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r/g, "\\r").replace(/\n/g, "\\n").replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const safeJson = (v) => JSON.stringify(v).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
-const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${safeJsString(v)}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
-function playCode(match, fx = "fx", profile = match.profile, host = "canvas", setup) {
+const optionCode = (options, three, ns = "OpenVFX.") => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${ns}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${safeJsString(v)}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
+function playCode(match, fx = "fx", profile = match.profile, host = "canvas", setup, ns = "OpenVFX.") {
   const three = host === "three";
   const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });
 const ${fx} = host.vfx;
@@ -3124,11 +3266,11 @@ const ${fx} = host.vfx;
     const steps = match.steps.map((s) => {
       const after = match.chain && s.after !== void 0 && s.after !== "end" ? [`after: ${safeJson(s.after)}`] : [];
       const anchor = three && !match.chain && s.q && s.placement !== "screen" ? [s.at === "target" ? "x: x + 3" : "x", s.placement === "floor" ? "y: 0" : "y", "z"] : [];
-      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(", ")} }`;
+      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three, ns), ...after].join(", ")} }`;
     });
     return `${before}${fx}.${match.chain ? "sequence" : "compose"}([${steps.join(", ")}], { ${place.join(", ")} });`;
   }
-  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
+  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three, ns)].join(", ")} });`;
 }
 {
   COLOR_WORDS,
@@ -3370,7 +3512,7 @@ function pageStart(index, steps, profile) {
 }
 
 /** A whole page that plays a match: the runtime, that effect's script, a canvas and the play call. */
-export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined) {
+export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined, extras = []) {
   const safeRevision = revision ? safeComment(revision) : undefined;
   const where = [lang && `lang: ${safeScriptJson(lang)}`, revision && `revision: '${safeJsString(String(revision))}'`, match.profile && `profile: ${safeScriptJson(match.profile)}`].filter(Boolean);
   return [
@@ -3378,9 +3520,305 @@ export function pageCode(match, index, query, revision = undefined, hint = undef
     `// The answer to ${safeScriptJson(String(query))}${safeRevision ? ` (keyword index revision ${safeRevision})` : ''}, inline: this line needs no index at run time.`,
     ...(hint ? [`// ${safeComment(hint)}`] : []),
     playCode(match),
+    ...extras.filter(Boolean).map((line) => safeComment(line)),
     `// Or by words, loading the effect when asked${safeRevision ? ', pinned to the same answers' : ''}: OpenVFX.play(host.vfx, ${safeScriptJson(String(query))}, { x, y }${where.length ? `, { ${where.join(', ')} }` : ''});`,
     '</script>',
   ].join('\n');
+}
+
+// ---- words-to-settings finishing & one-line tuning hint (mirrors core/look.ts for standalone CLI) ----
+const wset = (s) => new Set(s.split(' '));
+const whas = (o, k) => Object.hasOwn(o, k);
+const W_NEG = wset('no not without never');
+const W_SMALL = { tiny: 0.45, small: 0.65, little: 0.7, mini: 0.55, miniature: 0.5, compact: 0.75 };
+const W_BIG = { big: 1.4, large: 1.4, huge: 1.8, massive: 2, giant: 2, gigantic: 2, enormous: 2, colossal: 2 };
+const W_WEAK = { faint: 0.55, subtle: 0.65, dim: 0.7, soft: 0.75, gentle: 0.75 };
+const W_STRONG = { strong: 1.2, powerful: 1.25, intense: 1.3, fierce: 1.3, violent: 1.35 };
+const W_SLOW = { slow: 0.5, slowly: 0.5, lingering: 0.45, sluggish: 0.5 };
+const W_FAST = { fast: 1.6, quick: 1.6, quickly: 1.6, rapid: 1.6, swift: 1.6, swiftly: 1.6, snappy: 1.6, brisk: 1.5 };
+const W_EXTRA_COLOURS = { crimson: '#dc143c', scarlet: '#ff2400', ruby: '#e0115f', emerald: '#2ecc71', sapphire: '#2563eb', indigo: '#4b32c3', azure: '#2f9bff', lavender: '#b497ff' };
+const W_FAMILIES = Object.fromEntries([
+  ['red', 'red crimson scarlet ruby vermilion oxblood'], ['gold', 'gold golden amber yellow orange copper brass honey gilded'],
+  ['blue', 'blue cyan teal aqua turquoise sapphire azure indigo cobalt'], ['green', 'green emerald jade mint lime'],
+  ['purple', 'purple violet lavender amethyst magenta'], ['pink', 'pink rose'], ['white', 'white ivory silver'],
+  ['grey', 'grey gray ash'], ['brown', 'brown sepia'], ['black', 'black'],
+].flatMap(([f, l]) => l.split(' ').map((w) => [w, f])));
+const W_HIGH_QTY = wset('lots lot plenty more extra many tons heaps loads abundant additional much');
+const W_LOW_QTY = wset('less few fewer slight barely minimal sparse');
+const W_DIM_HIGH = { tall: 'height', taller: 'height', high: 'height', higher: 'height', long: 'length', longer: 'length', far: 'length', farther: 'length', further: 'length', wide: 'width', wider: 'width', broad: 'width', broader: 'width', thick: 'thickness', thicker: 'thickness', heavy: 'density', heavier: 'density', dense: 'density', denser: 'density', deep: 'depth', deeper: 'depth' };
+const W_DIM_LOW = { low: 'height', lower: 'height', short: 'length', shorter: 'length', brief: 'length', narrow: 'width', narrower: 'width', slim: 'width', tight: 'width', tighter: 'width', thin: 'width', thinner: 'width', light: 'density', lighter: 'density', shallow: 'depth' };
+const W_AXIS_PRIMARY = { height: wset('height rise lift'), length: wset('length range reach span dur duration time'), width: wset('width thickness spread sweep cone radius'), thickness: wset('thickness width density size'), density: wset('density amount count rate strength'), depth: wset('depth') };
+const W_AXIS_WORDS = { height: wset('height tall rise lift climb altitude elevation'), length: wset('length range reach span distance travel dur duration time linger hang flight scar'), width: wset('width thickness thick thin spread breadth sweep angle radius cone gauge band'), thickness: wset('thickness width density thick dense heavy size gauge band smoke puff'), density: wset('density amount count rate strength weight heavy dense'), depth: wset('depth deep') };
+const W_BRIDGE = wset('of a an the some very really super');
+const W_BOUNDARY = wset('with without no not zero and or in on at to for over under around by');
+const W_FILLER = wset('a an and the of with in on at to for into onto over under up down out off through by as across around along between above below behind front near toward towards it its that this these those is are was were be been has have had does do can will would should some about just only each every all any or but also there here play make give game look looks style styled art theme themed colour colours color colors palette vibe feel mood very bit slightly tones tone accents accent like vfx effect effects');
+const W_THEMES = wset('neon toon pixel cinematic ink storybook anime grim');
+const W_REPLAY = wset('reverse reversed reversing backward backwards rewind rewinding rewound twice thrice x2 x3 x4 x5 2x 3x 4x 5x');
+const W_DIR = wset('upward downward leftward rightward clockwise counterclockwise');
+const W_PRIMARY_PARAM = wset('radius size scale height width length range reach count amount density speed debris smoke sparks embers dust hops forks cuts shards flames droplets foam bubbles sparkles streaks motes arms flakes thickness spread sweep cone');
+const W_QTY_RE = /\b(?:how many|number of|amount of|per second|count|density|puffs|pieces|0 for none|0 leaves|0 removes)\b/i;
+const W_INT_RE = /\b(?:rounded to a whole number|how many|number of)\b/i;
+
+function paramIndex(params) {
+  if (!params || typeof params !== 'object') return [];
+  return Object.entries(params)
+    .filter(([, p]) => p && typeof p.default === 'number' && typeof p.min === 'number' && typeof p.max === 'number' && p.max > p.min)
+    .map(([key, spec], idx) => {
+      const about = String(spec.about ?? '');
+      const first = about.split(/[.;:]/)[0] ?? '';
+      return {
+        key, spec, idx,
+        nameStems: new Set([key.toLowerCase(), stem(key.toLowerCase()), ...nameWords(key).map(stem)]),
+        firstStems: new Set(words(first).map(stem)),
+        aboutStems: new Set(words(about).map(stem)),
+        qtyAbout: W_QTY_RE.test(about),
+      };
+    });
+}
+
+function tuneParamValue(spec, dir) {
+  const isInt = ([spec.default, spec.min, spec.max].every(Number.isInteger) && spec.max - spec.min >= 2) || W_INT_RE.test(String(spec.about ?? ''));
+  if (dir === 'high') {
+    const raw = spec.default + (spec.max - spec.default) * 0.75;
+    if (isInt) return Math.min(spec.max, Math.max(spec.default + 1, Math.round(raw)));
+    const v = Number(raw.toFixed(2));
+    return v > spec.default && v <= spec.max ? v : spec.max;
+  }
+  const raw = spec.default - (spec.default - spec.min) * 0.7;
+  if (isInt) {
+    const floor = spec.min === 0 && spec.default >= 2 ? 1 : spec.min;
+    return Math.max(floor, Math.min(spec.default - 1, Math.round(raw)));
+  }
+  const v = Number(raw.toFixed(2));
+  return v < spec.default && v >= spec.min ? v : spec.min;
+}
+
+/** One short comment line naming 2-3 most useful settings (with ranges) and variant names of THIS ONE effect. */
+export function tuningHint(facts) {
+  if (!facts) return undefined;
+  const entries = paramIndex(facts.params);
+  const ranked = entries.map((e) => {
+    const primary = [...e.nameStems].some((w) => W_PRIMARY_PARAM.has(w)) ? 20 : 0;
+    const toggle = e.spec.min === 0 ? 8 : 0;
+    const early = Math.max(0, 10 - e.idx * 2);
+    return { e, score: primary + toggle + early };
+  }).sort((a, b) => b.score - a.score || a.e.idx - b.e.idx);
+  const topParams = ranked.slice(0, 3).map(({ e }) => `${e.key} (${Number(e.spec.min.toFixed(2))}..${Number(e.spec.max.toFixed(2))})`);
+  const variants = (Array.isArray(facts.variants) ? facts.variants : [])
+    .map((v) => (typeof v === 'string' ? v : v?.name)).filter((n) => typeof n === 'string' && n.length > 0);
+  const segments = [];
+  if (topParams.length) segments.push(`params { ${topParams.join(', ')} }`);
+  if (variants.length) {
+    const shown = variants.slice(0, 6);
+    segments.push(`variants: ${shown.join(', ')}${variants.length > 6 ? ` (+${variants.length - 6})` : ''}`);
+  }
+  return segments.length ? `// tune: ${segments.join('; ')}`.replace(/[\r\n\u2028\u2029]+/g, ' ') : undefined;
+}
+
+function finishStepOptions(query, facts, options) {
+  const out = { ...options };
+  if (typeof query !== 'string' || !facts) return { options: out, unhandled: [] };
+  const raw = words(query.slice(0, 2000));
+  const all = raw.filter((w, i) => !W_NEG.has(w) && !W_NEG.has(raw[i - 1] ?? ''));
+  const titled = new Set(words(`${facts.id} ${facts.title ?? ''}`).map(stem));
+  const own = new Set([...titled, ...words([facts.category, ...(facts.events ?? []), facts.use, ...(facts.find?.en ?? [])].join(' ')).map(stem)]);
+  const prose = all.length > 14;
+  const vList = Array.isArray(facts.variants) ? facts.variants : [];
+  const activeV = typeof out.variant === 'string' ? vList.find((v) => v?.name === out.variant) : undefined;
+  const activeSaid = activeV ? words(activeV.name.replace(/([a-z0-9])([A-Z])/g, '$1 $2')) : [];
+  const activeRawAbout = String(activeV?.about ?? '');
+  const activeAbout = activeV ? [...activeSaid, ...words(activeRawAbout.replace(/\b(?:no|without)\s+\w+(?:\s+(?:or|and)\s+\w+)?/gi, ' '))] : [];
+  const fresh = prose ? [] : all.filter((w, i) => !titled.has(stem(w)) && !(w === 'little' && all[i - 1] === 'a'));
+  const pickVal = (map) => { const w = fresh.find((x) => whas(map, x)); return w === undefined ? undefined : map[w]; };
+  const small = pickVal(W_SMALL), big = pickVal(W_BIG), weak = pickVal(W_WEAK), strong = pickVal(W_STRONG);
+  const slow = pickVal(W_SLOW), fast = pickVal(W_FAST);
+  if (out.scale === undefined && !['screen', 'transition'].includes(facts.category ?? '') && !activeSaid.some((w) => whas(W_SMALL, w) || whas(W_BIG, w))) {
+    if (small !== undefined && big === undefined) out.scale = small;
+    else if (big !== undefined && small === undefined) out.scale = big;
+  }
+  if (out.intensity === undefined && (weak === undefined) !== (strong === undefined)) out.intensity = weak ?? strong;
+  if (out.speed === undefined && (slow === undefined) !== (fast === undefined)) {
+    if (slow !== undefined && !activeSaid.some((w) => whas(W_SLOW, w))) out.speed = slow;
+    else if (fast !== undefined && !activeSaid.some((w) => whas(W_FAST, w) || w === 'snap')) out.speed = fast;
+  }
+  const colourHex = (w) => (whas(COLOR_WORDS, w) ? COLOR_WORDS[w] : whas(W_EXTRA_COLOURS, w) ? W_EXTRA_COLOURS[w] : undefined);
+  const fam = (w) => (whas(W_FAMILIES, w) ? W_FAMILIES[w] : undefined);
+  const worn = new Set(activeAbout.map(fam).filter(Boolean));
+  if (out.colors === undefined) {
+    const named = fresh.filter((w) => colourHex(w) !== undefined && w !== 'black' && !worn.has(fam(w)));
+    if (named.length) out.colors = [...new Set(named.map((w) => colourHex(w)))].slice(0, 4);
+  }
+  const entries = paramIndex(facts.params);
+  const partNames = (Array.isArray(facts.parts) ? facts.parts : []).map((p) => (typeof p === 'string' ? p : p?.name ?? '')).filter(Boolean);
+  const nextParams = out.params && typeof out.params === 'object' ? { ...out.params } : {};
+  const nextParts = out.parts && typeof out.parts === 'object' ? { ...out.parts } : {};
+  let addedParam = false, addedPart = false;
+  const consumed = new Set(), handled = new Set(), unhandled = [];
+  const noteMiss = (s) => { if (s && !unhandled.includes(s)) unhandled.push(s); };
+  const findTargetParam = (target, dir, axis, qtyMod) => {
+    const tLow = target.toLowerCase(), tStem = stem(tLow);
+    let best, bestScore = 0;
+    for (const e of entries) {
+      if (dir === 'off' && !(e.spec.min <= 0 && e.spec.max >= 0)) continue;
+      if (dir === 'high' && !(e.spec.max > e.spec.default)) continue;
+      if (dir === 'low' && !(e.spec.min < e.spec.default)) continue;
+      let sc = 0;
+      if (e.key.toLowerCase() === tLow || stem(e.key.toLowerCase()) === tStem) sc = 100;
+      else if (e.nameStems.has(tStem)) sc = 60;
+      else if (!titled.has(tStem) && e.firstStems.has(tStem)) sc = 40;
+      else if (!titled.has(tStem) && e.aboutStems.has(tStem)) sc = 25;
+      if (!sc) continue;
+      if (axis) {
+        if ([...e.nameStems].some((w) => W_AXIS_PRIMARY[axis].has(w))) sc += 35;
+        else if ([...e.nameStems].some((w) => W_AXIS_WORDS[axis].has(w))) sc += 25;
+        else if ([...e.firstStems].some((w) => W_AXIS_WORDS[axis].has(w))) sc += 15;
+      }
+      if ((qtyMod || dir === 'off' || axis === 'density') && e.qtyAbout) sc += 10;
+      if (dir === 'off' && e.spec.min === 0 && e.spec.default > 0) sc += 5;
+      if (sc > bestScore) { bestScore = sc; best = e; }
+    }
+    return bestScore >= 25 ? best : undefined;
+  };
+  const findAxisParam = (axis, dir) => {
+    let best, bestScore = 0;
+    for (const e of entries) {
+      if (dir === 'high' && !(e.spec.max > e.spec.default)) continue;
+      if (dir === 'low' && !(e.spec.min < e.spec.default)) continue;
+      let sc = 0;
+      if ([...e.nameStems].some((w) => W_AXIS_PRIMARY[axis].has(w))) sc = 80;
+      else if ([...e.nameStems].some((w) => W_AXIS_WORDS[axis].has(w))) sc = 55;
+      else if ([...e.firstStems].some((w) => W_AXIS_WORDS[axis].has(w))) sc = 30;
+      if (!sc) continue;
+      const tie = Math.max(0, 6 - e.idx * 0.5);
+      if (sc + tie > bestScore) { bestScore = sc + tie; best = e; }
+    }
+    return bestScore >= 30 ? best : undefined;
+  };
+  if (!prose) {
+    for (let i = 0; i < raw.length; i += 1) {
+      const w = raw[i];
+      const isZero = w === 'zero' && raw[i - 1] !== 'at' && raw[i + 1] !== 'gravity';
+      if (!W_NEG.has(w) && !isZero) continue;
+      let j = i + 1;
+      while (j < raw.length && (raw[j] === 'a' || raw[j] === 'an' || raw[j] === 'the')) j += 1;
+      if (j >= raw.length || raw[j] === 'only' || W_BOUNDARY.has(raw[j])) continue;
+      const targets = [{ word: raw[j], idx: j }];
+      consumed.add(i); consumed.add(j);
+      if (raw[j + 1] === 'or' && j + 2 < raw.length) {
+        let k = j + 2;
+        while (k < raw.length && (raw[k] === 'a' || raw[k] === 'an' || raw[k] === 'the')) k += 1;
+        if (k < raw.length && !W_BOUNDARY.has(raw[k])) { targets.push({ word: raw[k], idx: k }); consumed.add(j + 1); consumed.add(k); }
+      }
+      for (const { word: target, idx: tIdx } of targets) {
+        const hp = findTargetParam(target, 'off', undefined, true);
+        if (hp) { if (!Object.hasOwn(nextParams, hp.key)) { nextParams[hp.key] = 0; addedParam = true; } handled.add(i); handled.add(tIdx); continue; }
+        const tStem = stem(target.toLowerCase());
+        const part = partNames.find((n) => n.toLowerCase() === target.toLowerCase() || stem(n.toLowerCase()) === tStem)
+          ?? partNames.find((n) => nameWords(n).map(stem).includes(tStem));
+        if (part) { const prev = nextParts[part] && typeof nextParts[part] === 'object' ? nextParts[part] : {}; if (prev.off !== true) { nextParts[part] = { ...prev, off: true }; addedPart = true; } handled.add(i); handled.add(tIdx); continue; }
+        if (activeV && new RegExp(`\\b(?:no|without)\\s+(?:\\w+\\s+){0,2}${tStem}\\w*\\b`, 'i').test(activeRawAbout)) { handled.add(i); handled.add(tIdx); continue; }
+        noteMiss(`${w} ${target}`);
+      }
+    }
+    for (let i = 0; i < raw.length; i += 1) {
+      if (consumed.has(i)) continue;
+      const w = raw[i];
+      const isHQ = W_HIGH_QTY.has(w), isLQ = W_LOW_QTY.has(w);
+      const hA = whas(W_DIM_HIGH, w) ? W_DIM_HIGH[w] : undefined;
+      const lA = whas(W_DIM_LOW, w) ? W_DIM_LOW[w] : undefined;
+      if (!isHQ && !isLQ && !hA && !lA) continue;
+      if (titled.has(stem(w))) continue;
+      const dir = isHQ || hA ? 'high' : 'low', axis = hA ?? lA, qtyMod = isHQ || isLQ, skipSolo = w === 'light';
+      let tIdx = -1, sawOf = false;
+      for (let j = i + 1; j < Math.min(raw.length, i + 4); j += 1) {
+        if (consumed.has(j)) break;
+        const next = raw[j];
+        if (next === 'of') { sawOf = true; continue; }
+        if (W_BRIDGE.has(next)) continue;
+        if (W_BOUNDARY.has(next)) break;
+        if (colourHex(next) !== undefined || whas(W_SMALL, next) || whas(W_BIG, next) || whas(W_WEAK, next) || whas(W_STRONG, next) || whas(W_SLOW, next) || whas(W_FAST, next) || whas(W_DIM_HIGH, next) || whas(W_DIM_LOW, next)) continue;
+        tIdx = j; break;
+      }
+      const target = tIdx >= 0 ? raw[tIdx] : undefined;
+      if (skipSolo && (!target || titled.has(stem(target)) || activeSaid.includes(target))) continue;
+      let mapped = false;
+      if (target) {
+        const hit = findTargetParam(target, dir, axis, qtyMod);
+        if (hit) { if (!Object.hasOwn(nextParams, hit.key)) { nextParams[hit.key] = tuneParamValue(hit.spec, dir); addedParam = true; } mapped = true; handled.add(i); handled.add(tIdx); }
+      }
+      if (!mapped && axis && !skipSolo) {
+        const hit = findAxisParam(axis, dir);
+        if (hit) { if (!Object.hasOwn(nextParams, hit.key)) { nextParams[hit.key] = tuneParamValue(hit.spec, dir); addedParam = true; } mapped = true; handled.add(i); }
+      }
+      if (!mapped) {
+        const byOpt = (axis === 'width' && Array.isArray(out.stretch)) || (axis === 'density' && typeof out.density === 'number') || activeSaid.includes(w);
+        if (byOpt) handled.add(i);
+        else if (qtyMod && target && !titled.has(stem(target))) { noteMiss(`${w}${sawOf ? ' of' : ''} ${target}`); consumed.add(tIdx); }
+        else if (qtyMod) noteMiss(w);
+        else if (!skipSolo && entries.length > 0) {
+          noteMiss(target && !titled.has(stem(target)) && !own.has(stem(target)) ? `${w} ${target}` : w);
+          if (target && !titled.has(stem(target)) && !own.has(stem(target))) consumed.add(tIdx);
+        }
+      }
+    }
+    const known = new Set([...own, ...entries.flatMap((e) => [...e.nameStems, ...e.aboutStems]), ...partNames.flatMap((n) => nameWords(n).map(stem)), ...activeAbout.map(stem)]);
+    for (let i = 0; i < raw.length; i += 1) {
+      if (consumed.has(i) || handled.has(i)) continue;
+      const w = raw[i], ws = stem(w);
+      if (w.length <= 1 || /^\d+$/.test(w)) continue;
+      if (STOP_WORDS.has(w) || W_FILLER.has(w) || W_BRIDGE.has(w) || W_BOUNDARY.has(w) || known.has(ws)) continue;
+      const syns = whas(SYNONYMS, w) ? SYNONYMS[w] : whas(SYNONYMS, ws) ? SYNONYMS[ws] : undefined;
+      if (syns?.some((s) => known.has(stem(s)))) continue;
+      if ((whas(W_SMALL, w) || whas(W_BIG, w)) && (out.scale !== undefined || activeSaid.includes(w))) continue;
+      if ((whas(W_WEAK, w) || whas(W_STRONG, w)) && (out.intensity !== undefined || activeSaid.includes(w))) continue;
+      if ((whas(W_SLOW, w) || whas(W_FAST, w)) && (out.speed !== undefined || activeSaid.includes(w))) continue;
+      if ((colourHex(w) !== undefined || w === 'black') && (out.colors !== undefined || worn.has(fam(w)))) continue;
+      if ((whas(THEME_ALIASES, w) || W_THEMES.has(w)) && out.theme !== undefined) continue;
+      if (out.element === (whas(ELEMENT_ALIASES, w) ? ELEMENT_ALIASES[w] : w)) continue;
+      if (W_REPLAY.has(w) && (out.reverse !== undefined || out.repeat !== undefined)) continue;
+      if (W_DIR.has(w) && (out.rotation !== undefined || out.spin !== undefined || out.direction !== undefined)) continue;
+      if (out.density !== undefined && (w === 'dense' || w === 'sparse')) continue;
+      if (out.stretch !== undefined && (w === 'wide' || w === 'narrow')) continue;
+      if (whas(W_DIM_HIGH, w) || whas(W_DIM_LOW, w) || W_HIGH_QTY.has(w) || W_LOW_QTY.has(w)) continue;
+      noteMiss(w);
+    }
+  }
+  if (addedParam) out.params = nextParams;
+  if (addedPart) out.parts = nextParts;
+  const note = unhandled.length ? `// note: ${unhandled.slice(0, 5).join(', ')} not configurable on ${facts.id}`.replace(/[\r\n\u2028\u2029]+/g, ' ') : undefined;
+  return { options: out, unhandled, ...(note ? { note } : {}) };
+}
+
+async function finishMatches(src, entries, matches, query, recordCache = new Map()) {
+  const getRecord = async (id) => {
+    if (recordCache.has(id)) return recordCache.get(id);
+    const entry = entries.get(id);
+    let rec = entry ?? null;
+    if (entry && src) {
+      try { rec = { ...entry, ...(await loadRecord(src, entry)) }; } catch { /* fall back to index entry */ }
+    }
+    recordCache.set(id, rec);
+    return rec;
+  };
+  const extras = new Map();
+  for (const m of matches) {
+    if (m.level === 'kind' && m.matched === 0) continue;
+    const notes = [];
+    let firstRec = null;
+    for (const step of m.steps) {
+      const rec = await getRecord(step.effect);
+      if (!rec) continue;
+      firstRec ??= rec;
+      const stepQ = m.steps.length > 1 ? step.q ?? query : query;
+      const ex = finishStepOptions(stepQ, rec, step.options);
+      step.options = ex.options;
+      if (ex.note && !notes.includes(ex.note)) notes.push(ex.note);
+    }
+    if (m.steps.length === 1) m.options = m.steps[0].options;
+    const tune = tuningHint(firstRec);
+    extras.set(m, [...notes, ...(tune ? [tune] : [])]);
+  }
+  return extras;
 }
 
 // Keep the standalone CLI compatible with old registries and pinned search indexes.
@@ -3437,7 +3875,7 @@ function threeSnippet(steps, plays, profile, js = false) {
 }
 
 function threePlay(m) {
-  return playCode(m, 'fx', null, 'three');
+  return playCode(m, 'fx', null, 'three', undefined, '');
 }
 
 function threeInfo(record, js) {
@@ -3489,9 +3927,11 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
   const results = [], blocks = [], steps = [], plays = [];
   const three = flags.host.includes('three');
   const entries = new Map(index.effects.map(e => [e.id, e]));
+  const recordCache = new Map();
   let first;
   for (const query of queries) {
     const { matches } = await searchStore(src, store, index, query, Number(flags.limit ?? 1), profile, flags.lang);
+    const extras = await finishMatches(src, entries, matches, query, recordCache);
     const { weak, best } = weakness(matches);
     const hint = weak ? buildHint(best, query) : undefined;
     results.push({ query, matches, weak, ...(weak ? { build: BUILD_URL } : {}) });
@@ -3507,6 +3947,7 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
     steps.push(...match.steps);
     // With a profile, playCode mounts the host on the first playable line.
     plays.push(three ? threePlay(match) : playCode(match, 'fx', first ? null : match.profile));
+    for (const line of extras.get(match) ?? []) plays.push(safeComment(line));
     first ??= match;
   }
   const code = !flags.code ? undefined : three ? (first ? threeSnippet(steps, plays, first.profile, flags.js) : plays.join('\n'))
@@ -4217,14 +4658,17 @@ export async function main(argv, out = console.log) {
         return 0;
       }
       const three = flags.host.includes('three');
-      describeMatches(matches, new Map(index.effects.map(e => [e.id, e])));
+      const entries = new Map(index.effects.map(e => [e.id, e]));
+      const extras = await finishMatches(src, entries, matches, query);
+      describeMatches(matches, entries);
       const lines = matches.map((m, i) => matchLine(m, i, three));
       if (!indexed) lines.push('(searched index.json: this registry has no keyword index, so no links)');
       else lines.push(`(keyword index revision ${revision}; pin it with --revision ${revision})`);
       if (hint) lines.push(hint);
+      const topExtras = extras.get(matches[0]) ?? [];
       const code = !flags.code ? undefined : three
-        ? threeSnippet(matches[0].steps, [threePlay(matches[0])], matches[0].profile, flags.js)
-        : pageCode(matches[0], index, query, revision, hint, flags.lang);
+        ? threeSnippet(matches[0].steps, [threePlay(matches[0]), ...topExtras.map((line) => safeComment(line))], matches[0].profile, flags.js)
+        : pageCode(matches[0], index, query, revision, hint, flags.lang, topExtras);
       if (code) lines.push('', code);
       emit({ query, revision, matches, weak, ...(weak ? { build: BUILD_URL } : {}), ...(code ? { code } : {}) }, lines.join('\n'));
       return 0;

@@ -214,9 +214,11 @@ export default defineEffect({
   id: 'ui.target-lock',
   title: 'Target lock',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'A weapon locks onto an enemy: rotating arcs close in tightly from a wide ring with a snap flash, hold with a pulsing centre diamond, and spring open when stopped. Place on the target.',
   find: {
-    en: ['target lock', 'lock on', 'reticle', 'crosshair', 'homing lock', 'aim lock', 'targeting', 'enemy lock'],
+    en: ['target lock', 'missile target lock reticle', 'missile target lock', 'target lock reticle', 'lock on', 'reticle', 'crosshair', 'homing lock', 'aim lock', 'targeting', 'enemy lock'],
     zh: ['锁定', '目标锁定', '准星', '瞄准锁定', '导弹锁定'],
   },
   events: ['ui.target'],

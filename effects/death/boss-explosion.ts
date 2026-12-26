@@ -113,20 +113,21 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
     const maxW = (0.37 + 0.22 * frac) * hero * R * (calm ? 0.85 : 1);
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
+    const zSlope = Math.sin(i * 1.9 + baseAngle) * 0.58;
     const innerR = 0.06 * R;
 
     const pinchAtU = Math.min(0.94, Math.max(0.2, (buildup - startAt) / beamDur));
     const shootEndU = Math.min(pinchAtU * 0.65, 0.15 / beamDur);
 
-    // Outer coloured light lance.
+    // Outer coloured light lance radiating in 3D space.
     fx.ribbon({
       name: 'beams',
       at: startAt,
       dur: beamDur,
       segments: 10,
-      path: (s) => {
+      path: (s): [number, number, number] => {
         const d = innerR + (len - innerR) * s;
-        return [cos * d, sin * d];
+        return [cos * d, sin * d, zSlope * d];
       },
       head: (u) => {
         if (u < pinchAtU) return ease.outExpo(Math.min(1, u / Math.max(0.04, shootEndU)));
@@ -157,9 +158,9 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
       at: startAt,
       dur: beamDur,
       segments: 8,
-      path: (s) => {
+      path: (s): [number, number, number] => {
         const d = innerR + (len * 0.86 - innerR) * s;
-        return [cos * d, sin * d];
+        return [cos * d, sin * d, zSlope * d];
       },
       head: (u) => {
         if (u < pinchAtU) return ease.outExpo(Math.min(1, u / Math.max(0.04, shootEndU)));
@@ -433,10 +434,11 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
     color: ['core', 'accent', 'primary', 'secondary'],
     alphaOver: keys([0, 1], [0.55, 0.85], [1, 0]),
     glow: 0.9,
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.4 * R * (0.3 + 0.7 * p.u),
     each: cooling,
   });
 
-  // Radial climax sparks thrown outward and falling under real gravity.
+  // Radial climax sparks thrown outward in 3D and falling under real gravity.
   fx.sprites({
     name: 'bloom',
     sprite: 'spark',
@@ -454,6 +456,7 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
     alphaOver: fall(0.45),
     color: ['core', 'accent', 'primary', 'secondary'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * 3.2 * R * ease.out(p.u),
   });
 
   // ---- 7. Climax full-screen flash (single snappy pulse, flash: true) ----
@@ -503,6 +506,7 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
     alphaOver: keys([0, 0], [0.08, 1], [0.76, 0.95], [1, 0]),
     color: emberColors,
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * 3.0 * R * (0.35 + 0.65 * p.u),
   });
 
   // Brighter floating star-flare embers twinkling higher through the fading afterglow.
@@ -525,6 +529,7 @@ function buildBossDeath(fx: Fx<Param>, calm: boolean): void {
     alphaOver: keys([0, 0], [0.08, 1], [0.76, 0.92], [1, 0]),
     color: ['core', 'primary', 'accent'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.5 * R * (0.35 + 0.65 * p.u),
   });
 
   // ---- 9. Dynamic scene light across the full arc ----
@@ -549,6 +554,7 @@ export default defineEffect({
   id: 'death.boss-explosion',
   title: 'Boss death',
   category: 'death',
+  kind: 'spray',
   objects: [],
   use: 'A defeated boss breaks apart in a multi-beat finale: cracking light beams and quickening blasts build to a pause, a blinding bloom, a floor shockwave and drifting embers. Play it at the boss centre.',
   find: {

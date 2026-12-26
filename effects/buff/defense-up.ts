@@ -48,7 +48,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Opening (0..0.25 s): plates snap in from around the character and lock onto the invisible body shell,
   // each flashing bright along its bevel with metallic clink sparks and lock glints.
   fx.shape(armourShell, {
-    name: 'plates', loop: false, dur: OPEN, size: quadOpen,
+    name: 'plates', loop: false, dur: OPEN, size: quadOpen, facing: 'upright', pos: [0, 0, 0],
     color: 'primary', color2: 'accent', color3: 'secondary', glow: flat ? 0.25 : 0.72,
     p: {
       count,
@@ -70,20 +70,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // Lock-in glints: bright metallic flares popping along the shell seams as plates snap shut.
+  // Lock-in glints: bright metallic flares popping along the 3D shell seams as plates snap shut.
   fx.sprites({
     name: 'glints', loop: false, at: 0.1, emit: 0.14, sprite: 'flare',
     count: Math.max(4, count) * k, life: [0.16, 0.24],
     from: { shape: 'ring', r: R * 0.88 }, speed: [0.05, 0.25], drag: 3,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * 0.88,
     size: [0.09, 0.15], sizeOver: bump(0.28), alphaOver: bump(0.28),
     spin: calm ? 0 : [-2.5, 2.5], color: ['core', 'accent', 'primary'], glow: 1,
   });
 
-  // Lock-in clink sparks: crisp metallic streaks flicked off the seams as the plates engage.
+  // Lock-in clink sparks: crisp metallic streaks flicked off the 3D seams as the plates engage.
   fx.sprites({
     name: 'sparks', loop: false, at: 0.11, emit: 0.13, sprite: 'spark',
     count: fx.p.sparks * k, life: [0.15, 0.3],
     from: { shape: 'ring', r: R * 0.9 }, speed: calm ? [0.8, 1.8] : [2.0, 4.2],
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.9 + 0.5 * p.u),
     drag: 5.5, gravity: 1.8, size: [0.045, 0.075], aspect: [2.4, 4.2],
     sizeOver: fall(0.25), alphaOver: fall(0.35), color: ['core', 'accent', 'primary'], glow: 1,
   });
@@ -99,7 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const standingFillAlpha = Math.min(0.14, 0.035 + 0.022 * fx.p.seam);
 
   fx.shape(armourShell, {
-    name: 'plates', at: OPEN, dur: PERIOD, size: quadStand,
+    name: 'plates', at: OPEN, dur: PERIOD, size: quadStand, facing: 'upright', pos: [0, 0, 0],
     color: 'primary', color2: 'accent', color3: 'secondary', glow: flat ? 0.15 : 0.42,
     p: {
       count,
@@ -124,7 +126,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Separate upward metallic shine layer so games can recolour or disable the sheen independently.
   fx.shape(armourShell, {
-    name: 'shine', at: OPEN, dur: PERIOD, size: quadStand,
+    name: 'shine', at: OPEN, dur: PERIOD, size: quadStand, facing: 'upright', pos: [0, 0, 0.04 * R],
     color: 'accent', color2: 'core', color3: 'primary', glow: flat ? 0.35 : 0.98,
     p: {
       count,
@@ -147,12 +149,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: handOff,
   });
 
-  // Brief seam glints catching the light during each 2 s upward shine sweep (finishes well before the period ends).
+  // Brief seam glints catching the light in 3D during each 2 s upward shine sweep (finishes well before the period ends).
   const glintCount = Math.round(Math.max(3, count * 0.85) * k);
   fx.sprites({
     name: 'glints', at: OPEN + 0.14, dur: PERIOD, emit: 0.94, sprite: 'flare',
     count: glintCount, life: [0.22, 0.34],
     from: { shape: 'box', w: R * 1.38, h: R * 1.65 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.7 * R,
     dir: Math.PI / 2, spread: 0.5, speed: [0.1, 0.3], gravity: -0.35, drag: 1.5,
     size: [0.065, 0.11], sizeOver: bump(0.35), alphaOver: bump(0.35),
     spin: calm ? 0 : [-1.8, 1.8], color: ['core', 'accent', 'primary'], glow: 1,
@@ -211,15 +214,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'glints', when: 'stop', at: 0.01, emit: 0.06, sprite: 'flare',
     count: Math.max(3, Math.round(count * 0.7)) * k, life: [0.14, 0.22],
     from: { shape: 'ring', r: R * 0.88 }, speed: [0.2, 0.6], drag: 3,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * 0.88,
     size: [0.07, 0.12], sizeOver: bump(0.25), alphaOver: fall(0.3),
     color: ['core', 'primary'], glow: 1,
   });
 
-  // Unlock debris sparks/shards dropping away with real gravity alongside the plates.
+  // Unlock debris sparks/shards dropping away with real gravity in 3D alongside the plates.
   fx.sprites({
     name: 'sparks', when: 'stop', at: 0.01, emit: 0.08, sprite: 'shard',
     count: fx.p.sparks * 0.75 * k, life: [0.26, 0.44],
     from: { shape: 'ring', r: R * 0.86 }, speed: calm ? [0.4, 1.0] : [1.0, 2.2],
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.86 + 0.6 * p.u),
     drag: 2.0, gravity: 5.0, size: [0.055, 0.09], aspect: [1.3, 2.1],
     rot: [0, TAU], spin: calm ? 0 : [-6, 6],
     sizeOver: keys([0, 0.85], [0.18, 1], [0.75, 0.65], [1, 0]),
@@ -247,7 +252,7 @@ export default defineEffect({
   kind: 'rim', objects: [],
   use: 'A character has reinforced armour while a defence buff lasts: fitted hexagonal plates snap onto an invisible shell around the body, shimmer upward every two seconds, and unlock and drop away when stopped.',
   find: {
-    en: ['defense up', 'armour buff', 'armor plates', 'iron skin', 'fortify', 'defence boost', 'plated shell', 'reinforce'],
+    en: ['defense up', 'defense buff', 'defence buff', 'armor buff', 'armour buff', 'armor plates', 'iron skin', 'fortify', 'defence boost', 'plated shell', 'reinforce'],
     zh: ['防御提升', '护甲强化', '铁壁', '防具护板', '防御增益', '钢甲'],
   },
   events: ['buff.defense'],

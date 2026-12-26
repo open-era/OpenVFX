@@ -352,6 +352,11 @@ export const PRIORS: Priors = { own: 0.8, kind: 0.2, none: 0.05 };
 const variantsOf = (row: FindRow): { name: string; about: string }[] =>
   (Array.isArray(row.variants) ? row.variants : []).map((v) => (typeof v === 'string' ? { name: v, about: '' } : { name: String(v?.name ?? ''), about: String(v?.about ?? '') }));
 const paramNames = (row: FindRow): string[] => (Array.isArray(row.params) ? [...(row.params as readonly string[])] : Object.keys(row.params ?? {}));
+const paramAbouts = (row: FindRow): string[] =>
+  Array.isArray(row.params)
+    ? []
+    : Object.values(row.params ?? {}).map((v) => (v && typeof v === 'object' && 'about' in v ? String((v as { about?: unknown }).about ?? '') : ''));
+const positiveAbout = (text: string): string => text.replace(/\b(?:no|without)\s+\w+(?:\s+(?:or|and)\s+\w+)?/gi, ' ');
 const unit = (x: unknown, fallback: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : fallback);
 
 function put(keys: Map<string, number>, key: string, weight: number): void {
@@ -373,14 +378,27 @@ function standardKeys(row: FindRow): Map<string, number> {
   latin([...words(row.id.replace(/[.-]/g, ' ')), ...words(row.title)], 10);
   latin((row.find?.en ?? []).flatMap(words), 8);
   latin([...(row.events ?? []).flatMap(words), ...words(row.category)], 6);
-  latin([...(Array.isArray(row.parts) ? row.parts : []), ...paramNames(row), ...variantsOf(row).map((v) => v.name)].flatMap(nameWords), 4);
-  latin([...words(row.use), ...variantsOf(row).flatMap((v) => words(v.about))], 2);
+  latin([...paramNames(row), ...variantsOf(row).map((v) => v.name)].flatMap(nameWords), 5);
+  latin((Array.isArray(row.parts) ? row.parts : []).flatMap(nameWords), 4);
+  latin([...variantsOf(row).flatMap((v) => words(v.about)), ...paramAbouts(row).flatMap((t) => words(positiveAbout(t)))], 3);
+  latin(words(row.use), 2);
   put(keys, `=${phraseOf(row.id)}`, 100);
   for (const alias of row.aliases ?? []) put(keys, `=${phraseOf(alias)}`, row.aliasVariants?.[alias] ? PRESET_ID : 100);
-  for (const p of [row.title, ...(row.find?.en ?? []), ...(row.find?.zh ?? [])]) put(keys, `=${phraseOf(p)}`, 20);
-  // Keep the distinction on the existing whole-phrase posting, including in a split index. A first
-  // keyword can be shared: "snow" names both a scene and the effect whose short id is also "snow".
-  const short = words(row.id.split('.').at(-1)).join(' ');
+  // Keep the distinction on the existing whole-phrase posting, including in a split index. A phrase
+  // corroborated by the effect's own id ("snow" on weather.snow, "laser beam" on beam.laser, "flame"
+  // on fire.flame) scores 22 so the canonical effect beats incidental mentions.
+  const idSegs = row.id.split('.');
+  const short = idSegs.length === 2 ? words(idSegs[1]).join(' ') : '';
+  const idParts = idSegs.length === 2 ? words(row.id.replace(/[.-]/g, ' ')) : [];
+  const idStemKey = idParts.length ? [...new Set(idParts.map(stem))].sort().join(' ') : '';
+  if (row.title) put(keys, `=${phraseOf(row.title)}`, 20);
+  for (const p of [...(row.find?.en ?? []), ...(row.find?.zh ?? [])]) {
+    const key = phraseOf(p);
+    if (!key) continue;
+    const pw = words(key);
+    const matchesId = !!(short && (key === short || (pw.length === idParts.length && [...new Set(pw.map(stem))].sort().join(' ') === idStemKey)));
+    put(keys, `=${key}`, matchesId ? 22 : 20);
+  }
   for (const first of [row.find?.en?.[0], row.find?.zh?.[0]]) {
     if (first) put(keys, `=${phraseOf(first)}`, phraseOf(first) === short ? 22 : 21);
   }
@@ -882,7 +900,7 @@ const ACTOR_WORDS = new Set((
   'player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc ' +
   'unit units entity actor creature foe mob minion fighter avatar teammate'
 ).split(' '));
-const SPATIAL_PREP = new Set('around over under above below behind near beside beneath underneath across onto on at in for'.split(' '));
+const SPATIAL_PREP = new Set('around over under above below behind near beside beneath underneath across onto on at in for between'.split(' '));
 const STYLE_PREP = new Set('to from into in'.split(' '));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
 
@@ -947,17 +965,30 @@ function hasActorFraming(all: readonly string[]): boolean {
 }
 
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
+// Quantity and dimension words that tune an effect's parameters rather than naming another subject.
+// Marked optional when another subject word is present so they never dilute ownFit or trigger misses.
+const AMOUNT_WORDS = new Set((
+  'lots lot plenty more less fewer few many extra tons heaps loads much bit little slight barely minimal abundant additional ' +
+  'higher lower stronger weaker heavier lighter thicker thinner longer shorter taller wider narrower deeper farther further faster slower'
+).split(' '));
+const DIM_WORDS = new Set('tall long short thick thin heavy high low subtle gentle massive large enormous colossal mini miniature compact rapid swift snappy brisk'.split(' '));
+const QUERY_NEG = /\b(?:no|without)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)(?:\s+or\s+(?:(?:an?|the)\s+)?([a-z0-9]+))?/gi;
 
 function sentence(p: Plan): Plan {
-  const excluded: string[] = [];
-  const positive = p.phrase.replace(/['’]s\b/g, '').replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word: string) => {
+  const excluded: string[] = [...(p.excluded ?? [])];
+  const base = p.phrase.replace(/['’]s\b/g, '').replace(QUERY_NEG, (_, a: string, b?: string) => {
+    excluded.push(a);
+    if (b) excluded.push(b);
+    return ' ';
+  });
+  const positive = base.replace(/\bnot\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/gi, (_, word: string) => {
     excluded.push(word);
     return ' ';
   });
   if (excluded.length) {
     p.all = words(positive);
     p.tokens = p.tokens.filter(({ token }) => p.all.includes(token));
-    p.excluded = excluded.filter((w) => !p.all.includes(w));
+    p.excluded = [...new Set(excluded)].filter((w) => !p.all.includes(w));
   }
   // A comma list ending in "or" asks for a single idea. Share one token's best
   // posting, rather than rewarding an effect once for each alternative it names.
@@ -979,7 +1010,7 @@ function sentence(p: Plan): Plan {
     if (!t.alternatives && (framing(w) || introductions.has(w) || w === 'plus')) t.optional = true;
   }
   if (p.tokens.every((t) => t.optional)) {
-    const subject = p.tokens.find((t) => scene(t.token));
+    const subject = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0];
     if (subject) delete subject.optional;
   }
   for (const t of p.tokens) if (!t.optional) {
@@ -1007,14 +1038,29 @@ function clausePlan(query: string, themes: readonly string[] = []): Plan {
 
 function queryPlan(query: string, themes: readonly string[], prose: boolean): Plan {
   const phrase = phraseOf(query);
-  const all = words(prose ? phrase.replace(/['’]s\b/g, '') : phrase);
-  const themeSet = new Set(themes);
   const cjk = [...new Set(phrase.match(CJK_RUN) ?? [])];
+  const excluded: string[] = [];
+  let positivePhrase = phrase;
+  if (!cjk.length) {
+    const foundExcluded: string[] = [];
+    const stripped = phrase.replace(QUERY_NEG, (_, a: string, b?: string) => {
+      foundExcluded.push(a);
+      if (b) foundExcluded.push(b);
+      return ' ';
+    });
+    if (foundExcluded.length && words(stripped).some((w) => !STOP_WORDS.has(w))) {
+      positivePhrase = phraseOf(stripped);
+      excluded.push(...foundExcluded);
+    }
+  }
+  const all = words(prose ? positivePhrase.replace(/['’]s\b/g, '') : positivePhrase);
+  const themeSet = new Set(themes);
   const events = cjk.length ? undefined : eventsSaid(all);
   const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) ||
     (!!events && LOOK_WORDS.has(w));
+  const isMod = (w: string): boolean => (AMOUNT_WORDS.has(w) || DIM_WORDS.has(w)) && !events?.said.includes(w);
   const latin = [...new Set(all)];
-  const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
+  const hasSubject = latin.some((w) => !isStyle(w) && !manner(w) && !isMod(w));
   const search = (w: string) => !isStyle(w) && !(hasSubject && manner(w));
   // Drop prepositions that only introduced a stripped style word ("screen fade to black" -> core "screen fade").
   const dangling = new Set<number>();
@@ -1029,13 +1075,25 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const active = all.filter((w, i) => !dangling.has(i) && search(w));
   const subject = active.length > 0 ? [...new Set(active)] : latin.filter(search);
   const terms = subject.length > 0 || cjk.length > 0 ? [...subject, ...cjk] : latin;
-  const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
-  const kept = all.filter((w, i) => !dangling.has(i) && (search(w) || STOP_WORDS.has(w)));
+  const tokens: Plan['tokens'] = terms.map((token) => ({
+    token, alts: altsOf(token), ...(hasSubject && isMod(token) ? { optional: true } : {}),
+  }));
+  const kept: string[] = [];
+  for (let i = 0; i < all.length; i++) {
+    const w = all[i]!;
+    if (dangling.has(i) || (hasSubject && isMod(w))) continue;
+    if (search(w)) kept.push(w);
+    else if (STOP_WORDS.has(w) && kept.length > 0 && !STOP_WORDS.has(kept.at(-1)!)) kept.push(w);
+  }
   while (kept.length > 1 && STOP_WORDS.has(kept[0]!)) kept.shift();
   while (kept.length > 1 && STOP_WORDS.has(kept.at(-1)!)) kept.pop();
   const coreText = kept.join(' ');
   const core = cjk.length === 0 && coreText.length > 0 && coreText !== phrase ? coreText : undefined;
-  const p = { phrase, all, tokens, ...(core ? { core } : {}), ...(events ? { events } : {}) };
+  const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
+  const p: Plan = {
+    phrase, all, tokens, ...(core ? { core } : {}), ...(events ? { events } : {}),
+    ...(cleanExcluded.length ? { excluded: cleanExcluded } : {}),
+  };
   return prose && !cjk.length ? sentence(p) : p;
 }
 
@@ -1466,9 +1524,20 @@ function searchPlans(query: string, standard: Plan, lang: string | undefined, de
 
 const exactKey = (p: Plan, phrase = p.phrase): string => `${p.gloss ? '' : p.ns ?? ''}=${phrase}`;
 
+/** Singular exact-phrase probe when a single-subject English query is plural ("flames", "tall flames"). */
+function singularCore(p: Plan): string {
+  if (p.ns || subjectCount(p) !== 1) return '';
+  const single = p.core ?? p.phrase;
+  if (!single || single.includes(' ')) return '';
+  const s = stem(single);
+  return s !== single ? s : '';
+}
+
 /** Every key a plan reads (prefix scans aside): what a split index must fetch the buckets of. */
 export function keysOf(p: Plan): string[] {
   const keys = new Set<string>([exactKey(p), ...(p.core ? [exactKey(p, p.core)] : [])]);
+  const singular = singularCore(p);
+  if (singular) keys.add(exactKey(p, singular));
   for (const phrase of p.phrases ?? []) keys.add('=' + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
@@ -1513,7 +1582,7 @@ export function score(p: Plan, lookup: Lookup, effects = Infinity, priors: Prior
 // Retain the per-token winners just until we have explained the returned matches.
 interface Ranking {
   top: Scored[]; hits: Map<number, number>[];
-  titles?: { candidates: Scored[]; apply: (rows: EffectEntry[]) => void };
+  titles?: { candidates: Scored[]; apply: (rows: EffectEntry[], elements?: readonly string[]) => void };
 }
 const subjectCount = (p: Plan): number => p.tokens.filter((t) => !t.optional).length || p.tokens.length;
 
@@ -1598,7 +1667,7 @@ const ACTION_KINDS: Readonly<Record<string, readonly string[]>> = {
   shockwave: ['explosion', 'impact', 'energy'],
   lightning: ['lightning'], thunder: ['lightning'],
   summon: ['summon', 'arcane', 'portal'], spawn: ['spawn', 'portal', 'summon'],
-  muzzle: ['muzzle'], footstep: ['footstep'], jump: ['jump'],
+  muzzle: ['muzzle'], footstep: ['footstep'], jump: ['jump'], flame: ['fire'], flames: ['fire'],
 };
 const SCENERY_CATS = new Set(['ambient', 'ui', 'light', 'shadow']);
 const SCENERY_QUERY = new Set(['ambient', 'atmosphere', 'background', 'ui', 'hud', 'bar', 'gauge', 'meter', 'button', 'icon', 'menu', 'light', 'spotlight', 'lamp', 'shadow', 'silhouette']);
@@ -1614,10 +1683,11 @@ const ATTACK_QUERY = new Set([
 ]);
 const HOSTILE_CATS = new Set(['death', 'debuff', 'poison', 'explosion', 'destruction', 'slash', 'impact']);
 
-function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortlist: Scored[], rows: EffectEntry[], prior: Map<number, number>, priors: Priors, hasExact: boolean) {
+function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortlist: Scored[], rows: EffectEntry[], prior: Map<number, number>, priors: Priors, hasExact: boolean, elements: readonly string[] = []) {
   const reqTokens = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => !t.optional);
   const reqStems = new Set(reqTokens.flatMap(({ t }) => (t.alternatives ?? [t.token]).map(stem)));
   const ownAll = p.all;
+  const said = ` ${ownAll.join(' ')} `;
   const ctxAll = p.context ?? ownAll;
   const wantsHeal = ownAll.some((w) => HEAL_QUERY.has(w) || HEAL_QUERY.has(stem(w))) ||
     !!p.events?.events.some((e) => e === 'heal' || e === 'respawn' || e === 'debuff.clear') ||
@@ -1628,6 +1698,16 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
   const requestedKinds = reqTokens
     .map(({ t, i }) => ({ index: i, token: t.token, cats: own(ACTION_KINDS, t.token) ?? own(ACTION_KINDS, stem(t.token)) }))
     .filter((k): k is { index: number; token: string; cats: readonly string[] } => !!k.cats);
+  const elementTokens = elements.length
+    ? reqTokens.filter(({ t }) => {
+      const w = t.token;
+      if (w === 'fire') {
+        const at = ownAll.indexOf('fire');
+        if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? '') || ownAll[at + 1] === 'rate')) return false;
+      }
+      return elements.includes(own(ELEMENT_ALIASES, w) ?? w);
+    })
+    : [];
 
   shortlist.forEach((s, i) => {
     const e = rows[i];
@@ -1656,6 +1736,30 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
       return;
     }
 
+    // Elemental credit: an elemental effect natively accepts any requested element word via options.element, so
+    // an element word it does not repeat in its find phrases should raise it rather than dilute p below WEAK_P.
+    if (!s.exact && subjects >= 2 && e.elemental && elementTokens.length > 0) {
+      const missingEl = elementTokens.filter(({ i: idx }) => !hits[idx]?.has(s.ord));
+      const hasStrongSubject = reqTokens.some(({ i: idx }) => !elementTokens.some((et) => et.i === idx) && (hits[idx]?.get(s.ord) ?? 0) >= 8);
+      if (missingEl.length > 0 && hasStrongSubject) {
+        s.score += missingEl.length * 8;
+        s.matched += missingEl.length;
+        const newFit = ownFit(s.score, subjects);
+        const q = prior.get(s.ord) ?? e.q;
+        if (!p.phrases) {
+          s.pq = priors.own * newFit ** 2 * q;
+          s.order = s.pq;
+        } else if (s.sentenceP !== undefined) {
+          const boostP = priors.own * newFit ** 2;
+          if (boostP > s.sentenceP) {
+            s.sentenceP = boostP;
+            s.pq = boostP * q;
+            s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
+          }
+        }
+      }
+    }
+
     // Requested kind/action priority: demote effects that miss the requested gameplay kind (non-sentence queries)
     // or come from unrelated scenery/HUD categories, without inflating plain effects above curated links.
     if (requestedKinds.length > 0 && (!s.exact || subjects === 1)) {
@@ -1681,11 +1785,26 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
     // Full-title precision on short (2-3 subject) non-exact queries: when every word of an effect's title is
     // requested and it covers all subject tokens, normalize quality distortion so the canonical subject
     // ("Explosion", "Shockwave", "Fade") beats specialized approved variants ("Chain explosion", "Thunderclap").
+    let gotTitleBoost = false;
     if (!p.phrases && !hasExact && subjects >= 2 && subjects <= 3 && !s.exact && s.matched >= subjects && tWords.length > 0) {
       const tStems = tWords.map(stem);
       if (tStems.every((w) => reqStems.has(w)) && (tStems.length >= 2 || !materialId(tStems[0]!))) {
         const q = prior.get(s.ord) ?? e.q;
         s.order *= Math.min(3, 1.35 / Math.max(0.4, q));
+        gotTitleBoost = true;
+      }
+    }
+    // Complete effect + named-variant match: normalize quality distortion so an effect whose own variant covers
+    // the query (e.g. ui.waypoint#quest, ui.target-lock#missile) beats higher-q partial misses.
+    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && s.matched >= subjects && e.variants.length > 0) {
+      const tSet = new Set(tWords.map(stem));
+      const matchedVariant = e.variants.some((v) => {
+        const parts = words(String(v).replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
+        return parts.length > 0 && said.includes(` ${parts.join(' ')} `) && parts.some((w) => !tSet.has(stem(w)));
+      });
+      if (matchedVariant) {
+        const q = prior.get(s.ord) ?? e.q;
+        s.order *= Math.min(2.2, 1.15 / Math.max(0.4, q));
       }
     }
   });
@@ -1747,21 +1866,29 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     }
   }
   const declared = p.events && answering(p.events.events, lookup, effects);
+  // Track joint subject + param/variant matches: when an effect already matches a query subject strongly
+  // (id, title or find phrase), words naming its own params or variants raise it instead of weakening fit.
+  const strong = new Set<number>();
+  const paramHits = new Map<number, number>();
+  const aboutHits = new Map<number, number>();
   for (const { token, alts, optional } of p.tokens) {
     const a = new Map<number, number>();
     const b = new Map<number, number>();
     const s = new Map<number, number>();
+    const direct = new Map<number, number>();
     const into = (m: Map<number, number>, ord: number, v: number): void => { if (v > (m.get(ord) ?? 0)) m.set(ord, v); };
     for (const alt of alts) {
       const target = alt.group === 'a' ? a : alt.group === 'b' ? b : s;
+      const isDirect = alt.group === 'a' && !alt.prefix && alt.factor === 1 && alt.value === undefined;
       const keys = alt.prefix ? [...(lookup.prefixes?.(alt.key) ?? [])].filter((k) => k !== alt.key) : [alt.key];
       for (const key of keys) {
         const list = lookup.get(key);
         if (!list) continue;
         for (let i = 0; i + 1 < list.length; i += 2) {
           const ord = list[i] as number;
-          into(target, ord, alt.value ?? note(ord, list[i + 1] as number) * alt.factor);
-          if (alt.value !== undefined) note(ord, list[i + 1] as number);
+          const raw = note(ord, list[i + 1] as number);
+          into(target, ord, alt.value ?? raw * alt.factor);
+          if (isDirect && ord < effects) into(direct, ord, raw);
         }
       }
     }
@@ -1782,12 +1909,21 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
       }
       matched.set(ord, (matched.get(ord) ?? 0) + 1);
       total.set(ord, (total.get(ord) ?? 0) + v);
+      if (ord < effects) {
+        if (v >= 7) strong.add(ord);
+        const raw = direct.get(ord);
+        if (raw === 5 && v === 5) paramHits.set(ord, (paramHits.get(ord) ?? 0) + 1);
+        else if (raw === 3 && v === 3) aboutHits.set(ord, (aboutHits.get(ord) ?? 0) + 1);
+      }
     }
   }
   // The whole query is this one's id, title, find phrase or link keyword: it matches every word as a title word
   // would, even where a common word's list was capped, and gains the phrase's weight.
   const literal = lookup.get(exactKey(p)) ?? [];
-  const exact = [...literal, ...(p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : [])];
+  const coreExact = p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : [];
+  const singular = singularCore(p);
+  const singularExact = singular ? lookup.get(exactKey(p, singular)) ?? [] : [];
+  const exact = [...literal, ...coreExact, ...singularExact];
   const whole = new Map<number, number>();
   for (let i = 0; i + 1 < exact.length; i += 2) {
     const ord = exact[i] as number;
@@ -1803,12 +1939,18 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
   }
   const out: Scored[] = [];
   for (const [ord, m] of matched) {
-    const sc = total.get(ord) ?? 0;
+    let sc = total.get(ord) ?? 0;
     const q = prior.get(ord) ?? 1;
     // A link counts at the share of its title the query named and the share of the query it answered.
     // (a word of its context, such as the idea's family, answers less than a word of its title).
     // A link judged for other words than these counts at most at NEAR_LINK of its p.
     if (excluded.has(ord) && !whole.has(ord)) continue;
+    if (ord < effects && !whole.has(ord) && subjects >= 2 && strong.has(ord)) {
+      const ph = paramHits.get(ord) ?? 0;
+      const ah = aboutHits.get(ord) ?? 0;
+      if (ph > 0) sc += ph * 3;
+      if (ah > 0) sc += ah * (ph > 0 ? 4 : 3);
+    }
     const fit = ownFit(sc, subjects);
     const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * fit;
     const pq = ord < effects ? priors.own * fit ** 2 * q : q * share;
@@ -1824,8 +1966,8 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     if (!effectsOnly.length) return { hits, top: out };
     const byRawScore = [...effectsOnly].sort((a, b) => b.score - a.score || byScore(a, b));
     const shortlist = [...new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20)])];
-    return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
-      refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact);
+    return { hits, top: out, titles: { candidates: shortlist, apply(rows, elements) {
+      refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements);
       out.sort(byScore);
     } } };
   }
@@ -1846,11 +1988,11 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
   for (const s of candidates) consider(s);
   out.sort(byScore);
   const shortlist = [...new Set([...ordinary, ...out.slice(0, 12).filter((s) => s.ord < effects)])];
-  return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
+  return { hits, top: out, titles: { candidates: shortlist, apply(rows, elements) {
     shortlist.forEach((s, i) => {
       if (!s.exact) consider(s, evidence.titleFit(rows[i]!.title));
     });
-    refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact);
+    refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements);
     out.sort(byScore);
   } } };
 }
@@ -1886,6 +2028,9 @@ export function nearestKind(p: Plan, kinds: readonly KindEntry[]): Near | null {
 
 // ---------------------------------------------------------------- styles from words
 
+// Phrases where "fire" means shooting a weapon rather than the fire element ("rapid fire", "gun fire", "muzzle fire").
+const GUNFIRE_BEFORE = new Set('rapid gun friendly muzzle rifle turret shotgun burst auto suppressing open return cross cease pistol'.split(' '));
+
 /**
  * The play options a query's words ask for on one effect: colours ('red', 'gold'), an art style ('pixel', 'cartoon'),
  * size, motion, strength, density, an element when the effect takes one ('icy', 'poison') and one of its variants named in full ('emerald plasma').
@@ -1898,11 +2043,24 @@ export function styleFromWords(all: readonly string[], effect: Pick<EffectEntry,
   if (palette.length > 0) style.colors = palette;
   const theme = all.map((w) => own(THEME_ALIASES, w) ?? w).find((w) => themes.includes(w));
   if (theme) style.theme = theme;
-  const element = all.map((w) => own(ELEMENT_ALIASES, w) ?? w).find((w) => elements.includes(w));
+  const element = all
+    .filter((w, i) => !(w === 'fire' && (GUNFIRE_BEFORE.has(all[i - 1] ?? '') || all[i + 1] === 'rate')))
+    .map((w) => own(ELEMENT_ALIASES, w) ?? w)
+    .find((w) => elements.includes(w));
   if (effect.elemental && element) style.element = element;
   const said = ` ${all.join(' ')} `;
-  const variant = effect.variants.find((name) => said.includes(` ${words(String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2')).join(' ')} `));
-  if (variant) style.variant = variant;
+  // Prefer the most specific variant when more than one matches: a subject/look variant over a manner word
+  // already handled by speed/scale/intensity ("quick whiteout" -> whiteout), multi-word over single, longer over shorter.
+  let bestVariant: string | undefined;
+  let bestRank = -1;
+  for (const name of effect.variants) {
+    const parts = words(String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
+    if (!parts.length || !said.includes(` ${parts.join(' ')} `)) continue;
+    const isManner = parts.length === 1 && manner(parts[0]!);
+    const rank = (isManner ? 0 : 1000) + parts.length * 100 + name.length;
+    if (rank > bestRank) { bestVariant = name; bestRank = rank; }
+  }
+  if (bestVariant) style.variant = bestVariant;
   return style;
 }
 
@@ -2511,7 +2669,7 @@ function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, sta
   const routes = o.input?.phrases?.routes;
   const check = lang === undefined ? languageCheck(query, standard, use, themes, elements, !!routes) : undefined;
   const results = (p: Plan, ranking: Ranking): Match[] => {
-    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]!));
+    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]!), elements);
     const { out, full, add } = answers(standard.all, o, index.fit, orders);
     const matchAt = (s: AnswerScore): BuiltMatch => {
       const link = s.ord >= n ? index.links[s.ord - n] : undefined;
@@ -2525,7 +2683,7 @@ function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, sta
     }
     const replayed = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
     if (replayed) {
-      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]!));
+      for (const t of replayed.titles) t.apply(t.candidates.map((s) => index.effects[s.ord]!), elements);
     }
     const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
@@ -2990,7 +3148,7 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, st
   const choices: Candidate[] = [];
   const fit = o.profile ? await readFit(store) : undefined;
   const results = async (p: Plan, ranking: Ranking): Promise<Match[]> => {
-    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))));
+    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))), m.elements);
     const { hits } = ranking;
     const replay = replayPlans(p, ranking, standard, m.themes, m.elements);
     if (replay) {
@@ -3009,7 +3167,7 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, st
     }
     const replayed = replay?.score(lookup, m.effects, m.priors);
     if (replayed?.titles.length) {
-      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))))));
+      await Promise.all(replayed.titles.map(async (t) => t.apply(await Promise.all(t.candidates.map((s) => effectAt(s.ord))), m.elements)));
     }
     const groups = replayed?.groups();
     const top = groups?.[0] ?? ranking.top;
@@ -3161,19 +3319,19 @@ const safeJsString = (s: string): string =>
 const safeJson = (v: unknown): string =>
   JSON.stringify(v).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 
-const optionCode = (options: PlainStyle, three: boolean): string[] => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (
+const optionCode = (options: PlainStyle, three: boolean, ns = 'OpenVFX.'): string[] => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (
   (k === 'theme' || k === 'element') && typeof v === 'string'
-  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${safeJsString(v)}')`
+  ? `${k}: ${ns}${k === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${safeJsString(v)}')`
   : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`));
 
 /**
  * The line of code that plays a match with everything inline (no index needed at run time): what `vfx.mjs find
  * --code` and the docs print. A pair plays as one combination through fx.compose. With a profile include the
  * setup too: the profile belongs on the host, not the play. Supply canvas, x and y, and use a fresh player name.
- * For three.js supply scene, camera, THREE, mountThree, neon, EFFECTS, x, y and z; install ALL_THEMES/ELEMENTS as needed.
+ * For three.js supply scene, camera, THREE, OpenVFX (or pass `ns = ''` with imported ALL_THEMES/ELEMENTS), x, y and z.
  * `setup` replaces that mount text with the caller's own statements, which must define `fx`; '' gives the play alone.
  */
-export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas', setup?: string): string {
+export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas', setup?: string, ns = 'OpenVFX.'): string {
   const three = host === 'three';
   const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
     : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
@@ -3192,9 +3350,9 @@ export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'ta
       const after = match.chain && s.after !== undefined && s.after !== 'end' ? [`after: ${safeJson(s.after)}`] : [];
       const anchor = three && !match.chain && s.q && s.placement !== 'screen'
         ? [s.at === 'target' ? 'x: x + 3' : 'x', s.placement === 'floor' ? 'y: 0' : 'y', 'z'] : [];
-      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three), ...after].join(', ')} }`;
+      return `{ ${[`effect: '${safeJsString(s.effect)}'`, ...anchor, ...optionCode(s.options, three, ns), ...after].join(', ')} }`;
     });
     return `${before}${fx}.${match.chain ? 'sequence' : 'compose'}([${steps.join(', ')}], { ${place.join(', ')} });`;
   }
-  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
+  return `${before}${fx}.play('${safeJsString(match.effect)}', { ${[...place, ...optionCode(match.options, three, ns)].join(', ')} });`;
 }

@@ -1,12 +1,13 @@
 import { at, clamp01, TAU } from './curve.ts';
 import type { ShapeItem, Standing, Styled } from './frame.ts';
 import type { Run } from './layers.ts';
-import { MESH_VERTICES, meshGeometry } from './mesh-geometry.ts';
-import type { SolidSpec } from './mesh-solids.ts';
+import { MESH_VERTICES } from './mesh-geometry.ts';
+import { solidVertexCount, type SolidSpec } from './mesh-solids.ts';
 import type { MeshKind } from './mesh-geometry.ts';
 import { addOf, bounced, FLIGHT, placed } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash01 } from './rng.ts';
+import { SLIM_2D } from './target.ts';
 import type { Curve, LayerTiming, Look, PostSpec, Rgb, Role, Vec3 } from './types.ts';
 
 /** Ground-local axes (default): right, away, height. With `space: 'view'`: right, up, toward viewer. Sizes are radii (height for pillars and spikes). */
@@ -63,7 +64,7 @@ export interface MeshItem extends Styled, Standing {
 
 export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) {
   const kind = spec.geometry;
-  const vertices = typeof kind === 'string' ? MESH_VERTICES[kind] : meshGeometry(kind).length / 6;
+  const vertices = typeof kind === 'string' ? MESH_VERTICES[kind] : solidVertexCount(kind);
   const flying = kind === 'shards' || kind === 'chunks';
   const amount = (spec.count ?? 1) * density * m.density;
   const count = amount > 0 ? Math.min(4096, Math.max(1, Math.round(amount))) : 0;
@@ -77,7 +78,7 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
     if (!count || !(size > 0) || !(alpha > 0.003) || erode >= 1) return;
     const [ox, oy, oz] = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0, 0]);
     // Flat hosts: elevate ground meshes 30 degrees. Keep view meshes un-squashed and upright in 3D.
-    const flat = run.view.groundN[2] === 1 && run.view.normal[2] === 1;
+    const flat = SLIM_2D || (run.view.groundN[2] === 1 && run.view.normal[2] === 1);
     const pl = placed(run, ground, true, m, !ground && !flat);
     const silhouette = typeof kind !== 'string' && (flat || !!run.frame.flatSolids);
     const sign = run.view.up[1];

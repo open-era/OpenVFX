@@ -257,7 +257,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(disc, {
     name: 'impact', at: OPEN, pos: tip3, facing: 'camera', size: (u) => impactR * 1.42 * hitPulse(u),
     color: contact, color2: 'core', glow: soft ? 0.9 : 0.2,
-    p: { radius: 0.54, bloom: soft ? 0.95 : 0 },
+    p: { radius: 0.54, hole: -0.2, bloom: soft ? 0.95 : 0 },
     close: { size: orbClose },
   });
   fx.ribbon({
@@ -330,6 +330,7 @@ export default defineEffect({
   title: 'Laser beam',
   category: 'beam',
   kind: 'lightcast',
+  objects: [],
   use: 'A continuous beam fired from a gun, turret or hand to a live aim point; place it at the emitter, aim with handle.aim() and call stop() when firing ends.',
   find: {
     en: ['laser', 'laser beam', 'beam', 'ray', 'continuous beam', 'laser gun', 'energy beam', 'cutting beam', 'laser sight'],
@@ -341,9 +342,8 @@ export default defineEffect({
   release: RELEASE,
   attack: 0,
   extent: 3.7,
-  // At full range the contact is 7.5 from centre. The rotating flare, at
-  // maximum width, impact scale and flicker together, needs another 8 units.
-  extentMax: 15.5,
+  // At full range the contact is 7.5 from centre; impact flare and sparks reach ~9.3 at combined extremes.
+  extentMax: 12.2,
   center: [2.5, 0],
   elemental: true,
   params: {

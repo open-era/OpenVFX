@@ -79,7 +79,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // Rolling ring of billowing gas puffs that expand outward low and disperse into fading wisps.
+  // Rolling ring of billowing gas puffs that expand outward low in 3D and disperse into fading wisps.
   fx.sprites({
     name: 'gas',
     sprite: 'puff',
@@ -88,6 +88,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: calm ? 0.16 : 0.08,
     life: [0.72, 1.66],
     from: { shape: 'ring', r: 0.36 * R, at: [0, -0.06] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (0.4 + 1.1 * p.u),
     speed: calm ? [1.0 * R, 2.0 * R] : [2.0 * R, 4.0 * R],
     gravity: -0.35,
     drag: 2.5,
@@ -162,6 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: calm ? 0.07 : 0.025,
       life: [0.28, 0.5],
       from: { shape: 'ring', r: 0.3 * R },
+      depthOffset: (p) => Math.sin(p.r[3] * TAU) * (0.35 * R + 1.6 * throwK * p.u),
       speed: calm ? [2.2 * throwK, 4.0 * throwK] : [5.0 * throwK, 8.6 * throwK],
       gravity: calm ? 4.5 : 8.8,
       drag: 2.8,
@@ -183,6 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: calm ? 0.08 : 0.03,
       life: [0.25, 0.46],
       from: { shape: 'ring', r: 0.32 * R },
+      depthOffset: (p) => Math.sin(p.r[3] * TAU) * (0.35 * R + 1.45 * throwK * p.u),
       speed: calm ? [1.8 * throwK, 3.4 * throwK] : [4.2 * throwK, 7.4 * throwK],
       gravity: calm ? 4.2 : 8.0,
       drag: 3.0,
@@ -207,6 +210,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.92,
       life: [0.42, 0.82],
       from: { shape: 'disc', r: 1.05 * R, at: [0, -0.06] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.9 * R,
       dir: UP,
       spread: 0.42,
       speed: calm ? [0.22, 0.5] : [0.34, 0.82],
@@ -232,6 +236,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.82,
       life: [0.55, 0.96],
       from: { shape: 'disc', r: 1.15 * R, at: [0, 0.04] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 2.0 * R,
       dir: UP,
       spread: 1.5,
       speed: calm ? [0.18, 0.55] : [0.28, 0.92],
@@ -272,9 +277,11 @@ export default defineEffect({
   id: 'poison.toxic-burst',
   title: 'Toxic burst',
   category: 'poison',
-  use: 'A gas bomb, rotten creature or spore sac bursts: a wet pop flings droplets outward and rolls a low ring of toxic gas into a fading haze with drifting bubbles and motes.',
+  kind: 'vapour',
+  objects: [],
+  use: 'A gas bomb, alchemy potion, rotten creature or spore sac bursts: a wet pop flings droplets outward and rolls a low ring of toxic gas into a fading haze with drifting bubbles and motes.',
   find: {
-    en: ['toxic burst', 'poison burst', 'gas bomb', 'spore sac', 'acid pop', 'venom splash', 'toxic gas', 'noxious cloud'],
+    en: ['toxic burst', 'poison burst', 'alchemy potion splash', 'potion splash explosion', 'gas bomb', 'spore sac', 'acid pop', 'venom splash', 'toxic gas', 'noxious cloud'],
     zh: ['毒爆', '毒气弹', '孢子爆裂', '酸液飞溅', '毒雾爆发', '剧毒破裂'],
   },
   events: ['explode.small'],
@@ -362,6 +369,13 @@ export default defineEffect({
       params: { radius: 0.85, droplets: 48, throw: 1.2, splash: 1.55, gas: 8, haze: 0.45, motes: 6 },
       speed: 1.25,
       pitch: 1.2,
+    },
+    potion: {
+      about: 'An alchemy potion splash explosion: bright emerald-turquoise vial shatter flinging droplets wide into a bubbling sparkling mist.',
+      colors: ['#26ffb8', '#0a8a78', '#f5ff7a'],
+      params: { radius: 1.25, droplets: 46, throw: 1.32, splash: 1.45, gas: 16, haze: 0.85, bubbles: 30, motes: 32 },
+      speed: 1.15,
+      pitch: 1.25,
     },
     miasma: {
       about: 'A quiet creeping gas leak: slow pale-jade vapour with drifting motes and no wet pop crown or droplets.',

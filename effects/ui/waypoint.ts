@@ -177,6 +177,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'motes', at: OPEN, sprite: 'mote', rate: moteRate, life: [0.65, 1.0],
     from: { shape: 'ring', r: R * 0.58, at: [0, 0.04] },
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * 0.65,
     dir: UP, spread: 0.16, speed: [0.22 * riseScale, 0.42 * riseScale],
     gravity: -1.65 * riseScale, drag: 0.35,
     wobble: calm ? undefined : { amp: 0.04, freq: 1.5 },
@@ -203,6 +204,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.min(10, Math.max(4, Math.round(fx.p.motes * 0.6))) * fx.intensity,
       emit: 0.08, life: [0.18, 0.26],
       from: { shape: 'ring', r: R * 0.6, at: [0, 0.15] },
+      depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * 0.65,
       dir: UP, spread: 0.35, speed: [1.4 * riseScale, 2.4 * riseScale],
       gravity: -1.8 * riseScale, drag: 1.2,
       size: [0.055, 0.09], sizeOver: keys([0, 1], [0.65, 0.85], [1, 0]),
@@ -220,9 +222,11 @@ export default defineEffect({
   id: 'ui.waypoint',
   title: 'Waypoint marker',
   category: 'ui',
+  kind: 'rings',
+  objects: ['marker'],
   use: 'Marks where the player should go next with a floating downward-pointing diamond over a pulsing floor ring and a thin column of light; place it at the destination spot on the ground and pass a distance string as text if desired.',
   find: {
-    en: ['waypoint', 'objective marker', 'destination', 'quest marker', 'nav marker', 'goal indicator', 'arrow marker', 'navigation'],
+    en: ['waypoint', 'quest waypoint beacon', 'quest waypoint', 'waypoint beacon', 'objective marker', 'destination', 'quest marker', 'nav marker', 'goal indicator', 'arrow marker', 'navigation'],
     zh: ['路径点', '目标标记', '任务指引', '导航标记', '目的地指示', '路标'],
   },
   events: ['objective'],

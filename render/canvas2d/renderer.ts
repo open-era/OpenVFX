@@ -7,13 +7,25 @@ import { Frame, PICTURE_MARK, reducedLights } from '../../core/frame.ts';
 import type { ClipArea, DrawItem, LightItem, ShapeItem } from '../../core/frame.ts';
 import { MARK_FLOATS, pictureSize, RIBBON_FLOATS } from '../../core/glsl.ts';
 import { MARK_SHAPES } from '../../core/types.ts';
-import type { Picture, VfxOptions } from '../../core/types.ts';
+import type { Picture, ShapeDef, VfxOptions } from '../../core/types.ts';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = 2 * Math.PI;
 const unit = (x: number) => Math.max(0, Math.min(1, x));
+const paramKeysCache = new WeakMap<ShapeDef, readonly string[]>();
+const paramKeys = (def: ShapeDef): readonly string[] => {
+  let keys = paramKeysCache.get(def);
+  if (!keys) {
+    keys = Object.keys(def.params);
+    paramKeysCache.set(def, keys);
+  }
+  return keys;
+};
 function colour(c: ArrayLike<number>, i = 0, alpha = 1): string {
   return `rgba(${Math.round(255 * c[i]!)},${Math.round(255 * c[i + 1]!)},${Math.round(255 * c[i + 2]!)},${unit(alpha)})`;
+}
+function rgba(r: number, g: number, b: number, alpha = 1): string {
+  return `rgba(${Math.round(255 * r)},${Math.round(255 * g)},${Math.round(255 * b)},${unit(alpha)})`;
 }
 function context(canvas = document.createElement('canvas')): Ctx {
   const ctx = canvas.getContext('2d');
@@ -47,16 +59,35 @@ function paint(ctx: Ctx, outline: number, ink: string): void {
 }
 
 /** Marks are in a unit square, with the same right and up vectors the player supplied to WebGL. */
-function mark(ctx: Ctx, m: Float32Array, i: number, ink: string, shade: typeof colour): void {
+function mark(
+  ctx: Ctx,
+  m: Float32Array,
+  i: number,
+  ink: string,
+  shade: typeof colour,
+  gradients: Map<string, CanvasGradient> | null,
+): void {
   const r = 0.86;
   const name = MARK_SHAPES[m[i + 3]!];
   ctx.beginPath();
   switch (name) {
     case 'glow': {
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, shade(m, i + 12));
-      g.addColorStop(0.5, shade(m, i + 12, 0.25));
-      g.addColorStop(1, shade(m, i + 12, 0));
+      let g: CanvasGradient | undefined;
+      let key = '';
+      if (gradients) {
+        key = `g|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}`;
+        g = gradients.get(key);
+      }
+      if (!g) {
+        g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, shade(m, i + 12));
+        g.addColorStop(0.5, shade(m, i + 12, 0.25));
+        g.addColorStop(1, shade(m, i + 12, 0));
+        if (gradients) {
+          if (gradients.size >= 64) gradients.delete(gradients.keys().next().value!);
+          gradients.set(key, g);
+        }
+      }
       ctx.fillStyle = g;
       ctx.fillRect(-1, -1, 2, 2);
       return;
@@ -92,9 +123,21 @@ function mark(ctx: Ctx, m: Float32Array, i: number, ink: string, shade: typeof c
     case 'disc': {
       const soft = unit(m[i + 7]!);
       if (soft > 0) {
-        const g = ctx.createRadialGradient(0, 0, r * (1 - soft), 0, 0, r);
-        g.addColorStop(0, shade(m, i + 12));
-        g.addColorStop(1, shade(m, i + 12, 0));
+        let g: CanvasGradient | undefined;
+        let key = '';
+        if (gradients) {
+          key = `d|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}|${Math.round(soft * 255)}`;
+          g = gradients.get(key);
+        }
+        if (!g) {
+          g = ctx.createRadialGradient(0, 0, r * (1 - soft), 0, 0, r);
+          g.addColorStop(0, shade(m, i + 12));
+          g.addColorStop(1, shade(m, i + 12, 0));
+          if (gradients) {
+            if (gradients.size >= 64) gradients.delete(gradients.keys().next().value!);
+            gradients.set(key, g);
+          }
+        }
         ctx.fillStyle = g;
       }
       circle(ctx, r);
@@ -110,7 +153,7 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
   const { x, y } = item.anchor
     ? ctx.getTransform().transformPoint({ x: item.anchor[0], y: item.anchor[1] })
     : { x: width / 2, y: height / 2 };
-  const keys = Object.keys(item.def.params);
+  const keys = paramKeys(item.def);
   const p = (key: string) => item.p[keys.indexOf(key)] ?? 0;
   const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
   ctx.resetTransform();
@@ -331,6 +374,9 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
   let tint: Ctx | undefined;
   let layer: Ctx | undefined;
   let alpha: Ctx | undefined;
+  const targetGradients = bloom ? null : new Map<string, CanvasGradient>();
+  let layerGradients: Map<string, CanvasGradient> | null = null;
+  const ribbonColor = new Float32Array(3);
 
   // For bloom, threshold each local paint in a second small draw instead of reading back the
   // composited effects image. Ordinary draws keep their original paint.
@@ -348,7 +394,7 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
   }
 
   let subset: Frame | undefined;
-  function drawItem(ctx: Ctx, frame: Frame, item: DrawItem): number {
+  function drawItem(ctx: Ctx, frame: Frame, item: DrawItem, view: DOMMatrix): number {
     if (bloom) coverage = 1;
     const ink = bloom ? 'transparent' : colour(item.art?.ink ?? frame.ink);
     const blend = (add: number) => item.blend ?? (add >= 0.5 ? 'lighter' : 'source-over');
@@ -358,57 +404,112 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
         fieldMarks(item, subset);
         subset.style = frame.style;
         subset.ink = frame.ink;
-        return drawItem(ctx, subset, { ...item, kind: 'marks', first: 0, count: subset.markCount });
+        return drawItem(ctx, subset, { ...item, kind: 'marks', first: 0, count: subset.markCount }, view);
       }
       case 'marks': {
         let calls = 0;
         const m = frame.marks;
-        for (let n = item.first; n < item.first + item.count; n++) {
+        const va = view.a, vb = view.b, vc = view.c, vd = view.d, ve = view.e, vf = view.f;
+        const gradients = bloom ? null : ctx === target ? targetGradients : (layerGradients ??= new Map());
+        let lastOp: GlobalCompositeOperation | '' = '';
+        let lastAlpha = -1;
+        let lastFill = '';
+        let lastR = -1, lastG = -1, lastB = -1;
+        const end = item.first + item.count;
+        for (let n = item.first; n < end; n++) {
           const i = n * MARK_FLOATS;
-          const image = m[i + 3] === PICTURE_MARK;
+          const shapeId = m[i + 3]!;
+          const image = shapeId === PICTURE_MARK;
           const sign = image ? -1 : 1;
-          ctx.save();
-          ctx.transform(m[i + 4]!, m[i + 5]!, sign * m[i + 8]!, sign * m[i + 9]!, m[i]!, m[i + 1]!);
-          opacity(ctx, m[i + 15]!);
-          ctx.globalCompositeOperation = blend(m[i + 16]!);
-          ctx.fillStyle = shade(m, i + 12);
+          const ma = m[i + 4]!, mb = m[i + 5]!;
+          const mc = sign * m[i + 8]!, md = sign * m[i + 9]!;
+          const me = m[i]!, mf = m[i + 1]!;
+          // Combine view * markMatrix directly instead of pushing/popping ctx.save()/restore() per particle.
+          ctx.setTransform(
+            va * ma + vc * mb, vb * ma + vd * mb,
+            va * mc + vc * md, vb * mc + vd * md,
+            va * me + vc * mf + ve, vb * me + vd * mf + vf,
+          );
+          const a = unit(m[i + 15]!);
+          if (bloom) coverage = a;
+          else if (a !== lastAlpha) { ctx.globalAlpha = a; lastAlpha = a; }
+          const op = blend(m[i + 16]!);
+          if (op !== lastOp) { ctx.globalCompositeOperation = op; lastOp = op; }
           if (image && item.tex) {
-            ctx.imageSmoothingEnabled = (item.art?.pixel ?? frame.style[0]) <= 0.5;
+            ctx.fillStyle = shade(m, i + 12);
+            lastFill = '';
+            const smooth = (item.art?.pixel ?? frame.style[0]) <= 0.5;
+            ctx.imageSmoothingEnabled = smooth;
             const size = item.tex.grid ? pictureSize(item.tex.image) : null;
             const pic = size ? canvasCell(item.tex, m[i + 7]!, size) : item.tex;
             const tinting = pic.matter || m[i + 11]! > 0.5;
+            let filtered = false;
             if (pixel) {
               // The tint is multiplied into the picture. Apply its coverage separately, or a
               // transparent tint would leave the original image at full brightness.
               if (tinting) {
                 ctx.fillStyle = `rgb(${pixel[0]},${pixel[1]},${pixel[2]})`;
                 ctx.globalAlpha = pixel[3]! / 255;
-              } else ctx.globalAlpha = coverage < 0.22 ? 0 : coverage * coverage;
-              if (typeof ctx.filter === 'string') ctx.filter = 'contrast(150%)';
+                lastAlpha = -1;
+              } else {
+                ctx.globalAlpha = coverage < 0.22 ? 0 : coverage * coverage;
+                lastAlpha = -1;
+              }
+              if (typeof ctx.filter === 'string') { ctx.filter = 'contrast(150%)'; filtered = true; }
             }
             const drawn = tinting
-              ? tinted(ctx, tint ??= context(), pic, ctx.fillStyle)
+              ? tinted(ctx, tint ??= context(), pic, ctx.fillStyle as string)
               : picture(ctx, pic, -1, -1, 2, 2);
+            if (filtered) ctx.filter = 'none';
             if (drawn) calls++;
           } else if (!image) {
-            mark(ctx, m, i, ink, shade);
+            // Skip fillStyle string formatting for radial-gradient marks (glow, soft disc/smoke) that set their own gradient.
+            const needsSolid = shapeId !== 1 && ((shapeId !== 0 && shapeId !== 8) || !(unit(m[i + 7]!) > 0));
+            if (needsSolid) {
+              if (bloom) {
+                const fill = shade(m, i + 12);
+                if (fill !== lastFill) { ctx.fillStyle = fill; lastFill = fill; }
+              } else {
+                const r = Math.round(255 * m[i + 12]!);
+                const g = Math.round(255 * m[i + 13]!);
+                const b = Math.round(255 * m[i + 14]!);
+                if (r !== lastR || g !== lastG || b !== lastB || lastFill === '') {
+                  lastR = r; lastG = g; lastB = b;
+                  lastFill = `rgba(${r},${g},${b},1)`;
+                  ctx.fillStyle = lastFill;
+                }
+              }
+            } else {
+              lastFill = '';
+            }
+            mark(ctx, m, i, ink, shade, gradients);
             calls++;
           }
-          ctx.restore();
         }
         return calls;
       }
       case 'ribbon': {
         const v = frame.verts;
         const stride = RIBBON_FLOATS;
+        const end = item.first + item.count;
+        let lastOp: GlobalCompositeOperation | '' = '';
         // Draw the player's triangle mesh in order. Use the mean vertex colour for each face.
-        for (let n = item.first; n + 2 < item.first + item.count; n += 3) {
+        for (let n = item.first; n + 2 < end; n += 3) {
           const i = n * stride;
           const j = i + stride;
           const k = j + stride;
-          const mean = (offset: number) => (v[i + offset]! + v[j + offset]! + v[k + offset]!) / 3;
-          ctx.globalCompositeOperation = blend(v[i + 3]!);
-          ctx.fillStyle = shade([mean(8), mean(9), mean(10)], 0, mean(11));
+          const op = blend(v[i + 3]!);
+          if (op !== lastOp) { ctx.globalCompositeOperation = op; lastOp = op; }
+          const mr = (v[i + 8]! + v[j + 8]! + v[k + 8]!) / 3;
+          const mg = (v[i + 9]! + v[j + 9]! + v[k + 9]!) / 3;
+          const mb = (v[i + 10]! + v[j + 10]! + v[k + 10]!) / 3;
+          const ma = (v[i + 11]! + v[j + 11]! + v[k + 11]!) / 3;
+          if (bloom) {
+            ribbonColor[0] = mr; ribbonColor[1] = mg; ribbonColor[2] = mb;
+            ctx.fillStyle = shade(ribbonColor, 0, ma);
+          } else {
+            ctx.fillStyle = rgba(mr, mg, mb, ma);
+          }
           ctx.beginPath();
           ctx.moveTo(v[i]!, v[i + 1]!);
           ctx.lineTo(v[j]!, v[j + 1]!);
@@ -417,9 +518,9 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
         }
         return Math.floor(item.count / 3);
       }
-      case 'volume': return drawItem(ctx, frame, item.sheet ?? item.fallback);
+      case 'volume': return drawItem(ctx, frame, item.sheet ?? item.fallback, view);
       case 'mesh': {
-        if (item.fallback) return drawItem(ctx, frame, { ...item.fallback, art: item.art, blend: item.blend });
+        if (item.fallback) return drawItem(ctx, frame, { ...item.fallback, art: item.art, blend: item.blend }, view);
         if (typeof item.geometry === 'string') return 0;
         const points = meshGeometry(item.geometry, true), t = item.instances;
         ctx.globalCompositeOperation = blend(item.add);
@@ -490,7 +591,7 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
           area(ctx, clip);
           ctx.clip('evenodd');
         }
-        calls += drawItem(ctx, frame, item);
+        calls += drawItem(ctx, frame, item, view);
         ctx.restore();
         if (clip && masked) {
           alpha ??= context();
@@ -509,6 +610,8 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
       return calls;
     },
     dispose() {
+      targetGradients?.clear();
+      layerGradients?.clear();
       for (const ctx of [target, layer, alpha, tint]) if (ctx) ctx.canvas.width = ctx.canvas.height = 0;
     },
   };

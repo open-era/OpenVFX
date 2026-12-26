@@ -13,8 +13,10 @@ const lum = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 interface Coin {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   floorY: number;
   born: number;
   life: number;
@@ -69,6 +71,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'burst',
+      space: 'ground',
       dur: 0.22,
       size: popSize,
       color: burstPrimary,
@@ -79,6 +82,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'burst',
+      space: 'ground',
       dur: 0.2,
       size: popSize,
       color: burstPrimary,
@@ -109,6 +113,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const fanSeed = fx.rand.next();
   fx.sim<ShowerState>({
     name: 'coins',
+    facing: 'upright',
     init: () => ({ coins: [], spawned: 0, total: -1 }),
     step: (s, dt, t, rng, io) => {
       if (s.total < 0) {
@@ -132,11 +137,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const floorY = rng.range(-0.14, 0.08);
         const startFloor = io.floor ? io.floor.y : floorY;
         const maxLife = Math.max(0.95, DURATION - t - 0.12);
+        const depthFan = rng.range(-1, 1);
+        const vz0 = (depthFan * spread * 0.68) / Math.max(0.52, approxFlight * 0.8);
         s.coins.push({
           x: fan * 0.26 + rng.range(-0.07, 0.07),
           y: Math.max(startFloor + 0.04, rng.range(0.04, 0.22)),
+          z: depthFan * 0.2,
           vx: vx0,
           vy: vy0,
+          vz: vz0,
           floorY,
           born: t,
           life: maxLife,
@@ -169,8 +178,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
               // Gentle air drag on horizontal motion so the fountain opens early yet stays framed after the bounce.
               const air = Math.exp(-0.26 * dt);
               c.vx *= air;
+              c.vz *= air;
               c.x += c.vx * dt;
               c.y += c.vy * dt;
+              c.z += c.vz * dt;
               c.phase += c.flipRate * dt;
               c.tilt += c.tiltRate * dt;
 
@@ -181,19 +192,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
                   c.bounces = 1;
                   c.vy = Math.abs(c.vy) * activeBounce * (io.floor ? 1 : rng.range(0.84, 1.14));
                   c.vx *= Math.max(0.15, 1 - activeFriction);
+                  c.vz *= Math.max(0.15, 1 - activeFriction);
                   c.flipRate *= 1.25;
                   c.tiltRate *= 0.7;
                 } else {
                   c.vy = 0;
                   c.vx *= Math.max(0.1, (1 - activeFriction) * 0.6);
+                  c.vz *= Math.max(0.1, (1 - activeFriction) * 0.6);
                   c.landedAt = t;
                   c.flipRate *= 0.25;
                 }
               }
             } else {
               // Settled on the floor: brief horizontal skitter to rest while fading out.
-              c.vx *= Math.exp(-8 * dt);
+              const skitter = Math.exp(-8 * dt);
+              c.vx *= skitter;
+              c.vz *= skitter;
               c.x += c.vx * dt;
+              c.z += c.vz * dt;
               c.phase += c.flipRate * dt;
             }
             s.coins[write] = c;
@@ -233,6 +249,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x: c.x,
               y: c.y,
+              z: c.z,
               size: minor,
               aspect,
               rot: c.tilt,
@@ -248,6 +265,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               pen.mark({
                 x: c.x,
                 y: c.y,
+                z: c.z,
                 size: minor * 0.74,
                 aspect,
                 rot: c.tilt,
@@ -265,6 +283,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               pen.mark({
                 x: c.x,
                 y: c.y,
+                z: c.z,
                 size: gSize,
                 rot: c.tilt + 0.4,
                 sprite: 'star',
@@ -293,6 +312,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.56,
       life: [0.28, 0.48],
       from: { shape: 'box', w: spread * 1.75, h: H * 0.78, at: [0, H * 0.56] },
+      depthOffset: (p) => (p.r[3] - 0.5) * spread * 1.3,
       dir: UP,
       spread: 2.2,
       speed: [0.2, 0.75],
@@ -315,6 +335,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.44,
         life: [0.24, 0.4],
         from: { shape: 'box', w: spread * 1.95, h: Math.max(0.32, H * 0.22), at: [0, 0.34] },
+        depthOffset: (p) => (p.r[3] - 0.5) * spread * 1.4,
         dir: UP,
         spread: 1.5,
         speed: [0.3, 0.9],
@@ -342,6 +363,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.36,
     life: [0.45, 0.78],
     from: { shape: 'disc', r: 0.24 },
+    depthOffset: (p) => (p.r[3] - 0.5) * spread * 1.2 * (0.25 + 0.75 * p.u),
     dir: UP,
     spread: Math.min(2.2, 0.9 + spread * 0.35),
     speed: [H * 1.45, H * 2.25],

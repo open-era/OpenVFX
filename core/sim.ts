@@ -9,6 +9,7 @@ import type { Layer, Run } from './layers.ts';
 import { addOf, floorView, markShape, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, Rng } from './rng.ts';
+import { SLIM_2D } from './target.ts';
 import type { Look, Pen, Picture, SimIo, SimSpec, Vec2 } from './types.ts';
 
 const SIM_STEP = 1 / 60;
@@ -197,8 +198,8 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       replay = null;
       io.stopped = lt >= stopAt;
       io.sinceStop = io.stopped ? lt - stopAt : 0;
-      depth = spatialDepth(run);
-      const upright = !ground && spec.facing === 'upright' && depth && floorView(run.view);
+      depth = !SLIM_2D && spatialDepth(run);
+      const upright = !SLIM_2D && !ground && spec.facing === 'upright' && depth && floorView(run.view);
       place = placed(run, ground, false, mods, upright);
       first = run.frame.markCount;
       ordinal = 0;

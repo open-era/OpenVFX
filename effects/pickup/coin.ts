@@ -7,6 +7,8 @@ export default defineEffect({
   id: 'pickup.coin',
   title: 'Coin pickup',
   category: 'pickup',
+  kind: 'glints',
+  objects: [],
   use: 'The player collects a coin, gem or point item. Pass the amount as text to float a number up from it.',
   find: {
     en: ['coin pickup', 'collect', 'coin sparkle', 'score popup', 'gem collect', 'floating number', 'reward'],
@@ -78,12 +80,12 @@ export default defineEffect({
     // A quick gold pop where the coin was.
     if (flat) {
       fx.shape(solidRing, {
-        name: 'ring', dur: 0.3, size: ringSize, color: 'gold', color2: edge, glow: 0,
+        name: 'ring', dur: 0.3, size: ringSize, facing: 'upright', pos: [0, 0, -0.08 * fx.p.ring], color: 'gold', color2: edge, glow: 0,
         p: { radius: ramp(0.15, 0.85, ease.outCubic), width: ramp(0.22, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'ring', dur: 0.3, size: ringSize, color: 'gold', color2: edge, alpha: fall(0.3), glow: 0.8,
+        name: 'ring', dur: 0.3, size: ringSize, facing: 'upright', pos: [0, 0, -0.08 * fx.p.ring], color: 'gold', color2: edge, alpha: fall(0.3), glow: 0.8,
         p: { radius: ramp(0.15, 0.85, ease.outCubic), width: ramp(0.22, 0.03) },
       });
     }
@@ -110,6 +112,7 @@ export default defineEffect({
     const slow = pixel ? Math.max(2.6 * b, 3.2 * z * fx.look.chunk, 1.65 * crowd) : 1.4 * b;
     fx.sprites({
       name: 'sparkles', sprite: 'flare', count: many, life: [0.35, 0.6], from: { shape: 'disc', r: 0.08 + 0.12 * z },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.2 * fx.p.burst * (0.25 + 0.75 * p.u),
       speed: [slow, Math.max(3.6 * b, (pixel ? 1.25 : 1.3) * slow)], drag: 4, gravity: -1.5,
       // Flat themes: shrink to half, then gone; a smaller outlined mark is only a dot of ink.
       size: [0.16 * z, 0.32 * z],
@@ -123,6 +126,7 @@ export default defineEffect({
     const moteSize = flat ? keys([0, 0.6], [0.15, 1], [0.6, 0.85], [0.82, 0.5], [0.821, 0]) : keys([0, 0.6], [0.15, 1], [0.6, 0.85], [1, 0]);
     const motes = (count: number, color: Role): void => fx.sprites({
       name: 'motes', sprite: 'mote', count, life: [0.45, 0.75], from: { shape: 'disc', r: 0.3 }, dir: Math.PI / 2, spread: 1.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
       speed: [1, 2.4], drag: 2, gravity: -0.8, size: [0.06, 0.1], sizeOver: moteSize,
       color, glow: 1, alphaOver: flat ? fade(0, 0) : fall(0.4),
     });

@@ -3,14 +3,52 @@ import { defineShape } from '../../core/define.ts';
 import { decalAlpha, decalFor } from '../../core/decal.ts';
 import type { LayerUse } from '../../core/layers.ts';
 import type { Frame, ShapeItem } from '../../core/frame.ts';
-import { MARK_FLOATS } from '../../core/glsl.ts';
+import { MARK_FLOATS, type ProgramUse } from '../../core/glsl.ts';
 import { elevation, type GroundContact } from '../../core/ground.ts';
 import type { ProjectedPlay, Projection } from '../../core/player.ts';
-import type { Rgb, ShapeDef, Vec3 } from '../../core/types.ts';
+import type { EffectDef, Element, Rgb, ShapeDef, Vec3 } from '../../core/types.ts';
 import { glow } from '../../shapes/basic.ts';
 import { scorch } from '../../shapes/matter.ts';
 import { haze } from '../../shapes/warp.ts';
 import type { ThreeLib } from './renderer.ts';
+
+const SCORCH_CATS = new Set(['impact', 'explosion', 'destruction']);
+const RESIDUE_CATS = new Set(['fire', 'flame', 'ice', 'water', 'liquid', 'drops', 'frost', 'splash']);
+const SHADOW_CATS = new Set(['smoke', 'explosion', 'fire', 'dust', 'steam', 'fog', 'vapour', 'blast', 'flame']);
+const HEAT_CATS = new Set(['explosion', 'fire', 'flame', 'blast']);
+
+/**
+ * World-projection shapes (`scorch`, `ground-residue`, `glow`, `haze`) that `worldProjection` can inject for
+ * `effects`. Returned as `ProgramUse` entries so `mountThree` can warm and prime them ahead of first play.
+ */
+export function worldWarmShapes(
+  effects: readonly EffectDef[],
+  opts: Settings & { canWarp: boolean; element?: Element | null },
+): ProgramUse[] {
+  let wantScorch = false;
+  let wantResidue = false;
+  let wantShadow = false;
+  let wantHeat = false;
+  const elem = opts.element?.id ?? '';
+  for (const def of effects) {
+    if (def.category === 'screen' || def.category === 'transition' || def.category === 'ui' || def.category === 'text') continue;
+    const c = def.category;
+    const k = def.kind ?? '';
+    if (opts.decals) {
+      if (SCORCH_CATS.has(c) || SCORCH_CATS.has(k)) wantScorch = true;
+      if (RESIDUE_CATS.has(c) || RESIDUE_CATS.has(k) || (def.elemental && RESIDUE_CATS.has(elem))) wantResidue = true;
+    }
+    if (opts.contactShadows && (SHADOW_CATS.has(c) || SHADOW_CATS.has(k))) wantShadow = true;
+    if (opts.canWarp && opts.heatHaze && (HEAT_CATS.has(c) || HEAT_CATS.has(k) || (def.elemental && elem === 'fire'))) wantHeat = true;
+    if (wantScorch && wantResidue && wantShadow && wantHeat) break;
+  }
+  const out: ProgramUse[] = [];
+  if (wantScorch) out.push({ kind: 'shape', shape: scorch });
+  if (wantResidue) out.push({ kind: 'shape', shape: residue });
+  if (wantShadow) out.push({ kind: 'shape', shape: glow });
+  if (wantHeat) out.push({ kind: 'shape', shape: haze, screen: true });
+  return out;
+}
 
 const residue = defineShape({
   name: 'ground-residue', about: 'Feathery soot, a wet meniscus or a crystalline frost edge.',

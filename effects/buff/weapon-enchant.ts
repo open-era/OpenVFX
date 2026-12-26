@@ -57,13 +57,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- Opening: power ignites from the base (0, 0) and surges out to the tip (L, 0).
   fx.shape(enchantAura, {
-    name: 'aura', pos, size: quadSize,
+    name: 'aura', pos: [cx, 0, 0], size: quadSize, facing: 'upright',
     color: 'primary', color2: fx.recoloured('aura') ? 'accent' : 'core', color3: 'secondary', glow: 0.72,
     p: { ...shared, reach: 1, crawl },
     close: drainClose,
   });
   fx.shape(enchantCore, {
-    name: 'core', pos, size: quadSize,
+    name: 'core', pos: [cx, 0, 0.04], size: quadSize, facing: 'upright',
     color: fx.recoloured('core') ? 'accent' : 'core', color2: fx.recoloured('core') ? 'secondary' : 'primary',
     color3: 'accent', glow: 0.95,
     p: { ...shared, reach: 1, crawl },
@@ -88,6 +88,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'shed', loop: false, sprite: 'spark',
       count: Math.max(5, Math.round(fx.p.shedRate * 0.6)) * k, emit: 0.14, life: [0.16, 0.32],
       from: { shape: 'line', from: [0.05 * L, 0], to: [L, 0] }, dir: 0, spread: 1.9, speed: [1.2, 2.8],
+      depthOffset: (p) => (p.r[3] - 0.5) * 3.2 * w * (0.3 + 0.7 * p.u),
       gravity: -1.4, drag: 3.4, size: [0.044 * pwScale, 0.072 * pwScale], aspect: [2.4, 4.2],
       sizeOver: fall(0.3), alphaOver: fade(0.05, 0.35), color: ['core', 'accent', 'primary'], glow: 1,
     });
@@ -106,40 +107,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   if (shines > 0) {
     fx.shape(enchantShine, {
-      name: 'shine', at: OPEN, pos, size: quadSize,
+      name: 'shine', at: OPEN, pos: [cx, 0, 0.08], size: quadSize, facing: 'upright',
       color: 'core', color2: 'primary', glow: 1,
       p: { baseX, tipX, reach: 1, width: widthUv, passes: shines, tip, power: pw, phase: (phase + 0.15) % 1, solid },
       close: shineClose,
     });
   }
 
-  // Crawling elemental flickers: motes clinging to and peeling slightly off the blade as they crawl toward the tip.
+  // Crawling elemental flickers: motes clinging to and peeling slightly off the blade in 3D as they crawl toward the tip.
   // Max life 0.5 s divides the 2 s period so loops close cleanly. Buoyant negative gravity responds to
   // Styling.gravity (0 for top-down games) and combines with element.lift (fire rises, ice sinks) & jitter.
   const crawlSpeed = calm ? 0.28 : 0.65 + 0.22 * crawl;
   fx.sprites({
     name: 'flickers', sprite: 'mote', rate: fx.p.flickers * fx.intensity, life: [0.3, 0.5],
     from: { shape: 'box', w: 0.9 * L, h: w * 1.35, at: [0.5 * L, 0] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.8 * w,
     dir: 0, spread: 0.85, speed: [crawlSpeed * 0.7, crawlSpeed * 1.4],
     gravity: -1.75, drag: 1.4, wobble: calm ? undefined : { amp: 0.06 + 0.05 * w, freq: 7 },
     size: [0.036 * moteScale, 0.064 * moteScale], sizeOver: keys([0, 0.25], [0.16, 1], [0.74, 0.72], [1, 0.1]),
     alphaOver: fade(0.08, 0.32), color: ['core', 'primary', 'accent'], glow: 0.95, close: shrinkOut,
   });
 
-  // Tip shed: bright sparks streaming cleanly off the hot tip along +x.
+  // Tip shed: bright sparks streaming cleanly off the hot tip along +x in 3D.
   const tipBoost = 0.72 + 0.28 * tip;
   fx.sprites({
     name: 'shed', sprite: 'spark', rate: fx.p.shedRate * 0.55 * fx.intensity, life: [0.24, 0.5],
     from: { shape: 'disc', r: Math.max(0.04, w * 0.45), at: [L, 0] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 3.2 * w * (0.25 + 0.75 * p.u),
     dir: 0, spread: 1.5, speed: calm ? [0.35, 0.7] : [1.0 * tipBoost, 2.2 * tipBoost],
     gravity: -1.4, drag: 2.8, size: [0.042 * pwScale, 0.07 * pwScale], aspect: [2.4, 4.2],
     sizeOver: fall(0.28), alphaOver: fade(0.06, 0.35), color: ['core', 'accent', 'primary'], glow: 1, close: shrinkOut,
   });
 
-  // Edge shed: elemental shards/flecks peeling outward off the blade's edges so the aura visibly sheds energy.
+  // Edge shed: elemental shards/flecks peeling outward off the blade's edges in 3D so the aura visibly sheds energy.
   fx.sprites({
     name: 'shed', sprite: 'shard', rate: fx.p.shedRate * 0.45 * fx.intensity, life: [0.28, 0.5],
     from: { shape: 'box', w: 0.85 * L, h: w * 1.25, at: [0.52 * L, 0] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 3.4 * w * (0.3 + 0.7 * p.u),
     dir: 0, spread: 4.5, speed: calm ? [0.2, 0.45] : [0.55, 1.35],
     gravity: -1.65, drag: 2.3, size: [0.042 * pwScale, 0.068 * pwScale], aspect: [1.3, 2.2],
     spin: calm ? 0 : [-7, 7], sizeOver: fall(0.32), alphaOver: fade(0.08, 0.35),
@@ -160,6 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'flickers', when: 'stop', sprite: 'spark', count: drainCount, emit: 0.08, life: [0.14, 0.22],
     from: { shape: 'box', w: 0.72 * L, h: w * 0.8, at: [0.42 * L, 0] }, speed: 0,
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.2 * w * (1 - p.u),
     pull: { to: [0, 0], over: ease.in }, rot: Math.PI, aspect: [2.2, 3.6],
     size: [0.028 * moteScale, 0.048 * moteScale], sizeOver: keys([0, 0.9], [0.72, 0.65], [1, 0]),
     alphaOver: fade(0.04, 0), color: ['core', 'primary'], glow: 1,
@@ -190,6 +195,8 @@ export default defineEffect({
   id: 'buff.weapon-enchant',
   title: 'Weapon enchant',
   category: 'buff',
+  kind: 'glow',
+  objects: [],
   use: 'A blade, staff or fist glows with elemental power along +x from the hilt to the tip; attach and rotate it with the weapon, and stop it to drain the glow back into the base.',
   find: {
     en: ['weapon enchant', 'enchanted blade', 'glowing sword', 'weapon buff', 'elemental weapon', 'flame blade', 'frost blade', 'imbue weapon'],
@@ -217,6 +224,12 @@ export default defineEffect({
     tipGlow: { default: 1, min: 0.3, max: 2.2, about: 'Extra size and brilliance of the energy focus at the weapon tip; 0.3 is an even coat, 2.2 a blazing spearpoint.' },
   },
   variants: {
+    fire: {
+      about: 'A blazing fiery weapon enchant: vivid flame-orange sheath with rapid upward crawling embers, dense sparks and a searing golden tip.',
+      colors: ['#ff6a1a', '#c41800', '#fff275'],
+      params: { length: 1.25, width: 0.17, intensity: 1.35, crawl: 4, flickers: 36, shedRate: 28, shines: 1, tipGlow: 1.4 },
+      pitch: 0.95,
+    },
     greatsword: {
       about: 'A massive enchanted greatsword: a long, broad golden-crimson blaze with heavy tip focus and a thick shower of shed sparks.',
       colors: ['#ff8826', '#b81d13', '#fff0a6'],

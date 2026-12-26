@@ -110,6 +110,12 @@ export default defineEffect({
       params: { spacing: 0, lift: 0.12, speed: 4.95, spread: 0.6, rate: 59, size: 0.085 },
       parts: { jets: { off: true }, coals: { size: 0.63 } },
     },
+    jetpack: {
+      about: 'Twin fiery orange-gold jetpack thrusters blasting tight sparks and glowing exhaust cinders behind a boosting character.',
+      colors: ['#ff8a1f', '#d93814', '#ffe478'],
+      glow: 1.25,
+      params: { spacing: 0.34, speed: 5.8, spread: 0.32, streak: 4.2, rate: 56, size: 0.12, lift: 0.35 },
+    },
   },
   build(fx) { emit(fx, false); },
   reduced(fx) { emit(fx, true); },

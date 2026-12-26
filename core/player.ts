@@ -19,6 +19,7 @@ import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette,
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
 import { repeatOf, styledLook, styledTheme } from './style.ts';
+import { SLIM_2D } from './target.ts';
 import type { Style } from './style.ts';
 import type {
   Combo, EffectDef, Element, Handle, Look, PlayOptions, SoundEvent, SoundName, Step, Styling, Vec2, Vec3, VfxOptions, View,
@@ -162,7 +163,7 @@ class Inst implements Run, Handle {
   private aimHost: [number, number, number] | null = null;
   private readonly placeView = new Place();
   private readonly placeGround = new Place();
-  private readonly placeUpright = new Place();
+  private readonly placeUpright = SLIM_2D ? null! : new Place();
   private grounded = false;
   private readonly pieces: Pieces;
   /** What it was played with that a restyle builds with again: its element and text, the game's reduced motion and density then. */
@@ -268,7 +269,7 @@ class Inst implements Run, Handle {
     return {
       // A build that read intensity may have baked it into sizes or counts. Otherwise only live reads need updating.
       liveStrength: b.strength.read ? null : b.strength,
-      look, reduced, art, uses: sys.projection ? b.uses : [], layers: b.layers, timed: b.timed, motion: b.motionFn,
+      look, reduced, art, uses: !SLIM_2D && sys.projection ? b.uses : [], layers: b.layers, timed: b.timed, motion: b.motionFn,
       grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks, wide: screenWide(def, b.uses),
     };
   }
@@ -449,12 +450,15 @@ class Inst implements Run, Handle {
   }
 
   private uprightRot(): number {
-    const d = this.direction;
-    return (d ? Math.atan2(dot(this.view.groundN, d[0], d[1], d[2]), dot(this.view.groundX, d[0], d[1], d[2])) : this.rotation) + this.turn * this.age;
+    if (SLIM_2D) return 0;
+    else {
+      const d = this.direction;
+      return (d ? Math.atan2(dot(this.view.groundN, d[0], d[1], d[2]), dot(this.view.groundX, d[0], d[1], d[2])) : this.rotation) + this.turn * this.age;
+    }
   }
 
   place(ground: boolean, flat: boolean, upright = false): Place {
-    const pl = upright
+    const pl = !SLIM_2D && upright
       ? this.placeUpright.set(this.view, false, flat, this.uprightRot(), this.ox, this.oy, this.oz, this.s, true)
       : ground
         ? this.placeGround.set(this.view, true, flat, this.groundRot(), this.ox, this.oy, this.oz, this.s)
@@ -510,7 +514,7 @@ class Inst implements Run, Handle {
       const mirror = this.st.mirror;
       const m0 = path[0] * (stretch?.[0] ?? 1) * (mirror === 'x' ? -1 : 1);
       const m1 = path[1] * (stretch?.[1] ?? 1) * (mirror === true ? -1 : 1);
-      if (path.length === 3 && floorView(this.view) && !this.frame.flatParticles) {
+      if (!SLIM_2D && path.length === 3 && floorView(this.view) && !this.frame.flatParticles) {
         const gx = this.view.groundX, gy = this.view.groundN, gn = this.view.groundY;
         const rot = this.direction
           ? Math.atan2(dot(gy, this.direction[0], this.direction[1], this.direction[2]), dot(gx, this.direction[0], this.direction[1], this.direction[2]))
@@ -1200,7 +1204,7 @@ class System {
           this.finishedCopies.push(inst);
         }
         if (inst.alive) {
-          this.projection?.retire?.(inst, this.time);
+          if (!SLIM_2D) this.projection?.retire?.(inst, this.time);
           inst.kill();
         }
         const at = this.insts.indexOf(inst);
@@ -1280,20 +1284,20 @@ class System {
     const lamps = Math.min(this.budget?.sheetLights ?? 14, options?.sheetLightLimit ?? (this.options.budget?.sheetLights === undefined ? 4 : 14));
     if (lamps !== 4) f.sheetLightLimit = lamps;
     else if (f.sheetLightLimit !== undefined) delete f.sheetLightLimit;
-    if (options?.volumes) {
+    if (!SLIM_2D && options?.volumes) {
       const cap = volumeLimit(this.options.profile, this.budget?.volumes);
       f.volumeSlots = Math.min(options.volumeCeiling ?? Infinity, Math.floor(cap * (this.budget?.level ?? 1)));
       if (options.volumeQuality) f.volumeQuality = options.volumeQuality;
     }
-    if (options?.contact) f.contact = options.contact;
+    if (!SLIM_2D && options?.contact) f.contact = options.contact;
     if (options?.deferSpatial) f.deferSpatial = true;
-    if (options?.reach) f.reach = options.reach;
+    if (!SLIM_2D && options?.reach) f.reach = options.reach;
     if (options?.lazyPaths) f.lazyPaths = true;
     if (options?.skipPaths) f.skipPaths = true;
     if (options?.flatParticles) f.flatParticles = true;
-    if (options?.flatSolids) f.flatSolids = true;
-    if (options?.spatialRibbons !== undefined) f.spatialRibbons = options.spatialRibbons;
-    const maxVolumes = f.volumeSlots ?? 0;
+    if (!SLIM_2D && options?.flatSolids) f.flatSolids = true;
+    if (!SLIM_2D && options?.spatialRibbons !== undefined) f.spatialRibbons = options.spatialRibbons;
+    const maxVolumes = !SLIM_2D ? (f.volumeSlots ?? 0) : 0;
     const gn = this.view.groundN;
     f.ground[0] = gn[0]; f.ground[1] = gn[1]; f.ground[2] = gn[2];
     const theme = this.options.theme;
@@ -1306,7 +1310,7 @@ class System {
     for (const inst of this.insts) {
       if (!inst.alive || !this.tick(inst, this.time)) continue;
       if (inst.rawAge < 0) continue;
-      if (inst.ended) { options?.projection?.draw(inst); continue; }
+      if (inst.ended) { if (!SLIM_2D) options?.projection?.draw(inst); continue; }
       if (inst.picture && !inst.cyclic && inst.rawAge === 0) continue;
       if (probe) inst.measure(probe);
       inst.seamless = seamless;
@@ -1331,19 +1335,19 @@ class System {
       const marks = f.markCount;
       const verts = f.vertCount;
       const items = f.items.length;
-      const volumeSlots = f.volumeSlots;
+      const volumeSlots = !SLIM_2D ? f.volumeSlots : undefined;
       const lights = f.lights.length;
       const last = f.items[items - 1];
       const lastCount = last && (last.kind === 'marks' || last.kind === 'ribbon') ? last.count : 0;
       try {
-        if (volumeSlots !== undefined && options?.volumeCap !== undefined) {
+        if (!SLIM_2D && volumeSlots !== undefined && options?.volumeCap !== undefined) {
           const cap = inst.volumeCap = Math.max(inst.volumeCap ?? 0, options.volumeCap);
           f.volumeSlots = Math.max(0, Math.min(maxVolumes, cap) - (maxVolumes - volumeSlots));
         }
-        const offered = f.volumeSlots ?? 0;
-        if (offered) f.volumeStart = items;
+        const offered = !SLIM_2D ? (f.volumeSlots ?? 0) : 0;
+        if (!SLIM_2D && offered) f.volumeStart = items;
         const run = inst.picture ?? inst;
-        const projection = options?.projection;
+        const projection = !SLIM_2D ? options?.projection : undefined;
         if (!projection) for (const layer of inst.layers) layer.draw(run);
         else {
           for (const [i, layer] of inst.layers.entries()) {
@@ -1354,8 +1358,8 @@ class System {
           }
           projection.draw(inst);
         }
-        if (offered) delete f.volumeStart;
-        if (volumeSlots !== undefined) f.volumeSlots = volumeSlots - (offered - (f.volumeSlots ?? 0));
+        if (!SLIM_2D && offered) delete f.volumeStart;
+        if (!SLIM_2D && volumeSlots !== undefined) f.volumeSlots = volumeSlots - (offered - (f.volumeSlots ?? 0));
         // Shapes and text of a play drawn in its own art style or clipped carry that; marks and ribbons took it as
         // they were added. A shape or text is one object for the life of its layer, so a clip taken away is taken off.
         for (let i = items; i < f.items.length; i += 1) {
@@ -1370,7 +1374,7 @@ class System {
         // One broken effect must not blank the others: take back what it drew in this frame, end it, warn once.
         f.blend = null; f.tex = null;
         f.markCount = marks; f.vertCount = verts; f.items.length = items; f.lights.length = lights;
-        if (volumeSlots !== undefined) { f.volumeSlots = volumeSlots; delete f.volumeStart; }
+        if (!SLIM_2D && volumeSlots !== undefined) { f.volumeSlots = volumeSlots; delete f.volumeStart; }
         if (last && (last.kind === 'marks' || last.kind === 'ribbon')) last.count = lastCount;
         this.broke(inst, error);
       }
@@ -1391,14 +1395,16 @@ class System {
         front += 1;
       }
     }
-    if (f.reach) delete f.reach;
-    if (f.flatSolids) delete f.flatSolids;
-    if (f.spatialRibbons !== undefined) delete f.spatialRibbons;
+    if (!SLIM_2D) {
+      if (f.reach) delete f.reach;
+      if (f.flatSolids) delete f.flatSolids;
+      if (f.spatialRibbons !== undefined) delete f.spatialRibbons;
+    }
     return this.budget?.finish(f) ?? f;
   }
 
   clear(): void {
-    this.projection?.clear();
+    if (!SLIM_2D) this.projection?.clear();
     this.groups.end();
     for (const inst of this.insts) inst.kill();
     this.insts.length = 0;
@@ -1514,7 +1520,7 @@ export function projectedPlayer(options: VfxOptions, projection?: Projection): V
   if (options.effects == null) throw new TypeError('OpenVFX createVfx needs an effects list. With script tags use effects: OpenVFX.EFFECTS.');
   const game = profileOptions(options);
   const sys = new System(game, options.profile);
-  sys.projection = projection;
+  if (!SLIM_2D) sys.projection = projection;
   const plays = { play: (effect: string | EffectDef, o?: PlayOptions) => sys.play(effect, o), cue: (event: string, o?: PlayOptions) => sys.cue(event, o) };
   return {
     play: (effect, o) => sys.play(effect, o),

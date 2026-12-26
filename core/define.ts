@@ -3,6 +3,7 @@
 import type { EffectDef, ShapeDef, Timing } from './types.ts';
 import { roleData } from './role-data.ts';
 import { kindData } from './kind-data.ts';
+import { SLIM_RUNTIME } from './target.ts';
 
 /** The effect categories. An effect id starts with one of these. */
 export const CATEGORIES = [
@@ -93,8 +94,10 @@ export function withRoles(def: EffectDef, roles: EffectDef['roles'], kind?: stri
 /** Declare an effect. Parameter names are inferred, so `fx.p.<name>` is typed inside build. */
 export function defineEffect<K extends string>(def: EffectDef<K>): EffectDef {
   const plain = def as unknown as EffectDef;
-  const problems = effectProblems(plain);
-  if (problems.length > 0) throw new Error(`Effect "${def.id}": ${problems.join('; ')}`);
+  if (!SLIM_RUNTIME) {
+    const problems = effectProblems(plain);
+    if (problems.length > 0) throw new Error(`Effect "${def.id}": ${problems.join('; ')}`);
+  }
   if (Object.isExtensible(plain) && !Object.hasOwn(plain, 'roles')) {
     // Non-enumerable so serialising an effect or copying its own options stays unchanged.
     Object.defineProperty(plain, 'roles', { get: () => registered.get(plain) ?? roleData[plain.id] });
@@ -120,10 +123,12 @@ export function effectsById(defs: readonly EffectDef[]): Map<string, EffectDef> 
 }
 
 export function defineShape(def: ShapeDef): ShapeDef {
-  if (!/^[a-z][a-z0-9-]*$/.test(def.name)) throw new Error(`Shape "${def.name}": name must be kebab case`);
-  if (Object.keys(def.params).length > 16) throw new Error(`Shape "${def.name}": at most 16 parameters`);
-  if (!def.glsl.includes(def.warp ? 'vec2 warp(' : 'vec4 shape(')) {
-    throw new Error(`Shape "${def.name}": glsl must define ${def.warp ? 'vec2 warp(vec2 uv)' : 'vec4 shape(vec2 uv)'}`);
+  if (!SLIM_RUNTIME) {
+    if (!/^[a-z][a-z0-9-]*$/.test(def.name)) throw new Error(`Shape "${def.name}": name must be kebab case`);
+    if (Object.keys(def.params).length > 16) throw new Error(`Shape "${def.name}": at most 16 parameters`);
+    if (!def.glsl.includes(def.warp ? 'vec2 warp(' : 'vec4 shape(')) {
+      throw new Error(`Shape "${def.name}": glsl must define ${def.warp ? 'vec2 warp(vec2 uv)' : 'vec4 shape(vec2 uv)'}`);
+    }
   }
   return Object.freeze(def);
 }

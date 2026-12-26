@@ -345,11 +345,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'charge.gather',
   kind: 'motes',
+  objects: [],
   title: 'Charge up',
   category: 'charge',
   use: 'A character gathers power into a hand or weapon before a release: place it at the hand or weapon tip and stop it when the charge ends.',
   find: {
-    en: ['charge up', 'charge', 'gather power', 'power up', 'energy ball', 'focus energy', 'charging', 'build up'],
+    en: ['charge up', 'charge up energy gathering', 'energy gathering', 'charge', 'gather power', 'power up', 'energy ball', 'focus energy', 'charging', 'build up'],
     zh: ['蓄力', '聚能', '充能', '凝聚能量', '蓄气', '能量球'],
   },
   events: ['charge.gather', 'absorb'],

@@ -227,6 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'streaks', loop: false, sprite: 'spark', count: fx.p.streaks > 0 ? (7 + 6 * flare) * k : 0, emit: 0.14, life: [0.24, 0.42],
     from: { shape: 'box', w: R * 1.35, h: 0.35, at: [0, 0.15] }, dir: UP, spread: 0.14,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * R,
     speed: [H * 0.9, H * 1.45], gravity: -H * 1.65, drag: 0.65,
     size: [0.044, 0.068], aspect: [2.8, 4.4], rot: 'velocity', sizeOver: bump(0.25), alphaOver: fade(0.08, 0.35),
     color: ['core', 'primary', 'primary'], glow: 1,
@@ -234,6 +235,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', loop: false, sprite: 'spark', count: fx.p.sparks > 0 ? (10 * flare) * k : 0, emit: 0.12, life: [0.28, 0.46],
     from: { shape: 'ring', r: R * 1.04 }, dir: UP, spread: 1.6,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.0 + 0.5 * p.u),
     speed: [2.1, 3.8], gravity: 11.5, drag: 1.4,
     size: [0.055, 0.088], aspect: [1.5, 2.5], rot: 'velocity', sizeOver: fall(0.35), alphaOver: fade(0.05, 0.3),
     color: ['core', 'primary', 'accent'], glow: 1,
@@ -241,6 +243,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'pebbles', loop: false, sprite: 'shard', count: fx.p.pebbles > 0 ? (7 * flare) * k : 0, emit: 0.12, life: [0.32, 0.48],
     from: { shape: 'ring', r: R * 1.08 }, dir: UP, spread: 1.5,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.05 + 0.45 * p.u),
     speed: [2.1, 3.6], gravity: 13.5, drag: 0.85,
     size: [0.078, 0.125], aspect: [1.0, 1.45], rot: [0, TAU], spin: calm ? 0 : [-11, 11],
     sizeOver: keys([0, 0.6], [0.14, 1], [0.78, 0.88], [1, 0]), alphaOver: fade(0.05, 0.18),
@@ -251,6 +254,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'streaks', sprite: 'spark', rate: fx.p.streaks * fx.intensity, life: [0.28, 0.5],
     from: { shape: 'box', w: R * 1.38, h: 0.45, at: [0, 0.15] }, dir: UP, spread: 0.12,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * R,
     speed: calm ? [H * 0.65, H * 1.0] : [H * 0.9, H * 1.4],
     gravity: calm ? -H * 0.65 : -H * 1.65, drag: 0.65,
     size: [0.044, 0.068], aspect: [2.8, 4.4], rot: 'velocity',
@@ -262,6 +266,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', sprite: 'spark', rate: fx.p.sparks * 0.55 * fx.intensity, life: [0.3, 0.5],
     from: { shape: 'ring', r: R * 1.06 }, dir: UP, spread: 1.5,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.02 + 0.45 * p.u),
     speed: calm ? [1.2, 2.0] : [1.8, 3.3], gravity: 11.5, drag: 1.1,
     size: [0.052, 0.086], aspect: [1.5, 2.5], rot: 'velocity',
     sizeOver: keys([0, 0.5], [0.14, 1], [0.8, 0.85], [1, 0]), alphaOver: fade(0.05, 0.22),
@@ -272,6 +277,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', sprite: 'mote', rate: fx.p.sparks * 0.45 * fx.intensity, life: [0.55, 1.0],
     from: { shape: 'box', w: R * 1.45, h: H * 0.35, at: [0, H * 0.32] }, dir: UP, spread: 0.35,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * R,
     speed: calm ? [0.55, 1.0] : [0.85, 1.65], gravity: -H * 0.72, drag: 1.55,
     wobble: calm ? undefined : { amp: 0.14, freq: 2.0 },
     size: [0.054, 0.09], sizeOver: keys([0, 0.3], [0.16, 1], [0.78, 0.75], [1, 0]), alphaOver: fade(0.08, 0.28),
@@ -282,6 +288,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'pebbles', sprite: 'shard', rate: fx.p.pebbles * fx.intensity, life: [0.32, 0.5],
     from: { shape: 'ring', r: R * 1.1 }, dir: UP, spread: 1.45,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.06 + 0.45 * p.u),
     speed: calm ? [1.3, 2.2] : [2.0, 3.4], gravity: 13.5, drag: 0.8,
     size: [0.078, 0.125], aspect: [1.0, 1.45], rot: [0, TAU], spin: calm ? 0 : [-10, 10],
     sizeOver: keys([0, 0.5], [0.12, 1], [0.8, 0.88], [1, 0]), alphaOver: fade(0.05, 0.18),
@@ -292,6 +299,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'streaks', when: 'stop', sprite: 'spark', count: fx.p.streaks > 0 ? (7 + 7 * flare) * k : 0, emit: 0.12, life: [0.22, 0.36],
     from: { shape: 'box', w: R * 1.38, h: 0.45, at: [0, 0.18] }, dir: UP, spread: 0.18,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * R,
     speed: [H * 1.05, H * 1.65], gravity: -H * 1.5, drag: 0.7,
     size: [0.048, 0.074], aspect: [2.8, 4.4], rot: 'velocity',
     sizeOver: keys([0, 0.8], [0.25, 1], [0.75, 0.75], [1, 0]), alphaOver: fade(0.05, 0.15),
@@ -300,6 +308,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', when: 'stop', sprite: 'spark', count: fx.p.sparks > 0 ? (10 * flare) * k : 0, emit: 0.1, life: [0.24, 0.38],
     from: { shape: 'ring', r: R * 1.06 }, dir: UP, spread: 1.5,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.02 + 0.5 * p.u),
     speed: [2.1, 3.7], gravity: 12, drag: 1.3,
     size: [0.055, 0.088], aspect: [1.5, 2.6], rot: 'velocity',
     sizeOver: keys([0, 0.8], [0.7, 0.85], [1, 0]), alphaOver: fade(0.05, 0.15),
@@ -308,6 +317,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'pebbles', when: 'stop', sprite: 'shard', count: fx.p.pebbles > 0 ? (6 * flare) * k : 0, emit: 0.08, life: [0.26, 0.4],
     from: { shape: 'ring', r: R * 1.1 }, dir: UP, spread: 1.4,
+    depthOffset: (p) => Math.sin(p.r[3] * TAU) * R * (1.06 + 0.45 * p.u),
     speed: [1.9, 3.2], gravity: 14, drag: 0.9,
     size: [0.076, 0.12], aspect: [1.0, 1.45], rot: [0, TAU], spin: calm ? 0 : [-10, 10],
     sizeOver: keys([0, 0.7], [0.75, 0.85], [1, 0]), alphaOver: fade(0.05, 0.15),
@@ -336,9 +346,11 @@ export default defineEffect({
   id: 'aura.power',
   title: 'Power aura',
   category: 'aura',
+  kind: 'glow',
+  objects: [],
   use: 'A fighter powers up and energy pours off them in a tall engulfing blaze; play at their feet and stop when the power-up ends.',
   find: {
-    en: ['power aura', 'power up', 'charge aura', 'battle aura', 'energy aura', 'fighting aura', 'blaze aura', 'ki aura', 'attack buff'],
+    en: ['power aura', 'power up aura', 'upgrade chosen power up aura', 'upgrade aura', 'power up', 'charge aura', 'battle aura', 'energy aura', 'fighting aura', 'blaze aura', 'ki aura', 'attack buff'],
     zh: ['蓄力光环', '爆发气场', '气焰', '能量光环', '战斗光环', '斗气', '力量光环'],
   },
   events: ['charge.gather', 'buff.attack'],

@@ -56,7 +56,7 @@ export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGame
   if (!gl) throw new Error('OpenVFX needs WebGL2, which this browser or device does not provide.');
   const renderer = createGl2Renderer(gl);
   let disposed = false;
-  const scene = createSceneTexture(gl);
+  const scene = createSceneTexture(gl, true);
   const backdrop = textureProbe(gl);
   const viewProj = new Float32Array(16);
   const pan = (x: number, y: number): number => Math.max(-1, Math.min(1, (2 * stage.worldToScreen(x, y).x) / Math.max(1, stage.width) - 1)) * 0.7;
