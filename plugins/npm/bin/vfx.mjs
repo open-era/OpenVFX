@@ -381,12 +381,21 @@ async function openRegistry(from, js = false) {
 // ---- core/find.ts, copied as JavaScript by node tools/find-sync.mjs: do not edit here ----
 const FIND_FORMAT = 1;
 const WEAK_P = 0.5;
+const MIN_NEAR_P = 0.35;
 const SYNONYMS = {
   boom: ["explosion"],
   explode: ["explosion"],
   bomb: ["explosion"],
   grenade: ["explosion"],
   kaboom: ["explosion"],
+  destroy: ["death", "explosion", "destruction"],
+  destroyed: ["death", "explosion", "destruction"],
+  destruction: ["explosion", "death"],
+  jetpack: ["thruster", "afterburner"],
+  afterburner: ["thruster"],
+  thruster: ["exhaust", "afterburner"],
+  boost: ["thruster", "afterburner"],
+  rotating: ["sweeping", "spinning"],
   coin: ["coin", "pickup"],
   money: ["coin"],
   gold: ["coin"],
@@ -557,8 +566,8 @@ const EVENT_WORDS = {
   spawn: "spawn|spawns|spawned|spawning|appears",
   "spawn.enemy": "enemy spawn|enemy spawns|enemy appears",
   "spawn.portal": "",
-  "death.enemy": "dies|died|dying|death|killed|kill|slain|defeated|perish|perishes",
-  "death.boss": "boss dies|boss death|boss killed|boss defeated",
+  "death.enemy": "dies|died|dying|death|killed|kill|slain|defeated|defeat|destroyed|destroy|destroying|destruction|perish|perishes",
+  "death.boss": "boss dies|boss death|boss killed|boss defeated|boss destroyed",
   "player.hurt": "hurt|hurts|damaged|wounded|injured|take damage|takes damage|taking damage",
   "player.lowhealth": "low health|low hp|near death",
   "player.death": "player dies|player death|you died|you die",
@@ -998,7 +1007,10 @@ function addTranslations(postings, tables, blocked, cap) {
       const latin = words(phrase);
       const exact = pairs(postings.get(`=${phraseOf(tokens.join(" "))}`));
       if (HAS_CJK.test(phrase)) for (const run of phrase.match(CJK_RUN) ?? []) put2(`Z:${run}`, found);
-      else if (latin.length === 1 && !STOP_WORDS.has(latin[0])) put2(stem(latin[0]), found);
+      else if (latin.length === 1 && !STOP_WORDS.has(latin[0])) {
+        const key = stem(latin[0]);
+        if (!english.some((w) => stem(w) === key)) put2(key, found);
+      }
       put2(`=${phrase}`, exact.length > 0 || latin.length <= 1 ? exact : found);
     }
   }
@@ -1085,7 +1097,10 @@ function splitQuery(query) {
   });
 }
 const FUNCTION_WORDS = new Set("at to in into onto from over under up down out off through by as across around along between above below behind front near toward towards it its itself that this these those them their they he she his her him you your we our me my then where when while if before after during until once upon which who is are was were be being been has have had does do can will would should some few about just only each every all any or but also there here".split(" "));
-const SCENE_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc arena room level scene world battlefield path floor ground screen sky".split(" "));
+const SCENE_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate arena room level scene world battlefield path floor ground screen sky".split(" "));
+const ACTOR_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate".split(" "));
+const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across onto on at in for".split(" "));
+const STYLE_PREP = new Set("to from into in".split(" "));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
 function forms(word) {
   const base = stem(word);
@@ -1122,7 +1137,21 @@ function sentencePhrases(p) {
   return [...phrases].slice(0, 48);
 }
 const scene = (w) => SCENE_WORDS.has(w) || SCENE_WORDS.has(stem(w));
+const actor = (w) => ACTOR_WORDS.has(w) || ACTOR_WORDS.has(stem(w));
 const framing = (w) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
+function hasActorFraming(all) {
+  let seenSubject = false;
+  for (let i = 0; i < all.length; i++) {
+    const w = all[i];
+    if (SPATIAL_PREP.has(w) && seenSubject) {
+      let j = i + 1;
+      if (j < all.length && (STOP_WORDS.has(all[j]) || /^(?:my|your|his|her|its|their|our|this|that|each|every)$/.test(all[j]))) j++;
+      if (j < all.length && actor(all[j])) return true;
+    }
+    if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !scene(w) && !Object.hasOwn(COLOR_WORDS, w) && !manner(w)) seenSubject = true;
+  }
+  return false;
+}
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
 function sentence(p) {
   const excluded = [];
@@ -1162,7 +1191,9 @@ function sentence(p) {
   return p;
 }
 function plan(query, themes = []) {
-  return queryPlan(query, themes, phraseOf(query).split(" ").length > 5);
+  const phrase = phraseOf(query);
+  const all = words(phrase);
+  return queryPlan(query, themes, phrase.split(" ").length > 5 || all.length >= 4 && hasActorFraming(all));
 }
 function clausePlan(query, themes = []) {
   const p = plan(query, themes);
@@ -1178,11 +1209,24 @@ function queryPlan(query, themes, prose) {
   const latin = [...new Set(all)];
   const hasSubject = latin.some((w) => !isStyle(w) && !manner(w));
   const search = (w) => !isStyle(w) && !(hasSubject && manner(w));
-  const subject = latin.filter(search);
+  const dangling = /* @__PURE__ */ new Set();
+  if (hasSubject) {
+    for (let i = 0; i < all.length; i++) {
+      if (!STYLE_PREP.has(all[i])) continue;
+      let j = i + 1;
+      while (j < all.length && STOP_WORDS.has(all[j])) j++;
+      if (j < all.length && !STOP_WORDS.has(all[j]) && !search(all[j])) dangling.add(i);
+    }
+  }
+  const active = all.filter((w, i) => !dangling.has(i) && search(w));
+  const subject = active.length > 0 ? [...new Set(active)] : latin.filter(search);
   const terms = subject.length > 0 || cjk.length > 0 ? [...subject, ...cjk] : latin;
   const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
-  const kept = all.filter((w) => search(w) || STOP_WORDS.has(w));
-  const core = cjk.length === 0 && kept.length > 0 && kept.length < all.length ? kept.join(" ") : void 0;
+  const kept = all.filter((w, i) => !dangling.has(i) && (search(w) || STOP_WORDS.has(w)));
+  while (kept.length > 1 && STOP_WORDS.has(kept[0])) kept.shift();
+  while (kept.length > 1 && STOP_WORDS.has(kept.at(-1))) kept.pop();
+  const coreText = kept.join(" ");
+  const core = cjk.length === 0 && coreText.length > 0 && coreText !== phrase ? coreText : void 0;
   const p = { phrase, all, tokens, ...core ? { core } : {}, ...events ? { events } : {} };
   return prose && !cjk.length ? sentence(p) : p;
 }
@@ -1619,6 +1663,181 @@ function sentenceScore(s, identity, fit, own2, q) {
   s.order = own2 * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
 }
 const EVENT_WEIGHT = 6;
+const EVENT_MATCH_WEIGHT = 8;
+const ACTION_KINDS = {
+  pickup: ["pickup", "reward"],
+  collect: ["pickup", "reward"],
+  loot: ["pickup", "reward"],
+  powerup: ["pickup", "buff"],
+  destroy: ["death", "explosion", "destruction"],
+  destroyed: ["death", "explosion", "destruction"],
+  destruction: ["destruction", "explosion", "death"],
+  death: ["death", "explosion"],
+  die: ["death"],
+  died: ["death"],
+  kill: ["death", "explosion"],
+  killed: ["death", "explosion"],
+  defeat: ["death", "explosion"],
+  defeated: ["death", "explosion"],
+  explosion: ["explosion", "destruction", "death"],
+  explode: ["explosion", "destruction"],
+  blast: ["explosion", "energy"],
+  boom: ["explosion"],
+  detonate: ["explosion"],
+  bomb: ["explosion"],
+  grenade: ["explosion"],
+  beam: ["beam"],
+  laser: ["beam", "energy", "tech"],
+  jetpack: ["vehicle", "fire"],
+  thruster: ["vehicle", "fire"],
+  afterburner: ["vehicle", "fire"],
+  boost: ["vehicle", "fire", "dash", "buff"],
+  shield: ["shield"],
+  barrier: ["shield"],
+  heal: ["heal", "beam"],
+  healing: ["heal", "beam"],
+  cure: ["heal"],
+  revive: ["heal"],
+  transition: ["transition", "screen"],
+  blackout: ["transition", "screen"],
+  portal: ["portal", "teleport"],
+  teleport: ["teleport", "portal"],
+  warp: ["teleport", "portal"],
+  slash: ["slash"],
+  dash: ["dash", "trail"],
+  projectile: ["projectile"],
+  missile: ["projectile"],
+  rocket: ["projectile", "vehicle"],
+  bullet: ["projectile", "muzzle"],
+  arrow: ["projectile"],
+  shockwave: ["explosion", "impact", "energy"],
+  lightning: ["lightning"],
+  thunder: ["lightning"],
+  summon: ["summon", "arcane", "portal"],
+  spawn: ["spawn", "portal", "summon"],
+  muzzle: ["muzzle"],
+  footstep: ["footstep"],
+  jump: ["jump"]
+};
+const SCENERY_CATS = /* @__PURE__ */ new Set(["ambient", "ui", "light", "shadow"]);
+const SCENERY_QUERY = /* @__PURE__ */ new Set(["ambient", "atmosphere", "background", "ui", "hud", "bar", "gauge", "meter", "button", "icon", "menu", "light", "spotlight", "lamp", "shadow", "silhouette"]);
+const LIGHT_QUERY = /* @__PURE__ */ new Set(["light", "spotlight", "lamp", "torch", "lantern", "sun", "sunlight", "moon", "moonlight", "vent", "window", "glint", "shine", "flash", "beacon"]);
+const HEAL_WORDS = /* @__PURE__ */ new Set(["heal", "healing", "healer", "cure", "curing", "restore", "restoration", "revive", "revival", "mend", "mending", "regen", "regeneration", "medic", "medical", "remedy", "blessing", "cleanse", "purify", "resurrect"]);
+const HEAL_QUERY = /* @__PURE__ */ new Set([...HEAL_WORDS, "health", "hp", "potion", "ally", "allies", "teammate", "party", "support", "life", "vitality", "bandage", "recovery", "recover", "medkit", "buff", "sanctuary", "soothe"]);
+const ATTACK_QUERY = /* @__PURE__ */ new Set([
+  "attack",
+  "damage",
+  "hurt",
+  "hit",
+  "strike",
+  "boss",
+  "enemy",
+  "enemies",
+  "weapon",
+  "weapons",
+  "firing",
+  "fire",
+  "shoot",
+  "shooting",
+  "shot",
+  "blast",
+  "cannon",
+  "laser",
+  "slash",
+  "slam",
+  "smash",
+  "destroy",
+  "destroyed",
+  "kill",
+  "killed",
+  "slay",
+  "combat",
+  "hostile",
+  "offensive",
+  "hazard",
+  "trap",
+  "harm",
+  "wound",
+  "poison",
+  "toxic",
+  "curse",
+  "cursed",
+  "debuff",
+  "burn",
+  "burning",
+  "explode",
+  "explosion",
+  "detonate",
+  "bomb",
+  "missile",
+  "bullet",
+  "turret",
+  "sniper",
+  "railgun",
+  "zap",
+  "shock"
+]);
+const HOSTILE_CATS = /* @__PURE__ */ new Set(["death", "debuff", "poison", "explosion", "destruction", "slash", "impact"]);
+function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact) {
+  const reqTokens = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => !t.optional);
+  const reqStems = new Set(reqTokens.flatMap(({ t }) => (t.alternatives ?? [t.token]).map(stem)));
+  const ownAll = p.all;
+  const ctxAll = p.context ?? ownAll;
+  const wantsHeal = ownAll.some((w) => HEAL_QUERY.has(w) || HEAL_QUERY.has(stem(w))) || !!p.events?.events.some((e) => e === "heal" || e === "respawn" || e === "debuff.clear") || /[治加回恢癒愈]/.test(p.phrase);
+  const wantsAttack = ctxAll.some((w) => ATTACK_QUERY.has(w) || ATTACK_QUERY.has(stem(w)));
+  const wantsScenery = ownAll.some((w) => SCENERY_QUERY.has(w) || SCENERY_QUERY.has(stem(w)));
+  const wantsLight = ownAll.some((w) => LIGHT_QUERY.has(w) || LIGHT_QUERY.has(stem(w)));
+  const requestedKinds = reqTokens.map(({ t, i }) => ({ index: i, token: t.token, cats: own(ACTION_KINDS, t.token) ?? own(ACTION_KINDS, stem(t.token)) })).filter((k) => !!k.cats);
+  shortlist.forEach((s, i) => {
+    const e = rows[i];
+    if (!e || s.preserved) return;
+    const cat = e.id.split(".", 1)[0];
+    const idWords = words(e.id.replace(/[.-]/g, " "));
+    const tWords = words(e.title).filter((w) => !STOP_WORDS.has(w));
+    const isHeal = cat === "heal" || idWords.some((w) => HEAL_WORDS.has(w)) || tWords.some((w) => HEAL_WORDS.has(w));
+    if (isHeal && !wantsHeal && !s.exact) {
+      if (wantsAttack) {
+        const baseP = s.sentenceP ?? priors.own * ownFit(s.score, subjects) ** 2;
+        s.sentenceP = baseP * 0.2;
+        s.pq = s.sentenceP * (prior.get(s.ord) ?? e.q);
+        s.order *= 0.04;
+        return;
+      }
+      if (s.score >= 8) {
+        s.order *= 0.2;
+        return;
+      }
+    }
+    if (wantsHeal && !wantsAttack && HOSTILE_CATS.has(cat) && !s.exact && !ownAll.some((w) => stem(w) === stem(cat))) {
+      s.order *= 0.1;
+      return;
+    }
+    if (requestedKinds.length > 0 && (!s.exact || subjects === 1)) {
+      const missedKind = !p.phrases && !s.exact && requestedKinds.some((k) => !hits[k.index]?.has(s.ord));
+      const matchedCat = requestedKinds.some((k) => k.cats.includes(cat));
+      if (missedKind) s.order *= 0.35;
+      if (!matchedCat) {
+        if (SCENERY_CATS.has(cat) && !wantsScenery) {
+          const beamLight = cat === "light" && requestedKinds.every((k) => k.token === "beam" || stem(k.token) === "beam");
+          if (beamLight) {
+            if (!wantsLight) s.order *= wantsAttack ? 0.5 : 0.85;
+          } else {
+            s.order *= 0.5;
+          }
+        } else if (!s.exact && subjects === 1 && hasExact) {
+          s.order *= 0.75;
+        }
+      }
+    }
+    if (!p.phrases && !hasExact && subjects >= 2 && subjects <= 3 && !s.exact && s.matched >= subjects && tWords.length > 0) {
+      const tStems = tWords.map(stem);
+      if (tStems.every((w) => reqStems.has(w)) && (tStems.length >= 2 || !materialId(tStems[0]))) {
+        const q = prior.get(s.ord) ?? e.q;
+        s.order *= Math.min(3, 1.35 / Math.max(0.4, q));
+      }
+    }
+  });
+}
 function answering(events, lookup, effects) {
   const out = /* @__PURE__ */ new Map();
   const scenery = /* @__PURE__ */ new Set();
@@ -1694,7 +1913,7 @@ function scoring(p, lookup, effects, priors) {
     if (declared && p.events.said.includes(token)) {
       for (const [ord, value] of declared) {
         note(ord, value);
-        into(a, ord, EVENT_WEIGHT);
+        into(a, ord, EVENT_MATCH_WEIGHT);
       }
     }
     hits.push(a);
@@ -1734,7 +1953,19 @@ function scoring(p, lookup, effects, priors) {
     const count = whole.has(ord) ? m : m + (context?.get(ord) ?? 0);
     out.push({ ord, matched: count, score: sc, pq, order, share, exact: whole.has(ord) });
   }
-  if (!p.phrases || p.ns || !out.length) return { hits, top: out.sort(byScore) };
+  if (p.ns || !out.length) return { hits, top: out.sort(byScore) };
+  const hasExact = whole.size > 0;
+  if (!p.phrases) {
+    out.sort(byScore);
+    const effectsOnly = out.filter((s) => s.ord < effects);
+    if (!effectsOnly.length) return { hits, top: out };
+    const byRawScore = [...effectsOnly].sort((a, b) => b.score - a.score || byScore(a, b));
+    const shortlist2 = [.../* @__PURE__ */ new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20)])];
+    return { hits, top: out, titles: { candidates: shortlist2, apply(rows) {
+      refineEffects(p, hits, subjects, shortlist2, rows, prior, priors, hasExact);
+      out.sort(byScore);
+    } } };
+  }
   const evidence = sentenceEvidence(p, lookup, effects);
   const consider = (s, title = 0) => {
     const phrase = evidence.names.get(s.ord) ?? 0;
@@ -1747,9 +1978,12 @@ function scoring(p, lookup, effects, priors) {
   const ordinary = candidates.slice(0, 12);
   for (const s of candidates) consider(s);
   out.sort(byScore);
-  const shortlist = [.../* @__PURE__ */ new Set([...ordinary, ...out.slice(0, 6).filter((s) => s.sentenceP !== void 0)])];
+  const shortlist = [.../* @__PURE__ */ new Set([...ordinary, ...out.slice(0, 12).filter((s) => s.ord < effects)])];
   return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
-    shortlist.forEach((s, i) => consider(s, evidence.titleFit(rows[i].title)));
+    shortlist.forEach((s, i) => {
+      if (!s.exact) consider(s, evidence.titleFit(rows[i].title));
+    });
+    refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact);
     out.sort(byScore);
   } } };
 }
@@ -1960,7 +2194,7 @@ function replayMatches(groups) {
   return { heads, needed, take, done };
 }
 function fallback(p, kinds, best) {
-  if (p.ns && !p.translated || best && best.p >= 0.7) return null;
+  if (p.ns && !p.translated || best && (best.p >= 0.7 || best.p >= WEAK_P && !best.missed?.length)) return null;
   const near = nearestKind(p, kinds);
   if (!best) return near;
   if (!near?.overlap) return null;
@@ -2182,7 +2416,7 @@ function stages(query, o, standard, themes = []) {
   const chain = ordered.length > 1;
   const split = chain ? { clauses: ordered, context: 0 } : simultaneous(query, standard);
   if (!split || split.clauses.length < 2) return;
-  const plans = split.clauses.map((q) => partPlan(q, chain, themes));
+  const plans = split.clauses.map((q) => partPlan(q, chain, themes, standard.all));
   return { chain, ...split, plans, orders: /* @__PURE__ */ new Map() };
 }
 function read(query, o, themes = []) {
@@ -2191,8 +2425,10 @@ function read(query, o, themes = []) {
   if (clause !== void 0) standard.all = words(phraseOf(query));
   return [clause ?? query, standard];
 }
-function partPlan(q, chain, themes = []) {
-  return clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, "").trim(), themes);
+function partPlan(q, chain, themes = [], context) {
+  const p = clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, "").trim(), themes);
+  if (context) p.context = context;
+  return p;
 }
 function compoundAnswer(request, whole, parts, themes, o, fit) {
   const { clauses, orders, chain, plans, context } = request;
@@ -2274,7 +2510,7 @@ function compoundAnswer(request, whole, parts, themes, o, fit) {
     ...missed.length ? { missed } : {},
     ...o.profile ? { profile: o.profile } : {}
   };
-  const strength = chain ? answer.p * answer.q : Math.min(...selected.map((m) => m.p * (0.75 + 0.25 * m.q)));
+  const strength = Math.min(...selected.map((m) => m.p * (0.75 + 0.25 * m.q)));
   const order = strength * (o.profile && fit ? fitFactor(answer, fit, o.profile) : 1);
   const key = { order, matched: answer.matched, exact: false, score: answer.score, ord: Infinity };
   const redundant = single && selected.includes(single) && single.missed?.every((word) => gaps.has(word));
@@ -2289,14 +2525,21 @@ function compoundAnswer(request, whole, parts, themes, o, fit) {
   whole.splice(at < 0 ? whole.length : at, 0, answer);
   return whole.slice(0, Math.ceil(o.limit ?? 10));
 }
+function filterNear(matches, minP = MIN_NEAR_P) {
+  return matches.filter((m) => m.p >= minP && !(m.level === "kind" && m.matched === 0));
+}
+function applyMinP(matches, minP) {
+  return minP === void 0 ? matches : filterNear(matches, minP);
+}
 function rank(rows, query, o = {}) {
   const [subject, standard] = read(query, o, o.themes);
   query = subject;
   const request = stages(query, o, standard, o.themes);
-  const whole = rankSingle(rows, query, o, standard, request?.orders);
-  if (!request || !whole.length || whole[0]?.lang) return withFirstElement(whole);
-  const parts = request.clauses.map((q, i) => rankSingle(rows, q, { ...o, limit: void 0 }, request.plans[i]));
-  return withFirstElement(compoundAnswer(request, whole, parts, o.themes ?? [], o, memoryIndex(rows, o.input).index.fit));
+  const inner = o.minP === void 0 ? o : { ...o, minP: void 0 };
+  const whole = rankSingle(rows, query, inner, standard, request?.orders);
+  if (!request || !whole.length || whole[0]?.lang) return applyMinP(withFirstElement(whole), o.minP);
+  const parts = request.clauses.map((q, i) => rankSingle(rows, q, { ...inner, limit: void 0 }, request.plans[i]));
+  return applyMinP(withFirstElement(compoundAnswer(request, whole, parts, o.themes ?? [], inner, memoryIndex(rows, o.input).index.fit)), o.minP);
 }
 function rankSingle(rows, query, o, standard, orders) {
   const { index, lookup, hintsFor } = memoryIndex(rows, o.input ?? NO_INPUT);
@@ -2666,16 +2909,17 @@ async function findIndexed(query, store, o = {}) {
   const [subject, standard] = read(query, o, store.manifest.themes);
   query = subject;
   const request = stages(query, o, standard, store.manifest.themes);
-  if (!request) return withFirstElement(await indexedSingle(query, store, o, standard));
+  const inner = o.minP === void 0 ? o : { ...o, minP: void 0 };
+  if (!request) return applyMinP(withFirstElement(await indexedSingle(query, store, inner, standard)), o.minP);
   const cache = /* @__PURE__ */ new Map();
   const shared = { manifest: store.manifest, get(path) {
     if (!cache.has(path)) cache.set(path, store.get(path));
     return cache.get(path);
   } };
-  const whole = await indexedSingle(query, shared, o, standard, request.orders);
-  if (!whole.length || whole[0]?.lang) return withFirstElement(whole);
-  const parts = await Promise.all(request.clauses.map((q, i) => indexedSingle(q, shared, { ...o, limit: void 0 }, request.plans[i])));
-  return withFirstElement(compoundAnswer(request, whole, parts, store.manifest.themes, o, o.profile ? await readFit(shared) : void 0));
+  const whole = await indexedSingle(query, shared, inner, standard, request.orders);
+  if (!whole.length || whole[0]?.lang) return applyMinP(withFirstElement(whole), o.minP);
+  const parts = await Promise.all(request.clauses.map((q, i) => indexedSingle(q, shared, { ...inner, limit: void 0 }, request.plans[i])));
+  return applyMinP(withFirstElement(compoundAnswer(request, whole, parts, store.manifest.themes, inner, o.profile ? await readFit(shared) : void 0)), o.minP);
 }
 async function indexedSingle(query, store, o, standard, orders) {
   const m = store.manifest;
@@ -2894,6 +3138,7 @@ const ${fx} = host.vfx;
   FIND_FORMAT,
   INLINE_HASHES,
   LINK_CAP,
+  MIN_NEAR_P,
   NEAR_LINK,
   PRIORS,
   PRIOR_SCALE,
@@ -2912,6 +3157,7 @@ const ${fx} = host.vfx;
   effectRow,
   expandObjects,
   filePath,
+  filterNear,
   findIndexed,
   fnv1a,
   keysOf,

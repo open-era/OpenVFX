@@ -9,7 +9,7 @@ import type { ProgramBlend, ProgramUse } from './glsl.ts';
 import { Builder } from './layers.ts';
 import type { LayerUse } from './layers.ts';
 import { profileFallback, profileOptions } from './profile.ts';
-import { resolveIntensity, resolveLook, resolveParams, resolveStyle } from './resolve.ts';
+import { applyPalette, healPalette, resolveIntensity, resolveLook, resolveParams, resolveStyle } from './resolve.ts';
 import { partLook, slotsOf, styledLook, styledTheme } from './style.ts';
 import type { PartMods, Style } from './style.ts';
 import type {
@@ -139,7 +139,7 @@ export interface WarmOptions {
 
 /** The part of a game's options that decides which programs its effects can need. */
 export type ProgramSource = Pick<VfxOptions, 'theme' | 'effects'>
-  & Partial<Pick<VfxOptions, 'element' | 'styles' | 'events' | 'combos' | 'backdrop' | 'sceneImage' | 'profile' | 'gravity' | 'density'>>;
+  & Partial<Pick<VfxOptions, 'element' | 'elements' | 'styles' | 'events' | 'combos' | 'backdrop' | 'sceneImage' | 'profile' | 'gravity' | 'density'>>;
 
 /** A Builder that also keeps the program each layer it is given is drawn with. Nothing it builds is ever drawn. */
 class Probe extends Builder {
@@ -207,12 +207,20 @@ function ends(def: EffectDef, end: 'min' | 'max'): Record<string, number> {
 function lookUnder(game: ProgramSource, def: EffectDef, st: Style, looks: Map<string, Look>): Look {
   const theme = styledTheme(game.theme, st);
   const backdrop = backdropOf(game, st.backdrop);
-  const element = def.elemental ? (game.element ?? null) : null;
-  if (theme !== game.theme) return styledLook(resolveLook(theme, element, backdrop), st);
-  const key = `${element ? element.id : ''}|${backdrop}`;
+  const natural = !game.element && Array.isArray(game.elements) ? game.elements.find((e) => e?.id === def.category) ?? null : null;
+  const element = def.elemental ? (game.element ?? natural) : null;
+  const palette = !element && !game.element && Array.isArray(game.elements) && game.elements.length > 0
+    ? (natural ?? (def.category === 'heal' ? healPalette(theme) : null))
+    : null;
+  if (theme !== game.theme) {
+    const base = resolveLook(theme, element, backdrop);
+    return styledLook(palette ? applyPalette(base, palette) : base, st);
+  }
+  const key = `${element ? element.id : palette ? `p:${def.category}` : ''}|${backdrop}`;
   let base = looks.get(key);
   if (!base) {
-    base = resolveLook(theme, element, backdrop);
+    const plain = resolveLook(theme, element, backdrop);
+    base = palette ? applyPalette(plain, palette) : plain;
     looks.set(key, base);
   }
   return styledLook(base, st);

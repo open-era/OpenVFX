@@ -27,6 +27,31 @@ export function resolveLook(theme: Theme, element: Element | null, backdrop: 'da
 }
 
 /**
+ * Natural healing palette derived from a theme's own `good` role so `heal.*` effects keep fresh healing greens
+ * instead of picking up a game look's primary/secondary override.
+ */
+export function healPalette(theme: Theme): Pick<Element, 'roles' | 'onLight'> {
+  return {
+    roles: { core: '#f2fff7', primary: theme.roles.good, secondary: '#2aa86b', accent: '#c8ffdc' },
+    onLight: { core: '#146b3a', primary: theme.onLight?.good ?? theme.roles.good, secondary: '#127846', accent: '#3bb878' },
+  };
+}
+
+/**
+ * Overlay only the colour roles of an element or palette onto a resolved look, leaving sprites, lift, jitter,
+ * sound pitch and `look.element` untouched (for non-elemental effects in elemental categories).
+ */
+export function applyPalette(look: Look, palette: Pick<Element, 'roles' | 'onLight'>): Look {
+  const rgb = { ...look.rgb };
+  const light = look.backdrop === 'light';
+  for (const role of ROLES) {
+    const value = (light ? palette.onLight?.[role] : undefined) ?? palette.roles[role];
+    if (value !== undefined) rgb[role] = hex(value);
+  }
+  return { ...look, rgb };
+}
+
+/**
  * Enough of an element to draw with. A game may pass one it wrote, or by mistake a name such as 'fire', so what the
  * core reads is checked: `roles` is needed, and `lift`, `jitter` and `sound.pitch` are numbers where they are given.
  */

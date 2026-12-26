@@ -1013,6 +1013,14 @@ export interface VfxOptions {
 
   theme: Theme;
   element?: Element | null;
+  /**
+   * Natural elements by category (such as `ELEMENTS` / `OpenVFX.ELEMENTS`). When given and neither the player nor
+   * the play specifies an `element`, effects in elemental categories (`fire`, `ice`, `lightning`, `poison`, `water`,
+   * `earth`, `wind`, `holy`, `shadow`, `arcane`, `nature`, `blood`, plus `heal`) keep their natural colours instead
+   * of taking the theme's palette, while neutral effects keep the theme's colours. Pass `element: null` on a play to
+   * opt out; explicit `element` or `colors` on the play still win.
+   */
+  elements?: readonly Element[];
   effects: readonly EffectDef[];
   /**
    * Event name to effect, with the scale and parameters that suit the event. Optional: for an event with no entry

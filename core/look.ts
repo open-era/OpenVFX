@@ -237,7 +237,7 @@ export function mountCode(look?: GameLook, host: MountEngine = 'canvas'): string
     const v = look?.style?.[key];
     if (typeof v === 'number' && Number.isFinite(v)) style[key] = Math.min(1.2, Math.max(0, v));
   }
-  const options = [theme, 'effects: OpenVFX.EFFECTS', `profile: ${literal(profile)}`,
+  const options = [theme, 'effects: OpenVFX.EFFECTS', 'elements: OpenVFX.ELEMENTS', `profile: ${literal(profile)}`,
     ...(Object.keys(style).length ? [`styles: { '*': ${literal(style)} }`] : [])];
   const opts = options.join(', ');
   if (host === 'three') {

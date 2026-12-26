@@ -15,7 +15,7 @@ import type { FlashClock, Layer, LayerUse, Run, Timed } from './layers.ts';
 import { Builder } from './layers.ts';
 import { floorView } from './part.ts';
 import { profileFallback, profileOptions, screenWide, volumeLimit, warnProfile } from './profile.ts';
-import { checkParams, clipArea, dot, finite, floorIn, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
+import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
 import { repeatOf, styledLook, styledTheme } from './style.ts';
@@ -807,6 +807,8 @@ class System {
   reduced: boolean;
   look: Look;
   plainLook: Look;
+  private readonly categoryElements: ReadonlyMap<string, Element> | null;
+  private readonly categoryLooks = new Map<string, Look>();
   /** The options given to createVfx, or after setOptions() a copy with its changes (the caller's object is kept as it was). */
   options: VfxOptions;
   private counter = 0;
@@ -838,6 +840,16 @@ class System {
     this.reduced = options.reducedMotion === true;
     const element = options.element == null || isElement(options.element) ? options.element ?? null : null;
     if (element !== (options.element ?? null)) this.warn(notElement(options.element, 'createVfx', 'with no element'));
+    if (Array.isArray(options.elements) && options.elements.length > 0) {
+      const map = new Map<string, Element>();
+      for (const el of options.elements) {
+        if (isElement(el) && typeof el.id === 'string' && el.id !== '') map.set(el.id, el);
+        else this.warn(notElement(el, 'createVfx.elements', 'without it'));
+      }
+      this.categoryElements = map.size > 0 ? map : null;
+    } else {
+      this.categoryElements = null;
+    }
     const backdrop = backdropOf(options);
     this.look = resolveLook(options.theme, element, backdrop);
     this.plainLook = resolveLook(options.theme, null, backdrop);
@@ -880,8 +892,27 @@ class System {
     const theme = styledTheme(this.options.theme, st);
     const backdrop = backdropOf(this.options, st.backdrop, measured);
     const games = theme === this.options.theme && backdrop === this.look.backdrop;
-    const used = def.elemental && element ? element : null;
-    const base = games && !used ? this.plainLook : games && used === this.look.element ? this.look : resolveLook(theme, used, backdrop);
+    let base: Look;
+    if (own !== null && this.categoryElements !== null && (own === undefined ? this.look.element === null : !def.elemental && own.id === def.category)) {
+      const natural = own ?? this.categoryElements.get(def.category) ?? null;
+      const heal = !natural && def.category === 'heal';
+      if (natural || heal) {
+        const key = games && own === undefined ? `${def.category}|${def.elemental ? 1 : 0}` : '';
+        const cached = key ? this.categoryLooks.get(key) : undefined;
+        if (cached) {
+          base = cached;
+        } else {
+          if (natural && def.elemental) base = resolveLook(theme, natural, backdrop);
+          else base = applyPalette(games ? this.plainLook : resolveLook(theme, null, backdrop), natural ?? healPalette(theme));
+          if (key) this.categoryLooks.set(key, base);
+        }
+      } else {
+        base = games ? this.plainLook : resolveLook(theme, null, backdrop);
+      }
+    } else {
+      const used = def.elemental && element ? element : null;
+      base = games && !used ? this.plainLook : games && used === this.look.element ? this.look : resolveLook(theme, used, backdrop);
+    }
     // A list of colours is laid on the roles this effect really paints (found once per effect and look). Over a light
     // backdrop pale colours are drawn deeper so they read, except in a transition: its cover replaces the picture, so
     // a white cover stays white.
