@@ -1,230 +1,221 @@
-# OpenVFX: Open-source game VFX library for TypeScript and JavaScript
+<p align="center">
+  <a href="https://openvfx.ai/"><img src=".github/assets/banner.webp" width="100%" alt="OpenVFX: describe an effect, get the code. A portal, an explosion, lightning, frost, a slash and a coin pickup play beside the title."></a>
+</p>
 
-[OpenVFX](https://openvfx.ai/) is an open-source library of game visual effects (VFX) for TypeScript and JavaScript.
-Developers and AI coding agents can describe particle effects, lightning strikes or screen transitions in plain
-words and get a line of code to play the closest match.
+<h1 align="center">OpenVFX</h1>
 
-- **Less code to maintain.** The effect is a small, tested file that the agent doesn't have to write or debug.
-- **Fewer tokens.** The agent sends a few words and gets back one line, instead of writing hundreds of lines.
-- **Fully customisable.** Every effect takes colours, size, strength, timing, variants and art style per play.
-- **Open source.** zlib licence. Every effect is TypeScript you can read, and it is copied into your project as source.
+<p align="center">
+  <b>Game visual effects you ask for in plain words.</b><br>
+  Explosions, portals, lightning, healing, weather and thousands more, for you or your AI coding agent.
+</p>
 
-Gallery, playground and search: **https://openvfx.ai/**
+<p align="center">
+  <a href="https://openvfx.ai/playground/"><b>Try it live</b></a> ·
+  <a href="#get-started"><b>Get started</b></a> ·
+  <a href="https://openvfx.ai/categories/"><b>Browse effects</b></a> ·
+  <a href="docs/INTEGRATIONS.md"><b>Docs</b></a>
+</p>
 
-| Thousands of 2D and 3D effects | 2.1M keyword links | 10 languages | 6 game engines |
-| --- | --- | --- | --- |
+<p align="center">
+  <a href="https://openvfx.ai/categories/"><img src=".github/assets/badge-effects.svg" alt="7,295 effects"></a>
+  <a href="docs/INTEGRATIONS.md"><img src=".github/assets/badge-engines.svg" alt="Works with Three.js, Phaser, PixiJS, Canvas and WebGL2"></a>
+  <a href="plugins/README.md"><img src=".github/assets/badge-agents.svg" alt="MCP server for AI agents"></a>
+  <a href="LICENSE"><img src=".github/assets/badge-licence.svg" alt="zlib licence"></a>
+</p>
 
-## Browse effects
+Every clip below is a real effect from this library. Click one to change its colours and copy its code.
 
-[Explosions](https://openvfx.ai/categories/explosion/) · [Portals](https://openvfx.ai/categories/portal/) ·
-[Lightning](https://openvfx.ai/categories/lightning/) · [Healing](https://openvfx.ai/categories/heal/) ·
-[Slashes](https://openvfx.ai/categories/slash/) · [Pickups](https://openvfx.ai/categories/pickup/) ·
-[All categories](https://openvfx.ai/categories/)
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="https://openvfx.ai/effects/explosion/blast/"><img src=".github/assets/explosion.blast.webp" alt="Fiery explosion"></a><br><sub>"huge explosion"</sub></td>
+    <td align="center" width="25%"><a href="https://openvfx.ai/effects/portal/swirl/"><img src=".github/assets/portal.swirl.webp" alt="Swirling blue portal"></a><br><sub>"portal"</sub></td>
+    <td align="center" width="25%"><a href="https://openvfx.ai/effects/lightning/strike/"><img src=".github/assets/lightning.strike.webp" alt="Lightning strike"></a><br><sub>"lightning strike"</sub></td>
+    <td align="center" width="25%"><a href="https://openvfx.ai/effects/heal/aura/"><img src=".github/assets/heal.aura.webp" alt="Green healing aura"></a><br><sub>"healing aura"</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://openvfx.ai/effects/shield/bubble/"><img src=".github/assets/shield.bubble.webp" alt="Hexagon shield bubble"></a><br><sub>"shield bubble"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/slash/arc/"><img src=".github/assets/slash.arc.webp" alt="Sword slash arc"></a><br><sub>"slash arc"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/fire/burning-ground/"><img src=".github/assets/fire.burning-ground.webp" alt="Burning ground"></a><br><sub>"burning ground"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/explosion/nova/"><img src=".github/assets/explosion.nova.webp" alt="Frost nova ring"></a><br><sub>"frost nova"</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://openvfx.ai/effects/reward/level-up/"><img src=".github/assets/reward.level-up.webp" alt="Level up burst"></a><br><sub>"level up"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/pickup/coin/"><img src=".github/assets/pickup.coin.webp" alt="Coin pickup sparkle"></a><br><sub>"coin pickup"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/celebration/fireworks/"><img src=".github/assets/celebration.fireworks.webp" alt="Fireworks"></a><br><sub>"fireworks"</sub></td>
+    <td align="center"><a href="https://openvfx.ai/effects/arcane/rune-orbit/"><img src=".github/assets/arcane.rune-orbit.webp" alt="Orbiting magic runes"></a><br><sub>"orbiting runes"</sub></td>
+  </tr>
+</table>
 
-## How it works
+## Get started
 
-**1. Describe the effect.** You can use any words, in any of 10 languages. You don't need to know effect IDs, and
-there's nothing to install. Ask the API:
+### With an AI coding agent
+
+Paste this into Claude Code, Cursor, Codex, Gemini CLI or any other agent:
+
+```text
+Add visual effects to my game with OpenVFX. Read https://openvfx.ai/llms.txt first.
+```
+
+That's all it needs. To give your agent the search tools directly, add the free MCP server (no sign-in):
 
 ```sh
-curl "https://openvfx.ai/api/search?q=blue+lightning+strike&format=code"
+claude mcp add --transport http openvfx https://openvfx.ai/mcp
 ```
 
-**2. Get working code.** The best match comes back as one line (`look=dark+teal` fits it to your game):
+[Set up Cursor, VS Code, Codex, Gemini CLI and others](plugins/README.md)
 
-```js
-fx.play('lightning.strike', { x, y, element: OpenVFX.lightning, colors: ["#4295ff"] });
-```
+### By hand
 
-**Need several effects? Ask for them in one call.** Repeat `q`, up to 50 times:
-
-```sh
-curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&q=healing+aura&format=code"
-```
-
-```js
-// Load once:
-// <script src="https://openvfx.ai/registry/dist/v0/openvfx.js"></script>
-// <script src="https://openvfx.ai/registry/dist/v0/classic/effects/explosion/blast.js"></script>
-// <script src="https://openvfx.ai/registry/dist/v0/classic/effects/pickup/coin.js"></script>
-// <script src="https://openvfx.ai/registry/dist/v0/classic/effects/heal/aura.js"></script>
-// red explosion
-fx.play('explosion.blast', { x, y, element: OpenVFX.fire, colors: ["#ff424c"] });
-// coin pickup
-fx.play('pickup.coin', { x, y, text: '+25' });
-// healing aura
-...
-```
-
-Leave out `format=code` to get JSON (each match with its script, page and record). Add `format=html` to a single
-query for a whole working page.
-
-**3. Drop it in.** This is a complete page, with no build step:
+Save this as `index.html`, open it and click. There is nothing to install or build.
 
 ```html
+<body style="background: #0b0b10">
 <canvas width="640" height="360"></canvas>
-<script src="https://openvfx.ai/registry/dist/v0/openvfx.js"></script>
-<script src="https://openvfx.ai/registry/dist/v0/classic/effects/explosion/blast.js"></script>
+<script src="https://openvfx.ai/bundle.js?effects=explosion.blast&engine=webgl"></script>
 <script>
-const canvas = document.querySelector('canvas');
-const { mountCanvas, toon, EFFECTS } = OpenVFX;
-// Your game's theme and palette (neon suits arcade games).
-const theme = { ...toon, roles: { ...toon.roles, primary: '#2aa6a0' } };
-const host = mountCanvas(canvas, { theme, effects: EFFECTS, profile: { maxCover: 0.35 } });
-host.start();
-host.vfx.play('explosion.blast', { x: 320, y: 180 });
+  const canvas = document.querySelector('canvas');
+  const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS });
+  host.start();
+  canvas.onclick = (e) => host.vfx.play('explosion.blast', { x: e.offsetX, y: e.offsetY, element: OpenVFX.fire });
 </script>
 ```
 
-**Or skip the lookup altogether.** In the page, play an effect by its words. The runtime finds the effect and loads
-its script when it's first asked for:
+### Find more effects
 
-```js
-OpenVFX.play(host.vfx, 'red explosion', { x: 320, y: 180 });
-```
-
-To keep a shipped project's answers fixed, use the line the API or `find` gives you instead.
-
-## Copy this for your AI agent
-
-Paste this into Claude Code, Cursor, Codex or any other coding agent:
-
-```text
-Add visual effects to my project with OpenVFX (https://openvfx.ai, zlib licence). Don't write particle or shader code yourself.
-
-1. List every effect the project needs, then look them all up in ONE call, describing each in plain words:
-     curl "https://openvfx.ai/api/search?q=<words>&q=<more words>&format=code"
-   (Repeat q, up to 50. Drop format=code for JSON.) Use each answer's line of code and load the scripts it lists.
-   If a query comes back with no match, tell me nothing fits instead of forcing another effect.
-2. Mount once, in the game's look (theme by art style, palette in its roles; neon suits arcade games):
-     const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, profile: { maxCover: 0.35 } }); host.start();
-     const fx = host.vfx;
-   Then call the fx.play(...) line on each event, with the event's x and y. Keep the handle of looping
-   effects and call handle.stop() when the event ends. Check each in the running game; fix clashes
-   and anything hiding what the player must see (variant, colors, scale, intensity).
-3. For a TypeScript project or an engine (three.js, Phaser, PixiJS), install only the effects you use as local source
-   (Node 22.18+), finding them in one call as well:
-     curl -fsSLO https://openvfx.ai/registry/vfx.mjs
-     node vfx.mjs find --each "<words>" "<more words>" --code
-     node vfx.mjs add <effect ids> --to . --host <canvas|canvas2d|three|phaser|pixi|overlay> --theme <theme>
-     node vfx.mjs verify --to .
-
-If you can use MCP tools, connect https://openvfx.ai/mcp instead of step 1 and call find_effects once with every effect.
-Full setup for every engine, every option and every effect: https://openvfx.ai/llms.txt
-```
-
-## Connect the MCP server
-
-For chat apps and agents that use tools rather than a shell, OpenVFX is also a remote MCP server at
-**`https://openvfx.ai/mcp`** (Streamable HTTP, no sign-in). It has two tools:
-
-- `find_effects`: give it every effect you need in plain words, in one call. Each one comes back with its
-  `fx.play(...)` line, plus the scripts to load once.
-- `get_effect`: one effect's parameters with their ranges, its variants, parts, events and timing.
-
-| Client | How to connect |
-| --- | --- |
-| Claude Code | `claude mcp add --transport http openvfx https://openvfx.ai/mcp`, or install the plugin below |
-| Claude Desktop, claude.ai | Settings → Connectors → Add custom connector → `https://openvfx.ai/mcp` |
-| Cursor, VS Code, others | `{ "mcpServers": { "openvfx": { "url": "https://openvfx.ai/mcp" } } }` |
-
-## Use it in a typed project
+Describe what you need, in one call for the whole game:
 
 ```sh
-node vfx.mjs search coin                     # browse by keyword
-node vfx.mjs info pickup.coin                # its parameters, parts, variants and a ready snippet
-node vfx.mjs add impact.hit-spark explosion.blast --to ../my-project --host canvas --theme toon --events
-node vfx.mjs verify --to ../my-project       # every installed file still matches its checksum
+curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&q=healing+aura&format=code&engine=canvas2d"
 ```
 
-`add` writes a `vfx/` folder into your project: the effects you picked, the shared runtime and `vfx/vfx.lock.json`.
-Nothing is installed from npm. Then:
+You get one script to load and a line of code for each effect:
+
+```js
+fx.play('explosion.blast', { x, y, colors: ["#ff3030"], radiusPx: 168 });
+fx.play('pickup.coin', { x, y, text: '+25' });
+const handle = fx.play('heal.aura', { x, y, radiusPx: 125 }); // call handle.stop() to end it
+```
+
+Set `engine` to `canvas2d`, `webgl`, `three`, `phaser` or `pixi`.
+
+## Why use it
+
+- **Less to write and debug.** An effect is one line in your game, not hundreds of lines of particles and shaders.
+- **Make it yours.** Change the colours, size, speed, strength, variant and art style each time you play an effect.
+- **2D and 3D.** Works with Three.js, Phaser, PixiJS, Canvas 2D and WebGL2. Other engines, such as Unity and Godot, can
+  use the effects as [sprite sheets](docs/SPRITE-SHEETS.md).
+- **Works offline.** Put the script inside your page and it makes no network requests. [How](docs/OFFLINE.md)
+- **Considerate by default.** Reduced-motion support and a limit on full-screen flashes are built in.
+- **Free.** zlib licence, commercial use included, no credit needed.
+
+## Results so far
+
+An AI agent built this playable tower defence game from one prompt, using OpenVFX effects and
+[OpenAssets](https://openvfx.ai/assets/) art:
+
+<img src=".github/assets/game.webp" width="100%" alt="Emberwick Alley, a night-time tower defence game with painted towers, goblin raiders, fire, frost and coin effects.">
+
+We gave the same model the same game brief with and without the libraries:
+
+<img src=".github/assets/results.svg" width="100%" alt="Average per build. Tokens written: 104k without OpenVFX, 62k with. Build time: 25.9 minutes without, 13.3 with. Model cost: 1.65 dollars without, 1.38 with.">
+
+<details>
+<summary><b>How we measured this, and its limits</b></summary>
+
+<br>
+
+- One game brief, built by Claude Sonnet 5.6 on 27 and 28 December 2026: two builds without the libraries and three with
+  the latest version. The "with" builds also used OpenAssets and the
+  [OpenGames](https://github.com/open-era/OpenGames) guide, so the saving is not from OpenVFX alone.
+- The model ran faster during the "with" builds. At equal speed we estimate they would take about a third less time, not half.
+- An earlier round with an older version was 18% slower than building without the libraries, though it cost 15% less.
+- Every "with" build passed an automated check at 60 frames per second. We did not compare how good the games look or play.
+
+This is a small test, not a benchmark. Your results will vary.
+
+</details>
+
+| The library today | |
+| --- | --- |
+| Effects | **7,295** in 51 categories |
+| Ready-made variants | **30,950** |
+| Settings you can change | **60,595** |
+| Search languages | **10** |
+
+<sub>Counted on 28 December 2026.</sub>
+
+## Our goal
+
+**Any effect you can describe, working in your game in seconds.**
+
+We want to cover every visual effect a game could need, in 2D and 3D. You type any words, in your own language, and get the
+closest effect back as a few lines of code that work the first time.
+
+We're not there yet. This is what we're working on:
+
+| | Today | Goal |
+| --- | --- | --- |
+| Right effect comes first for a typical agent request | 69% | 90% |
+| A good match in the top three, on our open search test | 90% | 95% |
+| Effects available | 7,295 | Every game effect |
+
+<sub>First row: 355 requests written like a coding agent's. Second row: our separate, broader search benchmark.</sub>
+
+**You can help.** [Suggest a missing effect](https://github.com/open-era/OpenVFX/issues/new?template=effect-idea.md), report a
+search that gave the wrong answer, or star the repo so more people find it.
+
+## Use it in a TypeScript project
+
+Copy only the effects you want into your project as readable source (Node 22.18 or later):
+
+```sh
+npx openvfx find "blue lightning strike"
+npx openvfx add explosion.blast lightning.strike --host canvas --theme neon
+```
 
 ```ts
 import { mountCanvas } from './vfx/hosts/canvas.ts';
-import { toon } from './vfx/themes/toon.ts';   // your game's theme
+import { neon } from './vfx/themes/neon.ts';
 import { EFFECTS } from './vfx/effects/index.ts';
 
-const host = mountCanvas(canvas, { theme: toon, effects: EFFECTS, profile: { maxCover: 0.35 } });
+const host = mountCanvas(canvas, { theme: neon, effects: EFFECTS });
 host.start();
-host.vfx.play('explosion.blast', { x: 320, y: 180, colors: ['#ff2d95', '#7a00ff'], variant: 'huge' });
+host.vfx.play('explosion.blast', { x: 320, y: 180, variant: 'huge', colors: ['#ff2d95', '#7a00ff'] });
 ```
-
-**Engines:** a plain canvas, Canvas 2D, [three.js (quick start and action pack)](docs/THREE-QUICK.md), Phaser 3 and 4,
-PixiJS 8, and OpenGames. Other engines can use the effects as baked sprite sheets. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
-
-Effects can also be combined into combos; [every option](docs/INTEGRATIONS.md#customise-any-effect) is listed.
-
-**Every effect also includes** timed sound cues, camera shake, hit-stop and zoom, a reduced-motion mode, and a
-limit on full-screen flashes.
-
-## Install in your coding agent
-
-See the [installation guide](plugins/README.md) for Claude Code, Codex, Gemini CLI and other MCP clients.
-Agents can also follow the [OpenVFX game integration skill](.agents/skills/openvfx-use/SKILL.md).
-
-## Repository structure
-
-```text
-OpenVFX/
-├── effects/          every effect, one TypeScript file each: effects/<category>/<name>.ts, in 51 categories
-├── shapes/           the shaders and drawn shapes the effects use: shapes/<name>.ts
-├── blocks/           reusable effect building blocks: fire, smoke, impact, energy and common parts
-├── kinds/            the 42 kinds of look (glow, rings, spray, fog...) and how each is drawn in 2D and 3D
-├── core/             the runtime: the player (createVfx), layers, particles, styling, timing and search (find.ts)
-├── render/           renderers: canvas2d/, gl2/ (WebGL2) and three/ (three.js meshes, volumes and ground contact)
-├── hosts/            mount the player in an engine: canvas, canvas2d, three, phaser, pixi, overlay, OpenGames,
-│                     probe (plays effects in a game's own Node tests), sound (synth) and feel (camera shake, hit-stop)
-├── themes/           art styles: neon, toon, pixel (core), plus cinematic, ink, storybook, anime and grim (opt-in)
-├── elements/         element palettes: fire, ice, lightning, water, earth, wind, poison, holy, shadow...
-├── events/           game events, their default effects, and an action pack for 3D games
-├── sheets/           baked sprite sheets (PNG + JSON) for particles and volumes
-├── paths/            baked 3D flight paths for sparks, debris, fountains and vortices
-├── schema/           JSON schemas for portable effect data and sprite sheets
-├── examples/         runnable examples: a no-build page, a three.js app, portable data, sprite sheets for Godot and Unity
-├── docs/             user guides; start with docs/INTEGRATIONS.md
-├── plugins/          plugins for Claude Code, Codex, Gemini CLI and npm
-├── .agents/skills/   the game integration skill for coding agents
-├── tools/vfx.mjs     the fetch tool: find, search, info, add and verify (one file, Node built-ins only)
-├── .mcp.json, server.json, gemini-extension.json, .claude-plugin/   MCP server and plugin manifests
-└── package.json, tsconfig.json, LICENSE
-```
-
-How the pieces fit: an effect file declares its layers with `core/` and draws them with `shapes/`, `blocks/` and
-the look of its kind (`kinds/`). A host from `hosts/` runs the player in your engine and draws through a renderer in
-`render/`. Themes and elements restyle any effect when it plays. `node vfx.mjs add` copies only the effects you pick,
-with the runtime files they need, into your project's `vfx/` folder.
 
 ## Docs
 
-- [Integrations](docs/INTEGRATIONS.md): each engine, every option, sound and camera feel
-- [Plain JavaScript](docs/PLAIN-JS.md) and [offline games](docs/OFFLINE.md): no build step
-- [Canvas 2D quick start](docs/QUICK.md), [host choices](docs/HOSTS.md) and [shader warm-up](docs/WARM-UP.md)
-- [Testing](docs/TESTING.md): check your project's effects in its own tests
-- [Rendering quality](docs/INTEGRATIONS.md#rendering-quality), [animated particles](docs/FLIPBOOKS.md) and [volumes](docs/VOLUMES.md)
-- [Sprite-sheet playback](docs/SPRITE-SHEETS.md) and [portable data](docs/PORTABLE.md)
-- [Registry and fetch tool](docs/REGISTRY.md)
+| Start here | Go deeper |
+| --- | --- |
+| [Every engine and option](docs/INTEGRATIONS.md) | [Sound, camera shake and rendering quality](docs/INTEGRATIONS.md) |
+| [Three.js quick start](docs/THREE-QUICK.md) | [Volumes: 3D smoke and fire](docs/VOLUMES.md) |
+| [Canvas 2D quick start](docs/QUICK.md) | [Animated particles](docs/FLIPBOOKS.md) |
+| [Plain JavaScript](docs/PLAIN-JS.md) | [Test effects in your game](docs/TESTING.md) |
+| [Offline games](docs/OFFLINE.md) | [Registry and fetch tool](docs/REGISTRY.md) |
 
-Missing an effect or found a bug? [Open an issue](https://github.com/open-era/OpenVFX/issues) with the trigger,
-what you expected to see and the engine you use.
+<details>
+<summary><b>What's in this repository</b></summary>
 
-## Made with OpenVFX & optional badge
+<br>
 
-Built a game with OpenVFX? Submit it to the [Made with OpenVFX showcase](https://openvfx.ai/showcase/) (or
-[open a showcase issue](https://github.com/open-era/OpenVFX/issues/new?template=showcase-game.md)) for a promotional
-listing and a dofollow link from [antgames.ai](https://antgames.ai/).
+| Folder | Contents |
+| --- | --- |
+| `effects/` | Every effect, one TypeScript file each |
+| `shapes/`, `blocks/`, `kinds/` | Shapes, shared parts and the kinds of look effects are built from |
+| `core/`, `render/` | The runtime, search and the Canvas 2D, WebGL2 and Three.js renderers |
+| `hosts/` | Connections to each engine, plus sound and camera feel |
+| `themes/`, `elements/`, `events/` | Art styles, element colours, and game events with default effects |
+| `sheets/`, `paths/` | Baked particle sheets and 3D flight paths |
+| `examples/`, `docs/`, `plugins/` | Examples, guides and agent plugins |
+| `tools/vfx.mjs` | The tool that finds effects and copies them into your project |
 
-Attribution is completely voluntary and never required under the Zlib licence. If you would like to add an optional
-credit to your README or credits page:
+</details>
 
-```markdown
-Visual effects powered by [OpenVFX](https://openvfx.ai/)
-```
+## Made something with OpenVFX?
 
-```html
-<a href="https://openvfx.ai/">Powered by OpenVFX</a>
-```
+[Show us your game](https://github.com/open-era/OpenVFX/issues/new?template=showcase-game.md) and we'll add it to the
+[showcase](https://openvfx.ai/showcase/).
 
 ## Licence
 
-zlib. See [LICENSE](LICENSE).
+[zlib](LICENSE). Use it in any project, free or commercial.
