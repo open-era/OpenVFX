@@ -21,4 +21,6 @@ export type { ElementSpec, Library, Permutation, ThemeChanges } from './mix.ts';
 export { preset, type Preset, type PresetLibrary } from './preset.ts';
 export { describeEffect, peakAgeOf } from './describe.ts';
 export type { DescribeOptions, EffectSummary } from './describe.ts';
+export { areaRadiusHint, desiredRadius, effectiveExtent, measureExtent, scaleForRadius } from './radius.ts';
+export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord } from './radius.ts';
 export type { LayerUse } from './layers.ts';

@@ -35,6 +35,10 @@ export interface PartMods {
 export interface Style {
   depthLayout?: false;
   scale: number;
+  /** Desired effect radius in 2D host pixels (Styling.radiusPx), or null when not set. */
+  radiusPx: number | null;
+  /** Desired effect radius in 3D world units (Styling.radius), or null when not set. */
+  radius: number | null;
   intensity: number;
   speed: number;
   reverse?: boolean;
@@ -121,7 +125,7 @@ export function repeatOf(list: readonly (Styling | undefined)[]): Required<Repea
 
 /** The style of a play nothing was changed for. */
 export const PLAIN: Style = {
-  scale: 1, intensity: 1, speed: 1, opacity: 1, glow: 1, density: 1, particleSize: 1, gravity: 1, wind: 0, spin: 0,
+  scale: 1, radiusPx: null, radius: null, intensity: 1, speed: 1, opacity: 1, glow: 1, density: 1, particleSize: 1, gravity: 1, wind: 0, spin: 0,
   volume: 1, pitch: 1, shake: 1, zoom: 1, hitstop: 1, light: 1, flash: 1, flashMax: 1, hue: 0, saturation: 1, brightness: 1, order: 0,
   mirror: false, reduced: false, stretch: null, delay: 0, sounds: null, colors: [], shapes: null, pictures: null, lift: null, jitter: null,
   backdrop: null, theme: null, edge: null, outline: null, pixel: null, fps: null, chunk: null, solid: null, font: null,
@@ -157,7 +161,8 @@ const newPart = (): Part => ({
 export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
   let depthLayout: false | undefined;
   let level: number | undefined;
-  let scale = 1; let intensity = 1; let speed = 1; let opacity = 1; let glow = 1; let density = 1; let particleSize = 1;
+  let scale = 1; let radiusPx: number | null = null; let radius: number | null = null;
+  let intensity = 1; let speed = 1; let opacity = 1; let glow = 1; let density = 1; let particleSize = 1;
   let gravity = 1; let volume = 1; let pitch = 1; let shake = 1; let zoom = 1; let hitstop = 1; let light = 1; let flash = 1; let flashMax = 1;
   let saturation = 1; let brightness = 1;
   let hue = 0; let wind = 0; let spin = 0; let order = 0; let delay = 0;
@@ -181,6 +186,14 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
   for (const s of list) {
     if (!s) continue;
     if (s.depthLayout === false) depthLayout = false;
+    const hasRadiusPx = num(s.radiusPx) && s.radiusPx > 0;
+    const hasRadius = num(s.radius) && s.radius > 0;
+    if (hasRadiusPx || hasRadius) {
+      // A radius request replaces any outer/variant scale so the resulting effect matches the requested size.
+      scale = 1;
+      radiusPx = hasRadiusPx ? s.radiusPx! : null;
+      radius = hasRadius ? s.radius! : null;
+    }
     if (num(s.scale) && s.scale > 0) scale *= s.scale;
     if (num(s.intensity)) intensity *= Math.max(0, s.intensity);
     if (num(s.level)) level = hold(s.level, 0, 1);
@@ -303,6 +316,8 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     ...(reverse && { reverse }), ...(repeat && { repeat }),
     // A scale of 0 or less would turn the effect inside out or to nothing: it counts as not given, as before.
     scale: scale > 0 ? scale : 1,
+    radiusPx,
+    radius,
     intensity: hold(intensity, 0.25, 3), speed: hold(speed, 0.1, 10), opacity: hold(opacity, 0, 1),
     glow: hold(glow, 0, 4), density: hold(density, 0, 2), particleSize: hold(particleSize, 0.1, 8), gravity: hold(gravity, -4, 4),
     wind: hold(wind, -200, 200), spin: hold(spin, -60, 60),

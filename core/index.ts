@@ -6,3 +6,14 @@ export type { FindManifest, FindRow, FindStore, Level, LinkRow, Match, MatchStep
 // A game's look in words: the mount code that fits it, and the last touches to a found effect's options. The words
 // function is resolveGameLook here, as resolveLook above is the player's (theme, element, backdrop).
 export { finishOptions, mountCode, resolveLook as resolveGameLook, type EffectFacts, type GameLook, type MountEngine } from './look.ts';
+// Canonical snippet generator shared by effect records, search answers, get_effect and pages.
+export {
+  CONTINUOUS_TIMINGS, DIRECTED_CATEGORIES, MATERIAL_ELEMENTS, briefHoldSeconds, buildMatchCode, buildPlayCode,
+  handleVarName, isBriefQuery, isScoreCurrencyQuery, naturalElement, normalizeSnippetEngine, queryGivesColor,
+  renameHandle, resolveNaturalElement, resolveSnippetText, signalCallbackCode, stopComment, timingNote,
+  wantsSignalCallback,
+} from './snippet.ts';
+export type {
+  MatchLike, MatchSnippetConfig, MatchStepLike, NaturalMaterialElement, PlaySnippetConfig, SnippetEngine,
+  SnippetRecord, SnippetSignal, SnippetStyle, SnippetVariant,
+} from './snippet.ts';

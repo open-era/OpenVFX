@@ -226,7 +226,7 @@ const PLAY_KEYS: Record<keyof PlayOptions, true> = {
   depthLayout: true, x: true, y: true, z: true, rotation: true, direction: true, seed: true, text: true, target: true, element: true, offset: true,
   hold: true, onSignal: true, onEnd: true, anchor: true, follow: true, shared: true, surface: true, surfaceNormal: true,
   colors: true, hue: true, saturation: true, brightness: true, backdrop: true, variant: true, vary: true, theme: true, edge: true,
-  outline: true, pixel: true, fps: true, chunk: true, solid: true, font: true, scale: true, stretch: true, delay: true,
+  outline: true, pixel: true, fps: true, chunk: true, solid: true, font: true, scale: true, radiusPx: true, radius: true, stretch: true, delay: true,
   intensity: true, level: true, speed: true, reverse: true, repeat: true, opacity: true, glow: true, density: true, particleSize: true, gravity: true, wind: true, spin: true,
   volume: true, pitch: true, sounds: true, shake: true, zoom: true, hitstop: true, flash: true, flashMax: true, reduced: true, order: true,
   light: true, mirror: true, shapes: true, blend: true, floor: true, clip: true, lift: true, jitter: true, parts: true, objects: true, params: true,
@@ -294,6 +294,13 @@ export function checkParams(def: EffectDef, styles: readonly (Styling | undefine
  */
 export function restyled<T extends Styling>(own: T, changes: Styling): T {
   const next: T = { ...own, ...changes };
+  const hasRadiusPx = typeof changes.radiusPx === 'number' && Number.isFinite(changes.radiusPx) && changes.radiusPx > 0;
+  const hasRadius = typeof changes.radius === 'number' && Number.isFinite(changes.radius) && changes.radius > 0;
+  if (hasRadiusPx || hasRadius) {
+    if (!Object.hasOwn(changes, 'scale')) delete next.scale;
+    if (hasRadiusPx && !hasRadius) delete next.radius;
+    if (hasRadius && !hasRadiusPx) delete next.radiusPx;
+  }
   if (changes.params && typeof changes.params === 'object') next.params = { ...(own.params ?? {}), ...changes.params };
   if (changes.parts && typeof changes.parts === 'object') {
     const parts: Record<string, PartStyle> = { ...(own.parts ?? {}) };
@@ -308,13 +315,13 @@ export function restyled<T extends Styling>(own: T, changes: Styling): T {
 
 /** Options that are read as the effect is drawn or as its events are sent: changing them needs no rebuild of its layers. */
 const LIVE: ReadonlySet<string> = new Set([
-  'level', 'opacity', 'light', 'scale', 'stretch', 'mirror', 'spin', 'order', 'shake', 'zoom', 'hitstop', 'volume', 'pitch', 'sounds', 'clip', 'speed', 'delay', 'reverse', 'repeat',
+  'level', 'opacity', 'light', 'scale', 'radiusPx', 'radius', 'stretch', 'mirror', 'spin', 'order', 'shake', 'zoom', 'hitstop', 'volume', 'pitch', 'sounds', 'clip', 'speed', 'delay', 'reverse', 'repeat',
 ]);
 
 /** Whether handle.style(changes) must build the effect's layers again. `floor`: the play has a floor, whose height follows its scale. */
 export function needsBuild(changes: Styling, floor: boolean): boolean {
   for (const key of Object.keys(changes)) {
-    if (!LIVE.has(key) || (floor && (key === 'scale' || key === 'stretch'))) return true;
+    if (!LIVE.has(key) || (floor && (key === 'scale' || key === 'radiusPx' || key === 'radius' || key === 'stretch'))) return true;
   }
   return false;
 }

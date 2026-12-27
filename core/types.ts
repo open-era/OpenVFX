@@ -756,6 +756,18 @@ export interface Styling {
   /** Multiplies the effect's size. Default 1. */
   scale?: number;
   /**
+   * 2D hosts: desired effect radius in host pixels (e.g. `radiusPx: 120` for a 120 px blast or aura). Calculated from
+   * the effect's `extent`, active variant and size-changing parameters; overrides outer/variant `scale` while any
+   * `scale` given alongside or after it multiplies it. Ignored when non-positive, non-finite, or on screen-wide effects.
+   */
+  radiusPx?: number;
+  /**
+   * 3D hosts: desired effect radius in world units (e.g. `radius: 3` for a 3-unit blast or aura). Calculated from
+   * the effect's `extent`, active variant and size-changing parameters; overrides outer/variant `scale` while any
+   * `scale` given alongside or after it multiplies it. Ignored when non-positive, non-finite, or on screen-wide effects.
+   */
+  radius?: number;
+  /**
    * Stretch it along its own forward axis and across it: [2, 1] is twice as long, [1, 0.5] half as wide. Each is held
    * to 0.1..10. Everything in the effect's plane stretches, as a stretched picture would, and so does the path an
    * effect travels by itself (a stretched projectile flies as far as it is long). On a ground layer seen from the

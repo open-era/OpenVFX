@@ -15,6 +15,7 @@ import type { FlashClock, Layer, LayerUse, Run, Timed } from './layers.ts';
 import { Builder } from './layers.ts';
 import { floorView } from './part.ts';
 import { profileFallback, profileOptions, screenWide, volumeLimit, warnProfile } from './profile.ts';
+import { desiredRadius, measureExtent, scaleForRadius } from './radius.ts';
 import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
@@ -211,13 +212,34 @@ class Inst implements Run, Handle {
     this.dress(st);
     this.refreshAim();
     let built = this.assemble(st);
-    const fitted = this.fit(st, built.wide, this.px[0]!, this.py[0]!, this.pz[0]!);
+    const sized = this.sized(st, built.wide);
+    const fitted = this.fit(sized, built.wide, this.px[0]!, this.py[0]!, this.pz[0]!);
     if (fitted !== st) {
       this.dress(fitted);
       this.refreshAim();
-      built = this.assemble(fitted);
+      if (fitted !== sized || fitted.floor !== null || this.aimHost !== null) built = this.assemble(fitted);
     }
     this.adopt(built);
+  }
+
+  /** Effective extent in effect units for the current play (differs from `def.extent` only when sized via `radiusPx`/`radius`). */
+  private baseExtent = 0;
+
+  /** Styling.radiusPx / Styling.radius: resolve the desired host-space radius into a `scale` multiplier. */
+  private sized(st: Style, wide: boolean): Style {
+    const want = desiredRadius(st, this.sys.options.yDown === true);
+    if (want === null || wide) {
+      this.baseExtent = this.def.extent;
+      return st;
+    }
+    const extent = measureExtent(this.def, resolveParams(this.def, st.params), this.sys.plainLook);
+    const baseScale = scaleForRadius(extent, want, this.sys.unit);
+    if (baseScale === undefined) {
+      this.baseExtent = this.def.extent;
+      return st;
+    }
+    this.baseExtent = extent;
+    return { ...st, scale: baseScale * st.scale };
   }
 
   /** profile.maxCover: the same style, scaled down where it would take more of the screen than the game allows. */
@@ -225,7 +247,8 @@ class Inst implements Run, Handle {
     const max = this.sys.options.profile?.maxCover;
     if (max === undefined || wide) return st;
     const short = this.sys.screen?.(x, y, z) ?? 0;
-    const size = Math.abs(this.def.extent * this.sys.unit * st.scale) * Math.max(Math.abs(st.stretch?.[0] ?? 1), Math.abs(st.stretch?.[1] ?? 1));
+    const ext = this.baseExtent > 0 ? this.baseExtent : this.def.extent;
+    const size = Math.abs(ext * this.sys.unit * st.scale) * Math.max(Math.abs(st.stretch?.[0] ?? 1), Math.abs(st.stretch?.[1] ?? 1));
     return short > 0 && size > max * short ? { ...st, scale: st.scale * (max * short) / size } : st;
   }
 
@@ -330,7 +353,8 @@ class Inst implements Run, Handle {
     const warn = (message: string): void => sys.warn(message);
     const next = restyled(own, changes);
     const asked = resolveStyle(this.def, [...this.pieces.slice(0, last), next], warn, sys.options);
-    const st = this.fit(asked, this.wide, this.ox, this.oy, this.oz);
+    const sized = this.sized(asked, this.wide);
+    const st = this.fit(sized, this.wide, this.ox, this.oy, this.oz);
     checkParams(this.def, [changes], warn);
     let built: Built | null = null;
     const resize = 'level' in changes && !this.liveStrength && st.intensity !== this.intensity;
@@ -401,7 +425,8 @@ class Inst implements Run, Handle {
   measure(probe: BackdropProbe): void {
     const auto = this.auto;
     if (!auto || !auto.due(this.sys.time, this.cyclic)) return;
-    const half = Math.abs(this.def.extent * this.s);
+    const ext = this.baseExtent > 0 ? this.baseExtent : this.def.extent;
+    const half = Math.abs(ext * this.s);
     const stretch = this.st.stretch;
     try {
       auto.sample(this.sys.time, probe(this.ox, this.oy, half * (stretch?.[0] ?? 1), half * (stretch?.[1] ?? 1)));

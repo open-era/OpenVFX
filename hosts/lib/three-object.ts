@@ -173,7 +173,9 @@ export function objectOptions(THREE: BoundsLib, options: ThreePlayOptions, span:
   const coverage = typeof span === 'number' ? Math.max(size.x, size.y) / span
     : 'diameter' in span ? size.length() / span.diameter
     : Math.max(size.x / span.width, size.y / span.height);
-  if (coverage > 0 && Number.isFinite(coverage)) o.scale = coverage * fit * (o.scale ?? 1);
+  const hasRadius = (typeof o.radius === 'number' && Number.isFinite(o.radius) && o.radius > 0)
+    || (typeof o.radiusPx === 'number' && Number.isFinite(o.radiusPx) && o.radiusPx > 0);
+  if (!hasRadius && coverage > 0 && Number.isFinite(coverage)) o.scale = coverage * fit * (o.scale ?? 1);
   // A rising billboard starts at the near face, not halfway through the box. Fit its vertical
   // travel to the projected height of that face without narrowing the seam on a wide target.
   let dx = 0, dz = 0;
