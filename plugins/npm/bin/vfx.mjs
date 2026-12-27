@@ -391,6 +391,10 @@ const SYNONYMS = {
   destroy: ["death", "explosion", "destruction"],
   destroyed: ["death", "explosion", "destruction"],
   destruction: ["explosion", "death"],
+  poof: ["puff"],
+  puff: ["poof"],
+  built: ["build"],
+  constructed: ["build", "construct"],
   jetpack: ["thruster", "afterburner"],
   afterburner: ["thruster"],
   thruster: ["exhaust", "afterburner"],
@@ -1112,7 +1116,8 @@ function splitQuery(query) {
 }
 const FUNCTION_WORDS = new Set("at to in into onto from over under up down out off through by as across around along between above below behind front near toward towards it its itself that this these those them their they he she his her him you your we our me my then where when while if before after during until once upon which who is are was were be being been has have had does do can will would should some few about just only each every all any or but also there here".split(" "));
 const SCENE_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate arena room level scene world battlefield path floor ground screen sky".split(" "));
-const ACTOR_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate".split(" "));
+const ACTOR_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc unit units entity actor creature foe mob minion fighter avatar teammate alchemist archer warrior soldier guard priest cleric rogue ranger paladin assassin druid shaman necromancer warlock sorcerer goblin orc skeleton slime dragon demon undead creep villager worker builder hunter sniper tank mech drone robot".split(" "));
+const TARGET_STRUCTURES = new Set("tower turret building structure fortress castle base wall gate door chest crate barrel pillar altar statue".split(" "));
 const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across onto on at in for between".split(" "));
 const STYLE_PREP = new Set("to from into in".split(" "));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
@@ -1152,19 +1157,51 @@ function sentencePhrases(p) {
 }
 const scene = (w) => SCENE_WORDS.has(w) || SCENE_WORDS.has(stem(w));
 const actor = (w) => ACTOR_WORDS.has(w) || ACTOR_WORDS.has(stem(w));
+const structure = (w) => TARGET_STRUCTURES.has(w) || TARGET_STRUCTURES.has(stem(w));
 const framing = (w) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
 function hasActorFraming(all) {
   let seenSubject = false;
   for (let i = 0; i < all.length; i++) {
     const w = all[i];
     if (SPATIAL_PREP.has(w) && seenSubject) {
-      let j = i + 1;
-      if (j < all.length && (STOP_WORDS.has(all[j]) || /^(?:my|your|his|her|its|their|our|this|that|each|every)$/.test(all[j]))) j++;
-      if (j < all.length && actor(all[j])) return true;
+      for (let j = i + 1; j < Math.min(all.length, i + 4); j++) {
+        if (actor(all[j]) || structure(all[j])) return true;
+      }
     }
     if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !scene(w) && !Object.hasOwn(COLOR_WORDS, w) && !manner(w)) seenSubject = true;
   }
   return false;
+}
+function shortSubPhrases(all, tokens) {
+  const content = all.filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !COUNT.test(w) && !Object.hasOwn(COLOR_WORDS, w));
+  if (content.length < 3) return [];
+  const phrases = /* @__PURE__ */ new Set();
+  const equivalents = (w) => {
+    const out = /* @__PURE__ */ new Set([w, stem(w), ...forms(w)]);
+    const syns = own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? [];
+    for (const s of syns) {
+      const back = own(SYNONYMS, s) ?? [];
+      if (back.includes(w) || back.includes(stem(w))) out.add(s);
+    }
+    return [...out];
+  };
+  for (let i = 0; i + 1 < content.length; i++) {
+    const a = content[i], b = content[i + 1];
+    for (const sa of equivalents(a)) for (const sb of equivalents(b)) {
+      if (sa !== sb) phrases.add(`${sa} ${sb}`);
+    }
+    if (i + 2 < content.length) {
+      const c = content[i + 2];
+      phrases.add(`${a} ${b} ${c}`);
+      phrases.add(`${stem(a)} ${stem(b)} ${stem(c)}`);
+    }
+  }
+  const req = new Set(tokens.filter((t) => !t.optional).map((t) => t.token));
+  for (let i = 0; i + 1 < content.length; i++) {
+    const a = content[i], b = content[i + 1];
+    if (req.has(a) && req.has(b)) phrases.add(`${stem(b)} ${stem(a)}`);
+  }
+  return [...phrases].slice(0, 18);
 }
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
 const AMOUNT_WORDS = new Set("lots lot plenty more less fewer few many extra tons heaps loads much bit little slight barely minimal abundant additional higher lower stronger weaker heavier lighter thicker thinner longer shorter taller wider narrower deeper farther further faster slower".split(" "));
@@ -1196,9 +1233,23 @@ function sentence(p) {
     p.tokens = p.tokens.filter((t) => !others.has(t));
   }
   const introductions = new Set([...positive.matchAll(/\b([a-z]+) (casts?|raises?|creates?|summons?) (?:an?|the)\b/g)].filter((m) => SCENE_WORDS.has(m[1])).map((m) => m[2]));
+  const targetPhrase = /* @__PURE__ */ new Set();
+  let seenSubj = false;
+  for (let i = 0; i < p.all.length; i++) {
+    const w = p.all[i];
+    if (SPATIAL_PREP.has(w) && seenSubj) {
+      for (let j = i + 1; j < Math.min(p.all.length, i + 4); j++) {
+        if (actor(p.all[j]) || structure(p.all[j])) {
+          for (let k = i; k <= j; k++) targetPhrase.add(p.all[k]);
+          break;
+        }
+      }
+    }
+    if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !scene(w) && !Object.hasOwn(COLOR_WORDS, w) && !manner(w)) seenSubj = true;
+  }
   for (const t of p.tokens) {
     const w = t.token;
-    if (!t.alternatives && (framing(w) || introductions.has(w) || w === "plus")) t.optional = true;
+    if (!t.alternatives && (framing(w) || actor(w) || introductions.has(w) || targetPhrase.has(w) || w === "plus")) t.optional = true;
   }
   if (p.tokens.every((t) => t.optional)) {
     const subject = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0];
@@ -1263,6 +1314,24 @@ function queryPlan(query, themes, prose) {
     alts: altsOf(token),
     ...hasSubject && isMod(token) ? { optional: true } : {}
   }));
+  if (cjk.length === 0 && tokens.length >= 2) {
+    const tokenStems = new Set(terms.map(stem));
+    for (const t of tokens) {
+      const ownStem = stem(t.token);
+      t.alts = t.alts.filter((a) => a.group !== "s" || a.key === ownStem || !tokenStems.has(a.key));
+    }
+  }
+  if (!prose && cjk.length === 0) {
+    let reqCount = tokens.filter((t) => !t.optional).length;
+    if (reqCount >= 4) {
+      for (const t of tokens) {
+        if (!t.optional && reqCount >= 4 && (actor(t.token) || structure(t.token))) {
+          t.optional = true;
+          reqCount -= 1;
+        }
+      }
+    }
+  }
   const kept = [];
   for (let i = 0; i < all.length; i++) {
     const w = all[i];
@@ -1275,13 +1344,15 @@ function queryPlan(query, themes, prose) {
   const coreText = kept.join(" ");
   const core = cjk.length === 0 && coreText.length > 0 && coreText !== phrase ? coreText : void 0;
   const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
+  const subPhrases = !prose && cjk.length === 0 && tokens.filter((t) => !t.optional).length >= 3 ? shortSubPhrases(all, tokens) : [];
   const p = {
     phrase,
     all,
     tokens,
     ...core ? { core } : {},
     ...events ? { events } : {},
-    ...cleanExcluded.length ? { excluded: cleanExcluded } : {}
+    ...cleanExcluded.length ? { excluded: cleanExcluded } : {},
+    ...subPhrases.length ? { subPhrases } : {}
   };
   return prose && !cjk.length ? sentence(p) : p;
 }
@@ -1666,6 +1737,7 @@ function keysOf(p) {
   const singular = singularCore(p);
   if (singular) keys.add(exactKey(p, singular));
   for (const phrase of p.phrases ?? []) keys.add("=" + phrase);
+  for (const phrase of p.subPhrases ?? []) keys.add("=" + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
   for (const name of p.events?.events ?? []) for (const w of name.split(".")) keys.add(stem(w));
@@ -1786,6 +1858,7 @@ const ACTION_KINDS = {
   flames: ["fire"]
 };
 const SCENERY_CATS = /* @__PURE__ */ new Set(["ambient", "ui", "light", "shadow"]);
+const SPECIFIC_ACTION_CATS = /* @__PURE__ */ new Set(["footstep", "muzzle", "dash", "jump", "slash", "vehicle"]);
 const SCENERY_QUERY = /* @__PURE__ */ new Set(["ambient", "atmosphere", "background", "ui", "hud", "bar", "gauge", "meter", "button", "icon", "menu", "light", "spotlight", "lamp", "shadow", "silhouette"]);
 const LIGHT_QUERY = /* @__PURE__ */ new Set(["light", "spotlight", "lamp", "torch", "lantern", "sun", "sunlight", "moon", "moonlight", "vent", "window", "glint", "shine", "flash", "beacon"]);
 const HEAL_WORDS = /* @__PURE__ */ new Set(["heal", "healing", "healer", "cure", "curing", "restore", "restoration", "revive", "revival", "mend", "mending", "regen", "regeneration", "medic", "medical", "remedy", "blessing", "cleanse", "purify", "resurrect"]);
@@ -1844,31 +1917,55 @@ const ATTACK_QUERY = /* @__PURE__ */ new Set([
   "shock"
 ]);
 const HOSTILE_CATS = /* @__PURE__ */ new Set(["death", "debuff", "poison", "explosion", "destruction", "slash", "impact"]);
-function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements = []) {
+const ELEMENT_CREDIT_ALIASES = {
+  ...ELEMENT_ALIASES,
+  burning: "fire",
+  blazing: "fire",
+  scorching: "fire",
+  freezing: "ice",
+  chilling: "ice",
+  electrified: "lightning",
+  crackling: "lightning",
+  venomous: "poison",
+  mystic: "arcane",
+  enchanted: "arcane"
+};
+function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements = [], hasStrongExact = hasExact, subIdentity) {
   const reqTokens = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => !t.optional);
   const reqStems = new Set(reqTokens.flatMap(({ t }) => (t.alternatives ?? [t.token]).map(stem)));
   const ownAll = p.all;
   const said = ` ${ownAll.join(" ")} `;
+  const saidForms = /* @__PURE__ */ new Set();
+  for (const w of ownAll) {
+    for (const f of forms(w)) saidForms.add(f);
+    saidForms.add(w);
+    for (const syn of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) {
+      saidForms.add(syn);
+      saidForms.add(stem(syn));
+    }
+  }
   const ctxAll = p.context ?? ownAll;
   const wantsHeal = ownAll.some((w) => HEAL_QUERY.has(w) || HEAL_QUERY.has(stem(w))) || !!p.events?.events.some((e) => e === "heal" || e === "respawn" || e === "debuff.clear") || /[治加回恢癒愈]/.test(p.phrase);
   const wantsAttack = ctxAll.some((w) => ATTACK_QUERY.has(w) || ATTACK_QUERY.has(stem(w)));
   const wantsScenery = ownAll.some((w) => SCENERY_QUERY.has(w) || SCENERY_QUERY.has(stem(w)));
   const wantsLight = ownAll.some((w) => LIGHT_QUERY.has(w) || LIGHT_QUERY.has(stem(w)));
   const requestedKinds = reqTokens.map(({ t, i }) => ({ index: i, token: t.token, cats: own(ACTION_KINDS, t.token) ?? own(ACTION_KINDS, stem(t.token)) })).filter((k) => !!k.cats);
-  const elementTokens = elements.length ? reqTokens.filter(({ t }) => {
+  const elementTokens = elements.length ? reqTokens.map(({ t, i }) => {
     const w = t.token;
     if (w === "fire") {
       const at = ownAll.indexOf("fire");
-      if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? "") || ownAll[at + 1] === "rate")) return false;
+      if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? "") || ownAll[at + 1] === "rate")) return null;
     }
-    return elements.includes(own(ELEMENT_ALIASES, w) ?? w);
-  }) : [];
+    const elId = own(ELEMENT_CREDIT_ALIASES, w) ?? w;
+    return elements.includes(elId) ? { t, i, elId } : null;
+  }).filter((x) => !!x) : [];
   shortlist.forEach((s, i) => {
     const e = rows[i];
     if (!e || s.preserved) return;
     const cat = e.id.split(".", 1)[0];
     const idWords = words(e.id.replace(/[.-]/g, " "));
     const tWords = words(e.title).filter((w) => !STOP_WORDS.has(w));
+    const slugWords = words(e.id.slice(e.id.indexOf(".") + 1).replace(/-/g, " ")).filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w));
     const isHeal = cat === "heal" || idWords.some((w) => HEAL_WORDS.has(w)) || tWords.some((w) => HEAL_WORDS.has(w));
     if (isHeal && !wantsHeal && !s.exact) {
       if (wantsAttack) {
@@ -1887,31 +1984,110 @@ function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExa
       s.order *= 0.1;
       return;
     }
-    if (!s.exact && subjects >= 2 && e.elemental && elementTokens.length > 0) {
-      const missingEl = elementTokens.filter(({ i: idx }) => !hits[idx]?.has(s.ord));
+    if (!s.exact && subjects >= 2 && elementTokens.length > 0) {
+      const missingEl = elementTokens.filter(({ i: idx, elId }) => !hits[idx]?.has(s.ord) && (e.elemental || e.variants.some((v) => v.toLowerCase() === elId)));
       const hasStrongSubject = reqTokens.some(({ i: idx }) => !elementTokens.some((et) => et.i === idx) && (hits[idx]?.get(s.ord) ?? 0) >= 8);
       if (missingEl.length > 0 && hasStrongSubject) {
         s.score += missingEl.length * 8;
         s.matched += missingEl.length;
         const newFit = ownFit(s.score, subjects);
         const q = prior.get(s.ord) ?? e.q;
+        const boostP = priors.own * newFit ** 2;
         if (!p.phrases) {
-          s.pq = priors.own * newFit ** 2 * q;
-          s.order = s.pq;
-        } else if (s.sentenceP !== void 0) {
-          const boostP = priors.own * newFit ** 2;
-          if (boostP > s.sentenceP) {
-            s.sentenceP = boostP;
+          if (s.sentenceP === void 0 || boostP > s.sentenceP) {
+            if (s.sentenceP !== void 0) s.sentenceP = boostP;
             s.pq = boostP * q;
-            s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
+            s.order = Math.max(s.order, s.pq);
           }
+        } else if (s.sentenceP !== void 0 && boostP > s.sentenceP) {
+          s.sentenceP = boostP;
+          s.pq = boostP * q;
+          s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
         }
       }
+    }
+    const isIdentityWord = (w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !manner(w) && !DIM_WORDS.has(w) && !Object.hasOwn(COLOR_WORDS, w);
+    const catStem = stem(cat);
+    const titleIdStems = [...new Set(tWords.filter(isIdentityWord).map(stem).filter((st) => st !== catStem))];
+    const slugIdStems = [...new Set(slugWords.filter(isIdentityWord).map(stem))];
+    const covered = (st) => saidForms.has(st) || forms(st).some((f) => saidForms.has(f));
+    const titleMatched = titleIdStems.filter(covered).length;
+    const slugMatched = slugIdStems.filter(covered).length;
+    const titleUnmatched = titleIdStems.length - titleMatched;
+    const slugUnmatched = slugIdStems.length - slugMatched;
+    const distinctMatched = new Set([...titleIdStems, ...slugIdStems].filter(covered)).size;
+    const idMatched = titleMatched + slugMatched;
+    const minUnmatched = Math.min(titleUnmatched, slugUnmatched);
+    const unionUnmatched = new Set([...titleIdStems, ...slugIdStems].filter((st) => !covered(st))).size;
+    const optHits = p.tokens.filter((t, idx) => t.optional && (hits[idx]?.get(s.ord) ?? 0) >= 8).length;
+    const reqMatched = Math.max(0, s.matched - optHits);
+    const rawSubId = subIdentity?.get(s.ord) ?? 0;
+    let hasSubId = false;
+    let qualityModerated = false;
+    if (!p.phrases && !s.exact && rawSubId >= 0.68 && idMatched > 0 && minUnmatched <= 1) {
+      const fit = ownFit(s.score, subjects);
+      const baseP = priors.own * fit ** 2;
+      const subP = priors.own * Math.max(fit ** 2, 0.55 * rawSubId + 0.45 * fit);
+      if (subP > baseP) {
+        s.sentenceP = subP;
+        const q = prior.get(s.ord) ?? e.q;
+        s.pq = subP * q;
+        const modOrder = priors.own * (0.55 * rawSubId + 0.45 * fit) * (0.75 + 0.25 * q);
+        if (modOrder > s.order) {
+          s.order = modOrder;
+          qualityModerated = true;
+        }
+        hasSubId = true;
+      }
+    }
+    const rawTitleStems = [...new Set(tWords.filter(isIdentityWord).map(stem))];
+    const fullTitle = rawTitleStems.length >= 1 && rawTitleStems.length <= 2 && rawTitleStems.every(covered);
+    const fullSlug = slugIdStems.length >= 1 && slugIdStems.length <= 2 && slugUnmatched === 0;
+    if (!p.phrases && !s.exact && subjects >= 3 && (fullTitle || fullSlug) && reqMatched >= 2 && (!SCENERY_CATS.has(cat) || wantsScenery)) {
+      const fullTwo = rawTitleStems.length === 2 && rawTitleStems.every(covered) || slugIdStems.length === 2 && slugUnmatched === 0;
+      const fit = ownFit(s.score, subjects);
+      if (fullTwo ? fit >= 0.4 : fit >= 0.44) {
+        const canonId = fullTwo ? 0.76 : 0.62;
+        const canonP = priors.own * Math.max(fit ** 2, 0.45 * canonId + 0.55 * fit);
+        const curP = s.sentenceP ?? priors.own * fit ** 2;
+        if (canonP > curP) {
+          s.sentenceP = canonP;
+          const q = prior.get(s.ord) ?? e.q;
+          s.pq = canonP * q;
+          const modOrder = priors.own * (0.45 * canonId + 0.55 * fit) * (0.75 + 0.25 * q);
+          if (modOrder > s.order) {
+            s.order = modOrder;
+            qualityModerated = true;
+          }
+          hasSubId = true;
+        }
+      }
+    }
+    if (!s.exact && subjects >= 2) {
+      if (distinctMatched === 0 && minUnmatched >= 3) {
+        const baseP = s.sentenceP ?? priors.own * ownFit(s.score, subjects) ** 2;
+        const pScale = 1 / (1 + 0.35 * Math.min(4, minUnmatched - 2));
+        s.sentenceP = baseP * pScale;
+        s.pq = s.sentenceP * (prior.get(s.ord) ?? e.q);
+        s.order *= pScale / (1 + 0.55 * Math.min(4, minUnmatched - 1));
+      } else if (distinctMatched === 1 && minUnmatched >= 2) {
+        const baseP = s.sentenceP ?? priors.own * ownFit(s.score, subjects) ** 2;
+        const pScale = 1 / (1 + 0.22 * Math.min(4, minUnmatched - 1));
+        s.sentenceP = baseP * pScale;
+        s.pq = s.sentenceP * (prior.get(s.ord) ?? e.q);
+        s.order *= pScale / (1 + 0.18 * Math.min(4, minUnmatched - 1));
+      } else if (distinctMatched >= 1 && (minUnmatched >= 2 || unionUnmatched >= 3)) {
+        const excess = Math.max(minUnmatched - 1, unionUnmatched - 2);
+        s.order *= 1 / (1 + 0.15 * Math.min(4, excess));
+      }
+    }
+    if (!p.phrases && !s.exact && subjects >= 2 && reqMatched < subjects && SPECIFIC_ACTION_CATS.has(cat) && !saidForms.has(cat) && !saidForms.has(stem(cat))) {
+      s.order *= 0.82;
     }
     if (requestedKinds.length > 0 && (!s.exact || subjects === 1)) {
       const missedKind = !p.phrases && !s.exact && requestedKinds.some((k) => !hits[k.index]?.has(s.ord));
       const matchedCat = requestedKinds.some((k) => k.cats.includes(cat));
-      if (missedKind) s.order *= 0.35;
+      if (missedKind && !(hasSubId && !SCENERY_CATS.has(cat))) s.order *= 0.35;
       if (!matchedCat) {
         if (SCENERY_CATS.has(cat) && !wantsScenery) {
           const beamLight = cat === "light" && requestedKinds.every((k) => k.token === "beam" || stem(k.token) === "beam");
@@ -1926,23 +2102,24 @@ function refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExa
       }
     }
     let gotTitleBoost = false;
-    if (!p.phrases && !hasExact && subjects >= 2 && subjects <= 3 && !s.exact && s.matched >= subjects && tWords.length > 0) {
+    if (!p.phrases && !hasStrongExact && subjects >= 2 && subjects <= 4 && !s.exact && reqMatched >= subjects && tWords.length > 0) {
       const tStems = tWords.map(stem);
       if (tStems.every((w) => reqStems.has(w)) && (tStems.length >= 2 || !materialId(tStems[0]))) {
         const q = prior.get(s.ord) ?? e.q;
-        s.order *= Math.min(3, 1.35 / Math.max(0.4, q));
+        s.order *= qualityModerated ? 1.35 : Math.min(3, 1.35 / Math.max(0.4, q));
         gotTitleBoost = true;
       }
     }
-    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && s.matched >= subjects && e.variants.length > 0) {
+    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && reqMatched >= subjects && e.variants.length > 0 && (idMatched > 0 || minUnmatched <= 2)) {
       const tSet = new Set(tWords.map(stem));
+      const isGenericPart = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || manner(w) || DIM_WORDS.has(w) || AMOUNT_WORDS.has(w);
       const matchedVariant = e.variants.some((v) => {
         const parts = words(String(v).replace(/([a-z0-9])([A-Z])/g, "$1 $2"));
-        return parts.length > 0 && said.includes(` ${parts.join(" ")} `) && parts.some((w) => !tSet.has(stem(w)));
+        return parts.length > 0 && !parts.every(isGenericPart) && said.includes(` ${parts.join(" ")} `) && parts.some((w) => !tSet.has(stem(w)));
       });
       if (matchedVariant) {
         const q = prior.get(s.ord) ?? e.q;
-        s.order *= Math.min(2.2, 1.15 / Math.max(0.4, q));
+        s.order *= qualityModerated ? 1.15 : Math.min(2.2, 1.15 / Math.max(0.4, q));
       }
     }
   });
@@ -2065,6 +2242,22 @@ function scoring(p, lookup, effects, priors) {
     matched.set(ord, p.tokens.length);
     total.set(ord, Math.max(total.get(ord) ?? 0, 10 * p.tokens.length) + w);
   }
+  const subIdentity = /* @__PURE__ */ new Map();
+  if (!p.phrases && p.subPhrases?.length) {
+    for (const phrase of p.subPhrases) {
+      const list = lookup.get("=" + phrase) ?? [];
+      const parts = phrase.split(" ").filter((w) => !STOP_WORDS.has(w));
+      if (parts.length < 2) continue;
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        const ord = list[i];
+        const w = note(ord, list[i + 1]);
+        if (ord >= effects || w < 20 || w > 22) continue;
+        const baseId = w >= 22 ? 0.8 : w === 21 ? 0.74 : 0.68;
+        const id = Math.min(0.92, baseId + (parts.length - 2) * 0.1);
+        if (id > (subIdentity.get(ord) ?? 0)) subIdentity.set(ord, id);
+      }
+    }
+  }
   const out = [];
   for (const [ord, m] of matched) {
     let sc = total.get(ord) ?? 0;
@@ -2085,14 +2278,16 @@ function scoring(p, lookup, effects, priors) {
   }
   if (p.ns || !out.length) return { hits, top: out.sort(byScore) };
   const hasExact = whole.size > 0;
+  const hasStrongExact = [...whole.keys()].some((ord) => ord < effects || (prior.get(ord) ?? 0) >= 0.55);
   if (!p.phrases) {
     out.sort(byScore);
     const effectsOnly = out.filter((s) => s.ord < effects);
     if (!effectsOnly.length) return { hits, top: out };
     const byRawScore = [...effectsOnly].sort((a, b) => b.score - a.score || byScore(a, b));
-    const shortlist2 = [.../* @__PURE__ */ new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20)])];
+    const bySub = subIdentity.size ? effectsOnly.filter((s) => subIdentity.has(s.ord)).sort((a, b) => subIdentity.get(b.ord) - subIdentity.get(a.ord) || b.score - a.score || byScore(a, b)) : [];
+    const shortlist2 = [.../* @__PURE__ */ new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20), ...bySub.slice(0, 20)])];
     return { hits, top: out, titles: { candidates: shortlist2, apply(rows, elements) {
-      refineEffects(p, hits, subjects, shortlist2, rows, prior, priors, hasExact, elements);
+      refineEffects(p, hits, subjects, shortlist2, rows, prior, priors, hasExact, elements, hasStrongExact, subIdentity);
       out.sort(byScore);
     } } };
   }
@@ -3769,18 +3964,12 @@ function finishStepOptions(query, facts, options) {
       if (STOP_WORDS.has(w) || W_FILLER.has(w) || W_BRIDGE.has(w) || W_BOUNDARY.has(w) || known.has(ws)) continue;
       const syns = whas(SYNONYMS, w) ? SYNONYMS[w] : whas(SYNONYMS, ws) ? SYNONYMS[ws] : undefined;
       if (syns?.some((s) => known.has(stem(s)))) continue;
-      if ((whas(W_SMALL, w) || whas(W_BIG, w)) && (out.scale !== undefined || activeSaid.includes(w))) continue;
-      if ((whas(W_WEAK, w) || whas(W_STRONG, w)) && (out.intensity !== undefined || activeSaid.includes(w))) continue;
-      if ((whas(W_SLOW, w) || whas(W_FAST, w)) && (out.speed !== undefined || activeSaid.includes(w))) continue;
-      if ((colourHex(w) !== undefined || w === 'black') && (out.colors !== undefined || worn.has(fam(w)))) continue;
-      if ((whas(THEME_ALIASES, w) || W_THEMES.has(w)) && out.theme !== undefined) continue;
-      if (out.element === (whas(ELEMENT_ALIASES, w) ? ELEMENT_ALIASES[w] : w)) continue;
-      if (W_REPLAY.has(w) && (out.reverse !== undefined || out.repeat !== undefined)) continue;
-      if (W_DIR.has(w) && (out.rotation !== undefined || out.spin !== undefined || out.direction !== undefined)) continue;
-      if (out.density !== undefined && (w === 'dense' || w === 'sparse')) continue;
-      if (out.stretch !== undefined && (w === 'wide' || w === 'narrow')) continue;
-      if (whas(W_DIM_HIGH, w) || whas(W_DIM_LOW, w) || W_HIGH_QTY.has(w) || W_LOW_QTY.has(w)) continue;
-      noteMiss(w);
+      if ((whas(W_SMALL, w) || whas(W_BIG, w))) { if (out.scale === undefined && !activeSaid.includes(w)) noteMiss(w); continue; }
+      if ((whas(W_WEAK, w) || whas(W_STRONG, w))) { if (out.intensity === undefined && !activeSaid.includes(w)) noteMiss(w); continue; }
+      if ((whas(W_SLOW, w) || whas(W_FAST, w))) { if (out.speed === undefined && !activeSaid.includes(w)) noteMiss(w); continue; }
+      if (colourHex(w) !== undefined || w === 'black') { if (out.colors === undefined && !worn.has(fam(w))) noteMiss(w); continue; }
+      if (W_REPLAY.has(w)) { if (out.reverse === undefined && out.repeat === undefined) noteMiss(w); continue; }
+      if (W_DIR.has(w)) { if (out.rotation === undefined && out.spin === undefined && out.direction === undefined) noteMiss(w); continue; }
     }
   }
   if (addedParam) out.params = nextParams;

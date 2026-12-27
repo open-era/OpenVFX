@@ -50,6 +50,7 @@ export const MIN_NEAR_P = 0.35;
 export const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   boom: ['explosion'], explode: ['explosion'], bomb: ['explosion'], grenade: ['explosion'], kaboom: ['explosion'],
   destroy: ['death', 'explosion', 'destruction'], destroyed: ['death', 'explosion', 'destruction'], destruction: ['explosion', 'death'],
+  poof: ['puff'], puff: ['poof'], built: ['build'], constructed: ['build', 'construct'],
   jetpack: ['thruster', 'afterburner'], afterburner: ['thruster'], thruster: ['exhaust', 'afterburner'], boost: ['thruster', 'afterburner'],
   rotating: ['sweeping', 'spinning'],
   coin: ['coin', 'pickup'], money: ['coin'], gold: ['coin'], loot: ['pickup'], gem: ['coin'], score: ['coin'],
@@ -795,6 +796,8 @@ export interface Plan {
   excluded?: string[];
   /** Bounded probes of existing whole-phrase postings, for English prose only. */
   phrases?: string[];
+  /** Bounded multi-word exact phrase probes for 3+ subject non-prose English queries. */
+  subPhrases?: string[];
   /** Original words in a translation, including words omitted by an English gloss. */
   sources?: { word: string; index: number }[];
   /** The game events the words name, and the words that named them. */
@@ -898,7 +901,14 @@ const SCENE_WORDS = new Set((
 ).split(' '));
 const ACTOR_WORDS = new Set((
   'player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc ' +
-  'unit units entity actor creature foe mob minion fighter avatar teammate'
+  'unit units entity actor creature foe mob minion fighter avatar teammate ' +
+  'alchemist archer warrior soldier guard priest cleric rogue ranger paladin assassin druid shaman necromancer ' +
+  'warlock sorcerer goblin orc skeleton slime dragon demon undead creep villager worker builder hunter sniper tank mech drone robot'
+).split(' '));
+// Game structures and props that act as framing targets after spatial prepositions ("over disabled tower")
+// or as optional context in longer multi-subject queries ("tower build dust poof"), without dropping them from short queries ("tower collapse").
+const TARGET_STRUCTURES = new Set((
+  'tower turret building structure fortress castle base wall gate door chest crate barrel pillar altar statue'
 ).split(' '));
 const SPATIAL_PREP = new Set('around over under above below behind near beside beneath underneath across onto on at in for between'.split(' '));
 const STYLE_PREP = new Set('to from into in'.split(' '));
@@ -947,21 +957,58 @@ function sentencePhrases(p: Plan): string[] {
 
 const scene = (w: string) => SCENE_WORDS.has(w) || SCENE_WORDS.has(stem(w));
 const actor = (w: string) => ACTOR_WORDS.has(w) || ACTOR_WORDS.has(stem(w));
+const structure = (w: string) => TARGET_STRUCTURES.has(w) || TARGET_STRUCTURES.has(stem(w));
 const framing = (w: string) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
 
-/** Short queries with a trailing prepositional actor phrase ("shield bubble around a unit") use framing optionality. */
+/** Short queries with a trailing prepositional actor/target phrase ("shield bubble around a unit", "stun stars over disabled tower") use framing optionality. */
 function hasActorFraming(all: readonly string[]): boolean {
   let seenSubject = false;
   for (let i = 0; i < all.length; i++) {
     const w = all[i]!;
     if (SPATIAL_PREP.has(w) && seenSubject) {
-      let j = i + 1;
-      if (j < all.length && (STOP_WORDS.has(all[j]!) || /^(?:my|your|his|her|its|their|our|this|that|each|every)$/.test(all[j]!))) j++;
-      if (j < all.length && actor(all[j]!)) return true;
+      for (let j = i + 1; j < Math.min(all.length, i + 4); j++) {
+        if (actor(all[j]!) || structure(all[j]!)) return true;
+      }
     }
     if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !scene(w) && !Object.hasOwn(COLOR_WORDS, w) && !manner(w)) seenSubject = true;
   }
   return false;
+}
+
+/** Bounded multi-word exact phrase probes for non-prose queries with 3+ subjects, so extra context words do not sink a contained title or primary phrase. */
+function shortSubPhrases(all: readonly string[], tokens: Plan['tokens']): string[] {
+  const content = all.filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !COUNT.test(w) && !Object.hasOwn(COLOR_WORDS, w));
+  if (content.length < 3) return [];
+  const phrases = new Set<string>();
+  // Expand only direct stems, inflections and mutual synonyms (where both words map to each other in SYNONYMS),
+  // avoiding broad one-way semantic jumps when probing exact phrases.
+  const equivalents = (w: string): string[] => {
+    const out = new Set<string>([w, stem(w), ...forms(w)]);
+    const syns = own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? [];
+    for (const s of syns) {
+      const back = own(SYNONYMS, s) ?? [];
+      if (back.includes(w) || back.includes(stem(w))) out.add(s);
+    }
+    return [...out];
+  };
+  for (let i = 0; i + 1 < content.length; i++) {
+    const a = content[i]!, b = content[i + 1]!;
+    for (const sa of equivalents(a)) for (const sb of equivalents(b)) {
+      if (sa !== sb) phrases.add(`${sa} ${sb}`);
+    }
+    if (i + 2 < content.length) {
+      const c = content[i + 2]!;
+      phrases.add(`${a} ${b} ${c}`);
+      phrases.add(`${stem(a)} ${stem(b)} ${stem(c)}`);
+    }
+  }
+  // Include reversed adjacent pairs when both words are required tokens (e.g. "potion splash" <-> "splash potion").
+  const req = new Set(tokens.filter((t) => !t.optional).map((t) => t.token));
+  for (let i = 0; i + 1 < content.length; i++) {
+    const a = content[i]!, b = content[i + 1]!;
+    if (req.has(a) && req.has(b)) phrases.add(`${stem(b)} ${stem(a)}`);
+  }
+  return [...phrases].slice(0, 18);
 }
 
 const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
@@ -1005,9 +1052,25 @@ function sentence(p: Plan): Plan {
   // unlike an action such as disappearing or reappearing that is itself requested.
   const introductions = new Set([...positive.matchAll(/\b([a-z]+) (casts?|raises?|creates?|summons?) (?:an?|the)\b/g)]
     .filter((m) => SCENE_WORDS.has(m[1]!)).map((m) => m[2]!));
+  // Words inside a trailing spatial prepositional target phrase ("over disabled tower", "around a wounded hero")
+  // describe where the effect plays rather than adding required visual subjects.
+  const targetPhrase = new Set<string>();
+  let seenSubj = false;
+  for (let i = 0; i < p.all.length; i++) {
+    const w = p.all[i]!;
+    if (SPATIAL_PREP.has(w) && seenSubj) {
+      for (let j = i + 1; j < Math.min(p.all.length, i + 4); j++) {
+        if (actor(p.all[j]!) || structure(p.all[j]!)) {
+          for (let k = i; k <= j; k++) targetPhrase.add(p.all[k]!);
+          break;
+        }
+      }
+    }
+    if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !scene(w) && !Object.hasOwn(COLOR_WORDS, w) && !manner(w)) seenSubj = true;
+  }
   for (const t of p.tokens) {
     const w = t.token;
-    if (!t.alternatives && (framing(w) || introductions.has(w) || w === 'plus')) t.optional = true;
+    if (!t.alternatives && (framing(w) || actor(w) || introductions.has(w) || targetPhrase.has(w) || w === 'plus')) t.optional = true;
   }
   if (p.tokens.every((t) => t.optional)) {
     const subject = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0];
@@ -1078,6 +1141,28 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const tokens: Plan['tokens'] = terms.map((token) => ({
     token, alts: altsOf(token), ...(hasSubject && isMod(token) ? { optional: true } : {}),
   }));
+  // Never double-count a synonym whose target stem is already another query token ("coin pickup" must not let
+  // "pickup" alone satisfy both "coin" and "pickup" on pickup.extra-life).
+  if (cjk.length === 0 && tokens.length >= 2) {
+    const tokenStems = new Set(terms.map(stem));
+    for (const t of tokens) {
+      const ownStem = stem(t.token);
+      t.alts = t.alts.filter((a) => a.group !== 's' || a.key === ownStem || !tokenStems.has(a.key));
+    }
+  }
+  // In 4+ subject non-prose queries, game-actor and structure framing words ("enemy", "alchemist", "mage", "tower")
+  // become optional context (still breaking ties and styling variants) as long as at least 3 other subject tokens remain.
+  if (!prose && cjk.length === 0) {
+    let reqCount = tokens.filter((t) => !t.optional).length;
+    if (reqCount >= 4) {
+      for (const t of tokens) {
+        if (!t.optional && reqCount >= 4 && (actor(t.token) || structure(t.token))) {
+          t.optional = true;
+          reqCount -= 1;
+        }
+      }
+    }
+  }
   const kept: string[] = [];
   for (let i = 0; i < all.length; i++) {
     const w = all[i]!;
@@ -1090,9 +1175,11 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const coreText = kept.join(' ');
   const core = cjk.length === 0 && coreText.length > 0 && coreText !== phrase ? coreText : undefined;
   const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
+  const subPhrases = !prose && cjk.length === 0 && tokens.filter((t) => !t.optional).length >= 3 ? shortSubPhrases(all, tokens) : [];
   const p: Plan = {
     phrase, all, tokens, ...(core ? { core } : {}), ...(events ? { events } : {}),
     ...(cleanExcluded.length ? { excluded: cleanExcluded } : {}),
+    ...(subPhrases.length ? { subPhrases } : {}),
   };
   return prose && !cjk.length ? sentence(p) : p;
 }
@@ -1539,6 +1626,7 @@ export function keysOf(p: Plan): string[] {
   const singular = singularCore(p);
   if (singular) keys.add(exactKey(p, singular));
   for (const phrase of p.phrases ?? []) keys.add('=' + phrase);
+  for (const phrase of p.subPhrases ?? []) keys.add('=' + phrase);
   for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
   for (const name of p.events?.events ?? []) for (const w of name.split('.')) keys.add(stem(w));
@@ -1670,6 +1758,7 @@ const ACTION_KINDS: Readonly<Record<string, readonly string[]>> = {
   muzzle: ['muzzle'], footstep: ['footstep'], jump: ['jump'], flame: ['fire'], flames: ['fire'],
 };
 const SCENERY_CATS = new Set(['ambient', 'ui', 'light', 'shadow']);
+const SPECIFIC_ACTION_CATS = new Set(['footstep', 'muzzle', 'dash', 'jump', 'slash', 'vehicle']);
 const SCENERY_QUERY = new Set(['ambient', 'atmosphere', 'background', 'ui', 'hud', 'bar', 'gauge', 'meter', 'button', 'icon', 'menu', 'light', 'spotlight', 'lamp', 'shadow', 'silhouette']);
 const LIGHT_QUERY = new Set(['light', 'spotlight', 'lamp', 'torch', 'lantern', 'sun', 'sunlight', 'moon', 'moonlight', 'vent', 'window', 'glint', 'shine', 'flash', 'beacon']);
 const HEAL_WORDS = new Set(['heal', 'healing', 'healer', 'cure', 'curing', 'restore', 'restoration', 'revive', 'revival', 'mend', 'mending', 'regen', 'regeneration', 'medic', 'medical', 'remedy', 'blessing', 'cleanse', 'purify', 'resurrect']);
@@ -1682,12 +1771,34 @@ const ATTACK_QUERY = new Set([
   'explode', 'explosion', 'detonate', 'bomb', 'missile', 'bullet', 'turret', 'sniper', 'railgun', 'zap', 'shock',
 ]);
 const HOSTILE_CATS = new Set(['death', 'debuff', 'poison', 'explosion', 'destruction', 'slash', 'impact']);
+// Extended element adjectives/participles for elemental-credit matching only (does not alter styleFromWords options.element).
+const ELEMENT_CREDIT_ALIASES: Readonly<Record<string, string>> = {
+  ...ELEMENT_ALIASES,
+  burning: 'fire', blazing: 'fire', scorching: 'fire',
+  freezing: 'ice', chilling: 'ice',
+  electrified: 'lightning', crackling: 'lightning',
+  venomous: 'poison',
+  mystic: 'arcane', enchanted: 'arcane',
+};
 
-function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortlist: Scored[], rows: EffectEntry[], prior: Map<number, number>, priors: Priors, hasExact: boolean, elements: readonly string[] = []) {
+function refineEffects(
+  p: Plan, hits: Ranking['hits'], subjects: number, shortlist: Scored[], rows: EffectEntry[],
+  prior: Map<number, number>, priors: Priors, hasExact: boolean, elements: readonly string[] = [],
+  hasStrongExact = hasExact, subIdentity?: ReadonlyMap<number, number>,
+) {
   const reqTokens = p.tokens.map((t, i) => ({ t, i })).filter(({ t }) => !t.optional);
   const reqStems = new Set(reqTokens.flatMap(({ t }) => (t.alternatives ?? [t.token]).map(stem)));
   const ownAll = p.all;
   const said = ` ${ownAll.join(' ')} `;
+  const saidForms = new Set<string>();
+  for (const w of ownAll) {
+    for (const f of forms(w)) saidForms.add(f);
+    saidForms.add(w);
+    for (const syn of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) {
+      saidForms.add(syn);
+      saidForms.add(stem(syn));
+    }
+  }
   const ctxAll = p.context ?? ownAll;
   const wantsHeal = ownAll.some((w) => HEAL_QUERY.has(w) || HEAL_QUERY.has(stem(w))) ||
     !!p.events?.events.some((e) => e === 'heal' || e === 'respawn' || e === 'debuff.clear') ||
@@ -1699,14 +1810,17 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
     .map(({ t, i }) => ({ index: i, token: t.token, cats: own(ACTION_KINDS, t.token) ?? own(ACTION_KINDS, stem(t.token)) }))
     .filter((k): k is { index: number; token: string; cats: readonly string[] } => !!k.cats);
   const elementTokens = elements.length
-    ? reqTokens.filter(({ t }) => {
-      const w = t.token;
-      if (w === 'fire') {
-        const at = ownAll.indexOf('fire');
-        if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? '') || ownAll[at + 1] === 'rate')) return false;
-      }
-      return elements.includes(own(ELEMENT_ALIASES, w) ?? w);
-    })
+    ? reqTokens
+      .map(({ t, i }) => {
+        const w = t.token;
+        if (w === 'fire') {
+          const at = ownAll.indexOf('fire');
+          if (at >= 0 && (GUNFIRE_BEFORE.has(ownAll[at - 1] ?? '') || ownAll[at + 1] === 'rate')) return null;
+        }
+        const elId = own(ELEMENT_CREDIT_ALIASES, w) ?? w;
+        return elements.includes(elId) ? { t, i, elId } : null;
+      })
+      .filter((x): x is { t: Plan['tokens'][number]; i: number; elId: string } => !!x)
     : [];
 
   shortlist.forEach((s, i) => {
@@ -1715,6 +1829,7 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
     const cat = e.id.split('.', 1)[0]!;
     const idWords = words(e.id.replace(/[.-]/g, ' '));
     const tWords = words(e.title).filter((w) => !STOP_WORDS.has(w));
+    const slugWords = words(e.id.slice(e.id.indexOf('.') + 1).replace(/-/g, ' ')).filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w));
     const isHeal = cat === 'heal' || idWords.some((w) => HEAL_WORDS.has(w)) || tWords.some((w) => HEAL_WORDS.has(w));
 
     // Opposite-purpose & unasked-healing guard: a healing/support effect must not hijack combat or neutral queries.
@@ -1736,28 +1851,120 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
       return;
     }
 
-    // Elemental credit: an elemental effect natively accepts any requested element word via options.element, so
-    // an element word it does not repeat in its find phrases should raise it rather than dilute p below WEAK_P.
-    if (!s.exact && subjects >= 2 && e.elemental && elementTokens.length > 0) {
-      const missingEl = elementTokens.filter(({ i: idx }) => !hits[idx]?.has(s.ord));
+    // Elemental credit: an elemental effect (or one with a variant matching the element) natively accepts a requested
+    // element word, so an element word it does not repeat in its find phrases should raise it rather than dilute p.
+    if (!s.exact && subjects >= 2 && elementTokens.length > 0) {
+      const missingEl = elementTokens.filter(({ i: idx, elId }) =>
+        !hits[idx]?.has(s.ord) && (e.elemental || e.variants.some((v) => v.toLowerCase() === elId)));
       const hasStrongSubject = reqTokens.some(({ i: idx }) => !elementTokens.some((et) => et.i === idx) && (hits[idx]?.get(s.ord) ?? 0) >= 8);
       if (missingEl.length > 0 && hasStrongSubject) {
         s.score += missingEl.length * 8;
         s.matched += missingEl.length;
         const newFit = ownFit(s.score, subjects);
         const q = prior.get(s.ord) ?? e.q;
+        const boostP = priors.own * newFit ** 2;
         if (!p.phrases) {
-          s.pq = priors.own * newFit ** 2 * q;
-          s.order = s.pq;
-        } else if (s.sentenceP !== undefined) {
-          const boostP = priors.own * newFit ** 2;
-          if (boostP > s.sentenceP) {
-            s.sentenceP = boostP;
+          if (s.sentenceP === undefined || boostP > s.sentenceP) {
+            if (s.sentenceP !== undefined) s.sentenceP = boostP;
             s.pq = boostP * q;
-            s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
+            s.order = Math.max(s.order, s.pq);
           }
+        } else if (s.sentenceP !== undefined && boostP > s.sentenceP) {
+          s.sentenceP = boostP;
+          s.pq = boostP * q;
+          s.order = Math.max(s.order, priors.own * newFit * (0.75 + 0.25 * q));
         }
       }
+    }
+
+    // Identity specificity: measure how many distinctive words of this effect's title and id slug were actually asked for.
+    // Niche effects loaded with unasked objects/scenes (3+ unmatched words in BOTH title and slug, or 1 generic matched word
+    // beside 2+ unasked words in BOTH title and slug) must yield to plain/general effects whose title matches the query.
+    const isIdentityWord = (w: string) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !manner(w) && !DIM_WORDS.has(w) && !Object.hasOwn(COLOR_WORDS, w);
+    const catStem = stem(cat);
+    const titleIdStems = [...new Set(tWords.filter(isIdentityWord).map(stem).filter((st) => st !== catStem))];
+    const slugIdStems = [...new Set(slugWords.filter(isIdentityWord).map(stem))];
+    const covered = (st: string) => saidForms.has(st) || forms(st).some((f) => saidForms.has(f));
+    const titleMatched = titleIdStems.filter(covered).length;
+    const slugMatched = slugIdStems.filter(covered).length;
+    const titleUnmatched = titleIdStems.length - titleMatched;
+    const slugUnmatched = slugIdStems.length - slugMatched;
+    const distinctMatched = new Set([...titleIdStems, ...slugIdStems].filter(covered)).size;
+    const idMatched = titleMatched + slugMatched;
+    const minUnmatched = Math.min(titleUnmatched, slugUnmatched);
+    const unionUnmatched = new Set([...titleIdStems, ...slugIdStems].filter((st) => !covered(st))).size;
+    const optHits = p.tokens.filter((t, idx) => t.optional && (hits[idx]?.get(s.ord) ?? 0) >= 8).length;
+    const reqMatched = Math.max(0, s.matched - optHits);
+
+    // Contained multi-word phrase rescue (subIdentity) only applies when the effect's own title or slug
+    // corroborates the query (idMatched > 0) AND is general (at most 1 unmatched word in either title or slug),
+    // so niche effects (e.g. "Thermal Blanket Shimmer", "Cartridge dust blow") cannot hijack broader queries.
+    const rawSubId = subIdentity?.get(s.ord) ?? 0;
+    let hasSubId = false;
+    let qualityModerated = false;
+    if (!p.phrases && !s.exact && rawSubId >= 0.68 && idMatched > 0 && minUnmatched <= 1) {
+      const fit = ownFit(s.score, subjects);
+      const baseP = priors.own * fit ** 2;
+      const subP = priors.own * Math.max(fit ** 2, 0.55 * rawSubId + 0.45 * fit);
+      if (subP > baseP) {
+        s.sentenceP = subP;
+        const q = prior.get(s.ord) ?? e.q;
+        s.pq = subP * q;
+        // Use quality-moderated ordering (as sentenceScore does) so an unreviewed exact-title match
+        // is not buried under a weaker q=1.0 incidental hit.
+        const modOrder = priors.own * (0.55 * rawSubId + 0.45 * fit) * (0.75 + 0.25 * q);
+        if (modOrder > s.order) { s.order = modOrder; qualityModerated = true; }
+        hasSubId = true;
+      }
+    }
+
+    // Canonical complete-title/slug floor on 3+ subject descriptive queries: when 100% of a short (1-2 word)
+    // canonical effect's own title or slug is matched alongside extra descriptive words, prevent quadratic
+    // ownFit dilution from sinking a corroborated canonical match below MIN_NEAR_P.
+    const rawTitleStems = [...new Set(tWords.filter(isIdentityWord).map(stem))];
+    const fullTitle = rawTitleStems.length >= 1 && rawTitleStems.length <= 2 && rawTitleStems.every(covered);
+    const fullSlug = slugIdStems.length >= 1 && slugIdStems.length <= 2 && slugUnmatched === 0;
+    if (!p.phrases && !s.exact && subjects >= 3 && (fullTitle || fullSlug) && reqMatched >= 2 && (!SCENERY_CATS.has(cat) || wantsScenery)) {
+      const fullTwo = (rawTitleStems.length === 2 && rawTitleStems.every(covered)) || (slugIdStems.length === 2 && slugUnmatched === 0);
+      const fit = ownFit(s.score, subjects);
+      if (fullTwo ? fit >= 0.40 : fit >= 0.44) {
+        const canonId = fullTwo ? 0.76 : 0.62;
+        const canonP = priors.own * Math.max(fit ** 2, 0.45 * canonId + 0.55 * fit);
+        const curP = s.sentenceP ?? priors.own * fit ** 2;
+        if (canonP > curP) {
+          s.sentenceP = canonP;
+          const q = prior.get(s.ord) ?? e.q;
+          s.pq = canonP * q;
+          const modOrder = priors.own * (0.45 * canonId + 0.55 * fit) * (0.75 + 0.25 * q);
+          if (modOrder > s.order) { s.order = modOrder; qualityModerated = true; }
+          hasSubId = true;
+        }
+      }
+    }
+
+    if (!s.exact && subjects >= 2) {
+      if (distinctMatched === 0 && minUnmatched >= 3) {
+        const baseP = s.sentenceP ?? priors.own * ownFit(s.score, subjects) ** 2;
+        const pScale = 1 / (1 + 0.35 * Math.min(4, minUnmatched - 2));
+        s.sentenceP = baseP * pScale;
+        s.pq = s.sentenceP * (prior.get(s.ord) ?? e.q);
+        s.order *= pScale / (1 + 0.55 * Math.min(4, minUnmatched - 1));
+      } else if (distinctMatched === 1 && minUnmatched >= 2) {
+        const baseP = s.sentenceP ?? priors.own * ownFit(s.score, subjects) ** 2;
+        const pScale = 1 / (1 + 0.22 * Math.min(4, minUnmatched - 1));
+        s.sentenceP = baseP * pScale;
+        s.pq = s.sentenceP * (prior.get(s.ord) ?? e.q);
+        s.order *= pScale / (1 + 0.18 * Math.min(4, minUnmatched - 1));
+      } else if (distinctMatched >= 1 && (minUnmatched >= 2 || unionUnmatched >= 3)) {
+        const excess = Math.max(minUnmatched - 1, unionUnmatched - 2);
+        s.order *= 1 / (1 + 0.15 * Math.min(4, excess));
+      }
+    }
+
+    // Specific action-category guard on partial matches: an action-specific effect (e.g. footstep, muzzle, vehicle)
+    // yields to a general effect when its action category was never requested.
+    if (!p.phrases && !s.exact && subjects >= 2 && reqMatched < subjects && SPECIFIC_ACTION_CATS.has(cat) && !saidForms.has(cat) && !saidForms.has(stem(cat))) {
+      s.order *= 0.82;
     }
 
     // Requested kind/action priority: demote effects that miss the requested gameplay kind (non-sentence queries)
@@ -1765,7 +1972,7 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
     if (requestedKinds.length > 0 && (!s.exact || subjects === 1)) {
       const missedKind = !p.phrases && !s.exact && requestedKinds.some((k) => !hits[k.index]?.has(s.ord));
       const matchedCat = requestedKinds.some((k) => k.cats.includes(cat));
-      if (missedKind) s.order *= 0.35;
+      if (missedKind && !(hasSubId && !SCENERY_CATS.has(cat))) s.order *= 0.35;
       if (!matchedCat) {
         if (SCENERY_CATS.has(cat) && !wantsScenery) {
           const beamLight = cat === 'light' && requestedKinds.every((k) => k.token === 'beam' || stem(k.token) === 'beam');
@@ -1782,29 +1989,30 @@ function refineEffects(p: Plan, hits: Ranking['hits'], subjects: number, shortli
       }
     }
 
-    // Full-title precision on short (2-3 subject) non-exact queries: when every word of an effect's title is
-    // requested and it covers all subject tokens, normalize quality distortion so the canonical subject
-    // ("Explosion", "Shockwave", "Fade") beats specialized approved variants ("Chain explosion", "Thunderclap").
+    // Full-title precision on short (2-4 subject) non-exact queries: when every word of an effect's title is
+    // requested and it covers all required subject tokens, normalize quality distortion so the canonical subject
+    // beats specialized approved variants.
     let gotTitleBoost = false;
-    if (!p.phrases && !hasExact && subjects >= 2 && subjects <= 3 && !s.exact && s.matched >= subjects && tWords.length > 0) {
+    if (!p.phrases && !hasStrongExact && subjects >= 2 && subjects <= 4 && !s.exact && reqMatched >= subjects && tWords.length > 0) {
       const tStems = tWords.map(stem);
       if (tStems.every((w) => reqStems.has(w)) && (tStems.length >= 2 || !materialId(tStems[0]!))) {
         const q = prior.get(s.ord) ?? e.q;
-        s.order *= Math.min(3, 1.35 / Math.max(0.4, q));
+        s.order *= qualityModerated ? 1.35 : Math.min(3, 1.35 / Math.max(0.4, q));
         gotTitleBoost = true;
       }
     }
-    // Complete effect + named-variant match: normalize quality distortion so an effect whose own variant covers
-    // the query (e.g. ui.waypoint#quest, ui.target-lock#missile) beats higher-q partial misses.
-    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && s.matched >= subjects && e.variants.length > 0) {
+    // Complete effect + subject-bearing named-variant match: normalize quality distortion so an effect whose own
+    // variant covers a subject word beats higher-q partial misses, without letting generic modifier/colour variant names boost niche effects.
+    if (!gotTitleBoost && !p.phrases && !s.exact && subjects >= 2 && reqMatched >= subjects && e.variants.length > 0 && (idMatched > 0 || minUnmatched <= 2)) {
       const tSet = new Set(tWords.map(stem));
+      const isGenericPart = (w: string) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || manner(w) || DIM_WORDS.has(w) || AMOUNT_WORDS.has(w);
       const matchedVariant = e.variants.some((v) => {
         const parts = words(String(v).replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
-        return parts.length > 0 && said.includes(` ${parts.join(' ')} `) && parts.some((w) => !tSet.has(stem(w)));
+        return parts.length > 0 && !parts.every(isGenericPart) && said.includes(` ${parts.join(' ')} `) && parts.some((w) => !tSet.has(stem(w)));
       });
       if (matchedVariant) {
         const q = prior.get(s.ord) ?? e.q;
-        s.order *= Math.min(2.2, 1.15 / Math.max(0.4, q));
+        s.order *= qualityModerated ? 1.15 : Math.min(2.2, 1.15 / Math.max(0.4, q));
       }
     }
   });
@@ -1937,6 +2145,22 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     matched.set(ord, p.tokens.length);
     total.set(ord, Math.max(total.get(ord) ?? 0, 10 * p.tokens.length) + w);
   }
+  const subIdentity = new Map<number, number>();
+  if (!p.phrases && p.subPhrases?.length) {
+    for (const phrase of p.subPhrases) {
+      const list = lookup.get('=' + phrase) ?? [];
+      const parts = phrase.split(' ').filter((w) => !STOP_WORDS.has(w));
+      if (parts.length < 2) continue;
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        const ord = list[i] as number;
+        const w = note(ord, list[i + 1] as number);
+        if (ord >= effects || w < 20 || w > 22) continue;
+        const baseId = w >= 22 ? 0.80 : w === 21 ? 0.74 : 0.68;
+        const id = Math.min(0.92, baseId + (parts.length - 2) * 0.10);
+        if (id > (subIdentity.get(ord) ?? 0)) subIdentity.set(ord, id);
+      }
+    }
+  }
   const out: Scored[] = [];
   for (const [ord, m] of matched) {
     let sc = total.get(ord) ?? 0;
@@ -1960,14 +2184,17 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
   }
   if (p.ns || !out.length) return { hits, top: out.sort(byScore) };
   const hasExact = whole.size > 0;
+  // Weak compiled (c/l) links must not suppress full-title precision on an effect whose own fit is stronger.
+  const hasStrongExact = [...whole.keys()].some((ord) => ord < effects || (prior.get(ord) ?? 0) >= 0.55);
   if (!p.phrases) {
     out.sort(byScore);
     const effectsOnly = out.filter((s) => s.ord < effects);
     if (!effectsOnly.length) return { hits, top: out };
     const byRawScore = [...effectsOnly].sort((a, b) => b.score - a.score || byScore(a, b));
-    const shortlist = [...new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20)])];
+    const bySub = subIdentity.size ? effectsOnly.filter((s) => subIdentity.has(s.ord)).sort((a, b) => (subIdentity.get(b.ord)! - subIdentity.get(a.ord)!) || b.score - a.score || byScore(a, b)) : [];
+    const shortlist = [...new Set([...effectsOnly.slice(0, 20), ...byRawScore.slice(0, 20), ...bySub.slice(0, 20)])];
     return { hits, top: out, titles: { candidates: shortlist, apply(rows, elements) {
-      refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements);
+      refineEffects(p, hits, subjects, shortlist, rows, prior, priors, hasExact, elements, hasStrongExact, subIdentity);
       out.sort(byScore);
     } } };
   }

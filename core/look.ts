@@ -87,8 +87,8 @@ const MOODS: Readonly<Record<string, GameLook['style']>> = {
   intense: { intensity: 1.15 }, bold: { intensity: 1.1 }, glowing: { glow: 1.15 }, glow: { glow: 1.1 }, matte: { glow: 0.6 },
 };
 
-const DARK = set('dark night nighttime midnight moonlit abyss abyssal underground cave dungeon space noir gloomy shadowy dim');
-const LIGHT = set('light bright daylight daytime sunny sunlit paper parchment snowy whiteboard pastel');
+const DARK = set('dark night nighttime midnight moonlit moonlight starlight twilight dusk starry abyss abyssal underground cave dungeon space noir gloomy shadowy dim void blackboard chalkboard');
+const LIGHT = set('light bright daylight daytime sunny sunlit sunlight paper parchment snowy whiteboard pastel');
 /** Looked for when only a mood or a colour is named: never neon. */
 const FALLBACK: readonly [ReadonlySet<string>, string][] = [
   [set('calm soft gentle quiet subtle warm pastel peaceful relaxing'), 'storybook'],
@@ -103,27 +103,149 @@ const MORE_COLOURS: Readonly<Record<string, string>> = {
   emerald: '#2ecc71', jade: '#00a86b', navy: '#1f3a93', sapphire: '#2563eb', indigo: '#4b32c3', azure: '#2f9bff', lavender: '#b497ff',
   rose: '#ff6f91', ivory: '#fff3d6', sepia: '#a9825a',
 };
+// Backdrop/surface nouns: colours attached to these describe what sits behind effects and may set backdrop lightness.
+const BACKDROP_NOUNS = set('background backgrounds backdrop backdrops bg canvas paper parchment whiteboard blackboard chalkboard screen stage void space starfield');
+// Scene, setting, sky, terrain, architecture and ambient light-source nouns: colours attached to these describe the
+// world or its ambient lighting, never the effects' main colour.
+const SCENE_NOUNS = set(
+  'background backgrounds backdrop backdrops bg canvas paper parchment whiteboard blackboard chalkboard screen stage void space starfield ' +
+  'night nights nighttime midnight sky skies heaven heavens cloud clouds sunset sunrise dusk dawn twilight evening morning afternoon daytime daylight overcast horizon cosmos universe nebula galaxy ' +
+  'scene scenes setting world environment atmosphere ambience ambiance landscape terrain biome map level board arena stadium court ground floor earth soil dirt mud sand dunes beach coast shore island sea seas ocean water waters lake river pond underwater reef cliff cliffs mountain mountains hill hills valley canyon desert wasteland glacier tundra snowfield snow rain fog mist haze storm weather ' +
+  'forest forests woods woodland jungle swamp marsh bog meadow meadows field fields plain plains prairie grass grassland lawn garden park tree trees foliage leaves canopy moss ivy vines farm pasture yard courtyard ' +
+  'dungeon dungeons cave caves cavern caverns underground crypt tomb catacomb catacombs ruin ruins temple castle fortress tower towers keep citadel village town city cityscape street streets alley room rooms hall corridor wall walls stone stones rock rocks brick bricks cobblestone marble concrete asphalt wood timber carpet tile tiles grid deck hull lab laboratory factory warehouse tavern inn library church cathedral graveyard cemetery kingdom realm land lands planet ' +
+  'moonlight sunlight starlight torchlight candlelight lamplight firelight lanternlight skylight floodlight spotlight streetlight backlight rimlight lighting illumination lantern lanterns lamp lamps torch torches candle candles streetlamp streetlamps sconce sconces chandelier hearth campfire bonfire fireplace window windows',
+);
+// Explicit VFX/palette nouns: when a colour phrase heads one of these, the colours are for the effects.
+const EFFECT_NOUNS = set(
+  'effect effects vfx fx particle particles magic spell spells ability abilities attack attacks hit hits spark sparks flash flashes beam beams laser lasers blast blasts explosion explosions burst bursts trail trails aura auras shield shields projectile projectiles poison heal healing lightning fire flame flames palette palettes scheme accent accents highlight highlights tone tones tint tints color colors colour colours hue hues ui hud',
+);
+// Scene light-source or ambience cues that turn a trailing "glow" into scene illumination rather than effect glow.
+const LIGHT_SOURCE_WORDS = set(
+  'lantern lanterns lamp lamps torch torches candle candles streetlamp streetlamps sconce sconces chandelier hearth campfire bonfire fireplace window windows moon moonlit sun sunlit star starry sunset sunrise dusk dawn twilight ambient ambience ambiance evening night cave dungeon forest room sky horizon background backdrop rim back spot flood street overhead',
+);
+// Words right before "light" that mark it as an illumination noun ("warm lantern light") rather than a light backdrop.
+const LIGHT_NOUN_PRE = set(
+  'lantern lanterns lamp lamps torch torches candle candles streetlamp streetlamps sconce sconces chandelier hearth campfire bonfire fireplace window windows moon star fire rim back spot flood street overhead ambient warm soft dim faint gentle cool cold eerie moody dramatic glowing flickering neon colored coloured golden amber evening dusk dawn twilight sunset',
+);
+// Modifiers that can sit between a colour and a scene noun inside one noun phrase.
+const SCENE_BRIDGE_MODS = set(
+  'dark deep pale light bright soft muted faded dull dusty rich vivid vibrant warm cool cold pastel subtle dim faint heavy thick thin misty foggy hazy cloudy starry moonlit sunlit shadowy gloomy moody eerie spooky haunted ancient old weathered mossy overgrown cracked wet dry icy snowy frosty sandy rocky stony wooden brick metallic rusty autumn winter spring summer tropical alien fantasy magical enchanted mystical celestial cosmic midnight ambient atmospheric dramatic cinematic flickering distant far vast endless open wide clear calm quiet peaceful cozy cosy painted handpainted watercolor watercolour storybook pixel retro medieval gothic victorian rustic modern urban rural outdoor indoor exterior interior upper lower tinted lit hued toned washed colored coloured shaded drenched soaked bathed stained flecked streaked glowing shimmering gleaming moon sun star fire candle lantern torch lamp hearth rim back spot flood street window sky sea ocean stone wood grass sand snow ice water brick cobble iron steel marble earth dirt mud moss',
+);
+const SCENE_WEATHER_ADJS = set('starry moonlit sunlit cloudy misty foggy hazy overcast snowy stormy rainy rocky mossy ancient dark deep moody gloomy dim');
+const DARK_SHADES = set('dark deep dim midnight shadowy murky charcoal pitch obsidian gloomy');
+const LIGHT_SHADES = set('light pale pastel bright off soft white ivory cream');
+const JOINERS = set('and or to into');
+const BACKWARD_LINKS = set(': is are of in');
+const BACKWARD_STOPS = set(', ; with without on over against from for by as but plus featuring using has have');
+const COLOR_LABELS = set('color colour colors colours tone tones tint tints hue hues');
 
 const hexOf = (value: string): string | undefined => {
   const m = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
   return m ? (value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value).toLowerCase() : undefined;
 };
 
-/** Words of a look or a query, compounds joined ('sci-fi', 'cel shaded', '8-bit') and '#hex' kept whole. */
-function lookWords(text: string): string[] {
+const isPunct = (token: string | undefined): boolean => token === ',' || token === ';' || token === ':';
+
+const colorHex = (w: string | undefined): string | undefined => {
+  if (!w || isPunct(w)) return undefined;
+  return w.startsWith('#') ? hexOf(w) : has(COLOR_WORDS, w) ? COLOR_WORDS[w] : has(MORE_COLOURS, w) ? MORE_COLOURS[w] : undefined;
+};
+
+/** Words and clause breaks of a look, compounds joined ('sci-fi', 'cel shaded', '8-bit') and '#hex' kept whole. */
+function lookTokens(text: string): string[] {
   const s = text.toLowerCase()
     .replace(/\b(sci)[- ]?(fi)\b/g, 'scifi').replace(/\b(cel)[- ]?(shaded|shading)\b/g, 'celshaded')
     .replace(/\b(8|16)[- ]?bit\b/g, '$1bit').replace(/\b(lo|low)[- ]?(fi|poly)\b/g, (_m, _a, b: string) => (b === 'fi' ? 'lofi' : 'lowpoly'))
     .replace(/\b(hand)[- ]?(painted|drawn)\b/g, '$1$2').replace(/\b(picture)[- ]?book\b/g, 'picturebook').replace(/\b(sumi)-e\b/g, 'sumie')
     .replace(/\b(post)[- ]?apocalyptic\b/g, 'postapocalyptic');
-  // Other scripts stay whole, so they are reported as unknown rather than lost.
-  return s.match(/#[0-9a-f]+|[\p{L}\p{N}]+/gu) ?? [];
+  // Other scripts stay whole, so they are reported as unknown rather than lost; punctuation marks clause boundaries.
+  const raw = s.match(/#[0-9a-f]+|[\p{L}\p{N}]+|[:,;.\n()[\]|!?]|--|—|–/gu) ?? [];
+  return raw.map((t) => (t === ',' || t === ':' ? t : /^[;.\n()[\]|!?]|--|—|–$/.test(t) ? ';' : t));
+}
+
+interface SceneRef { head: string; isBackdrop: boolean }
+
+/** True when a colour at `idx` modifies a following scene/environment/backdrop/ambient-lighting noun. */
+function forwardSceneHead(tokens: readonly string[], idx: number): SceneRef | undefined {
+  let lightCue = false;
+  let seenJoiner = false;
+  // Check immediately preceding tokens inside the same noun phrase for ambient light cues or a prior `and`/`or`.
+  for (let k = idx - 1; k >= 0; k -= 1) {
+    const prev = tokens[k]!;
+    if (isPunct(prev) || BACKWARD_STOPS.has(prev) || BACKWARD_LINKS.has(prev) || EFFECT_NOUNS.has(prev)) break;
+    if (LIGHT_SOURCE_WORDS.has(prev)) lightCue = true;
+    if (JOINERS.has(prev)) { seenJoiner = true; continue; }
+    if (colorHex(prev) || SCENE_BRIDGE_MODS.has(prev)) continue;
+    break;
+  }
+  for (let j = idx + 1; j < tokens.length; j += 1) {
+    const t = tokens[j]!;
+    if (t === ';' || t === ':') return undefined;
+    if (t === ',') {
+      if (seenJoiner) return undefined;
+      const next = tokens[j + 1];
+      const next2 = tokens[j + 2];
+      // Serial adjective list: "orange, pink, and purple sunset" or "deep blue, starry night".
+      const oxfordJoin = (next === 'and' || next === 'or') && j + 2 < tokens.length;
+      const serialColour = (Boolean(colorHex(next)) || (SCENE_BRIDGE_MODS.has(next ?? '') && Boolean(colorHex(next2))))
+        && tokens.slice(j + 1, j + 9).some((u, off, arr) => (u === 'and' || u === 'or') && arr.slice(0, off).every((v) => v === ',' || (!isPunct(v) && !BACKWARD_STOPS.has(v))));
+      const coordScene = SCENE_WEATHER_ADJS.has(next ?? '') && SCENE_NOUNS.has(next2 ?? '');
+      if (oxfordJoin || serialColour || coordScene) continue;
+      return undefined;
+    }
+    if (EFFECT_NOUNS.has(t)) return undefined;
+    if (JOINERS.has(t)) { seenJoiner = true; continue; }
+    if (colorHex(t)) continue;
+    if (SCENE_NOUNS.has(t)) {
+      // "<noun> <colour>" after a joiner/comma/modifier ("sky blue and forest green") is a shade name, not a scene head.
+      if (colorHex(tokens[j + 1]) && !colorHex(tokens[j - 1])) continue;
+      let k = j + 1;
+      let isBackdrop = BACKDROP_NOUNS.has(t);
+      while (k < tokens.length && (SCENE_NOUNS.has(tokens[k]!) || tokens[k] === 'light' || tokens[k] === 'lights' || tokens[k] === 'glow' || tokens[k] === 'glows')) {
+        if (BACKDROP_NOUNS.has(tokens[k]!)) isBackdrop = true;
+        k += 1;
+      }
+      if (EFFECT_NOUNS.has(tokens[k] ?? '')) return undefined;
+      return { head: t, isBackdrop };
+    }
+    if (t === 'light' || t === 'lights') {
+      if (EFFECT_NOUNS.has(tokens[j + 1] ?? '')) return undefined;
+      return { head: t, isBackdrop: false };
+    }
+    if (t === 'glow' || t === 'glows') {
+      if (EFFECT_NOUNS.has(tokens[j + 1] ?? '')) return undefined;
+      return lightCue ? { head: t, isBackdrop: false } : undefined;
+    }
+    if (LIGHT_SOURCE_WORDS.has(t)) { lightCue = true; continue; }
+    if (SCENE_BRIDGE_MODS.has(t)) continue;
+    return undefined;
+  }
+  return undefined;
+}
+
+/** True when a colour at `idx` belongs to a preceding scene/backdrop noun via `:`, `is`, `are`, `of`, or `in`. */
+function backwardSceneHead(tokens: readonly string[], idx: number): SceneRef | undefined {
+  let k = idx - 1;
+  while (k >= 0) {
+    const t = tokens[k]!;
+    if (colorHex(t) || JOINERS.has(t) || SCENE_BRIDGE_MODS.has(t) || t === 'a' || t === 'an' || t === 'the') { k -= 1; continue; }
+    break;
+  }
+  const link = tokens[k];
+  if (!link || !BACKWARD_LINKS.has(link)) return undefined;
+  let hIdx = k - 1;
+  if (hIdx >= 0 && COLOR_LABELS.has(tokens[hIdx]!)) hIdx -= 1;
+  const head = tokens[hIdx];
+  if (!head || !SCENE_NOUNS.has(head)) return undefined;
+  // "dark dungeon in crimson and gold" is a palette phrasing; only explicit backdrops/sky/night bind across "in".
+  if (link === 'in' && !BACKDROP_NOUNS.has(head) && head !== 'sky' && head !== 'night') return undefined;
+  return { head, isBackdrop: BACKDROP_NOUNS.has(head) };
 }
 
 /** A look from words such as "dark, painterly, teal and amber". Undefined when no word is recognised. */
 export function resolveLook(text: string): GameLook | undefined {
   if (typeof text !== 'string') return undefined;
-  const all = lookWords(text.slice(0, 2000));
+  const tokens = lookTokens(text.slice(0, 2000));
   const unknown = new Set<string>();
   const colours: { hex: string; word: string }[] = [];
   const style: GameLook['style'] = {};
@@ -131,23 +253,31 @@ export function resolveLook(text: string): GameLook | undefined {
   let theme = '';
   let weight = 0;
   let backdrop: GameLook['backdrop'];
-  for (let i = 0; i < all.length; i += 1) {
-    const w = all[i]!;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const w = tokens[i]!;
+    if (isPunct(w)) continue;
     // "no neon", "not too bright": the word that follows is refused.
     if (NEGATORS.has(w)) {
-      if (all[i + 1] === 'too') i += 1;
-      i += 1;
+      if (tokens[i + 1] === 'too') i += 1;
+      if (tokens[i + 1] && !isPunct(tokens[i + 1])) i += 1;
       continue;
     }
-    const hex = w.startsWith('#') ? hexOf(w) : has(COLOR_WORDS, w) ? COLOR_WORDS[w] : has(MORE_COLOURS, w) ? MORE_COLOURS[w] : undefined;
-    // "white background" says what is behind the effects, not what colour they are.
-    if (hex && /^(background|backdrop|paper|bg)$/.test(all[i + 1] ?? '') && (w === 'white' || w === 'black')) {
-      backdrop = w === 'white' ? 'light' : 'dark';
-      said.add(w);
-      i += 1;
-      continue;
-    }
+    const hex = colorHex(w);
     if (hex) {
+      // Colours attached to a scene, backdrop or ambient-light noun set backdrop only, never effect roles.
+      const sceneRef = forwardSceneHead(tokens, i) ?? backwardSceneHead(tokens, i);
+      if (sceneRef) {
+        const prev = i > 0 && !isPunct(tokens[i - 1]) ? tokens[i - 1] : undefined;
+        if (sceneRef.isBackdrop) {
+          const L = lchOf(parseColor(hex)!)[0];
+          if (DARK_SHADES.has(prev ?? '') || L <= 0.48) { backdrop = 'dark'; said.add(w); }
+          else if (LIGHT_SHADES.has(prev ?? '') || L >= 0.78) { backdrop ??= 'light'; said.add(w); }
+        } else if (DARK_SHADES.has(prev ?? '') && /^(sky|skies|night|nights|sea|seas|ocean|water|waters|horizon|world|scene|atmosphere)$/.test(sceneRef.head)) {
+          backdrop = 'dark';
+          said.add(w);
+        }
+        continue;
+      }
       if (!colours.some((c) => c.hex === hex)) colours.push({ hex, word: w });
       continue;
     }
@@ -162,11 +292,13 @@ export function resolveLook(text: string): GameLook | undefined {
       for (const [k, v] of Object.entries(MOODS[w]!) as [keyof GameLook['style'], number][]) style[k] = (style[k] ?? 1) * v;
       used = true;
     }
+    const prevWord = i > 0 && !isPunct(tokens[i - 1]) ? tokens[i - 1] : undefined;
+    const isLightNoun = w === 'light' && Boolean(prevWord) && (LIGHT_NOUN_PRE.has(prevWord!) || Boolean(colorHex(prevWord)));
     if (DARK.has(w)) { backdrop = 'dark'; used = true; }
-    else if (LIGHT.has(w)) { backdrop ??= 'light'; used = true; }
+    else if (LIGHT.has(w) && !isLightNoun) { backdrop ??= 'light'; used = true; }
     if (FALLBACK.some(([list]) => list.has(w))) used = true;
     if (used) said.add(w);
-    else if (!FILLER.has(w)) unknown.add(w);
+    else if (!FILLER.has(w) && !isLightNoun) unknown.add(w);
   }
   if (!theme && !said.size && !colours.length) return undefined;
   // "black and white" alone asks for no colour at all, not for white effects.
@@ -565,10 +697,50 @@ export function tuningHint(facts: EffectFacts | undefined | null): string | unde
   return `// tune: ${segments.join('; ')}`.replace(/[\r\n\u2028\u2029]+/g, ' ');
 }
 
+// Game-context, scene, actor, gameplay and grammar words: never missing effect settings, even after a modifier/negator.
+const GAME_CONTEXT_WORDS = set(
+  'hero heroes player players enemy enemies foe foes boss bosses monster monsters mob mobs minion minions creep creeps ' +
+  'ally allies teammate teammates unit units character characters avatar npc npcs target targets opponent opponents ' +
+  'caster fighter warrior knight mage wizard archer rogue paladin alchemist priest druid monk ranger assassin ' +
+  'turret turrets tower towers building buildings base castle fortress cannon ship vehicle car tank mech robot ' +
+  'creature creatures zombie skeleton goblin orc dragon slime pet mount companion crowd horde squad party team ' +
+  'health hp mana mp stamina life lives damage dmg dps attack defense defence armor armour ' +
+  'level levels stage stages wave waves round rounds match turn score point points xp exp ' +
+  'upgrade upgrades build built construction cooldown skill ability buff debuff status ' +
+  'death defeat victory win loss lose loot item items inventory quest mission objective checkpoint ' +
+  'spawn respawn pickup combo crit critical kill kills hit hits shot shots action event trigger ' +
+  'game gameplay mode menu button icon card tile slot hud ui map minimap board grid table seat token ' +
+  'sword blade axe hammer fist spear lance bow staff wand dagger knife gun rifle pistol weapon weapons ' +
+  'flask bottle vial chest crate barrel door gate bridge fence wall walls floor ground ceiling roof ' +
+  'road path lane track terrain platform arena room dungeon cave forest woods desert ocean sea river lake ' +
+  'sky night day sun moon world scene area zone region spot place location position center centre ' +
+  'edge corner side top bottom front back screen viewport camera canvas background backdrop bg ' +
+  'one two three four five six seven eight nine ten dozen hundred first second third half both pair couple several single double triple multiple multi dual'
+);
+const EXTRA_DIRECTION_WORDS = set(
+  'upwards downwards leftwards rightwards anticlockwise ccw cw diagonal diagonally horizontal horizontally ' +
+  'vertical vertically sideways north south east west northeast northwest southeast southwest'
+);
+const LOOPING_WORDS = set('looping continuous endless infinite indefinite permanent forever nonstop');
+const MIRROR_WORDS = set('mirrored flipped');
+const OPACITY_WORDS = set('transparent translucent opaque semitransparent');
+const AUDIO_SETTING_WORDS = set('silent muted mute soundless');
+const COMPARATIVE_DIMS = set('taller higher longer farther further wider broader thicker heavier denser deeper lower shorter narrower slimmer tighter thinner lighter shallower');
+const AMBIGUOUS_DIMS = set('high low far deep heavy light');
+const EXPLICIT_QTY = set('lots lot plenty many few fewer tons heaps loads abundant sparse');
+const DEGREE_ADVERBS = set('extra much more less slight barely');
+const NOTE_BACKDROP_NOUNS = set('background backdrop bg screen sky night paper');
+const NEG_SKIP_WORDS = set('too very really so quite even still than');
+const DURATION_EXPR_RE = /\b(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec|secs|seconds?|min|mins|minutes?)\b/gi;
+const DECADE_RE = /^(?:19\d0|20\d0|[2-9]0)s$/i;
+const ANGLE_EXPR_RE = /\b(\d+(?:\.\d+)?)\s*(deg|degs|degrees?)\b/gi;
+const GRAVITY_PHRASE_RE = /\b(zero|no|low|high|reverse|inverted|negative|heavy|light)\s+gravity\b/gi;
+const HEX_COLOR_RE = /#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi;
+
 /**
- * One short comment line for a chosen search answer: notes any request words that could not be mapped to this effect
- * (when present) and lists the 2 or 3 most useful parameters (with ranges) and variant names of THIS ONE effect.
- * Guaranteed single line starting with `// `, or undefined when there is nothing to report.
+ * One short comment line for a chosen search answer: notes any explicit setting requests that could not be mapped to
+ * this effect (when present) and lists the 2 or 3 most useful parameters (with ranges) and variant names of THIS ONE
+ * effect. Guaranteed single line starting with `// `, or undefined when there is nothing to report.
  */
 export function answerHint(
   query: string,
@@ -588,19 +760,22 @@ export function answerHint(
 }
 
 /**
- * Like finishOptions, and also reports any meaningful request modifiers or terms that could not be mapped to this
- * effect's options, params, variants or parts, formatted as one short comment line in `note`.
+ * Like finishOptions, and also reports any explicit configurable setting requests (colour, size, duration, direction,
+ * gravity, quantity/dimension parameter or negation) that could not be mapped to this effect's options, params,
+ * variants or parts, formatted as one short comment line in `note`. Effect descriptions and game-context words are
+ * never reported.
  */
 export function explainOptions(query: string, facts: EffectFacts, options: Record<string, unknown>, look?: GameLook): FinishedOptions {
   const out: Record<string, unknown> = { ...options };
   if (typeof query !== 'string' || !facts) return { options: out, unhandled: [] };
-  const raw = words(query.slice(0, 2000));
-  const all = wanted(query.slice(0, 2000));
-  // Words that name the effect itself say nothing about which form of it is wanted. A registry row's title, use and
-  // find phrases are read too when the caller has them.
-  const more = facts as EffectFacts & { title?: string; use?: string; find?: { en?: string[] } };
+  const slice = query.slice(0, 2000);
+  const raw = words(slice);
+  const all = wanted(slice);
+  // Words that name the effect itself say nothing about which form of it is wanted. A registry row's title, kind, use
+  // and find phrases are read too when the caller has them.
+  const more = facts as EffectFacts & { title?: string; kind?: string; use?: string; find?: { en?: string[] } };
   const titled = new Set(words(`${facts.id} ${more.title ?? ''}`).map(stem));
-  const own = new Set([...titled, ...words([facts.category, ...(facts.events ?? []), more.use, ...(more.find?.en ?? [])].join(' ')).map(stem)]);
+  const own = new Set([...titled, ...words([facts.category, more.kind, ...(facts.events ?? []), more.use, ...(more.find?.en ?? [])].join(' ')).map(stem)]);
   // A palette the game gave must not be painted over by a variant its look words happen to name.
   const looked = look && !look.roles ? wanted(String(look.text ?? '')).filter((w) => !BROAD_LOOK.has(w) && !family(w)) : [];
 
@@ -650,6 +825,22 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
   // ---- General words-to-params and negations -> params/parts ----
   const paramEntries = indexParams(facts.params);
   const partNames = partNamesOf(facts.parts);
+  const allVariants = Array.isArray(facts.variants) ? facts.variants : [];
+  const knownStems = new Set<string>([
+    ...own,
+    ...paramEntries.flatMap((e) => [...e.nameStems, ...e.aboutStems]),
+    ...partNames.flatMap((n) => nameWords(n).map(stem)),
+    ...allVariants.flatMap((v) => (typeof v?.name === 'string' ? words(v.name.replace(/([a-z0-9])([A-Z])/g, '$1 $2')).map(stem) : [])),
+    ...(activeVariant ? activeVariant.about.map(stem) : []),
+  ]);
+  const isGameContext = (w: string): boolean => GAME_CONTEXT_WORDS.has(w) || GAME_CONTEXT_WORDS.has(stem(w));
+  const isKnown = (w: string): boolean => {
+    const ws = stem(w);
+    if (knownStems.has(ws)) return true;
+    const syns = has(SYNONYMS, w) ? SYNONYMS[w] : has(SYNONYMS, ws) ? SYNONYMS[ws] : undefined;
+    return Boolean(syns?.some((s) => knownStems.has(stem(s))));
+  };
+
   const existingParams = out.params && typeof out.params === 'object' && !Array.isArray(out.params) ? (out.params as Record<string, unknown>) : undefined;
   const nextParams: Record<string, unknown> = existingParams ? { ...existingParams } : {};
   const existingParts = out.parts && typeof out.parts === 'object' && !Array.isArray(out.parts) ? (out.parts as Record<string, unknown>) : undefined;
@@ -669,14 +860,14 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
       if (!NEGATORS.has(w) && !isZero) continue;
       let j = i + 1;
       while (j < raw.length && (raw[j] === 'a' || raw[j] === 'an' || raw[j] === 'the')) j += 1;
-      if (j >= raw.length || raw[j] === 'only' || BOUNDARY_WORDS.has(raw[j]!)) continue;
+      if (j >= raw.length || raw[j] === 'only' || BOUNDARY_WORDS.has(raw[j]!) || NEG_SKIP_WORDS.has(raw[j]!)) continue;
       const targets: { word: string; idx: number }[] = [{ word: raw[j]!, idx: j }];
       consumed.add(i);
       consumed.add(j);
       if (raw[j + 1] === 'or' && j + 2 < raw.length) {
         let k = j + 2;
         while (k < raw.length && (raw[k] === 'a' || raw[k] === 'an' || raw[k] === 'the')) k += 1;
-        if (k < raw.length && !BOUNDARY_WORDS.has(raw[k]!)) {
+        if (k < raw.length && !BOUNDARY_WORDS.has(raw[k]!) && !NEG_SKIP_WORDS.has(raw[k]!)) {
           targets.push({ word: raw[k]!, idx: k });
           consumed.add(j + 1);
           consumed.add(k);
@@ -704,6 +895,25 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
           handledIdx.add(tIdx);
           continue;
         }
+        // Check built-in play options or game-context / filler targets (not missing effect settings).
+        const handledByOpt = (target === 'gravity' && out.gravity !== undefined)
+          || ((target === 'sound' || target === 'audio') && (out.volume === 0 || out.sounds === false))
+          || (target === 'shake' && out.shake === 0)
+          || (target === 'glow' && out.glow === 0);
+        if (
+          handledByOpt
+          || target.length <= 1
+          || /^\d+$/.test(target)
+          || STOP_WORDS.has(target)
+          || FILLER.has(target)
+          || EXTRA_FILLER.has(target)
+          || BRIDGE_WORDS.has(target)
+          || isGameContext(target)
+        ) {
+          handledIdx.add(i);
+          handledIdx.add(tIdx);
+          continue;
+        }
         noteUnhandled(`${w} ${target}`);
       }
     }
@@ -718,6 +928,20 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
       const lowAxis = has(DIM_LOW, w) ? DIM_LOW[w] : undefined;
       if (!isHighQty && !isLowQty && !highAxis && !lowAxis) continue;
       if (titled.has(stem(w))) continue;
+      const nextWord = raw[i + 1];
+      // Colour shade ("deep blue", "light green") and degree adverbs ("extra large", "more intense") modify the next word.
+      if ((w === 'deep' || w === 'light') && nextWord && colourHex(nextWord) !== undefined) {
+        handledIdx.add(i);
+        continue;
+      }
+      if (DEGREE_ADVERBS.has(w) && nextWord && (
+        has(SMALL, nextWord) || has(BIG, nextWord) || has(WEAK, nextWord) || has(STRONG, nextWord)
+        || has(SLOW_SPEED, nextWord) || has(FAST_SPEED, nextWord) || has(DIM_HIGH, nextWord) || has(DIM_LOW, nextWord)
+        || has(MOODS, nextWord) || colourHex(nextWord) !== undefined
+      )) {
+        handledIdx.add(i);
+        continue;
+      }
       const dir: 'high' | 'low' = isHighQty || highAxis ? 'high' : 'low';
       const axis = highAxis ?? lowAxis;
       const qtyMod = isHighQty || isLowQty;
@@ -731,7 +955,7 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
         const next = raw[j]!;
         if (next === 'of') { sawOf = true; continue; }
         if (BRIDGE_WORDS.has(next)) continue;
-        if (BOUNDARY_WORDS.has(next)) break;
+        if (BOUNDARY_WORDS.has(next) || next === 'than') break;
         if (colourHex(next) !== undefined || has(SMALL, next) || has(BIG, next) || has(WEAK, next) || has(STRONG, next) || has(SLOW_SPEED, next) || has(FAST_SPEED, next) || has(DIM_HIGH, next) || has(DIM_LOW, next)) continue;
         tIdx = j;
         break;
@@ -743,6 +967,11 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
 
       let mapped = false;
       if (target) {
+        if (target === 'gravity' && out.gravity !== undefined) {
+          handledIdx.add(i);
+          handledIdx.add(tIdx);
+          continue;
+        }
         const hit = matchParamByTarget(paramEntries, target, dir, axis, titled, qtyMod);
         if (hit) {
           if (!Object.hasOwn(nextParams, hit.key)) {
@@ -766,53 +995,119 @@ export function explainOptions(query: string, facts: EffectFacts, options: Recor
         }
       }
       if (!mapped) {
-        // Check if already satisfied by another play option or the chosen variant.
+        // Check if already satisfied by another play option, the chosen variant, the effect's own words, or game context.
         const byOption = (axis === 'width' && Array.isArray(out.stretch))
           || (axis === 'density' && typeof out.density === 'number')
-          || (activeVariant?.said.includes(w) ?? false);
+          || (axis === 'length' && typeof out.hold === 'number')
+          || (activeVariant?.said.includes(w) ?? false)
+          || (!target && isKnown(w))
+          || (axis !== undefined && isKnown(w) && (!target || titled.has(stem(target)) || own.has(stem(target)) || isGameContext(target)));
         if (byOption) {
           handledIdx.add(i);
+        } else if (target && isGameContext(target) && !titled.has(stem(target))) {
+          handledIdx.add(i);
+          handledIdx.add(tIdx);
         } else if (qtyMod && target && !titled.has(stem(target))) {
           noteUnhandled(`${w}${sawOf ? ' of' : ''} ${target}`);
           consumed.add(tIdx);
         } else if (qtyMod) {
-          noteUnhandled(w);
-        } else if (!skipStandalone && paramEntries.length > 0) {
-          noteUnhandled(target && !titled.has(stem(target)) && !own.has(stem(target)) ? `${w} ${target}` : w);
-          if (target && !titled.has(stem(target)) && !own.has(stem(target))) consumed.add(tIdx);
+          if (EXPLICIT_QTY.has(w)) noteUnhandled(w);
+        } else if (!skipStandalone && (paramEntries.length > 0 || COMPARATIVE_DIMS.has(w))) {
+          const targetDescribesEffect = !target || titled.has(stem(target)) || own.has(stem(target));
+          if (AMBIGUOUS_DIMS.has(w) && targetDescribesEffect) {
+            handledIdx.add(i);
+          } else {
+            noteUnhandled(targetDescribesEffect ? w : `${w} ${target}`);
+            if (!targetDescribesEffect) consumed.add(tIdx);
+          }
         }
       }
     }
 
-    // 3. Report any remaining meaningful request words that neither describe the chosen effect nor mapped to options.
-    const knownStems = new Set<string>([
-      ...own,
-      ...paramEntries.flatMap((e) => [...e.nameStems, ...e.aboutStems]),
-      ...partNames.flatMap((n) => nameWords(n).map(stem)),
-      ...(activeVariant ? activeVariant.about.map(stem) : []),
-    ]);
+    // 3. Report only explicit configurable setting requests (duration, angle, gravity, hex colour, size, direction,
+    //    replay, timing, opacity, audio) that could not be mapped to this effect's options, params, parts or variants.
+    //    Effect descriptions, VFX nouns and game-context words are never reported.
+    if (out.hold === undefined && out.delay === undefined) {
+      for (const m of slice.matchAll(DURATION_EXPR_RE)) {
+        const whole = m[0].trim();
+        if (DECADE_RE.test(whole)) continue;
+        noteUnhandled(whole.toLowerCase());
+      }
+    }
+    if (out.rotation === undefined && out.direction === undefined) {
+      for (const m of slice.matchAll(ANGLE_EXPR_RE)) noteUnhandled(m[0].trim().toLowerCase());
+    }
+    if (out.gravity === undefined && !knownStems.has('gravity')) {
+      for (const m of slice.matchAll(GRAVITY_PHRASE_RE)) noteUnhandled(m[0].trim().toLowerCase());
+    }
+    for (const m of slice.matchAll(HEX_COLOR_RE)) {
+      const normalized = hexOf(m[0]);
+      if (!normalized) continue;
+      const already = Array.isArray(out.colors) && out.colors.some((c) => typeof c === 'string' && hexOf(c) === normalized);
+      if (!already) noteUnhandled(m[0].toLowerCase());
+    }
+
     for (let i = 0; i < raw.length; i += 1) {
       if (consumed.has(i) || handledIdx.has(i)) continue;
       const w = raw[i]!;
-      const ws = stem(w);
       if (w.length <= 1 || /^\d+$/.test(w)) continue;
       if (STOP_WORDS.has(w) || FILLER.has(w) || EXTRA_FILLER.has(w) || BRIDGE_WORDS.has(w) || BOUNDARY_WORDS.has(w)) continue;
-      if (knownStems.has(ws)) continue;
-      const syns = has(SYNONYMS, w) ? SYNONYMS[w] : has(SYNONYMS, ws) ? SYNONYMS[ws] : undefined;
-      if (syns?.some((s) => knownStems.has(stem(s)))) continue;
-      if (has(SMALL, w) || has(BIG, w)) { if (out.scale !== undefined || activeVariant?.said.includes(w)) continue; }
-      if (has(WEAK, w) || has(STRONG, w)) { if (out.intensity !== undefined || activeVariant?.said.includes(w)) continue; }
-      if (has(SLOW_SPEED, w) || has(FAST_SPEED, w)) { if (out.speed !== undefined || activeVariant?.said.includes(w)) continue; }
-      if (colourHex(w) !== undefined || w === 'black') { if (out.colors !== undefined || worn.has(family(w))) continue; }
-      if (has(THEME_ALIASES, w) || has(THEMES, w)) { if (out.theme !== undefined) continue; }
-      const el = has(ELEMENT_ALIASES, w) ? ELEMENT_ALIASES[w] : w;
-      if (out.element === el) continue;
-      if (REPLAY_WORDS.has(w) && (out.reverse !== undefined || out.repeat !== undefined)) continue;
-      if (DIRECTION_WORDS.has(w) && (out.rotation !== undefined || out.spin !== undefined || out.direction !== undefined)) continue;
-      if (out.density !== undefined && (w === 'dense' || w === 'sparse')) continue;
-      if (out.stretch !== undefined && (w === 'wide' || w === 'narrow')) continue;
-      if (has(DIM_HIGH, w) || has(DIM_LOW, w) || HIGH_QTY.has(w) || LOW_QTY.has(w)) continue;
-      noteUnhandled(w);
+      if (isKnown(w)) continue;
+      const next = raw[i + 1];
+      const modifiesGameNoun = Boolean(next && isGameContext(next) && !titled.has(stem(next)));
+
+      if (has(SMALL, w) || has(BIG, w)) {
+        if (w === 'little' && raw[i - 1] === 'a') continue;
+        if (out.scale !== undefined || activeVariant?.said.includes(w) || modifiesGameNoun) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (has(WEAK, w) || has(STRONG, w)) {
+        if (out.intensity !== undefined || activeVariant?.said.includes(w) || modifiesGameNoun) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (has(SLOW_SPEED, w) || has(FAST_SPEED, w)) {
+        if (out.speed !== undefined || activeVariant?.said.includes(w) || modifiesGameNoun) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (colourHex(w) !== undefined || w === 'black') {
+        if (out.colors !== undefined || worn.has(family(w))) continue;
+        if ((next && NOTE_BACKDROP_NOUNS.has(next)) || modifiesGameNoun) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (DIRECTION_WORDS.has(w) || EXTRA_DIRECTION_WORDS.has(w)) {
+        if (out.rotation !== undefined || out.spin !== undefined || out.direction !== undefined || out.mirror !== undefined) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (REPLAY_WORDS.has(w)) {
+        if (out.reverse !== undefined || out.repeat !== undefined || (w === 'reverse' && next === 'gravity')) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (MIRROR_WORDS.has(w)) {
+        if (out.mirror !== undefined) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (LOOPING_WORDS.has(w)) {
+        if ((facts.timing === 'once' || facts.timing === 'transition') && out.repeat === undefined && out.hold === undefined) {
+          noteUnhandled(w);
+        }
+        continue;
+      }
+      if (OPACITY_WORDS.has(w)) {
+        if (out.opacity !== undefined || out.blend !== undefined) continue;
+        noteUnhandled(w);
+        continue;
+      }
+      if (AUDIO_SETTING_WORDS.has(w)) {
+        if (out.volume !== undefined || out.sounds !== undefined) continue;
+        noteUnhandled(w);
+      }
     }
   }
 
