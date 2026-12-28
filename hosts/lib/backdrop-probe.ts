@@ -87,7 +87,13 @@ export class SceneProbe {
 
   private ctx?: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
 
-  reset() { this.ctx = null; }
+  reset() {
+    if (this.ctx?.canvas) {
+      this.ctx.canvas.width = 0;
+      this.ctx.canvas.height = 0;
+    }
+    this.ctx = null;
+  }
 
   shrink(source: CanvasImageSource, cpu = false) {
     try {
@@ -148,7 +154,7 @@ export class SceneProbe {
       return pixelsProbe(ctx.getImageData(0, 0, WIDTH, HEIGHT).data, WIDTH, HEIGHT);
     } catch {
       // For example a cross-origin picture. Do not keep a tainted canvas for the next, readable frame.
-      this.ctx = null;
+      this.reset();
       return unavailable;
     }
   }

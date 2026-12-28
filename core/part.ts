@@ -16,13 +16,6 @@ export function floorView(view: View): boolean {
     || view.groundN[2] !== view.normal[2] || view.groundY[2] === -1;
 }
 
-/** Map the floor's X, -Z, Y basis to right, height, depth without turning the billboard. */
-export function uprightBasis(pl: Place): void {
-  const { byx, byy, byz } = pl;
-  pl.byx = pl.bnx; pl.byy = pl.bny; pl.byz = pl.bnz;
-  pl.bnx = -byx; pl.bny = -byy; pl.bnz = -byz;
-}
-
 export function spatialDepth({ frame, view }: { frame: Frame; view: View }): boolean {
   return SLIM_2D ? false : frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
 }
@@ -75,7 +68,7 @@ export function pictureOf(sprite: Sprite, look: Look): Picture | null {
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /** Width over height of a picture: its region's, else the image's own, else the `aspect` it was given, else 1. */
-export function pictureAspect(p: Picture): number {
+function pictureAspect(p: Picture): number {
   const r = p.region;
   if (r && positive(r[2]) && positive(r[3])) return r[2] / r[3];
   const im = (typeof p.image === 'object' && p.image !== null ? p.image : {}) as { naturalWidth?: unknown; naturalHeight?: unknown; width?: unknown; height?: unknown };
@@ -198,7 +191,7 @@ export function flatFade(f: Flat & { slot: number }, solid: number, fade: number
   FLAT.a *= fade ** -solid;
   if (f.slot < 0) FLAT.size *= fade ** (solid * 0.5);
   else if (fade ** solid < THIN_GONE) FLAT.a = 0;
-  else FLAT.thin *= fade ** solid;
+  else FLAT.thin = Math.max(1e-4, FLAT.thin * fade ** solid);
 }
 
 // ---------------------------------------------------------------- the floor
@@ -206,28 +199,35 @@ export function flatFade(f: Flat & { slot: number }, solid: number, fade: number
 /** Where a particle is and how fast it moves, as `bounced` leaves them. */
 export const FLIGHT = { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, landed: false, since: 0 };
 
+/** Exponential-drag integrals (d: velocity span, g: acceleration span, decay: speed factor) for time `t`. */
+export interface DragTerms { d: number; g: number; decay: number }
+export function dragTerms(drag: number, t: number, out: DragTerms = { d: 0, g: 0, decay: 1 }): DragTerms {
+  if (drag > 1e-4 && t !== 0) {
+    const decay = Math.exp(-drag * t);
+    const d = (1 - decay) / drag;
+    out.d = d; out.g = (t - d) / drag; out.decay = decay;
+  } else {
+    out.d = t === 0 ? 0 : t; out.g = 0.5 * t * t; out.decay = 1;
+  }
+  return out;
+}
+
+const FLY_DRAG: DragTerms = { d: 0, g: 0, decay: 1 };
+const HEIGHT_DRAG: DragTerms = { d: 0, g: 0, decay: 1 };
+const BOUNCE_DRAG: DragTerms = { d: 0, g: 0, decay: 1 };
+
 /** Free flight for `t` seconds from (x0, y0) at (vx, vy) under (gx, gy) with drag: the same sums the sprite layer does. */
 function fly(x0: number, y0: number, vx: number, vy: number, gx: number, gy: number, drag: number, t: number): void {
-  let d = t;
-  let g = 0.5 * t * t;
-  let decay = 1;
-  if (drag > 1e-4) {
-    decay = Math.exp(-drag * t);
-    d = (1 - decay) / drag;
-    g = (t - d) / drag;
-  }
+  const { d, g, decay } = dragTerms(drag, t, FLY_DRAG);
   FLIGHT.x = x0 + vx * d + gx * g;
   FLIGHT.y = y0 + vy * d + gy * g;
-  FLIGHT.vx = vx * decay + gx * (drag > 1e-4 ? d : t);
-  FLIGHT.vy = vy * decay + gy * (drag > 1e-4 ? d : t);
+  FLIGHT.vx = vx * decay + gx * d;
+  FLIGHT.vy = vy * decay + gy * d;
 }
 
 function height(y0: number, vy: number, gy: number, drag: number, t: number): number {
-  if (drag > 1e-4) {
-    const d = (1 - Math.exp(-drag * t)) / drag;
-    return y0 + vy * d + (gy * (t - d)) / drag;
-  }
-  return y0 + vy * t + gy * 0.5 * t * t;
+  const { d, g } = dragTerms(drag, t, HEIGHT_DRAG);
+  return y0 + vy * d + gy * g;
 }
 
 /** When, within `span` seconds, a particle that starts at or above the floor first goes under it; -1 when it does not. */
@@ -282,9 +282,8 @@ export function bounced(
   for (let n = 0; ; n += 1) {
     const hit = y0 >= floor.y ? landing(y0, vy, gy, drag, rest, floor.y, !SLIM_2D && floor.limit !== undefined) : -1;
     if (!SLIM_2D && floor.limit !== undefined) {
-      const t = hit < 0 ? rest : hit;
-      const decay = dragZ > 1e-4 ? Math.exp(-dragZ * t) : 1;
-      z += vz * (dragZ > 1e-4 ? (1 - decay) / dragZ : t);
+      const { d, decay } = dragTerms(dragZ, hit < 0 ? rest : hit, BOUNCE_DRAG);
+      z += vz * d;
       FLIGHT.z = z; FLIGHT.vz = vz * decay;
       vz = FLIGHT.vz * (1 - floor.friction);
     }

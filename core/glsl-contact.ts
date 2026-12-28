@@ -1,11 +1,6 @@
 // Spatial three.js fields only. y is height in the play's ground basis; X and Z are tangent.
 export const CONTACT_INPUT = `
 uniform vec4 uImpact; // floor, restitution, friction (zero disables), signed hop limit
-vec3 flightTerms(float t, float drag) {
-  if (drag*t <= .001) return vec3(t,.5*t*t,1.0);
-  float decay = exp(-drag*t), d = (1.0-decay)/drag;
-  return vec3(d,(t-d)/drag,decay);
-}
 float impactTime(float h, float v, float a, float drag, float span) {
   if (drag*span <= .001) {
     // Descending root. Use the conjugate for a downward launch to avoid cancellation.

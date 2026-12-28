@@ -136,7 +136,7 @@ export async function fetchSoundFiles(urls: Iterable<string>): Promise<string[]>
 }
 
 /** The distinct, non-empty URLs of a list (a single string is one URL); an iterable that throws gives none. */
-function urlList(urls: Iterable<string>): string[] {
+export function urlList(urls: Iterable<string>): string[] {
   if (typeof urls === 'string') return urls === '' ? [] : [urls];
   const list: string[] = [];
   try {
@@ -148,6 +148,7 @@ function urlList(urls: Iterable<string>): string[] {
 }
 
 const isAudioBuffer = (b: unknown): b is AudioBuffer => typeof AudioBuffer !== 'undefined' && b instanceof AudioBuffer;
+const clampPitch = (raw: number | undefined): number => Math.min(4, Math.max(0.25, Number.isFinite(raw) && raw! > 0 ? raw! : 1));
 
 // ---------------------------------------------------------------- the synth
 
@@ -282,6 +283,9 @@ export function createSynth(options: SynthOptions = {}): Synth {
       // A warn callback that throws must not reach the game either.
     }
   };
+  const warnLoadFailed = (url: string, why: string): void => {
+    warnOnce(`url ${url}`, `OpenVFX: the sound file "${url}" could not be loaded (${why || 'unknown error'}); the built-in sound it replaces plays in its place.`);
+  };
 
   const onState = (): void => {
     if (!live || live.state !== 'running' || pending.length === 0) return;
@@ -348,7 +352,7 @@ export function createSynth(options: SynthOptions = {}): Synth {
         (error: unknown) => {
           if (disposed || files.get(url) !== f) return;
           f.state = 'failed';
-          warnOnce(`url ${url}`, `OpenVFX: the sound file "${url}" could not be loaded (${reason(error) || 'unknown error'}); the built-in sound it replaces plays in its place.`);
+          warnLoadFailed(url, reason(error));
           settle(f);
         },
       );
@@ -453,8 +457,7 @@ export function createSynth(options: SynthOptions = {}): Synth {
     const id = e.id ?? 0;
     const now = c.currentTime;
     if (!admit(key, loop, id, now)) return;
-    const raw = e.pitch ?? 1;
-    const rate = Math.min(4, Math.max(0.25, Number.isFinite(raw) && raw > 0 ? raw : 1));
+    const rate = clampPitch(e.pitch);
     const src = c.createBufferSource();
     try {
       src.buffer = buffer;
@@ -494,8 +497,7 @@ export function createSynth(options: SynthOptions = {}): Synth {
     if (!admit(e.name, loop, id, now)) return;
 
     const motion = expression(e, e.bright, e.id ?? ++serial, SOUND_NAMES.indexOf(e.name));
-    const raw = e.pitch ?? 1;
-    const pitch = Math.min(4, Math.max(0.25, Number.isFinite(raw) && raw > 0 ? raw : 1)) * motion.pitch;
+    const pitch = clampPitch(e.pitch) * motion.pitch;
     const level = vol * recipe.level * motion.gain;
     const out = c.createGain();
     out.gain.setValueAtTime(level, now);
@@ -567,7 +569,7 @@ export function createSynth(options: SynthOptions = {}): Synth {
       if (typeof got === 'string') {
         wanted.delete(url);
         failed.push(url);
-        warnOnce(`url ${url}`, `OpenVFX: the sound file "${url}" could not be loaded (${got}); the built-in sound it replaces plays in its place.`);
+        warnLoadFailed(url, got);
       }
     }));
     return list.filter((url) => failed.includes(url));

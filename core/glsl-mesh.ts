@@ -89,6 +89,8 @@ export function meshUniforms(frame: Frame, item: MeshItem, data: Float32Array): 
   for (let i = 0; i < Math.min(4, item.lightCount); i++) {
     const l = frame.lights[item.firstLight + i];
     if (!l) break;
-    data.set([l.x, l.y, l.z, l.radius, l.r * l.intensity, l.g * l.intensity, l.b * l.intensity, 0], 16 + i * 8);
+    const o = 16 + i * 8;
+    data[o] = l.x; data[o + 1] = l.y; data[o + 2] = l.z; data[o + 3] = l.radius;
+    data[o + 4] = l.r * l.intensity; data[o + 5] = l.g * l.intensity; data[o + 6] = l.b * l.intensity;
   }
 }

@@ -153,60 +153,65 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       if (!Number.isSafeInteger(want)) return;
       const rng = mem.rng;
       current = run;
-      // A step at sim time t is told the effect has stopped when t is at or after the stop. Steps already run before
-      // a stop became known (a seek back, stop(), a seek forward) were told otherwise: then the sim runs again from zero.
-      const stopAt = (run.stopAge - start - mods.delay) * mods.rate;
-      const restop = run.stopAge !== mem.stopSeen && (mem.steps - 1) * SIM_STEP >= (Math.min(run.stopAge, mem.stopSeen) - start - mods.delay) * mods.rate;
-      mem.stopSeen = run.stopAge;
-      const previous = mem.seed === run.seed ? mem.steps : 0;
-      if (mem.seed !== run.seed) delete mem.controls;
-      // A backward seek discards the future. The next new steps use the game's live controls.
-      if (mem.controls && want < previous) {
-        while ((mem.controls.at(-1)?.from ?? -1) >= want) mem.controls.pop();
-      }
-      if (mem.state === null || want < mem.steps || mem.seed !== run.seed || restop) {
-        mem.seed = run.seed;
-        rng.reset(hash(run.seed, index, 0x51));
-        mem.state = spec.init(rng);
-        mem.steps = 0;
-      }
-      if (want - mem.steps > SIM_MAX_STEPS) {
-        rng.reset(hash(run.seed, index, 0x51));
-        mem.state = spec.init(rng);
-        mem.steps = want - SIM_MAX_STEPS;
-      }
-      const firstNew = Math.max(previous, mem.steps);
-      if (want > firstNew && (mem.controls || run.target || run.inputs.size)) remember(mem, firstNew, run);
-      const state = mem.state as S;
-      let change = 0;
-      replay = mem.steps < previous ? DEFAULT_CONTROLS : null;
-      let next = replay ? mem.controls?.[0] : undefined;
-      while (mem.steps < want) {
-        if (replay) {
-          if (mem.steps >= previous) replay = null;
-          else while (next && next.from <= mem.steps) {
-            replay = next;
-            next = mem.controls?.[++change];
-          }
+      try {
+        // A step at sim time t is told the effect has stopped when t is at or after the stop. Steps already run before
+        // a stop became known (a seek back, stop(), a seek forward) were told otherwise: then the sim runs again from zero.
+        const stopAt = (run.stopAge - start - mods.delay) * mods.rate;
+        const restop = run.stopAge !== mem.stopSeen && (mem.steps - 1) * SIM_STEP >= (Math.min(run.stopAge, mem.stopSeen) - start - mods.delay) * mods.rate;
+        mem.stopSeen = run.stopAge;
+        const previous = mem.seed === run.seed ? mem.steps : 0;
+        if (mem.seed !== run.seed) delete mem.controls;
+        // A backward seek discards the future. The next new steps use the game's live controls.
+        if (mem.controls && want < previous) {
+          while ((mem.controls.at(-1)?.from ?? -1) >= want) mem.controls.pop();
         }
-        const t = mem.steps * SIM_STEP;
-        io.stopped = t >= stopAt;
-        io.sinceStop = io.stopped ? t - stopAt : 0;
-        spec.step(state, SIM_STEP, t, rng, io);
-        mem.steps += 1;
+        if (mem.state === null || want < mem.steps || mem.seed !== run.seed || restop) {
+          rng.reset(hash(run.seed, index, 0x51));
+          mem.state = spec.init(rng);
+          mem.seed = run.seed;
+          mem.steps = 0;
+        }
+        if (want - mem.steps > SIM_MAX_STEPS) {
+          rng.reset(hash(run.seed, index, 0x51));
+          mem.state = spec.init(rng);
+          mem.steps = want - SIM_MAX_STEPS;
+        }
+        const firstNew = Math.max(previous, mem.steps);
+        if (want > firstNew && (mem.controls || run.target || run.inputs.size)) remember(mem, firstNew, run);
+        const state = mem.state as S;
+        let change = 0;
+        replay = mem.steps < previous ? DEFAULT_CONTROLS : null;
+        let next = replay ? mem.controls?.[0] : undefined;
+        while (mem.steps < want) {
+          if (replay) {
+            if (mem.steps >= previous) replay = null;
+            else while (next && next.from <= mem.steps) {
+              replay = next;
+              next = mem.controls?.[++change];
+            }
+          }
+          const t = mem.steps * SIM_STEP;
+          io.stopped = t >= stopAt;
+          io.sinceStop = io.stopped ? t - stopAt : 0;
+          spec.step(state, SIM_STEP, t, rng, io);
+          mem.steps += 1;
+        }
+        replay = null;
+        io.stopped = lt >= stopAt;
+        io.sinceStop = io.stopped ? lt - stopAt : 0;
+        depth = !SLIM_2D && spatialDepth(run);
+        const upright = !SLIM_2D && !ground && spec.facing === 'upright' && depth && floorView(run.view);
+        place = placed(run, ground, false, mods, upright);
+        first = run.frame.markCount;
+        ordinal = 0;
+        fraction = 1 - particles.level;
+        elapsed = lt;
+        spec.draw(state, pen, lt, io);
+      } finally {
+        current = null;
+        replay = null;
+        place = null;
       }
-      replay = null;
-      io.stopped = lt >= stopAt;
-      io.sinceStop = io.stopped ? lt - stopAt : 0;
-      depth = !SLIM_2D && spatialDepth(run);
-      const upright = !SLIM_2D && !ground && spec.facing === 'upright' && depth && floorView(run.view);
-      place = placed(run, ground, false, mods, upright);
-      first = run.frame.markCount;
-      ordinal = 0;
-      fraction = 1 - particles.level;
-      elapsed = lt;
-      spec.draw(state, pen, lt, io);
-      current = null;
     },
   };
 }

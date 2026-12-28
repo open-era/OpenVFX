@@ -1,6 +1,7 @@
 {
   "name": "openvfx",
   "version": "1.0.0",
+  "description": "Find ready-made 2D and 3D game effects by description and add them to your game.",
   "mcpServers": {
     "openvfx": {
       "type": "http",

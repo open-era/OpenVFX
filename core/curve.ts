@@ -1,7 +1,7 @@
 // Curves: small pure functions of u in 0..1. Effects build motion from these instead of hand-rolled maths.
 import type { Curve, Range, Rgb } from './types.ts';
 
-export const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const clamp01 = (x: number): number => (x > 0 ? (x < 1 ? x : 1) : 0);
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const TAU = 6.283185307179586;
 
@@ -67,16 +67,22 @@ export function fade(up = 0.1, down = 0.3): Ease {
 
 /** A single bump that peaks at `peak` and is zero at both ends. A peak of 0 or 1 is still 0 at u = 0 and u = 1. */
 export function bump(peak = 0.5): Ease {
+  const p = clamp01(peak);
   return (u) => {
-    if (u < peak) return peak > 0 ? ease.out(u / peak) : 0;
-    if (peak >= 1 || (u <= 0 && peak <= 0)) return 0;
-    return ease.out((1 - u) / (1 - peak));
+    const x = clamp01(u);
+    if (x < p) return p > 0 ? ease.out(x / p) : 0;
+    if (p >= 1 || (x <= 0 && p <= 0)) return 0;
+    return ease.out((1 - x) / (1 - p));
   };
 }
 
 /** 1 until `from`, then falls to 0. */
 export function fall(from = 0, e: Ease = ease.linear): Ease {
-  return (u) => (u <= from ? 1 : 1 - e((u - from) / (1 - from)));
+  const f = clamp01(from);
+  return (u) => {
+    const x = clamp01(u);
+    return f >= 1 || x <= f ? 1 : 1 - e((x - f) / (1 - f));
+  };
 }
 
 /** Repeating 0..1..0 pulse, `n` times across the span. */

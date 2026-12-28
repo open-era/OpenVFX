@@ -2,6 +2,7 @@ import { FIELD_PATH_NAMES, loadFieldPaths, type FieldPath, type FieldPathName } 
 import type { Frame } from '../../core/frame.ts';
 import { asSheet } from '../../core/sheet-uniforms.ts';
 import type { Picture } from '../../core/types.ts';
+import { installedPaths } from './path-data.ts';
 import { companions, loadThemeSheets } from './theme-sheets.ts';
 import type { Sequence } from '../../core/reach.ts';
 
@@ -54,6 +55,21 @@ export function livePath(name: FieldPathName, directory: boolean | string) {
       .catch(() => deferRetry(paths, key));
   }
   return paths.get(key) ?? undefined;
+}
+
+/** Fetch a field path only when explicitly configured or present in the installed path manifest. */
+export function installedLivePath(explicit: boolean, name: FieldPathName, directory: boolean | string) {
+  return explicit || installedPaths.includes(name) ? livePath(name, directory) : undefined;
+}
+
+/** Resolve the effective field-path directory setting for a host frame without fetching missing defaults. */
+export function resolvePathDir(
+  explicit: boolean | string | undefined,
+  qualityPaths: boolean | string,
+  fallbackDir?: string,
+): boolean | string {
+  if (explicit !== undefined) return qualityPaths;
+  return fallbackDir ?? (installedPaths.length > 0 && qualityPaths);
 }
 
 async function panel(url: string, columns: number, rows: number) {

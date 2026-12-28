@@ -6,7 +6,12 @@ import { FIXED_TARGET } from './target.ts';
 
 function fieldInput(spatial: boolean, contact = false): string {
   return `
-uniform highp vec4 uField[${FIELD_FLOATS / 4}];${spatial ? PATH_INPUT : ''}${FIXED_TARGET !== 'gl2' && contact ? CONTACT_INPUT : ''}
+uniform highp vec4 uField[${FIELD_FLOATS / 4}];
+vec3 flightTerms(float t, float drag) {
+  if (drag * t <= 0.001) return vec3(t, 0.5 * t * t, 1.0);
+  float decay = exp(-drag * t), d = (1.0 - decay) / drag;
+  return vec3(d, (t - d) / drag, decay);
+}${spatial ? PATH_INPUT : ''}${FIXED_TARGET !== 'gl2' && contact ? CONTACT_INPUT : ''}
 float fieldRand(uint seed, uint lane) {
   highp uint h = seed + lane * 2654435761u;
   h = (h ^ (h >> 16u)) * 2246822507u;
@@ -60,12 +65,11 @@ void fieldMark(int id, out vec4 a0, out vec4 a1, out vec4 a2, out vec4 a3, out v
   } else if (shapeF.x == 4.0) startF += (ab - 0.5) * originF.zw;
   else if (shapeF.x == 5.0) startF += ab.x * originF.zw;
   float theta = cone.x + bearing * cone.z + (fieldRand(seed,5u) - 0.5) * cone.y;
-  vec2 vel = fieldDir(theta) * mix(launch.z, launch.w, fieldRand(seed,6u));${spatial ? FLIGHT : ''}
+  float speed = mix(launch.z, launch.w, fieldRand(seed,6u));
+  ${spatial ? FLIGHT : 'vec2 vel = fieldDir(theta) * speed;'}
   vec2 acc = forceF.xy + shapeF.w * fieldDir(cone.z > 0.0 ? bearing : theta);
-  float d = age, g = 0.5 * age * age, decay = 1.0;
-  if (cone.w * age > 0.001) {
-    decay = exp(-cone.w * age); d = (1.0 - decay) / cone.w; g = (age - d) / cone.w;
-  }
+  vec3 xyT = flightTerms(age, cone.w);
+  float d = xyT.x, g = xyT.y, decay = xyT.z;
   vec2 travel = vel*d + acc*g;
   vec2 drift = vec2(0.0);
   vec2 speedF = vel*decay + acc*d;

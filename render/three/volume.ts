@@ -5,15 +5,20 @@ import { MARK_FLOATS, pictureUv } from '../../core/glsl.ts';
 import { NO_PANEL, SHEET_FLOATS, sheetUniforms } from '../../core/sheet-uniforms.ts';
 import type { Picture } from '../../core/types.ts';
 import { volumeCache } from './volume-cache.ts';
+import { errorMessage, hostSceneOf, withRenderTarget } from './shared.ts';
 import { vertex, march, composite } from './volume-shader.ts';
 
-export type VolumeLib = Pick<typeof T, 'WebGLRenderTarget' | 'Data3DTexture' | 'RedFormat' | 'RepeatWrapping' | 'Scene'> & Partial<Pick<typeof T, 'RGFormat'>>;
+export type VolumeLib = Pick<typeof T, 'WebGLRenderTarget' | 'Data3DTexture' | 'RepeatWrapping' | 'Scene'> & Partial<Pick<typeof T, 'RedFormat' | 'RGFormat'>>;
+
+export function hasVolumeLib(lib: ThreeLib): lib is ThreeLib & VolumeLib {
+  return !!(lib.WebGLRenderTarget && lib.Data3DTexture && lib.Scene && lib.RepeatWrapping);
+}
 
 /** No GPU objects until the first admitted layer. A partial three namespace can always draw its fallback. */
 export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRendererOptions, gain: number,
   pictureTexture: (pic: Picture) => { texture: T.Texture; size: readonly [number, number] } | null) {
-  if (!lib.WebGLRenderTarget || !lib.Data3DTexture || !lib.Scene || !lib.RedFormat || !lib.RepeatWrapping) return null;
-  const three = lib as ThreeLib & VolumeLib;
+  if (!hasVolumeLib(lib)) return null;
+  const three = lib;
   const sequences = typeof options.volumes === 'object' ? volumeCache(three, options.volumes) : null;
   // Pack three offset copies for a single trilinear displacement lookup. Red
   // retains the original sequence used by explicitly authored volumes.
@@ -136,15 +141,14 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       packed++;
     }
     // A nested render just before this layer preserves transparent ordering and reuses one target for every box.
-    const prior = r.getRenderTarget(), face = r.getActiveCubeFace(), mip = r.getActiveMipmapLevel();
     const clear = r.autoClear, xr = r.xr.enabled;
     try {
       r.xr.enabled = false; r.autoClear = false;
-      r.setRenderTarget(target);
-      pass.uniformsNeedUpdate = true;
-      r.render(scene, camera);
+      withRenderTarget(r, target, () => {
+        pass.uniformsNeedUpdate = true;
+        r.render(scene, camera);
+      });
     } finally {
-      r.setRenderTarget(prior, face, mip);
       r.autoClear = clear; r.xr.enabled = xr;
     }
     display.uniformsNeedUpdate = true;
@@ -202,11 +206,6 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   watch(options.progressive?.webgl);
   const uploaded = new WeakSet<object>();
   let warmDisplay: T.Mesh | undefined;
-  function hostSceneOf(): T.Scene | null {
-    let root: T.Object3D = group;
-    while (root.parent) root = root.parent;
-    return root !== group && (root as T.Scene).isScene === true ? (root as T.Scene) : null;
-  }
   async function compileStage(gl: T.WebGLRenderer, camera: T.Camera, which: 0 | 1, hostScene: T.Scene | null, to: T.WebGLRenderTarget | null): Promise<boolean> {
     watch(gl);
     if (retired || gl.getContext?.()?.isContextLost()) return false;
@@ -219,19 +218,20 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       cancel = () => resolve(false);
       lostWaiters.add(cancel);
     });
-    const previous = gl.getRenderTarget(), face = gl.getActiveCubeFace(), mip = gl.getActiveMipmapLevel();
     let compiling: Promise<unknown>;
     try {
-      const dst = which === 0 ? target : to;
-      if (dst !== previous) gl.setRenderTarget(dst);
-      compiling = which === 0 ? gl.compileAsync(object, camera) : gl.compileAsync(object, camera, hostScene);
-    } catch {
-      compiling = Promise.reject(new Error('volume compile failed'));
-    } finally {
-      if (gl.getRenderTarget() !== previous) gl.setRenderTarget(previous, face, mip);
+      compiling = withRenderTarget(gl, which === 0 ? target : to, () =>
+        which === 0 ? gl.compileAsync(object, camera) : gl.compileAsync(object, camera, hostScene));
+    } catch (error) {
+      compiling = Promise.reject(error);
     }
     try {
-      const ok = await Promise.race([lost, compiling.then(() => true, () => false)]);
+      const ok = await Promise.race([lost, compiling.then(() => true, (error: unknown) => {
+        if (!retired && token === gen && !gl.getContext?.()?.isContextLost()) {
+          console.warn(`OpenVFX: volume shader compilation failed: ${errorMessage(error)}`);
+        }
+        return false;
+      })]);
       return ok && token === gen && !retired;
     } finally {
       lostWaiters.delete(cancel);
@@ -267,7 +267,7 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
     if (stage === 2) return true;
     if (pending > 0 || !schedule.admit()) return false;
     if (!gl?.compileAsync) { stage = 2; return false; }
-    const hostScene = hostSceneOf();
+    const hostScene = hostSceneOf(group);
     const to = gl.getRenderTarget();
     const which = stage === 0 ? 0 : 1;
     void compileStage(gl, camera, which, hostScene, to).then((ok) => {
@@ -297,7 +297,8 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
     },
     dispose() {
       if (retired) return;
-      for (const s of slots) group.remove(s.mesh);
+      for (const s of slots) { group.remove(s.mesh); s.item = null; s.frame = null; }
+      slots.length = 0;
       sequences?.dispose();
       retired = true;
       if (!pending) {

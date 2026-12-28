@@ -22,6 +22,7 @@ import { warmList } from '../core/describe.ts';
 import { createVfx } from '../core/player.ts';
 import { inView } from './lib/backdrop-probe.ts';
 import { textureProbe } from './lib/backdrop-texture.ts';
+import { acquireWebgl2, blitCanvas2d, releaseWebgl2 } from './lib/canvas-util.ts';
 import { warmAdded } from './lib/warm.ts';
 import { createGl2Renderer, createSceneTexture, hasWarp } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
@@ -52,8 +53,7 @@ export interface OpenGamesCanvasHost extends OpenGamesBridge {
 
 export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGamesOptions): OpenGamesCanvasHost {
   const glCanvas = document.createElement('canvas');
-  const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
-  if (!gl) throw new Error('OpenVFX needs WebGL2, which this browser or device does not provide.');
+  const gl = acquireWebgl2(glCanvas, true);
   const renderer = createGl2Renderer(gl);
   let disposed = false;
   const scene = createSceneTexture(gl, true);
@@ -125,21 +125,7 @@ export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGame
       renderer.draw(frame, { viewProj: view ?? camera(cssW, cssH), width: w, height: h, pixelRatio: w / cssW, scene: picture });
       if (renderer.calls === 0) return;
       // A plain copy whatever the game left set on its context: transform, alpha, blend mode, filter and shadow.
-      const ctx = stage.ctx;
-      ctx.save();
-      try {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.filter = 'none';
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0)';
-        ctx.drawImage(glCanvas, 0, 0);
-      } finally {
-        ctx.restore();
-      }
+      blitCanvas2d(stage.ctx, glCanvas, 0, 0, w, h);
     },
     dispose() {
       if (disposed) return;
@@ -149,7 +135,7 @@ export function mountOpenGamesCanvas(stage: StageCanvas2DLike, options: OpenGame
       renderer.dispose();
       scene.dispose();
       // This hidden canvas belongs to the host. Release its slot before a replacement is mounted.
-      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      releaseWebgl2(gl);
     },
   };
 }

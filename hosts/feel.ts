@@ -90,7 +90,7 @@ export function createFeel(options: FeelOptions = {}): Feel {
     callbacks: { feel: add },
     add,
     update(realDt) {
-      const dt = Math.max(0, Math.min(0.1, realDt));
+      const dt = Number.isFinite(realDt) ? Math.max(0, Math.min(0.1, realDt)) : 0;
       state.frozen = freeze > 0;
       freeze = Math.max(0, freeze - dt);
       trauma = Math.max(0, trauma - dt / decay);
@@ -120,6 +120,11 @@ export function createFeel(options: FeelOptions = {}): Feel {
       trauma = 0;
       zoom = 0;
       freeze = 0;
+      fromX = 0;
+      fromY = 0;
+      toX = 0;
+      toY = 0;
+      phase = 1;
       state.x = 0;
       state.y = 0;
       state.zoom = 1;

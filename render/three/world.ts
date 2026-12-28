@@ -213,6 +213,7 @@ export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: Groun
       return quality.decals || quality.contactShadows || (canWarp && quality.heatHaze) ? projection : undefined;
     },
     finish(frame: Frame) {
+      if (items.length === 0) return;
       // Existing warps must stay ahead of all ground geometry. Add after the player's budget pass.
       let at = 0;
       for (const item of frame.items) { if (item.kind !== 'shape' || !item.def.warp) break; at++; }

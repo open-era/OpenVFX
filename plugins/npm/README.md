@@ -10,7 +10,7 @@ With Node.js 22.18.0 or later, run:
 npx openvfx find "blue lightning strike" --code
 ```
 
-`--code` prints a complete HTML page. Redirect the output to `lightning.html` and open it in a browser to see the first match.
+`--code` prints the ranked matches followed by a ready-to-paste HTML snippet (`<canvas>` and `<script>` tags) for the first match; save that snippet as `lightning.html` and open it in a browser to see it play.
 
 ```sh
 npx openvfx search "blue lightning" --limit 10

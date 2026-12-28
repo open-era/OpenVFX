@@ -112,12 +112,13 @@ export function hostQuality(options: Pick<VfxOptions, 'profile' | 'budget' | 'li
 /** Disconnected render targets and offscreen canvases are also used for deliberate captures. */
 export function visibility(canvas?: HTMLCanvasElement | OffscreenCanvas) {
   let shown = true;
-  const observer = canvas && 'isConnected' in canvas && canvas.isConnected && typeof IntersectionObserver === 'function'
+  const el = canvas && 'isConnected' in canvas && canvas.isConnected ? canvas : null;
+  const observer = el && typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(entries => { shown = entries[entries.length - 1]?.isIntersecting ?? true; }) : undefined;
-  if (observer && canvas && 'isConnected' in canvas) {
-    const r = canvas.getBoundingClientRect();
+  if (observer && el) {
+    const r = el.getBoundingClientRect();
     shown = r.bottom > 0 && r.right > 0 && r.left < innerWidth && r.top < innerHeight && r.width > 0 && r.height > 0;
-    observer.observe(canvas);
+    observer.observe(el);
   }
   return { get visible() { return shown && (typeof document === 'undefined' || !document.hidden); }, dispose: () => observer?.disconnect() };
 }

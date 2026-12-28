@@ -68,9 +68,8 @@ export interface KeywordSetup {
 }
 
 export function createKeywords(setup: KeywordSetup): KeywordRuntime {
-  const here = (): string | undefined => setup.from;
   const folder = (given: string | undefined, fallback: string, what: string): string => {
-    const base = given ?? (here() ? new URL(fallback, here()).href : undefined);
+    const base = given ?? (setup.from ? new URL(fallback, setup.from).href : undefined);
     if (!base) throw new Error(`OpenVFX: cannot tell where the ${what} is, because the runtime was not loaded by a script tag. Pass { ${what === 'keyword index' ? 'index' : 'scripts'}: '<url>/' }.`);
     return base.endsWith('/') ? base : `${base}/`;
   };
@@ -120,7 +119,7 @@ export function createKeywords(setup: KeywordSetup): KeywordRuntime {
       try {
         id = liveId(id, (await storeOf(indexOf(o), o?.revision)).manifest.aliases);
       } catch {
-        id = String(given);
+        // Index unavailable: fall back to loading `id` directly as a live effect id.
       }
     }
     return loadId(id, o);

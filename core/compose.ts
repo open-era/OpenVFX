@@ -3,7 +3,7 @@
 // work with a player from createVfx and with any host's.
 import { restyled, sharedChain } from './resolve.ts';
 import { hash } from './rng.ts';
-import { playDelay } from './style.ts';
+import { num, playDelay } from './style.ts';
 import type { Combo, EffectDef, Handle, PlayOptions, Repeat, Step, Styling } from './types.ts';
 
 /** Anything that plays effects: a player from createVfx, or a host's. */
@@ -15,7 +15,6 @@ export interface Plays {
 /** What a step takes from the shared options unless it gives its own: where it is, what it follows, what it draws from. */
 const PLACING = ['x', 'y', 'z', 'rotation', 'direction', 'target', 'element', 'seed', 'text', 'follow', 'surfaceNormal', 'offset'] as const;
 const DEAD: Handle = { id: 0, alive: false, stop() {}, kill() {}, moveTo() {}, aim() {}, set() {}, style() {} };
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 // Only the player knows whether an id, cue or nested combo resolves to a contact. Pass one
 // claim through those lookups and later sequence steps without changing the caller's options.
@@ -186,16 +185,15 @@ export function sequence(vfx: Plays, steps: readonly Step[], shared: Styling & P
       if (next) run(i + 1, 0);
       else shared.onEnd?.();
     };
-    const timed = next !== undefined && num(wait);
     const h = group.start(vfx, step, shared, lead, {
       // A step that ends before the signal the next one waits for still hands on, so a chain is never left hanging.
       end: go,
       signal: typeof wait === 'string' && wait !== 'end' ? (name) => { if (name === wait) go(); } : undefined,
     });
-    if (timed) {
+    if (next !== undefined && num(wait)) {
       // Counted from when this step starts, which is after its own delay.
       gone = true;
-      run(i + 1, lead + playDelay(step.delay) + Math.max(0, wait as number));
+      run(i + 1, lead + playDelay(step.delay) + Math.max(0, wait));
     } else if (!h.alive && next) go();
   };
   run(0, playDelay(shared.delay));

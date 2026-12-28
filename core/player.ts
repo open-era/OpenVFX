@@ -16,7 +16,7 @@ import { Builder } from './layers.ts';
 import { floorView } from './part.ts';
 import { profileFallback, profileOptions, screenWide, volumeLimit, warnProfile } from './profile.ts';
 import { desiredRadius, measureExtent, scaleForRadius } from './radius.ts';
-import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
+import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, needsBuild, notElement, recoverMisplacedParams, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
 import { repeatOf, styledLook, styledTheme } from './style.ts';
@@ -227,12 +227,22 @@ class Inst implements Run, Handle {
 
   /** Styling.radiusPx / Styling.radius: resolve the desired host-space radius into a `scale` multiplier. */
   private sized(st: Style, wide: boolean): Style {
+    if (this.sys.options.yDown === true && st.radius !== null && st.radiusPx === null) {
+      const val = st.radius;
+      const hasParam = Object.hasOwn(this.def.params, 'radius');
+      this.sys.warnOnce(
+        `2d-radius:${this.def.id}`,
+        hasParam
+          ? `[OpenVFX] "${this.def.id}": top-level "radius" (${val}) on a 2D host sets a pixel radius (${val}px), NOT this effect's own "radius" parameter. Use radiusPx: <pixels> for 2D pixel size, or params: { radius: ${val} } for the effect's radius parameter.`
+          : `[OpenVFX] "${this.def.id}": top-level "radius" (${val}) on a 2D host sets a pixel radius (${val}px). Use radiusPx: <pixels> for 2D pixel size, or params: { radius: <value> } for an effect's own radius parameter.`,
+      );
+    }
     const want = desiredRadius(st, this.sys.options.yDown === true);
     if (want === null || wide) {
       this.baseExtent = this.def.extent;
       return st;
     }
-    const extent = measureExtent(this.def, resolveParams(this.def, st.params), this.sys.plainLook);
+    const extent = measureExtent(this.def, resolveParams(this.def, st.params), this.sys.plainLook, this.text ? { ...st, text: this.text } : st);
     const baseScale = scaleForRadius(extent, want, this.sys.unit);
     if (baseScale === undefined) {
       this.baseExtent = this.def.extent;
@@ -342,15 +352,17 @@ class Inst implements Run, Handle {
    * Restyle the play while it runs (Handle.style). The effect goes on from the moment it is at, drawn as if it had
    * always had the new style: nothing here depends on the past but a sim, which goes on from where it is.
    */
-  style(changes: Styling): void {
-    if (!this.alive || typeof changes !== 'object' || changes === null) return;
+  style(input: Styling): void {
+    if (!this.alive || typeof input !== 'object' || input === null) return;
     const sys = this.sys;
+    const warn = (message: string): void => sys.warn(message);
+    const warnOnce = (key: string, message: string): void => sys.warnOnce(key, message);
+    const changes = recoverMisplacedParams(this.def, input, warnOnce);
     const last = this.pieces.length - 1;
     const own = this.pieces[last] as Styling;
     const keys = Object.keys(changes) as (keyof Styling)[];
     // The same values it already has (a game that sets its style every frame): nothing to do.
     if (keys.every((k) => k !== 'parts' && k !== 'params' && Object.is(own[k], changes[k]))) return;
-    const warn = (message: string): void => sys.warn(message);
     const next = restyled(own, changes);
     const asked = resolveStyle(this.def, [...this.pieces.slice(0, last), next], warn, sys.options);
     const sized = this.sized(asked, this.wide);
@@ -863,8 +875,10 @@ class System {
       for (const event of def.events) if (!this.answers.has(event)) this.answers.set(event, def);
     }
     for (const [name, def] of effectsById(options.effects)) if (name !== def.id) this.aliases.set(name, def);
-    this.view = view2d(options.yDown === true, options.groundSquash ?? 1);
-    this.unit = options.unit ?? 1;
+    const pos = (v: number | undefined, fb: number): number =>
+      typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fb;
+    this.view = view2d(options.yDown === true, pos(options.groundSquash, 1));
+    this.unit = pos(options.unit, 1);
     this.density = clamp01(finite(options.density, 1));
     this.reduced = options.reducedMotion === true;
     const element = options.element == null || isElement(options.element) ? options.element ?? null : null;
@@ -968,6 +982,13 @@ class System {
     else console.warn(message);
   }
 
+  warnOnce(key: string, message: string): void {
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    if (this.options.on?.warn) this.options.on.warn(message);
+    else console.warn(message);
+  }
+
   /** The effect a name plays: the effect with that id, else the one that had it as its id before (EffectDef.aliases). */
   named(name: string): EffectDef | undefined {
     return this.effects.get(name) ?? this.aliases.get(name);
@@ -1057,30 +1078,43 @@ class System {
       const own = this.styleOf(def, former);
       const shared = sharedChain(o.shared);
       const warn = (message: string): void => this.warn(message);
-      const pieces: Pieces = [star, own, extra, ...shared, o];
+      const warnOnce = (key: string, message: string): void => this.warnOnce(key, message);
+      const normOwn = own ? recoverMisplacedParams(def, own, warnOnce) : own;
+      const normExtra = extra ? recoverMisplacedParams(def, extra, warnOnce, true) : extra;
+      const normShared = shared.map((s) => recoverMisplacedParams(def, s, warnOnce));
+      const normO = recoverMisplacedParams(def, o, warnOnce);
+      const pieces: Pieces = [star, normOwn, normExtra, ...normShared, normO];
       if (companion) pieces.unshift(companion.defaults);
       // A former id supplies a default, below even the game's shared parameter overrides.
       if (former) pieces.unshift({ variant: def.aliasVariants?.[former] });
       const st = resolveStyle(def, pieces, warn, this.options);
       // The game's style for every effect ('*') and a style shared by a group are meant for effects that differ, so
       // their parameter names are not checked.
-      checkParams(def, [own, extra, o], warn, extra);
+      checkParams(def, [normOwn, normExtra, normO], warn, normExtra);
       // Nothing that is not a finite number reaches an effect: such a seed, position, rotation, scale or offset counts
       // as not given, and a hold that is not a number (NaN) too. A hold of Infinity means "until stopped".
       const id = companion?.id ?? this.counter;
-      const seed = typeof o.seed === 'number' && Number.isFinite(o.seed) ? o.seed : hash(this.options.seed ?? 1, id);
+      const seed = typeof normO.seed === 'number' && Number.isFinite(normO.seed) ? normO.seed : hash(this.options.seed ?? 1, id);
       const held = (h: number | undefined): number | undefined => (typeof h === 'number' && !Number.isNaN(h) ? Math.max(0, h) : undefined);
-      const target = o.target && Number.isFinite(o.target[0]) && Number.isFinite(o.target[1]) ? o.target : undefined;
-      const anchorObj = o.anchor && typeof o.anchor === 'object' ? o.anchor : null;
+      const target = normO.target && Number.isFinite(normO.target[0]) && Number.isFinite(normO.target[1]) ? normO.target : undefined;
+      const anchorObj = normO.anchor && typeof normO.anchor === 'object' ? normO.anchor : null;
+      const rawDir = normO.direction;
+      const dir = Array.isArray(rawDir) && rawDir.length >= 2
+        && Number.isFinite(rawDir[0]) && Number.isFinite(rawDir[1])
+        ? (() => {
+            const z = finite(rawDir[2], 0);
+            return rawDir[0] || rawDir[1] || z ? [rawDir[0], rawDir[1], z] as const : undefined;
+          })()
+        : undefined;
       const options: PlayOptions = {
-        ...o,
-        x: finite(o.x, anchorObj ? finite(anchorObj.x, 0) : 0),
-        y: finite(o.y, anchorObj ? finite(anchorObj.y, 0) : 0),
-        z: finite(o.z, anchorObj ? finite(anchorObj.z, 0) : 0),
-        rotation: finite(o.rotation, 0),
-        direction: o.direction && o.direction.every((v) => Number.isFinite(v)) ? o.direction : undefined,
+        ...normO,
+        x: finite(normO.x, anchorObj ? finite(anchorObj.x, 0) : 0),
+        y: finite(normO.y, anchorObj ? finite(anchorObj.y, 0) : 0),
+        z: finite(normO.z, anchorObj ? finite(anchorObj.z, 0) : 0),
+        rotation: finite(normO.rotation, 0),
+        direction: dir,
         target: target ? [target[0], target[1], finite(target[2], 0)] : undefined,
-        offset: Math.min(MAX_PREROLL, finite(o.offset, 0)), hold: held(o.hold) ?? held(extra?.hold),
+        offset: Math.min(MAX_PREROLL, finite(normO.offset, 0)), hold: held(normO.hold) ?? held(normExtra?.hold),
       };
       pieces[pieces.length - 1] = options;
       const inst = new Inst(this, id, def, options, seed, pieces, st);
@@ -1189,7 +1223,7 @@ class System {
   }
 
   update(dt: number): void {
-    if (!(dt > 0) || dt === Number.POSITIVE_INFINITY) return;
+    if (!(dt > 0) || !Number.isFinite(this.time + dt)) return;
     this.budget?.step(dt);
     this.time += dt;
     // Effects that follow something move to where it is now (PlayOptions.follow).

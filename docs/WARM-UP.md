@@ -65,7 +65,7 @@ game stay available to the game.
 
 All `fx.mesh` geometries share a single `mesh` program per blend. The Canvas fallback shape does not add a GPU program.
 
-On the twelve effects installed today that is 15 programs in the neon theme and 17 in toon and pixel, plus one warp
+For a typical twelve-effect install that is 15 programs in the neon theme and 17 in toon and pixel, plus one warp
 where the host has the picture.
 
 **On request**: the `multiply` and `screen` blends each have a program of their own for every layer kind and shape.
@@ -153,7 +153,7 @@ await host.warmed;
 ## Measured
 
 Measurements from 15 December 2026 in headless Chrome on an integrated GPU (ANGLE D3D11) for the GPU path and
-SwiftShader for software; the twelve installed effects in the neon
+SwiftShader for software; a twelve-effect sample in the neon
 theme, three rounds each. Each measurement starts in a context that has never drawn, with every shader cache
 defeated, as on a player's first visit. The stall is what the worst frame of the first play took more than the same
 frame of a later play. "Before" is a host mounted with `warm: false`; "after" is the default, with the play started

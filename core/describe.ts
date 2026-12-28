@@ -8,14 +8,16 @@ import { programKey } from './glsl.ts';
 import type { ProgramBlend, ProgramUse } from './glsl.ts';
 import { Builder } from './layers.ts';
 import type { LayerUse } from './layers.ts';
+import type { MeshSpec } from './mesh.ts';
 import { profileFallback, profileOptions } from './profile.ts';
 import { applyPalette, healPalette, resolveIntensity, resolveLook, resolveParams, resolveStyle } from './resolve.ts';
 import { partLook, slotsOf, styledLook, styledTheme } from './style.ts';
 import type { PartMods, Style } from './style.ts';
 import type {
-  EffectDef, Element, Look, PostSpec, RibbonSpec, Role, ShapeDef, ShapeSpec, SimSpec, SoundName, SpritesSpec, Step, Styling, TextSpec,
+  EffectDef, Element, FieldSpec, Look, PostSpec, RibbonSpec, Role, ShapeDef, ShapeSpec, SimSpec, SoundName, SpritesSpec, Step, Styling, TextSpec,
   Theme, TrailSpec, VfxOptions,
 } from './types.ts';
+import type { VolumeSpec } from './volume.ts';
 
 export interface EffectSummary {
   /** Optional shipped picture names in first-use order; absent for ordinary layers. */
@@ -76,14 +78,21 @@ export function describeEffect(def: EffectDef, theme: Theme, o: DescribeOptions 
   // order in the builder (it seeds later layers), but omit those layers from the reduced summary too.
   const layers = reduced ? b.uses.filter((u) => !u.flash && !u.warp && !u.empty) : b.uses;
   const kinds: LayerUse['kind'][] = [];
-  for (const use of layers) if (!kinds.includes(use.kind)) kinds.push(use.kind);
-  const warps = layers.filter((u) => u.warp);
   const parts: string[] = [];
-  for (const use of layers) if (use.name !== undefined && !parts.includes(use.name)) parts.push(use.name);
   const sheetSlots = new Set<NonNullable<LayerUse['sheet']>>();
-  for (const layer of layers) if (layer.sheet) sheetSlots.add(layer.sheet);
   const fieldPaths = new Set<NonNullable<LayerUse['path']>>();
-  for (const layer of layers) if (layer.path) fieldPaths.add(layer.path);
+  let warps = 0;
+  let warpsWithFallback = 0;
+  for (const use of layers) {
+    if (!kinds.includes(use.kind)) kinds.push(use.kind);
+    if (use.name !== undefined && !parts.includes(use.name)) parts.push(use.name);
+    if (use.sheet) sheetSlots.add(use.sheet);
+    if (use.path) fieldPaths.add(use.path);
+    if (use.warp) {
+      warps += 1;
+      if (use.fallback) warpsWithFallback += 1;
+    }
+  }
   return {
     ...(fieldPaths.size ? { fieldPaths: [...fieldPaths] } : {}),
     ...(sheetSlots.size ? { sheetSlots: [...sheetSlots] } : {}),
@@ -94,8 +103,8 @@ export function describeEffect(def: EffectDef, theme: Theme, o: DescribeOptions 
     feel: b.timed.filter((t) => t.kind === 'feel').map((t) => ({ at: t.at, when: t.when, shake: t.feel?.shake ?? 0, hitstop: t.feel?.hitstop ?? 0, zoom: t.feel?.zoom ?? 0 })),
     signals: b.timed.filter((t) => t.kind === 'signal').map((t) => ({ name: t.name ?? '', at: t.at })),
     flashes: reduced ? 0 : b.flashes,
-    warps: warps.length,
-    warpsWithFallback: warps.filter((u) => u.fallback).length,
+    warps,
+    warpsWithFallback,
     moves: b.motionFn !== null,
     peakAgeSec: peakAgeOf(def),
   };
@@ -170,17 +179,17 @@ class Probe extends Builder {
     this.found.push(use);
   }
 
-  override field(spec: import('./types.ts').FieldSpec): void { this.note('field', spec.name, undefined, false, spatialField(spec)); super.field(spec); }
+  override field(spec: FieldSpec): void { this.note('field', spec.name, undefined, false, spatialField(spec)); super.field(spec); }
   override sprites(spec: SpritesSpec): void { this.note('marks', spec.name); super.sprites(spec); }
   override sim<S>(spec: SimSpec<S>): void { this.note('marks', spec.name); super.sim(spec); }
   override ribbon(spec: RibbonSpec): void { this.note('ribbon', spec.name); super.ribbon(spec); }
   override trail(spec: TrailSpec): void { this.note('ribbon', spec.name); super.trail(spec); }
   override text(spec: TextSpec): void { this.note('text', spec.name); super.text(spec); }
   override shape(def: ShapeDef, spec: ShapeSpec): void { this.note('shape', spec.name, def); super.shape(def, spec); }
-  override volume(spec: import('./volume.ts').VolumeSpec): void {
+  override volume(spec: VolumeSpec): void {
     this.note('shape', spec.name, spec.fallback); super.volume(spec);
   }
-  override mesh(spec: import('./mesh.ts').MeshSpec): void {
+  override mesh(spec: MeshSpec): void {
     this.note('mesh', spec.name);
     if (typeof spec.geometry !== 'string' && spec.fallback && spec.fallback !== 'none') this.note('shape', spec.name, spec.fallback.shape);
     super.mesh(spec);

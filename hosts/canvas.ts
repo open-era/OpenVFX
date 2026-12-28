@@ -35,8 +35,8 @@ import { parseColor } from '../core/style.ts';
 import type { Color, VfxOptions } from '../core/types.ts';
 import { createGl2Renderer, createSceneTexture, hasWarp, ortho2d } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
-import { liveAssets, livePath } from './lib/live-assets.ts';
-import { installedPaths } from './lib/path-data.ts';
+import { acquireWebgl2 } from './lib/canvas-util.ts';
+import { installedLivePath, liveAssets, resolvePathDir } from './lib/live-assets.ts';
 import { flatWarm, hostQuality, visibility, type Quality, type QualityOptions, type QualityLevel } from './lib/quality.ts';
 import { frameClock } from './lib/clock.ts';
 import { inView, luma } from './lib/backdrop-probe.ts';
@@ -125,12 +125,11 @@ export function backgroundColor(value: Color): [number, number, number] {
 }
 
 export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options: CanvasHostOptions): CanvasHost {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }) as WebGL2RenderingContext | null;
-  if (!gl) throw new Error('OpenVFX needs WebGL2, which this browser or device does not provide.');
+  const gl = acquireWebgl2(canvas, true);
   const renderer = createGl2Renderer(gl);
   const quality = hostQuality(options),
     assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
-      (name, dir) => options.paths !== undefined || installedPaths.includes(name) ? livePath(name, dir) : undefined),
+      (name, dir) => installedLivePath(options.paths !== undefined, name, dir)),
     visible = visibility(canvas);
   const scene = createSceneTexture(gl, true);
   const backdrop = textureProbe(gl);
@@ -215,7 +214,7 @@ export function mountCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, options
         : inView(backdrop.sample(vfx, () => picture ?? (sampled = options.scene === back ? null : options.scene?.() ?? null), filled), viewProj);
       quality.sample(Math.min(cssW, cssH));
       const [, sheetLightLimit] = quality.grant(0, quality.lights);
-      const pathDir = options.paths !== undefined ? quality.paths : (installedPaths.length > 0 && quality.paths);
+      const pathDir = resolvePathDir(options.paths, quality.paths);
       const frame = vfx.frame(undefined, false, { probe: probe ?? undefined, sheetLightLimit, fieldScale: quality.limits[4],
         deferSpatial: assets.pending && (quality.spatial || !!pathDir), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!pathDir });
       quality.spend(0, assets.prepare(frame, quality.sixWay, pathDir, quality.upload));

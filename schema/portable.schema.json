@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openvfx.ai/schema/portable.schema.json",
   "title": "OpenVFX portable effect v1",
   "type": "object",
   "required": ["format", "version", "effect", "look", "play", "timeline", "cell", "pixelsPerUnit", "pivot", "channels", "layers", "events"],
@@ -12,22 +13,33 @@
       "theme": { "type": "string" }, "element": { "type": ["string", "null"] }, "backdrop": { "enum": ["dark", "light"] }
     } },
     "play": { "type": "object", "required": ["scale", "speed", "seed", "intensity", "params", "text"], "properties": {
-      "seed": { "type": "number" }, "scale": { "type": "number" }, "speed": { "type": "number" }, "intensity": { "type": "number" },
-      "params": { "type": "object", "additionalProperties": { "type": "number" } }, "text": { "type": "string" }
+      "seed": { "type": "number" }, "scale": { "type": "number", "exclusiveMinimum": 0 }, "speed": { "type": "number", "exclusiveMinimum": 0 }, "intensity": { "type": "number" },
+      "params": { "type": "object", "additionalProperties": { "type": "number" } }, "text": { "type": "string" },
+      "unit": { "type": "number", "exclusiveMinimum": 0 }
     } },
     "style": { "type": "object" }, "cell": { "type": "integer", "minimum": 16 }, "pixelsPerUnit": { "type": "number", "exclusiveMinimum": 0 },
-    "pivot": { "type": "object", "required": ["x", "y"], "properties": { "x": { "type": "number" }, "y": { "type": "number" } } },
+    "pivot": { "type": "object", "required": ["x", "y"], "additionalProperties": false, "properties": { "x": { "type": "number" }, "y": { "type": "number" } } },
     "timeline": { "type": "object", "required": ["fps", "length", "stopAt", "release", "periodic", "sections", "times", "starts"], "properties": {
       "fps": { "type": "number", "exclusiveMinimum": 0 }, "length": { "type": "number" }, "stopAt": { "type": ["number", "null"] },
       "release": { "type": ["number", "null"] }, "periodic": { "type": ["boolean", "null"] },
-      "sections": { "type": "object", "additionalProperties": { "type": "object", "required": ["from", "count", "start", "duration", "repeat"] } },
+      "sections": { "type": "object", "additionalProperties": {
+        "type": "object", "required": ["from", "count", "start", "duration", "repeat"], "additionalProperties": false,
+        "properties": {
+          "from": { "type": "integer", "minimum": 0 }, "count": { "type": "integer", "minimum": 1 },
+          "start": { "type": "number", "minimum": 0 }, "duration": { "type": "number", "exclusiveMinimum": 0 },
+          "repeat": { "type": "boolean" }
+        }
+      } },
       "times": { "$ref": "#/$defs/numbers" }, "starts": { "$ref": "#/$defs/numbers" }
     } },
     "channels": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "string" } },
     "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
     "events": { "type": "array", "items": { "type": "object", "required": ["type", "time", "frame", "section"], "properties": {
-      "time": { "type": "number" }, "frame": { "type": "integer", "minimum": 0 }, "section": { "type": "string" }, "name": { "type": "string" },
-      "pitch": { "type": "number" }, "volume": { "type": "number" }, "loop": { "type": "boolean" }, "shake": { "type": "number" }, "hitstop": { "type": "number" }, "zoom": { "type": "number" }
+      "type": { "enum": ["sound", "sound-stop", "feel", "signal"] }, "standard": { "const": true },
+      "time": { "type": "number", "minimum": 0 }, "frame": { "type": "integer", "minimum": 0 }, "section": { "enum": ["once", "intro", "loop", "outro"] }, "name": { "type": "string" },
+      "pitch": { "type": "number" }, "volume": { "type": "number" }, "loop": { "type": "boolean" },
+      "asset": { "type": "object", "required": ["url"], "additionalProperties": false, "properties": { "url": { "type": "string", "minLength": 1 } } },
+      "shake": { "type": "number" }, "hitstop": { "type": "number" }, "zoom": { "type": "number" }
     }, "anyOf": [
       { "properties": { "type": { "const": "sound" } }, "required": ["name", "pitch", "volume", "loop"] },
       { "properties": { "type": { "const": "feel" } }, "required": ["shake", "hitstop", "zoom"] },
@@ -36,19 +48,36 @@
   },
   "$defs": {
     "numbers": { "type": "array", "minItems": 1, "items": { "type": "number" } },
+    "vec2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
     "track": { "type": "object", "required": ["i", "first", "count", "at", "life", "curves"], "properties": {
       "i": { "type": "integer", "minimum": 0 }, "first": { "type": "integer", "minimum": 0 }, "count": { "type": "integer", "minimum": 1 },
       "at": { "type": "number" }, "life": { "type": "number", "minimum": 0 },
       "curves": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/numbers" }] } }
     } },
-    "light": { "type": "object", "required": ["x", "y", "z", "r", "g", "b", "radius", "intensity"], "additionalProperties": { "type": "number" } },
+    "light": {
+      "type": "object", "required": ["x", "y", "z", "r", "g", "b", "radius", "intensity"], "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" },
+        "r": { "type": "number" }, "g": { "type": "number" }, "b": { "type": "number" },
+        "radius": { "type": "number", "minimum": 0 }, "intensity": { "type": "number", "minimum": 0 }
+      }
+    },
     "layer": { "type": "object", "required": ["kind", "name", "at", "when", "dur", "loop", "blend"], "properties": {
       "kind": { "enum": ["sprites", "ribbon", "trail", "text", "light", "shape", "post", "field", "sim", "mesh", "volume"] },
       "name": { "type": ["string", "null"] }, "at": { "type": "number" }, "when": { "enum": ["start", "stop"] }, "dur": { "type": "number" },
       "loop": { "type": "boolean" }, "blend": { "enum": ["mixed", "normal", "add", "multiply", "screen"] }, "disabled": { "const": true },
       "sheet": { "type": "string", "pattern": "^[^/\\\\]+\\.json$" }, "reason": { "type": "string", "minLength": 1 }, "screen": { "type": "boolean" },
-      "sprite": { "type": "string" }, "shape": { "type": "string" }, "from": { "type": "object", "required": ["shape"] },
-      "count": { "type": "integer" }, "emit": { "type": "number" }, "drag": { "type": "number" }, "gravity": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+      "sprite": { "type": "string" }, "shape": { "type": "string" },
+      "from": { "type": "object", "required": ["shape"], "properties": {
+        "shape": { "enum": ["point", "disc", "ring", "arc", "box", "line"] },
+        "at": { "$ref": "#/$defs/vec2" }, "r": { "type": "number" }, "a0": { "type": "number" }, "a1": { "type": "number" },
+        "w": { "type": "number" }, "h": { "type": "number" }, "from": { "$ref": "#/$defs/vec2" }, "to": { "$ref": "#/$defs/vec2" }
+      } },
+      "count": { "type": "integer", "minimum": 0 }, "rate": { "type": "number", "minimum": 0 }, "emit": { "type": "number", "minimum": 0 },
+      "speed": { "type": "number", "exclusiveMinimum": 0 }, "drag": { "type": "number", "minimum": 0 },
+      "gravity": { "$ref": "#/$defs/vec2" },
+      "soft": { "type": "number" }, "param": { "type": "number" }, "outline": { "type": "number" },
+      "text": { "type": "string" }, "family": { "type": "string" }, "weight": { "type": "number" },
       "tracks": { "type": "array", "items": { "$ref": "#/$defs/track" } },
       "samples": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2,
         "prefixItems": [{ "type": "integer", "minimum": 0 }, { "anyOf": [{ "$ref": "#/$defs/numbers" }, { "$ref": "#/$defs/light" }] }]

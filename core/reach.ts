@@ -119,13 +119,19 @@ function surfaceRole(def: EffectDef, kind: string, name: string, shape: ShapeDef
   }
 }
 
+const overlayCategory = /^(ui|text|screen|transition)$/;
+const nameWords = (name: string): string => name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+function skipStyle(look: Look, checkBlend = true): boolean {
+  return Boolean(look.theme.pixel || look.solid || look.outline || look.mark !== undefined
+    || (checkBlend && (look.blend === 'multiply' || look.blend === 'screen')));
+}
+
 export function infer(def: EffectDef, spec: Drawing, look: Look, part?: PartMods, shape?: ShapeDef, field = false): Plan | undefined {
   const kind = reachKind(def) ?? '';
   if ((!kind && def.category !== 'shield' && def.category !== 'explosion' && def.category !== 'weather') || !spec.name || spec.depthLayout === false || part?.depthLayout === false || spec.space === 'ground' || spec.sheet
-    || look.theme.pixel || look.solid || look.outline || look.mark !== undefined || look.blend === 'multiply' || look.blend === 'screen'
-    || /^(hud|glyph|transition|wash|jolt|trace|pathpulse|shimmer)$/.test(kind) || /^(ui|text|screen|transition)$/.test(def.category)) return;
+    || skipStyle(look) || /^(hud|glyph|transition|wash|jolt|trace|pathpulse|shimmer)$/.test(kind) || overlayCategory.test(def.category)) return;
   if (shape && 'facing' in spec && spec.facing !== undefined) return;
-  const name = spec.name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const name = nameWords(spec.name);
   const s = 'sprite' in spec ? spec : undefined;
   if (s && (s.flight || s.flat || s.world || s.depth || s.depthOffset !== undefined || pictureOf(s.sprite, look))) return;
   if (kind !== 'sky' && s && !field && s.particles3d !== false && part?.particles3d !== false) {
@@ -193,7 +199,7 @@ export function infer(def: EffectDef, spec: Drawing, look: Look, part?: PartMods
 // The splash simulation draws fixed spots. Map its marks before projection,
 // using x rather than their changing draw order so they stay put as others fade.
 export function weatherSpots<S>(spec: SimSpec<S>, make: (s: SimSpec<S>) => Layer, width: number, look: Look, part?: PartMods): Layer {
-  if (!(width > 0) || part?.depthLayout === false || part?.particles3d === false || look.theme.pixel || look.solid || look.outline || look.mark !== undefined) return make(spec);
+  if (!(width > 0) || part?.depthLayout === false || part?.particles3d === false || skipStyle(look, false)) return make(spec);
   let active: Run | undefined, floor: number | undefined;
   const layer = make({ ...spec, draw(state, pen, t, io) {
     if (!active) return spec.draw(state, pen, t, io);
@@ -217,9 +223,8 @@ export function weatherSpots<S>(spec: SimSpec<S>, make: (s: SimSpec<S>) => Layer
 // have the game's position history, and contour lines must stay registered to their artwork.
 export function ribbonDepth(def: EffectDef, spec: RibbonSpec, look: Look, part?: PartMods): boolean {
   if (!spec.name || spec.space === 'ground' || spec.world || spec.depthLayout === false || part?.depthLayout === false
-    || look.theme.pixel || look.solid || look.outline || look.mark !== undefined || look.blend === 'multiply' || look.blend === 'screen'
-    || /^(ui|text|screen|transition)$/.test(def.category)) return false;
-  const kind = reachKind(def), name = spec.name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    || skipStyle(look) || overlayCategory.test(def.category)) return false;
+  const kind = reachKind(def), name = nameWords(spec.name);
   if (kind === 'cord') return /\b(cords?|leads?|threads?|strings?|cables?|ropes?|tethers?|straps?|loops?|twine|braids?|strands?|fibres?|fibers?|yarn|filaments?|leash|bindings?|whipping)$/.test(name);
   if (kind === 'strips') return /\b(strips?|ribbons?|streamers?|tails?|threads?|tendrils?|cloth|hems?|scarves|flags?|pennants?|gusts?|wisps?|airflow|wind|breeze|trails?|silk|lining|folds|pleats)$/.test(name);
   if (kind === 'trail') return /\b(trails?|ribbons?|wakes?|streaks?|slipstream|filaments?|threads?|strands?|corona|vortex|tails?)$/.test(name);

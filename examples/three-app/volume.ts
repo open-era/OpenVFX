@@ -46,14 +46,16 @@ export function stage(canvas: HTMLCanvasElement, volumes: boolean, count = 1, se
   } };
 }
 
-const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas[data-cloud]');
-if (canvases.length === 2) {
-  const key = new URLSearchParams(location.search).get('sequence');
-  const sequence = key === 'plume' || key === 'rolling-smoke' ? key : undefined;
-  const views = [stage(canvases[0]!, false), stage(canvases[1]!, true, 1, sequence, sequence && './' + sequence + '.json')];
-  function orbit(t: number) {
-    for (const view of views) view.draw(t * .00035, 1.2 + .45 * Math.sin(t * .001));
+if (typeof document !== 'undefined') {
+  const canvases = document.querySelectorAll<HTMLCanvasElement>('canvas[data-cloud]');
+  if (canvases.length === 2) {
+    const key = new URLSearchParams(location.search).get('sequence');
+    const sequence = key === 'plume' || key === 'rolling-smoke' ? key : undefined;
+    const views = [stage(canvases[0]!, false), stage(canvases[1]!, true, 1, sequence, sequence && './' + sequence + '.json')];
+    function orbit(t: number) {
+      for (const view of views) view.draw(t * .00035, 1.2 + .45 * Math.sin(t * .001));
+      requestAnimationFrame(orbit);
+    }
     requestAnimationFrame(orbit);
   }
-  requestAnimationFrame(orbit);
 }

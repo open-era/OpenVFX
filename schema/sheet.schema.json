@@ -263,6 +263,10 @@
           "at": { "type": "number" },
           "duration": { "type": "number" },
           "effect": { "type": "string", "description": "Combos: the effect of the combo it belongs to." },
+          "shape": { "type": "string", "minLength": 1, "description": "Screen and warp layers: the shader shape's name." },
+          "flash": { "type": "boolean", "description": "Screen layers: true when the layer counts as a full-screen flash." },
+          "color": { "type": "string", "minLength": 1, "description": "Screen and light layers: the colour role name." },
+          "radius": { "type": "number", "minimum": 0, "description": "Light layers: the light's reach in effect units." },
           "gain": { "type": "number", "minimum": 0, "description": "Lights of restyled sheets: what the style multiplies the light's brightness by (its light, its opacity and the part's opacity)." },
           "opacity": { "type": "number", "minimum": 0, "description": "Screen layers of restyled sheets: what the style multiplies the layer's strength by (its opacity, the part's opacity and, for a flash, its flash)." },
           "why": { "type": "string" }
@@ -290,20 +294,25 @@
         "volume": { "type": "number", "minimum": 0 },
         "pitch": { "type": "number", "exclusiveMinimum": 0 },
         "sounds": {
-          "type": "object",
-          "additionalProperties": {
-            "anyOf": [
-              { "type": "string" },
-              { "const": false },
-              {
-                "type": "object",
-                "description": "The game's own audio by URL (SoundAsset): the sheet's sound events carry the URL.",
-                "required": ["url"],
-                "additionalProperties": false,
-                "properties": { "url": { "type": "string", "minLength": 1 }, "volume": { "type": "number", "minimum": 0 } }
+          "anyOf": [
+            { "const": false },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  { "type": "string" },
+                  { "const": false },
+                  {
+                    "type": "object",
+                    "description": "The game's own audio by URL (SoundAsset): the sheet's sound events carry the URL.",
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "properties": { "url": { "type": "string", "minLength": 1 }, "volume": { "type": "number", "minimum": 0 } }
+                  }
+                ]
               }
-            ]
-          }
+            }
+          ]
         },
         "shake": { "type": "number", "minimum": 0 },
         "light": { "type": "number", "minimum": 0 },
@@ -312,6 +321,7 @@
         "lift": { "type": "number" },
         "jitter": { "type": "number", "minimum": 0 },
         "parts": { "type": "object", "additionalProperties": { "$ref": "#/$defs/part" } },
+        "objects": { "type": "boolean", "description": "false leaves out the effect's object parts (EffectDef.objects)." },
         "params": { "type": "object", "additionalProperties": { "type": "number" } },
         "variant": {
           "anyOf": [
@@ -355,15 +365,20 @@
           "description": "A take on the effect by number (Styling.vary): every parameter moved inside its range, the same way for the same number. play.params holds the results."
         },
         "floor": {
-          "type": "object",
-          "description": "A floor falling particles bounce on, `y` in the game's units (negative is below the effect). Requires `play.unit` to be set.",
-          "required": ["y"],
-          "additionalProperties": false,
-          "properties": {
-            "y": { "type": "number" },
-            "bounce": { "type": "number", "minimum": 0, "maximum": 1 },
-            "friction": { "type": "number", "minimum": 0, "maximum": 1 }
-          }
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "description": "A floor falling particles bounce on, `y` in the game's units (negative is below the effect). Requires `play.unit` to be set.",
+              "required": ["y"],
+              "additionalProperties": false,
+              "properties": {
+                "y": { "type": "number" },
+                "bounce": { "type": "number", "minimum": 0, "maximum": 1 },
+                "friction": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          ]
         }
       }
     },
@@ -444,7 +459,7 @@
         "tint": { "type": "boolean" },
         "upright": { "type": "boolean" },
         "matter": { "type": "boolean" },
-        "grid": { "type": "object", "required": ["columns", "rows"], "properties": {
+        "grid": { "type": "object", "required": ["columns", "rows"], "additionalProperties": false, "properties": {
           "columns": { "type": "integer", "minimum": 1 }, "rows": { "type": "integer", "minimum": 1 }
         } },
         "frames": { "type": "integer", "minimum": 1 },

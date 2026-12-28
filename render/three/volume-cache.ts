@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import type { VolumeLib } from './volume.ts';
 import type { ThreeLib } from './renderer.ts';
+import { errorMessage } from './shared.ts';
 
 /** Keys are author-supplied sequence names; URLs are always supplied by the host. */
 export interface VolumeOptions {
@@ -93,7 +94,12 @@ export function volumeCache(three: ThreeLib & VolumeLib, options: VolumeOptions)
       texture.minFilter = texture.magFilter = three.LinearFilter;
       texture.needsUpdate = true;
       cache.set(name, { texture, frames, loop });
-    } catch (e) { if (!pending.signal.aborted) options.onError?.(name, e); }
+    } catch (e) {
+      if (!pending.signal.aborted) {
+        if (options.onError) options.onError(name, e);
+        else console.warn(`OpenVFX: volume sequence "${name}" failed to load: ${errorMessage(e)}`);
+      }
+    }
   }
   return {
     get(name: string) {

@@ -11,7 +11,6 @@ vec3 pathPoint(ivec2 ij) {
 export const FLIGHT = `
   vec4 volume = uField[20], normalF = uField[21];
   float z = volume.z + forceF.z * (fieldRand(seed,12u) - 0.5), vz = 0.0;
-  float speed = mix(launch.z, launch.w, fieldRand(seed,6u));
   vec2 tilt = fieldDir(normalF.x);
   vec3 dir3 = vec3(fieldDir(theta)*tilt.x, tilt.y);
   if (shapeF.x == 6.0) {
@@ -33,13 +32,10 @@ export const FLIGHT = `
     startF += (ab - 0.5) * originF.zw; z += (fieldRand(seed,14u) - 0.5)*volume.w;
   }
   float startZ = z;
-  vel = dir3.xy * speed;
-  float dz = age, gz = 0.5 * age * age, decayZ = 1.0;
-  if (normalF.z * age > 0.001) {
-    decayZ = exp(-normalF.z * age); dz = (1.0-decayZ)/normalF.z; gz = (age-dz)/normalF.z;
-  }
-  z += dir3.z*speed*dz + normalF.y*gz;
-  vz = dir3.z*speed*decayZ + normalF.y*dz;`;
+  vec2 vel = dir3.xy * speed;
+  vec3 zT = flightTerms(age, normalF.z);
+  z += dir3.z*speed*zT.x + normalF.y*zT.y;
+  vz = dir3.z*speed*zT.z + normalF.y*zT.x;`;
 
 export const PATH_MOTION = `
   if (uField[15].w > 0.0) {

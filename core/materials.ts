@@ -1,6 +1,6 @@
 // A material orders the colours of a layer. An element supplies colours and motion to the whole play.
 import { mixRgb } from './curve.ts';
-import { drawnOf, paletteStyle, lchOf, rgbOf } from './style.ts';
+import { clamp, drawnOf, paletteStyle, lchOf, rgbOf } from './style.ts';
 import type { Look, Role } from './types.ts';
 
 type Order = readonly [Role, Role, Role, Role, Role];
@@ -90,7 +90,7 @@ export function materialLook(look: Look, material: Material, highlight = false):
     const source = look.recoloured && end ? look.rgb[role === 'light' ? 'core' : 'secondary'] : look.rgb[role];
     const [L, C, h] = lchOf(source);
     const target = levels[rank]!;
-    const base = Math.max(target - 0.045, Math.min(target + 0.045, L));
+    const base = clamp(L, target - 0.045, target + 0.045);
     const lightness = gain <= 1 ? base * gain : 1 - (1 - base) / gain;
     // Keep the theme's hue, but a complementary trim colour must not turn into a second flame or coloured soot.
     // A game's palette is deliberate: keep its chroma up to what the new lightness can display.

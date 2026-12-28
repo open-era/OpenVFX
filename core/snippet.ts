@@ -1,10 +1,14 @@
-// Canonical OpenVFX snippet generator shared by effect records, search answers, get_effect and pages.
-// Pure TypeScript: zero Node or DOM imports so it runs identically in Node, browsers and compiled registries.
-import { areaRadiusHint } from './radius.ts';
+// Canonical OpenVFX snippet generator shared by effect records, search answers, get_effect, CLI and pages.
+// Pure TypeScript: zero Node, DOM, GLSL or runtime-player imports so it runs identically in Node, browsers and compiled registries.
+import { areaRadiusHint } from './radius-hint.ts';
+import type { AreaRadiusRecord } from './radius-hint.ts';
 
 export type NaturalMaterialElement = 'fire' | 'ice' | 'poison' | 'lightning' | 'water' | 'blood';
 export type SnippetStyle = 'classic' | 'module' | 'opengames';
 export type SnippetEngine = 'canvas2d' | 'webgl' | 'three' | 'phaser' | 'pixi' | 'overlay';
+
+export const RADIUS_PX_COMMENT = 'visible radius in pixels; set it to your gameplay radius';
+export const RADIUS_WORLD_COMMENT = 'visible radius in world units; set it to your gameplay radius';
 
 export interface SnippetSignal {
   readonly name: string;
@@ -92,6 +96,17 @@ export const MATERIAL_ELEMENTS: readonly NaturalMaterialElement[] = [
   'fire', 'ice', 'poison', 'lightning', 'water', 'blood',
 ];
 
+// All Styling and PlayOptions keys: any key in record.params NOT in this set is hoisted into `params: { ... }`
+// so generated snippets never place effect-specific setting names bare at top level.
+const KNOWN_PLAY_AND_STYLE_KEYS: ReadonlySet<string> = new Set([
+  'x', 'y', 'z', 'seed', 'rotation', 'direction', 'target', 'text', 'hold', 'offset', 'anchor', 'follow', 'onEnd',
+  'onSignal', 'shared', 'element', 'theme', 'colors', 'hue', 'saturation', 'brightness', 'backdrop', 'edge', 'outline',
+  'pixel', 'fps', 'chunk', 'solid', 'font', 'shapes', 'blend', 'scale', 'radiusPx', 'radius', 'stretch', 'mirror',
+  'spin', 'order', 'clip', 'depthLayout', 'intensity', 'level', 'speed', 'delay', 'reverse', 'repeat', 'opacity',
+  'glow', 'density', 'particleSize', 'gravity', 'wind', 'lift', 'jitter', 'floor', 'volume', 'pitch', 'sounds',
+  'shake', 'zoom', 'hitstop', 'flash', 'flashMax', 'light', 'reduced', 'variant', 'parts', 'objects', 'params', 'vary',
+]);
+
 const DIRECT_MATERIAL_CATS: ReadonlySet<string> = new Set(MATERIAL_ELEMENTS);
 const NATURAL_ELEMENT_COLORS: Readonly<Record<NaturalMaterialElement, readonly [string, string, string]>> = {
   fire: ['#ff9a1f', '#ff4b14', '#ffd23f'],
@@ -119,7 +134,7 @@ const ENGINE_ALIASES: Readonly<Record<string, SnippetEngine>> = {
   overlay: 'overlay',
 };
 
-const ID_RE = /^[a-z0-9-]+\.[a-z0-9-]+$/;
+const ID_RE = /^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$/;
 
 const SCORE_CURRENCY_QUERY_RE = /\b(?:score|scores|scoring|point|points|pts|coin|coins|currency|cash|money|credit|credits|bounty|earnings?|payout|fare|jackpot|deposit|bank(?:ed|ing)?|xp|exp)\b/i;
 const CURRENCY_NOUN_RE = /\b(?:gold|silver|gem|gems|jewel|jewels|treasure|loot)\b/i;
@@ -160,7 +175,9 @@ const FIRE_USE_CATS: ReadonlySet<string> = new Set(['explosion', 'cosmic', 'debu
 const FIRE_USE_RE = /\b(?:fireball|burning\s+meteor|fiery\s+blast|molten\s+lava|tongues\s+of\s+flame|sheets?\s+of\s+flame)\b/i;
 const ICE_RE = /\b(?:ice|icy|frost|frosty|frosted|frozen|freeze|freezing|snow|snowy|snowfall|snowflake|snowflakes|blizzard|glacier|glacial|icicle|icicles|hail|hailstone|sleet|rime|cryo|permafrost|subzero|frostbite)\b/i;
 const LIGHTNING_RE = /\b(?:lightning|thunder|thunderbolt|thunderstorm|electric|electrical|electricity|electrocut\w*|voltage|volts?|tesla|taser)\b/i;
-const WATER_RE = /\b(?:water|waters|watery|waterfall|raindrop|raindrops|drizzle|downpour|puddle|puddles|tsunami|ocean|oceans|river|rivers|geyser|aquatic|hydro|seawater|tidal|whirlpool|underwater|submerged|drench\w*|monsoon|deluge)\b/i;
+const WATER_RE = /\b(?:water|waters|watery|waterfall|raindrop|raindrops|drizzle|downpour|puddle|puddles|tsunami|ocean|oceans|river|rivers|geyser|aquatic|hydro|seawater|tidal|whirlpool|underwater|submerged|drench\w*|monsoon|deluge|surf)\b/i;
+const FOUNTAIN_RE = /\bfountains?\b/i;
+const FOUNTAIN_EXCLUDE_RE = /\b(?:spark|sparks|light|fire|flame|lava|gold|coin|confetti|blood|slime|acid|poison|magic|arcane|star|stars)\b/i;
 const SPLASH_RE = /\bsplash(?:ing|es)?\b/i;
 const SPLASH_EXCLUDE_RE = /\b(?:paint|ink|blood|lava|crystal|spark|colou?r|acid|poison|slime|mud|oil|gold|neon|magic|wax)\b/i;
 const RAIN_RE = /\brain(?:y|ing)?\b/i;
@@ -190,6 +207,8 @@ const safeJson = (v: unknown): string => JSON.stringify(v)
   .replaceAll('<', '\\u003c')
   .replaceAll('\u2028', '\\u2028')
   .replaceAll('\u2029', '\\u2029');
+
+const jsKey = (k: string): string => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k));
 
 const worldDirection = (angle: number): [number, number, number] => [
   Number(Math.cos(angle).toFixed(6)),
@@ -233,6 +252,7 @@ export function naturalElement(record: SnippetRecord | null | undefined): Natura
   if (LIGHTNING_RE.test(slugTitle) && ok('lightning')) return 'lightning';
   if (!/watercolou?r/i.test(slugTitle) && ok('water')) {
     if (WATER_RE.test(slugTitle)) return 'water';
+    if (FOUNTAIN_RE.test(slugTitle) && !FOUNTAIN_EXCLUDE_RE.test(slugTitle)) return 'water';
     if (SPLASH_RE.test(slugTitle) && !SPLASH_EXCLUDE_RE.test(slugTitle)) return 'water';
     if (RAIN_RE.test(slugTitle) && !RAIN_EXCLUDE_RE.test(slugTitle)) return 'water';
   }
@@ -352,8 +372,7 @@ export function timingNote(timing: string | undefined): string {
   return 'when it should end';
 }
 
-/** Comment showing when to call `.stop()` later (never as an executable statement right after `play()`). */
-export function stopComment(handleName: string, timing: string | undefined): string {
+function stopNoteBody(handleName: string, timing: string | undefined): string {
   const prefix = timing === 'loop'
     ? 'loops: '
     : timing === 'sustained'
@@ -361,7 +380,12 @@ export function stopComment(handleName: string, timing: string | undefined): str
       : timing === 'reactive'
         ? 'reactive: '
         : '';
-  return `// ${prefix}call ${handleName}.stop() later when it ends`;
+  return `${prefix}call ${handleName}.stop() later when it ends`;
+}
+
+/** Comment showing when to call `.stop()` later (never as an executable statement right after `play()`). */
+export function stopComment(handleName: string, timing: string | undefined): string {
+  return `// ${stopNoteBody(handleName, timing)}`;
 }
 
 /** Derive a distinct, valid camelCase JS variable name for an effect handle. */
@@ -390,9 +414,9 @@ export function handleVarName(effectId: string, used: Set<string> = new Set()): 
 export function renameHandle(code: string, varName: string): string {
   if (!varName || varName === 'handle') return code;
   return String(code)
-    .replace(/^const handle = /m, `const ${varName} = `)
-    .replace(/^handle\./gm, `${varName}.`)
-    .replace(/(\/\/[^\n]*)\bhandle\.stop\(\)/g, `$1${varName}.stop()`);
+    .replace(/^const handle = /m, () => `const ${varName} = `)
+    .replace(/^handle\./gm, () => `${varName}.`)
+    .replace(/(\/\/[^\n]*)\bhandle\.stop\(\)/g, (_, pre: string) => `${pre}${varName}.stop()`);
 }
 
 function formatRefValue(kind: 'theme' | 'element', id: string, style: SnippetStyle): string {
@@ -401,6 +425,38 @@ function formatRefValue(kind: 'theme' | 'element', id: string, style: SnippetSty
   return /^[a-z][a-z0-9]*$/i.test(id)
     ? `OpenVFX.${id}`
     : `OpenVFX.${kind === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${safeJsString(id)}')`;
+}
+
+/** Hoist any bare effect-specific parameter keys from top-level `opts` into `opts.params`. */
+function hoistBareParams(record: SnippetRecord | null | undefined, opts: Record<string, unknown>): void {
+  const paramSpecs = record?.params;
+  if (!paramSpecs || Array.isArray(paramSpecs) || typeof paramSpecs !== 'object') return;
+  let paramsObj: Record<string, unknown> | null =
+    opts.params && typeof opts.params === 'object' && !Array.isArray(opts.params)
+      ? { ...(opts.params as Record<string, unknown>) }
+      : null;
+  let hoisted = false;
+  for (const k of Object.keys(opts)) {
+    if (KNOWN_PLAY_AND_STYLE_KEYS.has(k)) continue;
+    if (!Object.hasOwn(paramSpecs, k)) continue;
+    const val = opts[k];
+    if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+    paramsObj ??= {};
+    if (!Object.hasOwn(paramsObj, k)) paramsObj[k] = val;
+    delete opts[k];
+    hoisted = true;
+  }
+  if (hoisted && paramsObj) opts.params = paramsObj;
+}
+
+/** Format `params` strictly as clean `{ key: value, ... }`, never bare setting names. */
+function formatParamsLiteral(obj: Record<string, unknown>): string | null {
+  const entries: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined) continue;
+    entries.push(`${jsKey(k)}: ${safeJson(v)}`);
+  }
+  return entries.length > 0 ? `{ ${entries.join(', ')} }` : null;
 }
 
 function formatOptionEntries(
@@ -412,12 +468,15 @@ function formatOptionEntries(
   for (const [k, v] of Object.entries(opts)) {
     if (v === undefined || k === 'x' || k === 'y' || k === 'z') continue;
     if ((k === 'theme' || k === 'element') && v === null) continue;
-    if ((k === 'theme' || k === 'element') && typeof v === 'string') {
+    if (k === 'params' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const lit = formatParamsLiteral(v as Record<string, unknown>);
+      if (lit) out.push(`params: ${lit}`);
+    } else if ((k === 'theme' || k === 'element') && typeof v === 'string') {
       out.push(`${k}: ${formatRefValue(k, v, style)}`);
     } else if (quoteStrings === 'single' && typeof v === 'string') {
-      out.push(`${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: '${safeJsString(v)}'`);
+      out.push(`${jsKey(k)}: '${safeJsString(v)}'`);
     } else {
-      out.push(`${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
+      out.push(`${jsKey(k)}: ${safeJson(v)}`);
     }
   }
   return out;
@@ -430,9 +489,71 @@ function categoryOf(record: SnippetRecord | null | undefined): string {
   return dot > 0 ? id.slice(0, dot) : '';
 }
 
+function numericParamsOf(opts: Record<string, unknown>): Record<string, number> | undefined {
+  if (!opts.params || typeof opts.params !== 'object' || Array.isArray(opts.params)) return undefined;
+  const entries = Object.entries(opts.params as Record<string, unknown>)
+    .filter((kv): kv is [string, number] => typeof kv[1] === 'number' && Number.isFinite(kv[1]));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+function radiusCommentFor(option: 'radiusPx' | 'radius' | null): string | null {
+  if (option === 'radiusPx') return RADIUS_PX_COMMENT;
+  if (option === 'radius') return RADIUS_WORLD_COMMENT;
+  return null;
+}
+
+/** Apply record-driven default `radiusPx` (2D) or `radius` (3D) for every world-placed effect. */
+function applyWorldSize(
+  record: SnippetRecord | null | undefined,
+  opts: Record<string, unknown>,
+  engine: string | undefined,
+  query: string | undefined,
+): 'radiusPx' | 'radius' | null {
+  if (opts.radiusPx !== undefined) return 'radiusPx';
+  if (opts.radius !== undefined) return 'radius';
+  if (!record) return null;
+
+  const trimmedQuery = typeof query === 'string' ? query.trim() : '';
+  const isExactIdQuery = Boolean(trimmedQuery && ID_RE.test(trimmedQuery));
+  const hasNumericScale = typeof opts.scale === 'number' && Number.isFinite(opts.scale) && opts.scale > 0;
+
+  if (opts.scale !== undefined && !(hasNumericScale && trimmedQuery && !isExactIdQuery)) {
+    return null;
+  }
+
+  const areaHint = areaRadiusHint(trimmedQuery, record as AreaRadiusRecord, engine, {
+    variant: typeof opts.variant === 'string' ? opts.variant : undefined,
+    params: numericParamsOf(opts),
+  });
+  if (!areaHint) return null;
+
+  if (hasNumericScale && trimmedQuery && !isExactIdQuery) {
+    const scale = opts.scale as number;
+    const baseHint = areaRadiusHint('', record as AreaRadiusRecord, engine, {
+      variant: typeof opts.variant === 'string' ? opts.variant : undefined,
+      params: numericParamsOf(opts),
+    });
+    const explicitInQuery = baseHint !== null && areaHint.value !== baseHint.value;
+    const scaledValue = explicitInQuery
+      ? areaHint.value
+      : areaHint.option === 'radius'
+        ? Math.max(0.1, Number((areaHint.value * scale).toFixed(2)))
+        : Math.max(1, Math.round(areaHint.value * scale));
+    opts[areaHint.option] = scaledValue;
+    delete opts.scale;
+    return areaHint.option;
+  }
+
+  opts[areaHint.option] = areaHint.value;
+  return areaHint.option;
+}
+
 /**
  * Canonical snippet generator for a single effect play.
- * - Derives everything from structured effect metadata (never copies undefined helpers like `showNextScreen()` or `react()`).
+ * - One source of truth for effect records, `get_effect`, search answers, CLI and website pages.
+ * - Gives every world-placed effect `radiusPx` (2D) or `radius` (3D) from its record metadata, with a clear size comment;
+ *   whole-screen effects omit size.
+ * - Formats effect parameters strictly inside `params: { key: value }`, never as bare top-level setting names.
  * - Adds `element: OpenVFX.<el>` (or module/opengames equivalent) for natural-material effects unless colours or an overriding element are given.
  * - Emits `onSignal` ONLY when the request explicitly asks to react to a moment, with a safe comment body.
  * - Emits `text: '+25'` only for score/currency (`'-25'` for damage numbers, omitted otherwise).
@@ -467,6 +588,8 @@ export function buildPlayCode(
   const hasLiveSet = inputs.length > 0;
 
   const opts: Record<string, unknown> = options && typeof options === 'object' ? { ...options } : {};
+  hoistBareParams(record, opts);
+
   const hasExplicitHold = typeof opts.hold === 'number' && Number.isFinite(opts.hold) && opts.hold > 0;
   const useBriefHold = briefHold === false
     ? false
@@ -519,21 +642,7 @@ export function buildPlayCode(
     else if (opts.colors === undefined) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
   }
 
-  // Job 4: include radiusPx (2D) or radius (3D) in search answers whenever the request implies a sized area.
-  const trimmedQuery = typeof query === 'string' ? query.trim() : '';
-  const isExactIdQuery = Boolean(trimmedQuery && /^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$/i.test(trimmedQuery));
-  if (trimmedQuery && !isExactIdQuery && opts.radiusPx === undefined && opts.radius === undefined && opts.scale === undefined) {
-    let numParams: Record<string, number> | undefined;
-    if (opts.params && typeof opts.params === 'object') {
-      const entries = Object.entries(opts.params as Record<string, unknown>).filter((kv): kv is [string, number] => typeof kv[1] === 'number');
-      if (entries.length) numParams = Object.fromEntries(entries);
-    }
-    const areaHint = areaRadiusHint(trimmedQuery, record as Parameters<typeof areaRadiusHint>[1], engine, {
-      variant: typeof opts.variant === 'string' ? opts.variant : undefined,
-      params: numParams,
-    });
-    if (areaHint) opts[areaHint.option] = areaHint.value;
-  }
+  const emittedRadius = applyWorldSize(record, opts, engine, query);
 
   fields.push(...formatOptionEntries(opts, style, quoteStrings));
 
@@ -551,12 +660,20 @@ export function buildPlayCode(
     }
   }
 
+  const sizeNote = radiusCommentFor(emittedRadius);
   if (useBriefHold) {
-    out[0] = `${out[0]} // auto-stops after hold; do not call .stop()`;
+    const parts = [...(sizeNote ? [sizeNote] : []), 'auto-stops after hold; do not call .stop()'];
+    out[0] = `${out[0]} // ${parts.join('; ')}`;
   } else if (needsHandle) {
-    const note = stopComment(handleName, timing);
-    if (out.length === 1) out[0] = `${out[0]} ${note}`;
-    else out.push(note);
+    if (out.length === 1) {
+      const parts = [...(sizeNote ? [sizeNote] : []), stopNoteBody(handleName, timing)];
+      out[0] = `${out[0]} // ${parts.join('; ')}`;
+    } else {
+      if (sizeNote) out[0] = `${out[0]} // ${sizeNote}`;
+      out.push(stopComment(handleName, timing));
+    }
+  } else if (sizeNote) {
+    out[0] = `${out[0]} // ${sizeNote}`;
   }
 
   return out.join('\n');
@@ -590,10 +707,13 @@ export function buildMatchCode(
   }
 
   const setLines: string[] = [];
+  let emittedRadius: 'radiusPx' | 'radius' | null = null;
   const stepParts = steps.map((s, i) => {
     const rec = records?.[i];
     const stepQuery = s.q ?? query;
     const opts: Record<string, unknown> = s.options && typeof s.options === 'object' ? { ...s.options } : {};
+    hoistBareParams(rec, opts);
+
     if (three && typeof opts.rotation === 'number') {
       opts.direction = worldDirection(opts.rotation);
       delete opts.rotation;
@@ -616,6 +736,9 @@ export function buildMatchCode(
       if (rec?.elemental === true || categoryOf(rec) === natural) opts.element = natural;
       else if (opts.colors === undefined) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
     }
+
+    const stepRadius = applyWorldSize(rec, opts, engine, stepQuery);
+    if (stepRadius && !emittedRadius) emittedRadius = stepRadius;
 
     fields.push(...formatOptionEntries(opts, style, quoteStrings));
 
@@ -647,13 +770,22 @@ export function buildMatchCode(
   }
   const needsHandle = !useBriefHold && (isContinuous || setLines.length > 0);
   const call = `fx.${match.chain ? 'sequence' : 'compose'}([${stepParts.join(', ')}], { ${place.join(', ')} });`;
-  if (useBriefHold) return `${call} // auto-stops after hold; do not call .stop()`;
-  if (!needsHandle) return call;
-  const note = stopComment(handleName, effectiveTiming);
-  if (!setLines.length) return `const ${handleName} = ${call} ${note}`;
+  const sizeNote = radiusCommentFor(emittedRadius);
+
+  if (useBriefHold) {
+    const parts = [...(sizeNote ? [sizeNote] : []), 'auto-stops after hold; do not call .stop()'];
+    return `${call} // ${parts.join('; ')}`;
+  }
+  if (!needsHandle) {
+    return sizeNote ? `${call} // ${sizeNote}` : call;
+  }
+  if (!setLines.length) {
+    const parts = [...(sizeNote ? [sizeNote] : []), stopNoteBody(handleName, effectiveTiming)];
+    return `const ${handleName} = ${call} // ${parts.join('; ')}`;
+  }
   return [
-    `const ${handleName} = ${call}`,
+    `const ${handleName} = ${call}${sizeNote ? ` // ${sizeNote}` : ''}`,
     ...setLines,
-    note,
+    stopComment(handleName, effectiveTiming),
   ].join('\n');
 }

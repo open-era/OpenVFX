@@ -1,6 +1,7 @@
 // Canvas 2D fallback for games where the bridge cannot acquire WebGL2. The player still owns timing,
 // placement and styling. This renderer reads the same Frame as the shader renderers.
 import { canvasCell } from '../../core/sheet-uniforms.ts';
+import { clamp01, TAU } from '../../core/curve.ts';
 import { meshGeometry } from '../../core/mesh-geometry.ts';
 import { fieldMarks } from './field.ts';
 import { Frame, PICTURE_MARK, reducedLights } from '../../core/frame.ts';
@@ -10,8 +11,6 @@ import { MARK_SHAPES } from '../../core/types.ts';
 import type { Picture, ShapeDef, VfxOptions } from '../../core/types.ts';
 
 type Ctx = CanvasRenderingContext2D;
-const TAU = 2 * Math.PI;
-const unit = (x: number) => Math.max(0, Math.min(1, x));
 const paramKeysCache = new WeakMap<ShapeDef, readonly string[]>();
 const paramKeys = (def: ShapeDef): readonly string[] => {
   let keys = paramKeysCache.get(def);
@@ -21,11 +20,26 @@ const paramKeys = (def: ShapeDef): readonly string[] => {
   }
   return keys;
 };
-function colour(c: ArrayLike<number>, i = 0, alpha = 1): string {
-  return `rgba(${Math.round(255 * c[i]!)},${Math.round(255 * c[i + 1]!)},${Math.round(255 * c[i + 2]!)},${unit(alpha)})`;
-}
 function rgba(r: number, g: number, b: number, alpha = 1): string {
-  return `rgba(${Math.round(255 * r)},${Math.round(255 * g)},${Math.round(255 * b)},${unit(alpha)})`;
+  return `rgba(${Math.round(255 * r)},${Math.round(255 * g)},${Math.round(255 * b)},${clamp01(alpha)})`;
+}
+function colour(c: ArrayLike<number>, i = 0, alpha = 1): string {
+  return rgba(c[i]!, c[i + 1]!, c[i + 2]!, alpha);
+}
+function cachedGradient(
+  gradients: Map<string, CanvasGradient> | null,
+  key: string,
+  create: () => CanvasGradient,
+): CanvasGradient {
+  let g = gradients?.get(key);
+  if (!g) {
+    g = create();
+    if (gradients) {
+      if (gradients.size >= 64) gradients.delete(gradients.keys().next().value!);
+      gradients.set(key, g);
+    }
+  }
+  return g;
 }
 function context(canvas = document.createElement('canvas')): Ctx {
   const ctx = canvas.getContext('2d');
@@ -72,29 +86,22 @@ function mark(
   ctx.beginPath();
   switch (name) {
     case 'glow': {
-      let g: CanvasGradient | undefined;
-      let key = '';
-      if (gradients) {
-        key = `g|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}`;
-        g = gradients.get(key);
-      }
-      if (!g) {
-        g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      const key = gradients
+        ? `g|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}`
+        : '';
+      ctx.fillStyle = cachedGradient(gradients, key, () => {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         g.addColorStop(0, shade(m, i + 12));
         g.addColorStop(0.5, shade(m, i + 12, 0.25));
         g.addColorStop(1, shade(m, i + 12, 0));
-        if (gradients) {
-          if (gradients.size >= 64) gradients.delete(gradients.keys().next().value!);
-          gradients.set(key, g);
-        }
-      }
-      ctx.fillStyle = g;
+        return g;
+      });
       ctx.fillRect(-1, -1, 2, 2);
       return;
     }
     case 'ring':
       circle(ctx, r);
-      circle(ctx, r * (1 - Math.max(0.04, unit(m[i + 11]!))));
+      circle(ctx, r * (1 - Math.max(0.04, clamp01(m[i + 11]!))));
       break;
     case 'square': ctx.rect(-0.72, -0.72, 1.44, 1.44); break;
     case 'diamond': spikes(ctx, 4, r, r / Math.SQRT2); break;
@@ -121,24 +128,17 @@ function mark(
     }
     case 'smoke':
     case 'disc': {
-      const soft = unit(m[i + 7]!);
+      const soft = clamp01(m[i + 7]!);
       if (soft > 0) {
-        let g: CanvasGradient | undefined;
-        let key = '';
-        if (gradients) {
-          key = `d|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}|${Math.round(soft * 255)}`;
-          g = gradients.get(key);
-        }
-        if (!g) {
-          g = ctx.createRadialGradient(0, 0, r * (1 - soft), 0, 0, r);
+        const key = gradients
+          ? `d|${Math.round(255 * m[i + 12]!)}|${Math.round(255 * m[i + 13]!)}|${Math.round(255 * m[i + 14]!)}|${Math.round(soft * 255)}`
+          : '';
+        ctx.fillStyle = cachedGradient(gradients, key, () => {
+          const g = ctx.createRadialGradient(0, 0, r * (1 - soft), 0, 0, r);
           g.addColorStop(0, shade(m, i + 12));
           g.addColorStop(1, shade(m, i + 12, 0));
-          if (gradients) {
-            if (gradients.size >= 64) gradients.delete(gradients.keys().next().value!);
-            gradients.set(key, g);
-          }
-        }
-        ctx.fillStyle = g;
+          return g;
+        });
       }
       circle(ctx, r);
       break;
@@ -159,7 +159,7 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
   ctx.resetTransform();
   ctx.fillStyle = colour(item.c);
   const wash = (amount: number) => {
-    ctx.globalAlpha *= unit(amount);
+    ctx.globalAlpha *= clamp01(amount);
     ctx.fillRect(0, 0, width, height);
     return amount > 0;
   };
@@ -184,7 +184,7 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
     g.addColorStop(0.5, colour(item.c, 0, 1 - radial * 0.7));
     g.addColorStop(1, colour(item.c));
     ctx.fillStyle = g;
-    ctx.globalAlpha *= unit(strength);
+    ctx.globalAlpha *= clamp01(strength);
     ctx.fillRect(-1, -1, 2, 2);
     return strength > 0;
   };
@@ -195,14 +195,14 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
     case 'iris':
     case 'iris-cover': return outside(x, y, reach * p('open'));
     case 'curtain-panels': {
-      const panel = width * unit(1 - p('gap')) / 2;
+      const panel = width * clamp01(1 - p('gap')) / 2;
       ctx.fillRect(0, 0, panel, height);
       ctx.fillRect(width - panel, 0, panel, height);
       return panel > 0;
     }
     case 'wipe-cover': {
       const progress = p('prog');
-      ctx.fillRect(width * unit(progress - 1), 0, width * (1 - Math.abs(1 - progress)), height);
+      ctx.fillRect(width * clamp01(progress - 1), 0, width * (1 - Math.abs(1 - progress)), height);
       return progress > 0 && progress < 2;
     }
     // Curtain and iris have simple paths. More elaborate transitions fade through the same colour and beat.
@@ -232,7 +232,7 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
       ctx.scale(width / 2, height / 2);
       ctx.beginPath();
       ctx.arc(0, 0, 1.45, angle - half, angle + half);
-      ctx.arc(0, 0, 1 - unit(p('depth')), angle + half, angle - half, true);
+      ctx.arc(0, 0, 1 - clamp01(p('depth')), angle + half, angle - half, true);
       ctx.fill();
       return true;
     }
@@ -251,12 +251,12 @@ function screen(ctx: Ctx, item: ShapeItem): boolean {
       // The shader's two beats: a bright tint of the first colour, then a dip into shadow tinted by the second.
       const u = item.t[1];
       const cut = Math.min(0.99, Math.max(0.01, p('split')));
-      const step = (a: number, b: number, v: number) => { const k = unit((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+      const step = (a: number, b: number, v: number) => { const k = clamp01((v - a) / (b - a)); return k * k * (3 - 2 * k); };
       if (u < cut) {
-        ctx.fillStyle = colour([0, 1, 2].map((i) => 1 - (1 - item.c[i]!) * 0.28));
+        ctx.fillStyle = rgba(1 - (1 - item.c[0]!) * 0.28, 1 - (1 - item.c[1]!) * 0.28, 1 - (1 - item.c[2]!) * 0.28);
         return wash(p('peak') * (1 - step(0, cut, u)));
       }
-      ctx.fillStyle = colour([4, 5, 6].map((i) => item.c[i]! * 0.08));
+      ctx.fillStyle = rgba(item.c[4]! * 0.08, item.c[5]! * 0.08, item.c[6]! * 0.08);
       return wash(p('dip') * step(cut, cut + (1 - cut) * 0.2, u) * (1 - step(cut, 1, u)));
     }
     default: return false; // An unknown screen shader must never turn into a solid flash.
@@ -309,9 +309,14 @@ function picture(ctx: Ctx, pic: Picture, x: number, y: number, w: number, h: num
   return true;
 }
 
-function clear(ctx: Ctx, w: number, h: number): void {
+function fitCanvas(ctx: Ctx, w: number, h: number): Ctx {
   if (ctx.canvas.width !== w) ctx.canvas.width = w;
   if (ctx.canvas.height !== h) ctx.canvas.height = h;
+  return ctx;
+}
+
+function clear(ctx: Ctx, w: number, h: number): void {
+  fitCanvas(ctx, w, h);
   ctx.resetTransform();
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
@@ -384,13 +389,13 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
   let coverage = 1;
   const shade: typeof colour = pixel ? (c, i = 0, alpha = 1) => {
     pixel[0] = 255 * c[i]!; pixel[1] = 255 * c[i + 1]!; pixel[2] = 255 * c[i + 2]!;
-    pixel[3] = 255 * coverage * unit(alpha);
+    pixel[3] = 255 * coverage * clamp01(alpha);
     bright(null, pixel);
     return `rgba(${pixel[0]},${pixel[1]},${pixel[2]},${pixel[3]! / 255})`;
   } : colour;
   function opacity(ctx: Ctx, alpha: number) {
-    if (bloom) coverage = unit(alpha);
-    else ctx.globalAlpha = unit(alpha);
+    if (bloom) coverage = clamp01(alpha);
+    else ctx.globalAlpha = clamp01(alpha);
   }
 
   let subset: Frame | undefined;
@@ -430,7 +435,7 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
             va * mc + vc * md, vb * mc + vd * md,
             va * me + vc * mf + ve, vb * me + vd * mf + vf,
           );
-          const a = unit(m[i + 15]!);
+          const a = clamp01(m[i + 15]!);
           if (bloom) coverage = a;
           else if (a !== lastAlpha) { ctx.globalAlpha = a; lastAlpha = a; }
           const op = blend(m[i + 16]!);
@@ -464,7 +469,7 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
             if (drawn) calls++;
           } else if (!image) {
             // Skip fillStyle string formatting for radial-gradient marks (glow, soft disc/smoke) that set their own gradient.
-            const needsSolid = shapeId !== 1 && ((shapeId !== 0 && shapeId !== 8) || !(unit(m[i + 7]!) > 0));
+            const needsSolid = shapeId !== 1 && ((shapeId !== 0 && shapeId !== 8) || !(clamp01(m[i + 7]!) > 0));
             if (needsSolid) {
               if (bloom) {
                 const fill = shade(m, i + 12);
@@ -748,11 +753,6 @@ export function createCanvasLightPass() {
   let mask: ImageData | undefined;
   let game: Game | undefined;
   let opaque = false;
-  const fit = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
-    if (ctx.canvas.width !== width) ctx.canvas.width = width;
-    if (ctx.canvas.height !== height) ctx.canvas.height = height;
-    return ctx;
-  };
   const blend = (ctx: Game, layer: HTMLCanvasElement, w: number, h: number, mode: GlobalCompositeOperation, strength: number) => {
     ctx.save();
     try {
@@ -773,7 +773,7 @@ export function createCanvasLightPass() {
   return {
     relight(ctx: Game, map: LightMap) {
       const { width, height } = map;
-      const source = fit(tint ??= context(), width, height);
+      const source = fitCanvas(tint ??= context(), width, height);
       if (!mask || mask.width !== width || mask.height !== height) mask = source.createImageData(width, height);
       dodge(map, mask.data);
       source.putImageData(mask, 0, 0);
@@ -794,11 +794,11 @@ export function createCanvasLightPass() {
       if (!local.items.length) return 0;
       const { width, height } = map;
       const { width: w, height: h } = effects;
-      const source = fit(small ??= context(), width, height);
+      const source = fitCanvas(small ??= context(), width, height);
       localRenderer ??= canvasRenderer(source.canvas, true);
       const calls = localRenderer.draw(local, new DOMMatrix().scale(width / w, height / h).multiply(view));
       if (!calls) return 0;
-      const field = fit(tint ??= context(), width, height);
+      const field = fitCanvas(tint ??= context(), width, height);
       if (!mask || mask.width !== width || mask.height !== height) mask = field.createImageData(width, height);
       if (!map.relight) mask.data.set(map.data);
       if (!map.relight || !opaque) field.putImageData(mask, 0, 0);
@@ -807,7 +807,7 @@ export function createCanvasLightPass() {
       source.drawImage(field.canvas, 0, 0);
       // On browsers without filter use an extra smooth downsample and bilinear upsample for a soft tent blur.
       const scale = typeof source.filter === 'string' ? 1 : 4;
-      const blur = fit(halo ??= context(), Math.ceil(width / scale), Math.ceil(height / scale));
+      const blur = fitCanvas(halo ??= context(), Math.ceil(width / scale), Math.ceil(height / scale));
       blur.globalCompositeOperation = 'copy';
       if (scale === 1) blur.filter = `blur(${Math.max(1.5, Math.min(width, height) / 42)}px)`;
       else blur.imageSmoothingQuality = 'high';

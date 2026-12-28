@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import type { ProgramUse, WarmReport } from '../../core/glsl.ts';
 import { programKey } from '../../core/glsl.ts';
+import { errorMessage, hostSceneOf, withRenderTarget } from './shared.ts';
 
 /** What a warm-up builds with: the game's own WebGLRenderer, as it will draw the effects. */
 export interface WarmOn {
@@ -103,9 +104,7 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
     // A mesh the frame is not showing goes back to the blend it was made for.
     meshes.prepare();
     // The scene the effects are in: its lights and fog are part of every program three builds.
-    let root: T.Object3D = group;
-    while (root.parent) root = root.parent;
-    const scene = root !== group && (root as T.Scene).isScene === true ? (root as T.Scene) : null;
+    const scene = hostSceneOf(group);
     // three counts the lights under what it is handed once more on top of the scene's, and the number of lights is
     // part of a program. So with a light pool the meshes are handed over without the group that holds both.
     const meshList: T.Mesh[] = [];
@@ -118,17 +117,8 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
       };
       return box;
     };
-    const startBatch = (what: T.Object3D): Promise<unknown> => {
-      const before = webgl.getRenderTarget();
-      const face = webgl.getActiveCubeFace();
-      const mip = webgl.getActiveMipmapLevel();
-      try {
-        if (to !== before) webgl.setRenderTarget(to);
-        return webgl.compileAsync(what, camera, scene);
-      } finally {
-        if (webgl.getRenderTarget() !== before) webgl.setRenderTarget(before, face, mip);
-      }
-    };
+    const startBatch = (what: T.Object3D): Promise<unknown> =>
+      withRenderTarget(webgl, to, () => webgl.compileAsync(what, camera, scene));
     let compiling: Promise<unknown>;
     building += 1;
     try {
@@ -169,10 +159,14 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
       compiling = Promise.reject(error);
     }
     const extras = !disposed && !webgl.getContext?.().isContextLost() && meshes.warmExtras
-      ? meshes.warmExtras(webgl, camera, scene, to).catch(() => undefined)
+      ? meshes.warmExtras(webgl, camera, scene, to).catch((error: unknown) => {
+          if (!disposed && !webgl.getContext?.().isContextLost()) {
+            console.warn(`OpenVFX: three could not warm extra shaders ahead of time: ${errorMessage(error)}`);
+          }
+        })
       : null;
     const work = (extras ? Promise.all([compiling, extras]) : compiling).then(() => true, (error: unknown) => {
-      console.warn(`OpenVFX: three could not build the effects' programs ahead of time: ${error instanceof Error ? error.message : String(error)}`);
+      console.warn(`OpenVFX: three could not build the effects' programs ahead of time: ${errorMessage(error)}`);
       return false;
     });
     return Promise.race([lost, work]).finally(() => {
@@ -225,7 +219,7 @@ export function createWarmup(THREE: Pick<typeof T, 'Group'>, meshes: Meshes) {
           try {
             next = list.next();
           } catch (error) {
-            console.warn(`OpenVFX: the list of programs to warm up stopped early: ${error instanceof Error ? error.message : String(error)}`);
+            console.warn(`OpenVFX: the list of programs to warm up stopped early: ${errorMessage(error)}`);
             next = { done: true, value: undefined };
           }
           if (disposed) {

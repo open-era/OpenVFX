@@ -294,14 +294,13 @@ export class Budget {
     for (const light of lights) total += light.intensity;
     for (const item of items) {
       if (item.kind === 'field') total += item.count * item.data[FIELD_PEAK]! * item.data[FIELD_ALPHA]! * item.data[FIELD_ADD]!;
-      if (item.kind === 'mesh') {
+      else if (item.kind === 'mesh') {
         // A host draws the mesh or its stand-in, never both: count the brighter of the two.
         const solid = item.add > 0 ? item.count * item.alpha * item.add : 0;
         const flat = item.fallback && item.fallback.add > 0 ? item.fallback.t[3] * item.fallback.add : 0;
         total += Math.max(solid, flat);
-      }
-      if (item.kind === 'volume' && !item.sheet && item.fallback.add > 0) total += item.fallback.t[3] * item.fallback.add;
-      if (item.kind === 'shape' && item.add > 0) total += item.t[3] * item.add;
+      } else if (item.kind === 'volume' && !item.sheet && item.fallback.add > 0) total += item.fallback.t[3] * item.fallback.add;
+      else if (item.kind === 'shape' && item.add > 0) total += item.t[3] * item.add;
     }
     for (let i = 0; i < frame.markCount * MARK_FLOATS; i += MARK_FLOATS) {
       if (marks[i + 16]! > 0) total += marks[i + 15]! * marks[i + 16]!;
@@ -325,7 +324,6 @@ export class Budget {
       data[share] = factor > 0 ? add * gain / factor : 0;
     };
     for (const light of lights) light.intensity *= gain;
-    for (const item of items) if (item.kind === 'field') fade(item.data, FIELD_ALPHA, FIELD_ADD);
     const dim = (item: ShapeItem | MeshItem): void => {
       if (!(item.add > 0)) return;
       const factor = scale(item.add);
@@ -334,8 +332,9 @@ export class Budget {
       item.add = factor > 0 ? item.add * gain / factor : 0;
     };
     for (const item of items) {
-      if (item.kind === 'volume' && !item.sheet) dim(item.fallback);
-      if (item.kind === 'shape') dim(item);
+      if (item.kind === 'field') fade(item.data, FIELD_ALPHA, FIELD_ADD);
+      else if (item.kind === 'volume' && !item.sheet) dim(item.fallback);
+      else if (item.kind === 'shape') dim(item);
       else if (item.kind === 'mesh') {
         dim(item);
         if (item.fallback) dim(item.fallback);

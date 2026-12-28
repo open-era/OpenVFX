@@ -6,7 +6,7 @@ import type { MeshKind } from '../../core/mesh-geometry.ts';
 export function meshBuffers(gl: WebGL2RenderingContext) {
   const buffers = new Map<MeshKind | 'silhouette', { vao: WebGLVertexArrayObject; points: WebGLBuffer }>();
   let uploaded: Float32Array | undefined;
-  let transforms = gl.createBuffer();
+  let transforms: WebGLBuffer | null = gl.createBuffer();
   const data = new Float32Array(48);
   const zero = new Float32Array(12);
   function bind(kind: MeshItem['geometry'], instances: Float32Array): number {
@@ -64,7 +64,10 @@ export function meshBuffers(gl: WebGL2RenderingContext) {
     },
     dispose() {
       for (const { vao, points } of buffers.values()) { gl.deleteVertexArray(vao); gl.deleteBuffer(points); }
-      gl.deleteBuffer(transforms);
+      buffers.clear();
+      if (transforms) gl.deleteBuffer(transforms);
+      transforms = null;
+      uploaded = undefined;
     },
   };
 }

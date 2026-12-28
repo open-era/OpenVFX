@@ -22,22 +22,19 @@ flat in vec4 vSheetU; flat in vec3 vSheetV;
 in vec3 vSheetPos;
 flat in vec3 vSheetCenter;
 #endif`}
-vec4 sheetSample(vec2 uv, float cell) {
-  vec2 grid = uSheet[0].xy;
-  vec2 tile = vec2(mod(cell, grid.x), floor(cell / grid.x));
-  vec2 span = uTexUv.zw / grid;
-  vec2 halfTexel = 0.5 / vec2(textureSize(uTex, 0));
-  vec2 p = vec2(uv.x * 0.5 + 0.5, 0.5 - uv.y * 0.5);
-  return textureLod(uTex, uTexUv.xy + tile * span + clamp(p * span, halfTexel, span - halfTexel), 0.0);
-}
 // Half-texel clamps are per cell, and the two panels share normalized region coordinates.
-vec2 sixUV(vec2 uv, float cell) {
+vec2 cellUV(vec2 uv, float cell, vec2 border) {
   vec2 grid = uSheet[0].xy;
   vec2 tile = vec2(mod(cell, grid.x), floor(cell / grid.x));
   vec2 span = uTexUv.zw / grid;
-  vec2 border = vec2(0.5, 1.0) / vec2(textureSize(uSixWay, 0));
   vec2 p = vec2(uv.x, -uv.y) * 0.5 + 0.5;
-  return (uTexUv.xy + tile * span + clamp(p * span, border, span - border)) * vec2(1.0, 0.5);
+  return uTexUv.xy + tile * span + clamp(p * span, border, span - border);
+}
+vec4 sheetSample(vec2 uv, float cell) {
+  return textureLod(uTex, cellUV(uv, cell, 0.5 / vec2(textureSize(uTex, 0))), 0.0);
+}
+vec2 sixUV(vec2 uv, float cell) {
+  return cellUV(uv, cell, vec2(0.5, 1.0) / vec2(textureSize(uSixWay, 0))) * vec2(1.0, 0.5);
 }
 vec4 sheetPixel(vec2 uv, float cursor) {
   float n = abs(uSheet[0].z);

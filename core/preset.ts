@@ -1,8 +1,9 @@
 // One game-wide look, in words. Take the installed lists from the game: core need not import every theme and element.
+import { clamp01 } from './curve.ts';
 import { styleFromWords, THEME_ALIASES } from './find.ts';
 import { elementFrom, mixThemes, themeFrom } from './mix.ts';
 import { isElement } from './resolve.ts';
-import { mergeStyles } from './style.ts';
+import { isTheme, mergeStyles } from './style.ts';
 import type { Element, PlayOptions, Styling, Theme } from './types.ts';
 
 export interface PresetLibrary { themes?: readonly Theme[]; elements?: readonly Element[] }
@@ -38,7 +39,7 @@ function number(text: string): number | undefined {
 
 function bounded(key: Numeric, n: number): number {
   // level is folded into intensity by the merger; vary is a seed read before merging.
-  if (key === 'level') return Math.max(0, Math.min(1, n));
+  if (key === 'level') return clamp01(n);
   if (key === 'vary') return n;
   return mergeStyles([{ [key]: n }])[key] ?? n;
 }
@@ -47,7 +48,7 @@ function bounded(key: Numeric, n: number): number {
 export function preset<T>(input: T, library: PresetLibrary = {}): Preset<T> {
   try {
     const themes = Array.isArray(library?.themes) ? library.themes.filter((t: Theme) =>
-      typeof t?.id === 'string' && ID.test(t.id) && mergeStyles([{ theme: t }]).theme) : [];
+      typeof t?.id === 'string' && ID.test(t.id) && isTheme(t)) : [];
     const elements = Array.isArray(library?.elements) ? library.elements.filter((e: Element) =>
       typeof e?.id === 'string' && ID.test(e.id) && isElement(e)) : [];
     return parse(input, themes, elements);
@@ -153,7 +154,7 @@ function parse<T>(input: T, themes: readonly Theme[], elements: readonly Element
     const first = themes[themeIds.indexOf(a)]; const second = themes[themeIds.indexOf(b)];
     const n = number(parts[3]!);
     if (!first || !second || n === undefined) return false;
-    const t = held('mix', n, Math.min(1, Math.max(0, n)));
+    const t = held('mix', n, clamp01(n));
     if (!theme) chooseTheme(`${a}~${b}@${t}`, mixThemes(first, second, t));
     return true;
   }

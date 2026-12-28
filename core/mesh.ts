@@ -4,7 +4,7 @@ import type { Run } from './layers.ts';
 import { MESH_VERTICES } from './mesh-geometry.ts';
 import { solidVertexCount, type SolidSpec } from './mesh-solids.ts';
 import type { MeshKind } from './mesh-geometry.ts';
-import { addOf, bounced, FLIGHT, placed } from './part.ts';
+import { addOf, bounced, dragTerms, FLIGHT, placed } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash01 } from './rng.ts';
 import { SLIM_2D } from './target.ts';
@@ -62,6 +62,8 @@ export interface MeshItem extends Styled, Standing {
   fallback?: ShapeItem;
 }
 
+const SIN60 = Math.sqrt(0.75);
+
 export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) {
   const kind = spec.geometry;
   const vertices = typeof kind === 'string' ? MESH_VERTICES[kind] : solidVertexCount(kind);
@@ -82,9 +84,10 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
     const pl = placed(run, ground, true, m, !ground && !flat);
     const silhouette = typeof kind !== 'string' && (flat || !!run.frame.flatSolids);
     const sign = run.view.up[1];
-    const x: Vec3 = ground && flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * Math.sqrt(0.75)] : [pl.bxx, pl.bxy, pl.bxz];
-    const y: Vec3 = ground && flat ? [pl.byx, pl.byy * 0.5, -pl.byy * sign * Math.sqrt(0.75)] : [pl.byx, pl.byy, pl.byz];
-    const z: Vec3 = ground && flat ? [0, sign * Math.sqrt(0.75), 0.5] : [pl.bnx, pl.bny, pl.bnz];
+    const x: Vec3 = ground && flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * SIN60] : [pl.bxx, pl.bxy, pl.bxz];
+    const y: Vec3 = ground && flat ? [pl.byx, pl.byy * 0.5, -pl.byy * sign * SIN60] : [pl.byx, pl.byy, pl.byz];
+    const z: Vec3 = ground && flat ? [0, sign * SIN60, 0.5] : [pl.bnx, pl.bny, pl.bnz];
+    const orig: Vec3 = [pl.ox, pl.oy, pl.oz];
     const sx = Math.hypot(pl.bxx, pl.bxy, pl.bxz);
     const gyLen = ground ? (Math.hypot(run.view.groundY[0], run.view.groundY[1], run.view.groundY[2]) || 1) : 1;
     const sy = Math.hypot(pl.byx, pl.byy, pl.byz) / gyLen;
@@ -96,8 +99,8 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
     const gravity = -(spec.gravity ?? (flying ? 4 : 0)) * look.gravity;
     const wind = flying || speed || lift || gravity ? look.wind : 0;
     const drag = Math.max(0, spec.drag ?? 0);
-    const travel = drag > 0.0001 ? (1 - Math.exp(-drag * age)) / drag : age;
-    const accel = drag > 0.0001 ? (age - travel) / drag : age * age * 0.5;
+    const { d: travel, g: accel } = dragTerms(drag, age);
+    const silUpScale = sy * (flat && ground ? SIN60 : 1);
     for (let i = 0; i < count; i++) {
       const jitter = (n: number): number => variation * (hash01(seed, i, n) * 2 - 1);
       const theta = turn + TAU * (i + jitter(0) * 0.48) / count;
@@ -119,20 +122,20 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
       const scale = size * pl.s * (1 + 0.8 * jitter(6));
       const aspect = 1 + jitter(7) * 0.5;
       const offset = i * 12;
-      for (const k of [0, 1, 2] as const) {
+      for (let k = 0; k < 3; k++) {
         if (silhouette) {
           // Keep the anchor and tilt, preserve part/play stretch, and never turn the cutout edge-on.
-          const right = run.view.right[k] * sx, up = run.view.up[k] * sy * (flat && ground ? Math.sqrt(0.75) : 1);
+          const right = run.view.right[k]! * sx, up = run.view.up[k]! * silUpScale;
           instances[offset + k] = scale * (right * t - up * h);
-          instances[offset + 4 + k] = -scale * run.view.normal[k];
+          instances[offset + 4 + k] = -scale * run.view.normal[k]!;
           instances[offset + 8 + k] = scale * (right * h + up * t);
         } else {
-          const right = x[k] * c + y[k] * s;
-          instances[offset + k] = scale * (right * t - z[k] * h);
-          instances[offset + 4 + k] = scale * (y[k] * c - x[k] * s) * aspect;
-          instances[offset + 8 + k] = scale * (right * h + z[k] * t);
+          const right = x[k]! * c + y[k]! * s;
+          instances[offset + k] = scale * (right * t - z[k]! * h);
+          instances[offset + 4 + k] = scale * (y[k]! * c - x[k]! * s) * aspect;
+          instances[offset + 8 + k] = scale * (right * h + z[k]! * t);
         }
-        instances[offset + 4 * k + 3] = (k === 0 ? pl.ox : k === 1 ? pl.oy : pl.oz) + pl.s * (x[k] * px + y[k] * py + z[k] * pz);
+        instances[offset + 4 * k + 3] = orig[k]! + pl.s * (x[k]! * px + y[k]! * py + z[k]! * pz);
       }
     }
     const item = run.frame.stamp<MeshItem>({ kind: 'mesh', geometry: kind, count, vertices: count * vertices, instances,

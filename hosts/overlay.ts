@@ -42,6 +42,7 @@ import type { Vfx } from '../core/player.ts';
 import type { Handle, VfxOptions } from '../core/types.ts';
 import { createGl2Renderer } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
+import { acquireWebgl2, releaseWebgl2 } from './lib/canvas-util.ts';
 import { frameClock } from './lib/clock.ts';
 
 /** A 2D affine map, screen = [a c e; b d f] x world: the layout of Canvas 2D's setTransform, Phaser's and PixiJS's matrices. */
@@ -363,10 +364,12 @@ export function mountGameOverlay(target: HTMLElement, options: OverlayOptions): 
   // pointer-events: none lets clicks and touches fall through to the game underneath.
   canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;margin:0;padding:0;border:0;';
   target.insertAdjacentElement('afterend', canvas);
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false });
-  if (!gl) {
+  let gl: WebGL2RenderingContext;
+  try {
+    gl = acquireWebgl2(canvas, false);
+  } catch (error) {
     canvas.remove();
-    throw new Error('OpenVFX needs WebGL2, which this browser or device does not provide.');
+    throw error;
   }
   const renderer = createGl2Renderer(gl);
   // sceneImage is forced off even if a caller slips it in: with it on, a warp would draw neither itself nor its fallback.
@@ -497,7 +500,7 @@ export function mountGameOverlay(target: HTMLElement, options: OverlayOptions): 
       vfx.clear();
       backdrop.dispose();
       renderer.dispose();
-      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      releaseWebgl2(gl);
       canvas.remove();
     },
   };

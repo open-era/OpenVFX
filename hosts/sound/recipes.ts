@@ -1,17 +1,16 @@
 // The OpenVFX sounds as recipes for the built-in synthesiser (hosts/sound.ts), and the small kit of Web Audio
 // nodes they are built from. Kept apart from the synthesiser so each file stays short. Nothing here touches window,
 // document or AudioContext until a recipe is built.
+import { clamp01 } from '../../core/curve.ts';
 import { hash01 } from '../../core/rng.ts';
 import type { Expression } from './mix.ts';
 import type { SoundName } from '../../core/types.ts';
 
+export { clamp01 };
+
 // ---------------------------------------------------------------- envelope and sweep shapes (time s in seconds)
 
 type Fn = (s: number) => number;
-
-export function clamp01(x: number): number {
-  return x < 0 ? 0 : x > 1 ? 1 : x;
-}
 
 /** 0 to 1 along a smooth S between a and b seconds. */
 function ease(s: number, a: number, b: number): number {

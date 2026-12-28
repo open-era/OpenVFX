@@ -95,13 +95,14 @@ export interface Style {
   params: Readonly<Record<string, number>> | undefined;
 }
 
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const hold = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+export const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const hold = clamp;
 const BLENDS: readonly string[] = ['normal', 'add', 'multiply', 'screen'];
 const isBlend = (v: unknown): v is Blend => typeof v === 'string' && BLENDS.includes(v);
 /** A picture of the game's own: an object that holds an image. */
 export const isPicture = (v: unknown): v is Picture => typeof v === 'object' && v !== null && 'image' in v && (v as Picture).image != null;
-const isMark = (v: unknown): v is MarkShape => typeof v === 'string' && (MARK_SHAPES as readonly string[]).includes(v);
+export const isMark = (v: unknown): v is MarkShape => typeof v === 'string' && (MARK_SHAPES as readonly string[]).includes(v);
 const pair = (v: unknown): v is readonly [number, number] => Array.isArray(v) && num(v[0]) && num(v[1]);
 
 /** Game seconds. Apply before adding delays too, so a negative step cannot cancel a sequence's lead. */
@@ -343,7 +344,7 @@ function isClip(c: unknown): c is Clip {
 }
 
 /** Enough of a theme to draw with: a game may pass one it wrote, so the fields the core reads are checked. */
-function isTheme(t: unknown): t is Theme {
+export function isTheme(t: unknown): t is Theme {
   if (typeof t !== 'object' || t === null) return false;
   const th = t as Partial<Theme>;
   return typeof th.roles === 'object' && th.roles !== null && typeof th.sprites === 'object' && th.sprites !== null &&
@@ -557,9 +558,10 @@ function apart(c: Rgb): number {
 export const readsOnLight = (c: Rgb, drawn: Drawn = 'soft'): boolean =>
   (contrast(c, PAPER) >= READS && gap(c, PAPER) >= 32) || (drawn !== 'soft' && apart(c) >= (drawn === 'inked' ? 0.07 : 0.16));
 
+const wrap360 = (h: number): number => ((h % 360) + 360) % 360;
 /** Hues that turn olive when made dark (ambers, yellows, limes), and the wider band that turns brown or olive (from orange). */
-export const olive = (h: number): boolean => { const d = ((h % 360) + 360) % 360; return d > 62 && d < 135; };
-export const browns = (h: number): boolean => { const d = ((h % 360) + 360) % 360; return d > 38 && d < 135; };
+export const olive = (h: number): boolean => { const d = wrap360(h); return d > 62 && d < 135; };
+export const browns = (h: number): boolean => { const d = wrap360(h); return d > 38 && d < 135; };
 
 /** Chroma under which a colour is a white, a grey or a black: it has no hue, whatever angle the arithmetic leaves it. */
 const GREY = 0.012;
@@ -587,7 +589,7 @@ function deepen(c: Lch, most: number, need: number): Lch {
  */
 export function lightOf(role: Role, c: Lch, main: Lch | null, drawn: Drawn = 'soft'): Lch {
   const hued = main && main[1] >= GREY ? main : null;
-  const deepHue: Lch | null = !hued ? null : !browns(hued[2]) ? hued : [hued[0], Math.max(hued[1], 0.12), (((hued[2] % 360) + 360) % 360) < 105 ? 36 : 150];
+  const deepHue: Lch | null = !hued ? null : !browns(hued[2]) ? hued : [hued[0], Math.max(hued[1], 0.12), wrap360(hued[2]) < 105 ? 36 : 150];
   const pale = (role === 'core' || role === 'light') && c[1] < 0.07 && deepHue && deepHue[1] > c[1];
   const [most, need] = role === 'core' && drawn !== 'soft' ? [0.72, READS] : ON_LIGHT[role] ?? [0.6, 2.4];
   return deepen(pale ? [c[0], deepHue[1], deepHue[2]] : c, role === 'core' && main ? Math.min(most, main[0] - 0.08) : most, need);
@@ -597,7 +599,7 @@ export function lightOf(role: Role, c: Lch, main: Lch | null, drawn: Drawn = 'so
 const onPaper = (role: Role, c: Rgb, main: Rgb, drawn: Drawn): Rgb => (readsOnLight(c, drawn) ? c : rgbOf(lightOf(role, lchOf(c), lchOf(main), drawn)));
 
 /** Colour stops over a light backdrop: each as given when it reads, else deepened (the first, the hot start, the most). */
-export function rampOnLight(ramp: Ramp, drawn: Drawn = 'soft'): Ramp {
+function rampOnLight(ramp: Ramp, drawn: Drawn = 'soft'): Ramp {
   const main = rampRgb(ramp, 0.5);
   return ramp.map((s, i) => ({ at: s.at, rgb: onPaper(i === 0 ? 'core' : 'primary', s.rgb, main, drawn) }));
 }

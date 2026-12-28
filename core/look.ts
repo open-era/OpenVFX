@@ -669,8 +669,8 @@ function variantDetail(variants: EffectFacts['variants'], name: string): { name:
 }
 
 /**
- * One short comment line naming the 2 or 3 most useful parameters (with ranges) and variant names of THIS ONE effect,
- * so a caller can tune it without a second lookup. Never lists other effects.
+ * One short comment line naming the 2 or 3 most useful parameters in exact `params: { name: default }` placement
+ * and variant names of THIS ONE effect, so a caller can tune it without misplacing settings. Never lists other effects.
  */
 export function tuningHint(facts: EffectFacts | undefined | null): string | undefined {
   if (!facts) return undefined;
@@ -683,12 +683,12 @@ export function tuningHint(facts: EffectFacts | undefined | null): string | unde
       return { e, score: primary + toggle + early };
     })
     .sort((a, b) => b.score - a.score || a.e.idx - b.e.idx);
-  const topParams = ranked.slice(0, 3).map(({ e }) => `${e.key} (${fmtNum(e.spec.min)}..${fmtNum(e.spec.max)})`);
+  const topParams = ranked.slice(0, 3).map(({ e }) => `${e.key}: ${fmtNum(e.spec.default)}`);
   const variants = (Array.isArray(facts.variants) ? facts.variants : [])
     .map((v) => (typeof v === 'string' ? v : v?.name))
     .filter((n): n is string => typeof n === 'string' && n.length > 0);
   const segments: string[] = [];
-  if (topParams.length) segments.push(`params { ${topParams.join(', ')} }`);
+  if (topParams.length) segments.push(`params: { ${topParams.join(', ')} }`);
   if (variants.length) {
     const shown = variants.slice(0, 6);
     segments.push(`variants: ${shown.join(', ')}${variants.length > 6 ? ` (+${variants.length - 6})` : ''}`);
@@ -739,8 +739,8 @@ const HEX_COLOR_RE = /#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi;
 
 /**
  * One short comment line for a chosen search answer: notes any explicit setting requests that could not be mapped to
- * this effect (when present) and lists the 2 or 3 most useful parameters (with ranges) and variant names of THIS ONE
- * effect. Guaranteed single line starting with `// `, or undefined when there is nothing to report.
+ * this effect (when present) and lists the 2 or 3 most useful parameters inside `params: { name: default }` and variant
+ * names of THIS ONE effect. Guaranteed single line starting with `// `, or undefined when there is nothing to report.
  */
 export function answerHint(
   query: string,

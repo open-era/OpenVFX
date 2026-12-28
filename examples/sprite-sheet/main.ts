@@ -17,7 +17,7 @@ import { createSynth } from '../../hosts/sound.ts';
 /** The fields of an openvfx-sheet (version 1) this page uses. schema/sheet.schema.json describes them all. */
 interface SheetFrame { name: string; page: number; section: string; duration: number }
 interface SheetSection { from: number; count: number; repeat: boolean }
-interface SheetEvent { type: string; time: number; frame: number; name?: string; pitch?: number; volume?: number; loop?: boolean; shake?: number; hitstop?: number }
+interface SheetEvent { type: string; time: number; frame: number; name?: string; pitch?: number; volume?: number; loop?: boolean; shake?: number; hitstop?: number; asset?: { url: string } }
 interface Sheet {
   format: string;
   version: number;
@@ -79,7 +79,7 @@ class SheetDemo extends Phaser.Scene {
   sheets: Entry[] = [];
   chosen = 0;
   info: Phaser.GameObjects.Text | null = null;
-  held: { sprite: Phaser.GameObjects.Sprite; entry: Entry } | null = null;
+  held: { sprite: Phaser.GameObjects.Sprite; entry: Entry; id: number } | null = null;
   frozenUntil = 0;
   nextId = 1;
 
@@ -179,7 +179,7 @@ class SheetDemo extends Phaser.Scene {
       sprite.play(animKey(entry, 'intro'));
       sprite.chain(animKey(entry, 'loop'));
     } else sprite.play(animKey(entry, 'loop'));
-    this.held = { sprite, entry };
+    this.held = { sprite, entry, id };
   }
 
   /** Let go of a looping sheet: the outro starts where the baked loop ended, so the current pass finishes first. */
@@ -187,8 +187,9 @@ class SheetDemo extends Phaser.Scene {
     const held = this.held;
     this.held = null;
     if (!held) return;
-    const { sprite, entry } = held;
+    const { sprite, entry, id } = held;
     if (!entry.sheet.sections.outro) {
+      synth.stop(id);
       sprite.destroy();
       report.playing -= 1;
       log.push(`${entry.sheet.effect.id}: done`);
@@ -209,7 +210,7 @@ class SheetDemo extends Phaser.Scene {
   fire(e: SheetEvent, id: number, sheet: Sheet): void {
     log.push(`${sheet.effect.id} @${e.time.toFixed(2)}s frame ${e.frame}: ${e.type}${e.name ? ` ${e.name}` : ''}`);
     if (e.type === 'sound' && e.name && soundNames.has(e.name)) {
-      synth.play({ name: e.name as SoundName, pitch: e.pitch ?? 1, volume: e.volume ?? 1, loop: e.loop ?? false, id });
+      synth.play({ name: e.name as SoundName, pitch: e.pitch ?? 1, volume: e.volume ?? 1, loop: e.loop ?? false, id, ...(e.asset ? { asset: e.asset } : {}) });
     } else if (e.type === 'sound-stop') synth.stop(id);
     else if (e.type === 'feel') {
       const shake = e.shake ?? 0;

@@ -232,6 +232,10 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
   const wipes = new Map<T.Object3D, () => void>();
   const activeMeshes = new Map<T.Mesh, () => void>();
   let warned = false;
+  const warn = (message: string) => {
+    const { on } = player.options;
+    if (on?.warn) on.warn(message); else console.warn(message);
+  };
 
   function wipe(target: T.Object3D, hide: { on: string; wipe: 'up' | 'down' }, at: number | undefined,
     style: { speed: number; delay: number }, bounds: Bounds, opts: PlayOptions, run: (options: PlayOptions) => Handle): Handle {
@@ -280,9 +284,7 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
     if (!webgl || !THREE.Plane) {
       if (!warned) {
         warned = true;
-        const message = 'OpenVFX: an object wipe needs webgl and THREE.Plane. Hiding on the signal instead.';
-        const { on } = player.options;
-        if (on?.warn) on.warn(message); else console.warn(message);
+        warn('OpenVFX: an object wipe needs webgl and THREE.Plane. Hiding on the signal instead.');
       }
     } else if (at !== undefined && at > 0 && Number.isFinite(at) && bounds.height > 0) {
       const sign = hide.wipe === 'up' ? 1 : -1;
@@ -327,8 +329,7 @@ export function withObjects(THREE: BoundsLib, player: Player, depth?: ReturnType
     // A named combo has no extent of its own. Fit each member as it starts, just like compose and sequence.
     if (typeof effect === 'string' && effect !== def?.id && game.combos && Object.hasOwn(game.combos, effect)) {
       const combo = game.combos[effect];
-      if (combo) return groups.play(stepsFor(object), effect, combo, game.styles?.[effect], o, binding,
-        message => game.on?.warn ? game.on.warn(message) : console.warn(message)) ?? new Group();
+      if (combo) return groups.play(stepsFor(object), effect, combo, game.styles?.[effect], o, binding, warn) ?? new Group();
     }
     if (!def) return run(o);
     const style = resolveStyle(def, [game.styles?.['*'], game.styles?.[def.id], binding, ...sharedChain(o.shared), o], () => {}, game);

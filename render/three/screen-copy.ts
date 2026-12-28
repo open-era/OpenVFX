@@ -22,6 +22,6 @@ export function screenCopy(three: ThreeLib) {
       }
       return texture;
     },
-    dispose() { texture?.dispose(); },
+    dispose() { texture?.dispose(); texture = undefined; renderer = undefined; },
   };
 }

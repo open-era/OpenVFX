@@ -189,14 +189,15 @@ export function textureProbe(gl: WebGL2RenderingContext) {
     },
     dispose() {
       cancel();
-      if (pbo) gl.deleteBuffer(pbo);
-      if (thumbnail) gl.deleteTexture(thumbnail);
-      if (src) gl.deleteFramebuffer(src);
+      if (pbo) { gl.deleteBuffer(pbo); pbo = null; }
+      if (thumbnail) { gl.deleteTexture(thumbnail); thumbnail = null; }
+      if (src) { gl.deleteFramebuffer(src); src = null; }
       for (const { fb, color } of levels.values()) {
         gl.deleteFramebuffer(fb);
         gl.deleteRenderbuffer(color);
       }
       levels.clear();
+      cpu.reset();
     },
   };
 }

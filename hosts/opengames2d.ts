@@ -30,6 +30,7 @@
 // The effects' shaders are built as the host is mounted (`fx.warmed` resolves when they are), so a first play does
 // not wait for them. Option `warm`: docs/WARM-UP.md.
 import { compose, sequence } from '../core/compose.ts';
+import { clamp01 } from '../core/curve.ts';
 import { warmList } from '../core/describe.ts';
 import type { WarmOptions } from '../core/describe.ts';
 import { createVfx } from '../core/player.ts';
@@ -39,7 +40,7 @@ import type { Vfx } from '../core/player.ts';
 import type { EffectDef, FeelEvent, Handle, PlayOptions, SoundEvent, SoundName, Step, Styling, VfxOptions } from '../core/types.ts';
 import { createGl2Renderer, hasWarp } from '../render/gl2/renderer.ts';
 import type { Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
-import { createSynth, fetchSoundFiles } from './sound.ts';
+import { createSynth, fetchSoundFiles, urlList } from './sound.ts';
 import type { Synth } from './sound.ts';
 
 // ---------------------------------------------------------------- the engine, as far as effects touch it
@@ -164,7 +165,6 @@ export interface OpenGamesBridge {
   dispose(): void;
 }
 
-const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Seconds of game time a zoom punch takes to settle. */
 const ZOOM_SETTLE = 0.25;
 const DEAD_HANDLE: Handle = { id: 0, alive: false, stop() {}, kill() {}, moveTo() {}, aim() {}, set() {}, style() {} };
@@ -342,12 +342,7 @@ export function createOpenGamesBridge(
     compose: (steps, shared) => (disposed ? DEAD_HANDLE : grouped(compose(plays, steps, shared))),
     preload(urls) {
       if (disposed) return Promise.resolve([]);
-      let list: string[] = [];
-      try {
-        list = typeof urls === 'string' ? [urls] : Array.from(urls, String);
-      } catch {
-        // Not a list of URLs: nothing to fetch.
-      }
+      const list = urlList(urls);
       for (const u of list) preloaded.add(u);
       if (synth) return synth.preload(list);
       // No synth yet, so no audio context to decode in: fetch the files now, and the synth preloads them when made.

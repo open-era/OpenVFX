@@ -7,7 +7,7 @@ import { ParticleSlots, spriteSchedule } from './budget.ts';
 import { at, clamp01, fall, lerp, maxOf, pick, TAU } from './curve.ts';
 import type { Place, ShapeItem, TextItem } from './frame.ts';
 import { Frame, reducedLights } from './frame.ts';
-import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, floorView, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightRot } from './part.ts';
+import { addOf, bounced, dragTerms, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, floorView, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, noise1, Rng } from './rng.ts';
 import { impactFor, localFloor } from './ground.ts';
@@ -23,6 +23,7 @@ import type { SimMem } from './sim.ts';
 import { partLook, rampAt, slotsOf, wholeRecolour } from './style.ts';
 import { SLIM_2D } from './target.ts';
 import type { PartMods } from './style.ts';
+import { noiseSlope, pullSlope, stretchMark } from './velocity-stretch.ts';
 import type {
   Curve, EffectDef, FeelSpec, Fx, LayerTiming, LightSpec, Look, MarkShape, Paint, Particle, PostSpec, Rgb,
   RibbonSpec, RngLike, Role, ShapeDef, ShapeSpec, SimSpec, SoundName, SoundSpec, SpritesSpec,
@@ -238,8 +239,7 @@ const PARTICLE: Particle = {
   i: 0, n: 0, u: 0, age: 0, life: 1, r: [0, 0, 0, 0], x: 0, y: 0, z: 0, vx: 0, vy: 0,
   size: 1, aspect: 1, rot: 0, alpha: 1, rgb: [1, 1, 1], glow: 0,
 };
-
-import { noiseSlope, pullSlope, stretchMark } from './velocity-stretch.ts';
+const SPRITE_DRAG = { d: 0, g: 0, decay: 1 };
 
 function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: number, density: number, m: Mods, top: boolean, field?: FieldSpec, inferred = false, paintLook = look, spread?: Plan['spread']): Layer {
   const stretch = spec.velocityStretch;
@@ -329,12 +329,12 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         && lt < Math.min(stopLt, period === Infinity ? emit : Infinity) + maxOf(spec.life);
       if (pending) run.frame.needsSpatial = true;
       const contact = !SLIM_2D && response && run.frame.contact;
-      const world = !SLIM_2D && (spatial || !!contact) && !pending && !run.frame.flatParticles && !clock.ground && floorView(run.view);
+      const floored = !SLIM_2D && !clock.ground && floorView(run.view);
+      const world = floored && (spatial || !!contact) && !pending && !run.frame.flatParticles;
       const frame = run.frame;
-      const depth = !SLIM_2D && offset !== undefined && (frame.spatialRibbons ?? (!frame.flatParticles && floorView(run.view)));
-      const uprightDepth = depth && !clock.ground && floorView(run.view);
+      const depth = !SLIM_2D && offset !== undefined && spatialDepth(run);
       const anchored = !SLIM_2D && spread && spread !== 'cloud';
-      const uprightWorld = !SLIM_2D && !clock.ground && floorView(run.view) && (Boolean(anchored) || uprightDepth || (world && !inferred));
+      const uprightWorld = floored && (Boolean(anchored) || depth || (world && !inferred));
       const pl = placed(run, clock.ground, spec.flat === true, m, uprightWorld);
       // A weather curtain owns its splash layer. End streaks at the floor
       // rather than bouncing them as sparks or emitting a second splash.
@@ -440,14 +440,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         }
         const vx = Math.cos(theta) * plane;
         const vy = Math.sin(theta) * plane;
-        let d = age;
-        let g = 0.5 * age * age;
-        let decay = 1;
-        if (drag > 1e-4) {
-          decay = Math.exp(-drag * age);
-          d = (1 - decay) / drag;
-          g = (age - d) / drag;
-        }
+        const { d, g, decay } = dragTerms(drag, age, SPRITE_DRAG);
         if (!SLIM_2D && spread === 'cloud') {
           // Keep impact births on their exact arc or line. Only a shallow velocity leaves the edge.
           const edge = from.shape === 'arc' || from.shape === 'line';
@@ -465,8 +458,8 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         }
         let x = x0 + vx * d + gx * g;
         let y = y0 + vy * d + gy * g;
-        let vxNow = vx * decay + gx * (drag > 1e-4 ? d : age);
-        let vyNow = vy * decay + gy * (drag > 1e-4 ? d : age);
+        let vxNow = vx * decay + gx * d;
+        let vyNow = vy * decay + gy * d;
         let splat = 0;
         if (!SLIM_2D && surface && !floor) {
           bounced(x0, Math.max(surface.y, y0), vx, vy, gx, gy, drag, age, surface, startZ, launchZ, flight?.dragZ);
@@ -672,7 +665,7 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
       const endS = END.s;
       const endO = END.o;
       let alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
-      if (head - tail < 1e-4 || alpha * endO <= 0.003) return;
+      if (!(head - tail >= 1e-4) || !(alpha * endO > 0.003)) return;
       // Flat themes: a fading ribbon thins instead of turning into a ghost (Theme.solid).
       let thin = 1;
       if (look.solid > 0 && alpha < 1) {
@@ -742,7 +735,7 @@ function trailLayer(spec: TrailSpec, def: EffectDef, look: Look, m: Mods): Layer
       const endS = END.s;
       const endO = END.o;
       let alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
-      if (alpha * END.o <= 0.003) return;
+      if (!(alpha * endO > 0.003)) return;
       let thin = 1;
       if (look.solid > 0 && alpha < 1) {
         thin = alpha ** look.solid;
@@ -835,8 +828,17 @@ function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: 
   }
 }
 
-function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer: Layer): Place {
-  return orientedPlace(run, spec, m, pos, layer);
+function placeQuad(
+  pl: Place, x: number, y: number, z: number, rot: number, hw: number, hh: number,
+  out: { pos: [number, number, number]; u: [number, number, number]; v: [number, number, number] },
+): void {
+  const s = pl.s;
+  out.pos[0] = pl.ox + s * (pl.bxx * x + pl.byx * y + (z ? pl.bnx * z : 0));
+  out.pos[1] = pl.oy + s * (pl.bxy * x + pl.byy * y + (z ? pl.bny * z : 0));
+  out.pos[2] = pl.oz + s * (pl.bxz * x + pl.byz * y + (z ? pl.bnz * z : 0));
+  const c = Math.cos(rot), sn = Math.sin(rot), a = hw * s, b = hh * s;
+  out.u[0] = (pl.fxx * c + pl.fyx * sn) * a; out.u[1] = (pl.fxy * c + pl.fyy * sn) * a; out.u[2] = (pl.fxz * c + pl.fyz * sn) * a;
+  out.v[0] = (pl.fyx * c - pl.fxx * sn) * b; out.v[1] = (pl.fyy * c - pl.fxy * sn) * b; out.v[2] = (pl.fyz * c - pl.fxz * sn) * b;
 }
 
 function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look, index: number, m: Mods, matter?: VolumeSpec, foreshortened = false): Layer {
@@ -881,9 +883,9 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
         if (solid > 0 && !soft && a > 0.003 && a < 1) { k *= a ** (solid * 0.5); a **= 1 - solid; }
         const w = at(sizeX, u, 1) * k;
         const h = at(sizeY, u, 1) * k;
-        if (a * END.o <= 0.003 || w <= 0 || h <= 0) return;
+        if (!(a * END.o > 0.003) || !(w > 0) || !(h > 0) || !Number.isFinite(w + h + a)) return;
         const pos = sampled ?? centre(u);
-        const pl = shapePlace(run, spec, m, pos, layer);
+        const pl = orientedPlace(run, spec, m, pos, layer);
         const c0 = look.rgb[spec.color ?? 'primary'];
         const frame = run.frame;
         const texBefore = frame.tex;
@@ -903,27 +905,12 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
       const alpha = own * fade * (flat ? FLAT.a : 1);
       const hw = at(sizeX, u, 1) * END.s * (flat ? FLAT.size : 1);
       let hh = at(sizeY, u, 1) * END.s * (flat ? FLAT.size : 1);
-      if (alpha * END.o <= 0.003 || hw <= 0 || hh <= 0) return;
+      if (!(alpha * END.o > 0.003) || !(hw > 0) || !(hh > 0) || !Number.isFinite(hw + hh + alpha)) return;
       // Let the floor supply perspective while retaining some of the artist's ellipse.
       if (!SLIM_2D && foreshortened && hh < hw) hh = Math.sqrt(hw * hh);
       const pos = sampled ?? centre(u);
-      const pl = shapePlace(run, spec, m, pos, layer);
-      const rot = at(spec.rot, u, 0);
-      const c = Math.cos(rot);
-      const s = Math.sin(rot);
-      if (!SLIM_2D && layer.spatialPos) {
-        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * pos[2]!);
-        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * pos[2]!);
-        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * pos[2]!);
-      } else {
-        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1]);
-        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1]);
-        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1]);
-      }
-      const a = hw * pl.s;
-      const b = hh * pl.s;
-      item.u[0] = (pl.fxx * c + pl.fyx * s) * a; item.u[1] = (pl.fxy * c + pl.fyy * s) * a; item.u[2] = (pl.fxz * c + pl.fyz * s) * a;
-      item.v[0] = (pl.fyx * c - pl.fxx * s) * b; item.v[1] = (pl.fyy * c - pl.fxy * s) * b; item.v[2] = (pl.fyz * c - pl.fxz * s) * b;
+      const pl = orientedPlace(run, spec, m, pos, layer);
+      placeQuad(pl, pos[0], pos[1], !SLIM_2D && layer.spatialPos ? pos[2]! : 0, at(spec.rot, u, 0), hw, hh, item);
       item.lying = pl.lying; item.floor = pl.floor;
       fillShape(item, shape, spec, look, u, hash01(run.seed, 0x91a7), hw, hh, clock.stop || run.end <= 0 ? undefined : spec.close?.p, run.end, flat ? flat.slot : -1, FLAT.thin);
       item.t[0] = lt; item.t[1] = u; item.t[2] = hash01(run.seed, index, run.seamless ? turnOf(PHASE.k, turns) : PHASE.k); item.t[3] = alpha * END.o;
@@ -957,7 +944,7 @@ function postLayer(shape: ShapeDef, spec: PostSpec, def: EffectDef, look: Look, 
       ending(spec, clock, run, m);
       const alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
       const outAlpha = spec.flash ? Math.min(alpha * END.o, run.flashMax ?? 1) : alpha * END.o;
-      if (outAlpha <= 0.003) return;
+      if (!(outAlpha > 0.003) || !Number.isFinite(outAlpha)) return;
       if (spec.flash && !run.flashOn(index, PHASE.k, (clock.stop ? run.stopAge : 0) + flashAt + PHASE.k * flashDur)) return;
       item.anchor = spec.anchored ? [run.ox, run.oy, run.oz] : null;
       item.pos[0] = run.ox; item.pos[1] = run.oy; item.pos[2] = run.oz;
@@ -986,24 +973,15 @@ function textLayer(spec: TextSpec, def: EffectDef, look: Look, fallbackText: str
       ending(spec, clock, run, m);
       const alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
       const size = at(spec.size, u, 0.5) * END.s;
-      if (alpha * END.o <= 0.003 || size <= 0) return;
+      if (!(alpha * END.o > 0.003) || !(size > 0) || !Number.isFinite(size + alpha)) return;
       const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
       const baseRot = at(spec.rot, u, 0);
       const k = size * 0.5;
       const spatial = !SLIM_2D && (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
       if (spatial) {
         const pl = orientedPlace(run, spec, m, pos);
-        const c = Math.cos(baseRot);
-        const s = Math.sin(baseRot);
-        const z = pos.length === 3 ? pos[2]! : 0;
-        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * z);
-        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * z);
-        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * z);
-        const ks = k * pl.s;
-        item.u[0] = (pl.fxx * c + pl.fyx * s) * ks; item.u[1] = (pl.fxy * c + pl.fyy * s) * ks; item.u[2] = (pl.fxz * c + pl.fyz * s) * ks;
-        item.v[0] = (pl.fyx * c - pl.fxx * s) * ks; item.v[1] = (pl.fyy * c - pl.fxy * s) * ks; item.v[2] = (pl.fyz * c - pl.fxz * s) * ks;
+        placeQuad(pl, pos[0], pos[1], pos.length === 3 ? pos[2]! : 0, baseRot, k, k, item);
         item.lying = pl.lying;
-        item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
         item.floor = pl.floor;
       } else {
         // A part the game turned or stretched (PartStyle.rotation, stretch) turns and stretches its text too.
@@ -1022,9 +1000,9 @@ function textLayer(spec: TextSpec, def: EffectDef, look: Look, fallbackText: str
         item.u[0] = (rx[0] * c + up[0] * s) * su; item.u[1] = (rx[1] * c + up[1] * s) * su; item.u[2] = (rx[2] * c + up[2] * s) * su;
         item.v[0] = (up[0] * c - rx[0] * s) * sv; item.v[1] = (up[1] * c - rx[1] * s) * sv; item.v[2] = (up[2] * c - rx[2] * s) * sv;
         item.lying = false;
-        item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
         item.floor = pl.floor;
       }
+      item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
       run.frame.items.push(item);
     },
   };
@@ -1038,7 +1016,7 @@ function lightLayer(spec: LightSpec, def: EffectDef, look: Look, m: Mods): Layer
       if (!run.lights || phase(clock, run, m) < 0) return;
       ending(spec, clock, run, m);
       const intensity = at(spec.intensity, PHASE.u, 1) * END.a * (clock.loop ? run.rise : 1) * END.o * run.lightGain;
-      if (intensity <= 0.003) return;
+      if (!(intensity > 0.003) || !Number.isFinite(intensity)) return;
       const spatial = !SLIM_2D && spec.pos?.length === 3 && spatialDepth(run);
       const world = spatial && !clock.ground && floorView(run.view);
       const pl = placed(run, clock.ground, false, m, world);

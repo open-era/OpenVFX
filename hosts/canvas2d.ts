@@ -32,8 +32,8 @@
 //
 // On WebGL2 the shaders are built at the first `bridge.draw`, so a first play does not stutter. `await bridge.warm(fx)`
 // builds them earlier, on a loading screen (docs/WARM-UP.md).
-import { liveAssets, livePath } from './lib/live-assets.ts';
-import { installedPaths } from './lib/path-data.ts';
+import { blitCanvas2d, createCssSizeCache, releaseWebgl2, type CanvasSizeTarget } from './lib/canvas-util.ts';
+import { installedLivePath, liveAssets, resolvePathDir } from './lib/live-assets.ts';
 import { hostQuality, type Quality, type QualityLevel } from './lib/quality.ts';
 import { warmList } from '../core/describe.ts';
 import type { WarmOptions } from '../core/describe.ts';
@@ -44,7 +44,7 @@ import type { Frame } from '../core/frame.ts';
 import { MARK_FLOATS, RIBBON_FLOATS } from '../core/glsl.ts';
 import type { LightAmounts, LightMap } from '../render/canvas2d/renderer.ts';
 import { createCanvas2dRenderer, createCanvasLightPass, createLightMap, localLayers } from '../render/canvas2d/renderer.ts';
-import { createGl2Renderer, createSceneTexture, hasWarp, ortho2d } from '../render/gl2/renderer.ts';
+import { COMPLETION_STATUS, createGl2Renderer, createSceneTexture, hasWarp, ortho2d, setLinearClamp } from '../render/gl2/renderer.ts';
 import type { DrawOptions, Gl2Renderer, WarmReport } from '../render/gl2/renderer.ts';
 import { SceneProbe, inView, through } from './lib/backdrop-probe.ts';
 import { textureProbe } from './lib/backdrop-texture.ts';
@@ -189,7 +189,7 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
   const renderer = createGl2Renderer(gl);
   const quality = hostQuality({ quality: options.quality ?? 'lite', lights: !!options.lights, paths: options.paths ?? options.pathDirectory });
   const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }]),
-    (name, dir) => (options.paths !== undefined || options.pathDirectory !== undefined || installedPaths.includes(name)) ? livePath(name, dir) : undefined);
+    (name, dir) => installedLivePath(options.paths !== undefined || options.pathDirectory !== undefined, name, dir));
   let disposed = false;
   const scene = createSceneTexture(gl, true);
   let pass: ReturnType<typeof createGlLightPass> | undefined;
@@ -206,44 +206,7 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
   own[15] = 1;
   const fixedProj = new Float32Array(16);
   const fixedCam = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-  // Avoid per-frame forced layout reflow from reading ctx.canvas.clientWidth.
-  let obsCanvas: object | null = null;
-  let obsCw = 0;
-  let obsBw = -1;
-  let obsBh = -1;
-  let hasObsCw = false;
-  let resizeObserver: ResizeObserver | undefined;
-  const clientWidthOf = (target: { width: number; height: number; clientWidth?: number }): number => {
-    if (obsCanvas !== target) {
-      resizeObserver?.disconnect();
-      resizeObserver = undefined;
-      obsCanvas = target;
-      hasObsCw = false;
-      obsBw = -1;
-      obsBh = -1;
-      if (typeof ResizeObserver === 'function' && typeof Element === 'function' && target instanceof Element) {
-        resizeObserver = new ResizeObserver((entries) => {
-          const w = entries[entries.length - 1]?.contentRect?.width ?? 0;
-          if (w > 0) {
-            obsCw = w;
-            obsBw = target.width;
-            obsBh = target.height;
-            hasObsCw = true;
-          } else {
-            hasObsCw = false;
-          }
-        });
-        resizeObserver.observe(target);
-      }
-    }
-    if (!hasObsCw || target.width !== obsBw || target.height !== obsBh) {
-      obsBw = target.width;
-      obsBh = target.height;
-      obsCw = target.clientWidth ?? 0;
-      hasObsCw = true;
-    }
-    return obsCw;
-  };
+  const cssSize = createCssSizeCache();
   // Track the screen-space dirty rect on the private WebGL canvas so local effects only clear & copy their bounds.
   let prevX0 = 0, prevY0 = 0, prevX1 = 0, prevY1 = 0;
   let lastW = 0, lastH = 0;
@@ -288,7 +251,7 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
     warmedFor.set(vfx, now);
     const had = new Set(before);
     const added = now.filter((d) => !had.has(d));
-    if (added.length > 0 && !disposed) void renderer.warm(warmList({ ...vfx.options, effects: added }, options.warm)).catch(() => undefined);
+    if (added.length > 0 && !disposed) void renderer.warm(warmList({ ...vfx.options, effects: added }, options.warm));
   };
   return {
     get quality() { return quality.preset; },
@@ -313,7 +276,7 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
         const t = ctx.getTransform();
         camera = t;
         // Art pixels follow the screen, not the camera: the pixel theme's blocks keep their size when the game zooms.
-        const shown = clientWidthOf(ctx.canvas as { width: number; height: number; clientWidth?: number });
+        const shown = cssSize.read(ctx.canvas as CanvasSizeTarget).width;
         ratio = pixelRatio ?? (shown > 0 ? w / shown : 1);
         viewProj = own;
         own[0] = (2 * t.a) / w; own[1] = (-2 * t.b) / h;
@@ -337,16 +300,14 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
       const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / Math.max(1, ctx.canvas.width), h / Math.max(1, ctx.canvas.height)) : undefined;
       quality.sample(Math.min(w, h) / ratio);
       const [, lamps] = quality.grant(0, quality.lights);
-      const pathDir = options.paths !== undefined ? quality.paths : (options.pathDirectory ?? (installedPaths.length > 0 && quality.paths));
+      const pathDir = resolvePathDir(options.paths, quality.paths, options.pathDirectory);
       const frame = options.quality === undefined ? vfx.frame(undefined, false, { probe }) : vfx.frame(undefined, false, {
         probe, sheetLightLimit: lamps, deferSpatial: assets.pending && (quality.spatial || !!pathDir), flatParticles: !quality.spatial, skipPaths: !quality.paths, lazyPaths: !!pathDir, fieldScale: quality.limits[4],
       });
       if (options.quality !== undefined) quality.spend(0, assets.prepare(frame, quality.sixWay, pathDir, quality.upload));
       // The game's own canvas is the scene. It is the size of the target, so screen positions line up one to one.
       const same = ctx.canvas.width === w && ctx.canvas.height === h;
-      const map = field?.(frame.lights, vfx.options, camera ?? {
-        a: viewProj[0]! * w / 2, b: 0, c: 0, d: -viewProj[5]! * h / 2, e: 0, f: 0,
-      }, w, h, same);
+      const map = field?.(frame.lights, vfx.options, mt, w, h, same);
       if (map && pass === undefined) pass = createGlLightPass(gl);
       const lightPrime = !!(pass && pass.unprimed);
       if (frame.items.length === 0 && !map && renderer.unprimed === 0 && !lightPrime) {
@@ -430,14 +391,13 @@ function createBridge(options: Canvas2dBridgeOptions, initW: number, initH: numb
     dispose() {
       if (disposed) return;
       disposed = true;
-      resizeObserver?.disconnect();
-      resizeObserver = undefined;
+      cssSize.disconnect();
       fallback?.dispose();
       pass?.dispose();
       scene.dispose();
       backdrop.dispose();
       renderer.dispose();
-      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+      releaseWebgl2(gl);
     },
   };
 }
@@ -549,29 +509,7 @@ function copyRect(
   rw: number,
   rh: number,
 ): void {
-  ctx.save();
-  try {
-    ctx.resetTransform();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    if ('filter' in ctx) ctx.filter = 'none';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
-    ctx.drawImage(canvas, x, canvas.height - h + y, rw, rh, x, y, rw, rh);
-  } finally {
-    ctx.restore();
-  }
-}
-
-/**
- * profile.maxCover: the bridge learns the canvas, and the camera's zoom with it, only when it draws. Plays made before
- * the first draw are capped there, before they are first seen.
- */
-function measure(vfx: Vfx, width: number, height: number, t: { a: number; b: number; c: number; d: number }): void {
-  const short = Math.min(width, height) / Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
-  vfx.measureScreen?.(() => short);
+  blitCanvas2d(ctx, canvas, x, canvas.height - h + y, rw, rh, x, y, rw, rh);
 }
 
 function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof createLightMap>): Canvas2dBridge {
@@ -581,6 +519,9 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
   let disposed = false;
   const ready = Promise.resolve<WarmReport>({ asked: 0, built: 0, failed: [], parallel: false, ms: 0 });
   let calls = 0;
+  let measureShort = 0;
+  const readMeasureShort = () => measureShort;
+  const measuredVfx = new WeakSet<Vfx>();
   return {
     warm: () => ready,
     draw(ctx, vfx, width, height, pixelRatio = 1) {
@@ -591,16 +532,18 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
       const fh = fixed ? Math.max(1, height) : 1;
       const w = Math.max(1, fixed ? Math.round(fw * pixelRatio) : ctx.canvas.width);
       const h = Math.max(1, fixed ? Math.round(fh * pixelRatio) : ctx.canvas.height);
-      const camera = () => fixed ? new DOMMatrix().scale(w / fw, h / fh) : ctx.getTransform();
-      measure(vfx, w, h, camera());
-      const measured = vfx.needsBackdrop ? camera() : null;
-      const frame = measured
-        ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), measured, Math.max(1, ctx.canvas.width), Math.max(1, ctx.canvas.height)) })
+      const view = fixed ? new DOMMatrix().scale(w / fw, h / fh) : ctx.getTransform();
+      measureShort = Math.min(w, h) / Math.sqrt(Math.abs(view.a * view.d - view.b * view.c));
+      if (!measuredVfx.has(vfx)) {
+        measuredVfx.add(vfx);
+        vfx.measureScreen?.(readMeasureShort);
+      }
+      const frame = vfx.needsBackdrop
+        ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), view, Math.max(1, ctx.canvas.width), Math.max(1, ctx.canvas.height)) })
         : vfx.frame();
       if (!frame.items.length && !(field && frame.lights.length)) return;
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
-      const view = measured ?? camera();
       const map = field?.(frame.lights, vfx.options, view, w, h, ctx.canvas.width === w && ctx.canvas.height === h);
       if (map) pass ??= createCanvasLightPass();
       if (map?.relight && pass) {
@@ -616,6 +559,7 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
     dispose() {
       if (disposed) return;
       disposed = true;
+      backdrop.reset();
       pass?.dispose();
       renderer.dispose();
       calls = 0;
@@ -670,8 +614,6 @@ void main() {
   result = vec4(screen - scene.rgb * (1.0 - a), a);
 }`;
 
-const COMPLETION_STATUS_KHR = 0x91b1;
-
 function createGlLightPass(gl: WebGL2RenderingContext) {
   const parallel = gl.getExtension('KHR_parallel_shader_compile') !== null;
   let program: WebGLProgram | null = gl.createProgram();
@@ -702,10 +644,7 @@ function createGlLightPass(gl: WebGL2RenderingContext) {
   const makeTexture = () => {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    setLinearClamp(gl);
     return tex;
   };
 
@@ -737,7 +676,7 @@ function createGlLightPass(gl: WebGL2RenderingContext) {
     warmPromise = new Promise<void>((resolve) => {
       const poll = () => {
         if (disposed || gl.isContextLost() || ready !== null) { resolve(); return; }
-        if (parallel && program && !gl.getProgramParameter(program, COMPLETION_STATUS_KHR)) {
+        if (parallel && program && !gl.getProgramParameter(program, COMPLETION_STATUS)) {
           setTimeout(poll, 4);
           return;
         }

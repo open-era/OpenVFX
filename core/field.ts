@@ -55,6 +55,7 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
   ]);
   // Vec4s 20.zw, 21, 22 and the spare w lanes of the basis are reserved for 3D.
   const spatial = spatialField(s);
+  const pathId = s.path ? FIELD_PATH_NAMES.indexOf(s.path) + 2 : 1;
   const impact = !SLIM_2D && spatial && impactFor(s, s);
   if (spatial) {
     const a = s.from3d;
@@ -67,8 +68,6 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
     v.set([s.tilt ?? 0, (s.gravityZ ?? 0) * k.look.gravity, Math.max(0, s.dragZ ?? k.drag), s.flow?.z ?? 0], 84);
     v[88] = s.pathScale ?? 1;
     v[89] = s.tilt !== undefined ? 1 : 0;
-    // Nonzero selects the spatial program. Distinguish identically sized path sets in frame digests.
-    v[90] = s.path ? FIELD_PATH_NAMES.indexOf(s.path) + 2 : 1;
   }
   const rgb: [number, number, number] = [0, 0, 0];
   const last = Math.min(maxOf(s.life), k.period);
@@ -95,7 +94,8 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
     const path = !run.frame.deferSpatial && !run.frame.skipPaths && s.path ? run.fieldPaths?.[s.path] : undefined;
     if (spatial) {
       const flat = run.frame.flatParticles && !path && !(s.path && run.frame.lazyPaths);
-      v[90] = run.frame.deferSpatial || flat ? 0 : s.path && !run.frame.skipPaths ? FIELD_PATH_NAMES.indexOf(s.path) + 2 : 1;
+      // Nonzero selects the spatial program and distinguishes identically sized path sets in frame digests.
+      v[90] = run.frame.deferSpatial || flat ? 0 : run.frame.skipPaths ? 1 : pathId;
       v[63] = path?.particles ?? 0; v[67] = path?.takes ?? 0;
       v[71] = k.look.wind; v[75] = k.look.lift; v[79] = k.look.gravity;
       v[91] = !world && run.view.normal[2] === 1 ? 1 : 0;
@@ -107,7 +107,9 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
       k.paint(u, 0, rgb);
       const a = at(k.alphaOver, u);
       peak = Math.max(peak, a * fade);
-      v.set([...rgb, a, at(s.sizeOver, u), at(s.pull?.over, u, 0), 0, 0], 92 + 8 * i);
+      const o = 92 + 8 * i;
+      v[o] = rgb[0]; v[o + 1] = rgb[1]; v[o + 2] = rgb[2]; v[o + 3] = a;
+      v[o + 4] = at(s.sizeOver, u); v[o + 5] = at(s.pull?.over, u, 0);
     }
     v[81] = s.prewarm === false ? 1 : 0;
     v[FIELD_PEAK] = k.solid > 0 ? Math.max(1, peak) : peak;

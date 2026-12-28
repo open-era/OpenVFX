@@ -190,9 +190,9 @@ interface Ghost {
 
 interface Slot<G extends T.BufferGeometry> {
   mesh: T.Mesh<G, T.ShaderMaterial>;
-  floor: V4; pull: V2; look: Look; x: Extras;
-  /** Picture marks: the item's picture and its region (unused by ribbons). */
-  tex: { value: T.Texture | null }; texUv: V4;
+  floor?: V4; pull?: V2; look: Look; x: Extras;
+  /** Picture marks: the item's picture and its region (unused by ribbons and solids). */
+  tex?: { value: T.Texture | null }; texUv?: V4;
   /** Instance or vertex capacity of the geometry's buffer. */
   cap: number;
   data: Float32Array;
@@ -463,7 +463,18 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   /** Six placeholder vertices shared across all procedural quads/instances: vertex shaders build corners from gl_VertexID. */
   const sharedPlaceholder = new THREE.BufferAttribute(new Float32Array(18), 3);
-  const placeholder = (): T.BufferAttribute => sharedPlaceholder;
+
+  const growCap = (current: number, needed: number): number => {
+    let cap = Math.max(1, current);
+    while (cap < needed) cap *= 2;
+    return cap;
+  };
+  const uploadInterleaved = (buffer: T.InterleavedBuffer | null, count: number): void => {
+    if (!buffer) return;
+    buffer.clearUpdateRanges();
+    buffer.addUpdateRange(0, count);
+    buffer.needsUpdate = true;
+  };
 
   // ---------------------------------------------------------------- marks: instanced quads
 
@@ -474,7 +485,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const buffer = new THREE.InstancedInterleavedBuffer(data, MARK_FLOATS, 1);
     buffer.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < 5; i += 1) geometry.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(buffer, 4, i * 4));
-    geometry.setAttribute('position', placeholder());
+    geometry.setAttribute('position', sharedPlaceholder);
     geometry.instanceCount = 0;
     return { geometry, data, buffer };
   };
@@ -493,7 +504,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   const markPool = (field: boolean, spatial = false) => new Pool<Slot<T.InstancedBufferGeometry>>(() => {
     // gl_InstanceID indexes fields; no instance attributes or dynamic vertex buffers.
     const g = field ? { geometry: new THREE.InstancedBufferGeometry(), data: new Float32Array(FIELD_FLOATS), buffer: null } : marksGeometry(MARKS_INIT_CAP);
-    if (field) g.geometry.setAttribute('position', placeholder());
+    if (field) g.geometry.setAttribute('position', sharedPlaceholder);
     const floor: V4 = { value: new THREE.Vector4() };
     const pull: V2 = { value: new THREE.Vector2() };
     const look = newLook();
@@ -523,16 +534,16 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   const drawMarks = (frame: Frame, item: MarksItem | FieldItem, camera: T.Camera, pullOverride?: number): T.Object3D => {
     const { count } = item;
     const s = (item.kind === 'field' ? (item.data[90] ? spatialFields : fields) : marks).next();
-    stand(s.floor, s.pull, item);
+    stand(s.floor!, s.pull!, item);
     paint(s.look, frame, item.art);
     dress(s.mesh.material, s.x, item, camera, pullOverride);
     const picture = item.tex ? pictureTexture(item.tex) : null;
-    s.tex.value = picture ? picture.texture : null;
+    s.tex!.value = picture ? picture.texture : null;
     const uniforms = s.mesh.material.uniforms;
     uniforms.uSixWay!.value = null;
     if (item.tex && picture) {
       pictureUv(item.tex, picture.size, uvValues);
-      s.texUv.value.fromArray(uvValues);
+      s.texUv!.value.fromArray(uvValues);
       const sheet = uniforms.uSheet!.value as Float32Array;
       const panel = sheetUniforms(sheet, item.tex, frame.lights, frame);
       if (panel) {
@@ -554,8 +565,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     }
     const { first } = item;
     if (count > s.cap) {
-      let cap = s.cap;
-      while (cap < count) cap *= 2;
+      const cap = growCap(s.cap, count);
       const old = s.mesh.geometry;
       const g = marksGeometry(cap);
       g.geometry.boundingSphere = big;
@@ -567,11 +577,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     }
     const n = count * MARK_FLOATS;
     s.data.set(frame.marks.subarray(first * MARK_FLOATS, first * MARK_FLOATS + n));
-    if (s.buffer) {
-      s.buffer.clearUpdateRanges();
-      s.buffer.addUpdateRange(0, n);
-      s.buffer.needsUpdate = true;
-    }
+    uploadInterleaved(s.buffer, n);
     s.mesh.geometry.instanceCount = count;
     return s.mesh;
   };
@@ -596,8 +602,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const uniforms = { uStyle: look.style, uInk: look.ink, uMesh: { value: new Float32Array(48) }, ...clipSet(x) };
     const mat = material(meshVertex('three'), meshFragment('three'), uniforms, depthTest);
     mat.polygonOffset = false;
-    return { mesh: mesh(g.geometry, mat, look, null), cap: g.cap, data: g.data, buffer: g.buffer, look, x,
-      floor: { value: new THREE.Vector4() }, pull: { value: new THREE.Vector2() }, tex: { value: null }, texUv: { value: new THREE.Vector4() } };
+    return { mesh: mesh(g.geometry, mat, look, null), cap: g.cap, data: g.data, buffer: g.buffer, look, x };
   });
   const solids = makeSolidPool('shards');
   const solidPools = new Map<string, Pool<Slot<T.InstancedBufferGeometry>>>([['shards', solids]]);
@@ -611,8 +616,9 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     }
     const s = pool.next();
     const old = s.mesh.geometry;
-    if (old.userData.meshKind !== item.geometry || old.userData.silhouette !== item.silhouette || s.cap < item.count) {
-      const g = solidGeometry(THREE, item.geometry, Math.max(s.cap, item.count), item.silhouette);
+    if (old.userData.meshKind !== item.geometry || Boolean(old.userData.silhouette) !== Boolean(item.silhouette) || s.cap < item.count) {
+      const cap = s.cap < item.count ? growCap(s.cap, item.count) : s.cap;
+      const g = solidGeometry(THREE, item.geometry, cap, item.silhouette);
       g.geometry.boundingSphere = big;
       g.geometry.userData.isVfx = true;
       s.mesh.geometry = g.geometry;
@@ -623,11 +629,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     dress(s.mesh.material, s.x, item, camera);
     meshUniforms(frame, item, s.mesh.material.uniforms.uMesh!.value);
     s.data.set(item.instances);
-    if (s.buffer) {
-      s.buffer.clearUpdateRanges();
-      s.buffer.addUpdateRange(0, item.instances.length);
-      s.buffer.needsUpdate = true;
-    }
+    uploadInterleaved(s.buffer, item.instances.length);
     s.mesh.geometry.instanceCount = item.count;
     return s.mesh;
   };
@@ -640,20 +642,17 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const x = newExtras();
     const uniforms = { uStyle: look.style, uInk: look.ink, uFloor: floor, uPull: pull, ...clipSet(x) };
     const mat = material(src.ribbonVs, src.ribbonFs, uniforms, depthTest);
-    const tex = { value: null };
-    const texUv: V4 = { value: new THREE.Vector4() };
-    return { mesh: mesh(g.geometry, mat, look, null), cap: 256, data: g.data, buffer: g.buffer, floor, pull, look, x, tex, texUv };
+    return { mesh: mesh(g.geometry, mat, look, null), cap: 256, data: g.data, buffer: g.buffer, floor, pull, look, x };
   });
 
   const drawRibbon = (frame: Frame, item: RibbonItem, camera: T.Camera): T.Object3D => {
     const { first, count } = item;
     const s = ribbons.next();
-    stand(s.floor, s.pull, null);
+    stand(s.floor!, s.pull!, null);
     paint(s.look, frame, item.art);
     dress(s.mesh.material, s.x, item, camera);
     if (count > s.cap) {
-      let cap = s.cap;
-      while (cap < count) cap *= 2;
+      const cap = growCap(s.cap, count);
       const old = s.mesh.geometry;
       const g = ribbonGeometry(cap);
       g.geometry.boundingSphere = big;
@@ -664,11 +663,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     }
     const n = count * RIBBON_FLOATS;
     s.data.set(frame.verts.subarray(first * RIBBON_FLOATS, first * RIBBON_FLOATS + n));
-    if (s.buffer) {
-      s.buffer.clearUpdateRanges();
-      s.buffer.addUpdateRange(0, n);
-      s.buffer.needsUpdate = true;
-    }
+    uploadInterleaved(s.buffer, n);
     s.mesh.geometry.setDrawRange(0, count);
     return s.mesh;
   };
@@ -694,7 +689,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     Object.assign(uniforms, clipSet(slot.x));
     if (warp) uniforms.uScene = sceneImage;
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', placeholder());
+    geometry.setAttribute('position', sharedPlaceholder);
     const mat = material(src.quadVs, fragmentShader, uniforms, depthTest && !screen);
     return { ...slot, mesh: mesh(geometry, mat, slot.look, screen ? slot.q : null) };
   };
@@ -950,12 +945,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       // Marks, fields, meshes and ribbons: one instance or one triangle of zeros, which has no size.
       const n = g.use.kind === 'field' ? FIELD_FLOATS : g.use.kind === 'mesh' ? 12 : g.use.kind === 'marks' ? MARK_FLOATS : 3 * RIBBON_FLOATS;
       s.data.fill(0, 0, n);
-      if (s.buffer) {
-        s.buffer.clearUpdateRanges();
-        s.buffer.addUpdateRange(0, n);
-        s.buffer.needsUpdate = true;
-      }
-      s.tex.value = null;
+      uploadInterleaved(s.buffer, n);
+      if (s.tex) s.tex.value = null;
       if (g.use.kind === 'marks' || g.use.kind === 'field' || g.use.kind === 'mesh') (s.mesh.geometry as T.InstancedBufferGeometry).instanceCount = 1;
       else s.mesh.geometry.setDrawRange(0, 3);
     } else {

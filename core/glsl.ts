@@ -2,8 +2,10 @@
 // a short header and in how the final colour is written, so the same effect looks the same in every host.
 import type { ClipArea } from './frame.ts';
 import { SHEET_FS } from './flipbook-glsl.ts';
+import { CONTACT_FIELD, FIELD_INPUT, SPATIAL_INPUT } from './glsl-field.ts';
 import { FIXED_TARGET } from './target.ts';
 import type { Picture, ShapeDef } from './types.ts';
+import { warpRead, warpSampling } from './warp-sampling.ts';
 export { LIGHT_VERTEX, LIGHT_FRAGMENTS } from './glsl-light.ts';
 
 export type Target = 'gl2' | 'three';
@@ -208,12 +210,8 @@ in vec3 vfxClipH;     // host x and y of this fragment, homogeneous: x / z, y / 
 /** How much of this fragment the play's clip area keeps, 0..1; exactly 1 with no clip. Call before any discard. */
 float vfxClip() {
   if (uClipB.z < 0.5) return 1.0;
-  vec2 p = vfxClipH.xy / max(vfxClipH.z, 1e-6);
   // Pixel themes: decide each art pixel whole, at its centre, so a clipped edge stays on the theme's grid.
-  if (uStyle.x > 0.5) {
-    vec2 d = (floor(gl_FragCoord.xy / uStyle.x) + 0.5) * uStyle.x - gl_FragCoord.xy;
-    p += dFdx(p) * d.x + dFdy(p) * d.y;
-  }
+  vec2 p = pixelUv(vfxClipH.xy / max(vfxClipH.z, 1e-6));
   vec2 q = p - uClipA.xy;
   vec2 e = abs(q) - uClipA.zw;
   float dist = uClipB.z > 1.5 ? length(q) - uClipA.z : length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);
@@ -227,8 +225,6 @@ float vfxClip() {
 `;
 
 // ---------------------------------------------------------------- marks (instanced sprites)
-
-import { CONTACT_FIELD, FIELD_INPUT, SPATIAL_INPUT } from './glsl-field.ts';
 
 export function fieldVertex(target: Target, depth = false, spatial = false): string {
   return marksVertex(target, depth, true, spatial);
@@ -349,7 +345,7 @@ void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
     if (outline > 0.0) rgb = mix(rgb, uInk.rgb, uStyle.x > 0.5 ? step(-outline, d) : smoothstep(-outline - aa, -outline + aa, d));
   }
   a = pixelAlpha(a * vColor.a * vfxClip());${surface ? '\n  vfxShade(rgb, a);' : ''}
-  if (a < 0.002) discard;
+  if (!(a >= 0.002) || !(dot(rgb, rgb) >= 0.0)) discard;
   ${emit(target)}
 }`;
 }
@@ -382,7 +378,7 @@ void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   if (uStyle.z > 0.0 && vAdd < 0.5) rgb = mix(rgb, uInk.rgb, smoothstep(1.0 - uStyle.z * 1.6 - aa, 1.0 - uStyle.z * 1.6 + aa, v));
   float add = vAdd;
   a = pixelAlpha(a * vColor.a * vfxClip());
-  if (a < 0.002) discard;
+  if (!(a >= 0.002) || !(dot(rgb, rgb) >= 0.0)) discard;
   // Light path: a ribbon (a bolt, a beam, a trail) burns hottest along its spine and keeps its colour on the flanks.
   ${emit(target, '0.35 + 2.4 * pow(1.0 - min(v, 1.0), 3.0)')}
 }`;
@@ -473,13 +469,11 @@ void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   float a = clamp(c.a, 0.0, 1.0) * uT.w * vfxClip();
   // Whole-screen layers stay smooth in pixel themes: a dithered screen tint is a grid of dots over the game.
   if (uC1.w > 0.0) a = pixelAlpha(a);${surface ? '\n  vfxShade(rgb, a);' : ''}
-  if (a < 0.002) discard;
+  if (!(a >= 0.002) || !(dot(rgb, rgb) >= 0.0)) discard;
   // Light path: a layer over the whole screen (no size of its own) is a grade, not a light in the scene.
   ${emit(target, 'uC1.w > 0.0 ? 1.0 : 0.0')}
 }`;
 }
-
-import { warpRead, warpSampling } from './warp-sampling.ts';
 
 /**
  * Warp: redraws the scene image shifted by warp(uv). Hosts without that image use the declared fallback.
@@ -502,7 +496,7 @@ void main() {
   vec2 st = fc / uViewport;
   vec2 off = warp(st * 2.0 - 1.0) * uT.w;
   float far = length(off);
-  if (far < 0.0002) discard;
+  if (!(far >= 0.0002)) discard;
   // Pixel themes: a bend of under half an art pixel would move only a few blocks here and there, as broken dashes.
   if (uStyle.x > 1.0 && far * uViewport.y < 0.5 * uStyle.x) discard;
   ${sampling || 'if (far > 0.25) off *= 0.25 / far;\n  '}${(FIXED_TARGET ?? target) === 'three' ? `// Render-target samples are already linear, including any HDR light.
@@ -528,7 +522,7 @@ void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}
   vec3 rgb = mix(uInk.rgb, uTint.rgb, t.r);
   float a = t.a * pixelAlpha(uTint.a * vfxClip());
   float add = 0.0;
-  if (a < 0.002) discard;
+  if (!(a >= 0.002) || !(dot(rgb, rgb) >= 0.0)) discard;
   ${emit(target, '0.0')}
 }`;
 }

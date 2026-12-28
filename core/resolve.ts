@@ -8,8 +8,10 @@ import { profileStyle } from './profile.ts';
 import { isPicture, mergeStyles, variantAt, variantNames } from './style.ts';
 import type { Style } from './style.ts';
 import { hash01 } from './rng.ts';
-import { ROLES } from './types.ts';
+import { PLAY_KEYS, PLAY_OPTION_KEYS, RESERVED_PARAM_KEYS, ROLES } from './types.ts';
 import type { EffectDef, Element, Look, PartStyle, PlayOptions, Rgb, Role, Styling, Theme, Vec3, VfxOptions, View } from './types.ts';
+
+export { PLAY_KEYS, PLAY_OPTION_KEYS, RESERVED_PARAM_KEYS };
 
 export function resolveLook(theme: Theme, element: Element | null, backdrop: 'dark' | 'light' = 'dark'): Look {
   const rgb = {} as Record<Role, Rgb>;
@@ -221,16 +223,6 @@ export function varied(def: EffectDef, seed: number, amount: number, base?: Read
   return out;
 }
 
-/** Every option a play can carry, and every option of one part. The type checker keeps both lists whole. */
-const PLAY_KEYS: Record<keyof PlayOptions, true> = {
-  depthLayout: true, x: true, y: true, z: true, rotation: true, direction: true, seed: true, text: true, target: true, element: true, offset: true,
-  hold: true, onSignal: true, onEnd: true, anchor: true, follow: true, shared: true, surface: true, surfaceNormal: true,
-  colors: true, hue: true, saturation: true, brightness: true, backdrop: true, variant: true, vary: true, theme: true, edge: true,
-  outline: true, pixel: true, fps: true, chunk: true, solid: true, font: true, scale: true, radiusPx: true, radius: true, stretch: true, delay: true,
-  intensity: true, level: true, speed: true, reverse: true, repeat: true, opacity: true, glow: true, density: true, particleSize: true, gravity: true, wind: true, spin: true,
-  volume: true, pitch: true, sounds: true, shake: true, zoom: true, hitstop: true, flash: true, flashMax: true, reduced: true, order: true,
-  light: true, mirror: true, shapes: true, blend: true, floor: true, clip: true, lift: true, jitter: true, parts: true, objects: true, params: true,
-};
 /** An event's binding also names its effect (Binding.effect): its own key, not a misspelt option. */
 const BINDING_KEYS: Readonly<Record<string, true>> = { ...PLAY_KEYS, effect: true };
 const PART_KEYS: Record<keyof PartStyle, true> = {
@@ -242,6 +234,55 @@ const OTHER_NAMES: Readonly<Record<string, string>> = {
   color: 'colors', colour: 'colors', colours: 'colors', tint: 'colors', alpha: 'opacity', angle: 'rotation', loudness: 'volume',
   hidden: 'off', visible: 'off', picture: 'sprite', image: 'sprite', shape: 'sprite', duration: 'speed', amount: 'density',
 };
+
+/**
+ * Recover misplaced effect parameters passed at the top level of play/binding/style options instead of inside `params`.
+ * Any unknown top-level key matching one of `def.params` is stripped from the top-level copy, applied as `params[key]`
+ * when its value is a finite number and `params[key]` was not already passed explicitly (explicit `params[key]` wins),
+ * and warned once per `(def.id, key)`. Never mutates the caller's object; fast path allocates nothing.
+ */
+export function recoverMisplacedParams<T extends Styling>(
+  def: EffectDef,
+  style: T,
+  warnOnce: (key: string, message: string) => void,
+  isBinding = false,
+): T {
+  if (!style || typeof style !== 'object' || !def.params || typeof def.params !== 'object') return style;
+  const known = isBinding ? BINDING_KEYS : PLAY_KEYS;
+  let copy: Record<string, unknown> | null = null;
+  let nextParams: Record<string, number> | null = null;
+  const explicitParams = style.params && typeof style.params === 'object' ? style.params : undefined;
+  for (const key of Object.keys(style)) {
+    if (Object.hasOwn(known, key) || !Object.hasOwn(def.params, key)) continue;
+    if (copy === null) copy = { ...(style as Record<string, unknown>) };
+    delete copy[key];
+    const val = (style as Record<string, unknown>)[key];
+    const hasExplicit = explicitParams !== undefined && Object.hasOwn(explicitParams, key);
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      if (hasExplicit) {
+        warnOnce(
+          `misplaced:${def.id}:${key}`,
+          `[OpenVFX] "${def.id}": "${key}" is an effect param, not a top-level play option; ignored because params.${key} was also passed. Pass { params: { ${key}: ${explicitParams[key]} } }.`,
+        );
+      } else {
+        nextParams ??= { ...(explicitParams ?? {}) };
+        nextParams[key] = val;
+        warnOnce(
+          `misplaced:${def.id}:${key}`,
+          `[OpenVFX] "${def.id}": "${key}" is an effect param, not a top-level play option; applied as params.${key}. Pass { params: { ${key}: ${val} } }.`,
+        );
+      }
+    } else {
+      warnOnce(
+        `misplaced:${def.id}:${key}`,
+        `[OpenVFX] "${def.id}": "${key}" is an effect param, not a top-level play option (expected a finite number). Pass { params: { ${key}: <number> } }.`,
+      );
+    }
+  }
+  if (!copy) return style;
+  if (nextParams) copy.params = nextParams;
+  return copy as T;
+}
 
 /** How many letters must be changed, added or dropped to turn one name into the other. */
 function edits(a: string, b: string): number {

@@ -3,18 +3,15 @@
 // input always gives the same output: no state, no clock, no Math.random (seeded choices come from hash01). Every
 // result is a complete Theme or Element, so it goes wherever a hand-written one goes: createVfx({ theme, element }),
 // Styling.theme for one play, PlayOptions.element.
+import { lerp } from './curve.ts';
 import { hash, hash01 } from './rng.ts';
-import { LIGHT_ROLES, browns, lchOf, lightOf, maxChroma, olive, parseColor, rampAt, rampOf, rgbOf, standOut } from './style.ts';
+import { LIGHT_ROLES, browns, clamp, isMark, lchOf, lightOf, maxChroma, num, olive, parseColor, rampAt, rampOf, rgbOf, standOut } from './style.ts';
 import type { Lch } from './style.ts';
-import { MARK_SHAPES, ROLES } from './types.ts';
-import { MATTER_SLOTS } from './types.ts';
+import { MATTER_SLOTS, ROLES } from './types.ts';
 import type { EffectDef, Element, MarkShape, Rgb, Role, Styling, Theme, ThemedSprite } from './types.ts';
 
 // ---------------------------------------------------------------- numbers
 
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** A number held to a range, or the fallback when it is not a finite number. */
 const held = (v: unknown, lo: number, hi: number, fallback: number): number => (num(v) ? clamp(v, lo, hi) : fallback);
 /** A number from lo to hi for a seeded r in 0..1. */
@@ -23,7 +20,6 @@ const span = (r: number, lo: number, hi: number): number => lo + (hi - lo) * r;
 const choose = <T>(list: readonly T[], r: number): T => list[Math.min(list.length - 1, Math.floor(r * list.length))] as T;
 /** Seeded numbers in 0..1: the same seed, salt and slot always give the same number. */
 const dice = (seed: number, salt: number) => (slot: number): number => hash01(seed, salt, slot);
-const isMark = (v: unknown): v is MarkShape => typeof v === 'string' && (MARK_SHAPES as readonly string[]).includes(v);
 const KINDS: readonly ThemedSprite[] = ['spark', 'mote', 'puff', 'shard', 'flare'];
 const THIN: readonly MarkShape[] = ['star', 'cross', 'ring'];
 /** A seed as the generators read it: any finite number, else 0. */
@@ -183,7 +179,7 @@ function colourName(c: Lch | null): string {
   let best = 'red';
   let near = 360;
   for (const [h, name] of HUE_NAMES) {
-    const d = Math.abs((((c[2] - h) % 360) + 540) % 360 - 180);
+    const d = Math.abs(turnOf(h, c[2]));
     if (d < near) { near = d; best = name; }
   }
   return best;
@@ -267,7 +263,7 @@ export function mixThemes(a: Theme, b: Theme, t = 0.5): Theme {
   const id = `${A.id}~${B.id}-${pct}`;
   const title = pct <= 35 ? `${A.title}, a little ${B.title}` : pct >= 65 ? `${B.title}, a little ${A.title}` : `${A.title} and ${B.title}`;
   const about = `A style ${pct}% of the way from ${A.title} to ${B.title}.`;
-  if (u === 0 || u === 1) return { ...themeOk(u === 0 ? A : B), id, title, about };
+  if (u === 0 || u === 1) return { ...(u === 0 ? A : B), id, title, about };
   const near = u < 0.5 ? A : B;
   const roles = {} as Record<Role, string>;
   const turns = turnsOf(A, B);
@@ -703,7 +699,7 @@ export function mixElements(a: Element, b: Element, t = 0.5): Element {
   const id = `${A.id}~${B.id}-${pct}`;
   const title = pct <= 35 ? `${A.title} touched with ${B.title}` : pct >= 65 ? `${B.title} touched with ${A.title}` : `${A.title} and ${B.title}`;
   const about = `An element ${pct}% of the way from ${A.title} to ${B.title}.`;
-  if (u === 0 || u === 1) return { ...elementOk(u === 0 ? A : B), id, title, about };
+  if (u === 0 || u === 1) return { ...(u === 0 ? A : B), id, title, about };
   const near = u < 0.5 ? A : B;
   const roles: Partial<Record<Role, string>> = {};
   const onLight: Partial<Record<Role, string>> = {};

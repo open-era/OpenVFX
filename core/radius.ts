@@ -1,201 +1,36 @@
-// Sizing effects by pixel radius (2D hosts) or world-unit radius (3D hosts), calculated from the effect's declared
-// `extent`, variants and size-changing parameters. Also provides `areaRadiusHint` for search answers.
+// Sizing effects by pixel radius (2D hosts) or world-unit radius (3D hosts), calculated from measured visual reach
+// and record metadata. Re-exports the pure metadata helpers from `./radius-hint.ts`.
+import { clamp01, lerp } from './curve.ts';
 import { peakAgeOf } from './describe.ts';
+import { pathComponent } from './field-paths.ts';
 import { Frame, Place } from './frame.ts';
+import type { FieldItem } from './frame.ts';
 import { MARK_FLOATS, RIBBON_FLOATS } from './glsl.ts';
 import { Builder } from './layers.ts';
 import type { Run } from './layers.ts';
+import { meshGeometry } from './mesh-geometry.ts';
+import { effectiveExtent } from './radius-hint.ts';
 import { resolveParams, view2d } from './resolve.ts';
-import type { EffectDef, Look, ParamSpec, Variant } from './types.ts';
+import type { PartMods, Style } from './style.ts';
+import type { EffectDef, Look, ParamSpec } from './types.ts';
 
-const MIN_RADIUS_SCALE = 1e-4;
-const MAX_RADIUS_SCALE = 1e4;
+export { areaRadiusHint, desiredRadius, effectiveExtent, isWholeScreenEffect, scaleForRadius } from './radius-hint.ts';
+export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord } from './radius-hint.ts';
+
+/** Optional resolved style fields that can affect an effect's drawn visual reach (e.g. variant parts, stretch, forces, text). */
+export type MeasureStyle = Partial<Pick<Style, 'parts' | 'stretch' | 'intensity' | 'gravity' | 'wind' | 'particleSize'>> & {
+  readonly text?: string;
+};
+
 const PROBE_CACHE_CAP = 64;
-const DEFAULT_AREA_EXTENT = 2.5;
-const DEFAULT_UNIT_2D = 48;
-const DEFAULT_UNIT_3D = 1;
+const FIELD_PROBE_LIMIT = 256;
 
 const isPos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-
-/** Records accepted by `effectiveExtent` and `areaRadiusHint`: live `EffectDef`, registry JSON records, or search rows. */
-export interface AreaRadiusRecord {
-  id?: string;
-  title?: string;
-  category?: string;
-  kind?: string | null;
-  placement?: string;
-  extent?: number;
-  extentMax?: number;
-  timing?: string;
-  params?: Readonly<Record<string, { default: number; min: number; max: number; about?: string }>> | readonly string[];
-  variants?: Readonly<Record<string, Variant>> | readonly (string | { name: string; style?: Record<string, unknown>; [k: string]: unknown })[];
-}
-
-export interface AreaRadiusOptions {
-  /** Override the host unit (pixels per effect unit in 2D, world units per effect unit in 3D). */
-  unit?: number;
-  /** Active variant name(s), if already chosen for the snippet. */
-  variant?: string | readonly string[];
-  /** Explicit parameter overrides, if already chosen for the snippet. */
-  params?: Readonly<Record<string, number>>;
-}
-
-export interface AreaRadiusHint {
-  /** True when the request and effect imply a sized area (spell, aura, explosion, ground patch, zone, dome, etc.). */
-  area: boolean;
-  /** Option name for the target engine: `'radiusPx'` on 2D hosts, `'radius'` on 3D hosts. */
-  option: 'radiusPx' | 'radius';
-  /** Suggested default radius in host units (pixels in 2D, world units in 3D). */
-  value: number;
-  /** Ready-to-insert option snippet, e.g. `'radiusPx: 168'` or `'radius: 3.5'`. */
-  snippet: string;
-}
-
-/**
- * Pick the active radius request from a resolved style: `radiusPx` on 2D pixel hosts (`yDown`), `radius` on 3D hosts,
- * falling back to whichever one was supplied. Returns `null` when neither was set.
- */
-export function desiredRadius(st: { readonly radiusPx: number | null; readonly radius: number | null }, yDown: boolean): number | null {
-  if (st.radiusPx !== null && st.radius !== null) return yDown ? st.radiusPx : st.radius;
-  return st.radiusPx ?? st.radius;
-}
-
-/**
- * Convert a desired host-space radius (`radiusPx` in 2D, `radius` in 3D) into a player `scale` multiplier given the
- * effect's effective extent in effect units and the player's `unit` (host units per effect unit).
- * Returns `undefined` when any input is non-positive or non-finite.
- */
-export function scaleForRadius(extent: number, desiredHostRadius: number, unit: number): number | undefined {
-  if (!isPos(extent) || !isPos(desiredHostRadius) || !isPos(unit)) return undefined;
-  const raw = desiredHostRadius / (unit * extent);
-  if (!Number.isFinite(raw) || raw <= 0) return undefined;
-  return Math.min(MAX_RADIUS_SCALE, Math.max(MIN_RADIUS_SCALE, raw));
-}
-
-// ---------------------------------------------------------------- metadata-based effective extent
-
-const PRIMARY_RADIAL = new Set(['radius', 'diameter', 'size', 'scale', 'area', 'shockwave']);
-const SECONDARY_SPATIAL = new Set(['reach', 'range', 'span', 'spread', 'length', 'height', 'width']);
-const PARTICLE_DETAIL_RE = /^(?:drop|mote|spark|flake|grain|puff|bead|glint|star|leaf|twinkle|cell|cross|node|flash|ember|chip|petal|shard|bubble|speck|dot|fleck|seed|dust|flame|lamp|sun|orb|band|ring|rim|line|trail|beam|cord|strip|edge|seam|vein|bar|tick|spike)s?(?:Size|Width|Thickness)$/i;
-const THICKNESS_ABOUT_RE = /\b(?:thickness|stroke|line width|band width|rim width|ring width)\b/i;
-
-function paramMapOf(record: AreaRadiusRecord): Readonly<Record<string, { default: number; min: number; max: number; about?: string }>> | null {
-  const p = record.params;
-  if (!p || Array.isArray(p) || typeof p !== 'object') return null;
-  return p as Readonly<Record<string, { default: number; min: number; max: number; about?: string }>>;
-}
-
-function variantStyleOf(record: AreaRadiusRecord, name: string): { scale?: number; params?: Record<string, number> } | undefined {
-  const v = record.variants;
-  if (!v) return undefined;
-  if (Array.isArray(v)) {
-    const hit = v.find((item): item is { name: string; style?: Record<string, unknown>; scale?: unknown; params?: unknown } =>
-      typeof item === 'object' && item !== null && item.name === name);
-    if (!hit) return undefined;
-    const src = (hit.style && typeof hit.style === 'object' ? hit.style : hit) as { scale?: unknown; params?: unknown };
-    return {
-      scale: isPos(src.scale) ? src.scale : undefined,
-      params: src.params && typeof src.params === 'object' ? (src.params as Record<string, number>) : undefined,
-    };
-  }
-  const map = v as Readonly<Record<string, Variant>>;
-  if (!Object.hasOwn(map, name)) return undefined;
-  const entry = map[name];
-  if (!entry) return undefined;
-  return { scale: isPos(entry.scale) ? entry.scale : undefined, params: entry.params };
-}
-
-function isPrimaryRadialParam(name: string): boolean {
-  if (PRIMARY_RADIAL.has(name)) return true;
-  return /(?:Radius|Diameter)$/.test(name) && !PARTICLE_DETAIL_RE.test(name);
-}
-
-function isSecondarySpatialParam(name: string, about: string | undefined, hasRadial: boolean): boolean {
-  if (PARTICLE_DETAIL_RE.test(name)) return false;
-  if (hasRadial && (name === 'width' || name === 'thickness' || (about && THICKNESS_ABOUT_RE.test(about)))) return false;
-  if (SECONDARY_SPATIAL.has(name)) return true;
-  return /(?:Reach|Range|Span|Spread|Length|Height|Width|Rise)$/.test(name);
-}
-
-/**
- * Pure metadata calculation of an effect's natural half-size in effect units from `extent`, `extentMax`,
- * size-changing parameters and (optionally) named variants. Works on both `EffectDef` and plain registry JSON records.
- */
-export function effectiveExtent(
-  record: AreaRadiusRecord | null | undefined,
-  options?: { params?: Readonly<Record<string, number>>; variant?: string | readonly string[]; includeVariantScale?: boolean },
-): number | undefined {
-  if (!record || !isPos(record.extent)) return undefined;
-  const base = record.extent;
-  const specMap = paramMapOf(record);
-
-  let variantScale = 1;
-  const mergedParams: Record<string, number> = {};
-  if (options?.variant) {
-    const names = typeof options.variant === 'string' ? [options.variant] : options.variant;
-    for (const name of names) {
-      const vs = variantStyleOf(record, name);
-      if (!vs) continue;
-      if (isPos(vs.scale)) variantScale *= vs.scale;
-      if (vs.params) {
-        for (const [k, val] of Object.entries(vs.params)) {
-          if (typeof val === 'number' && Number.isFinite(val)) mergedParams[k] = val;
-        }
-      }
-    }
-  }
-  if (options?.params) {
-    for (const [k, val] of Object.entries(options.params)) {
-      if (typeof val === 'number' && Number.isFinite(val)) mergedParams[k] = val;
-    }
-  }
-
-  let factor = 1;
-  if (specMap && Object.keys(mergedParams).length > 0) {
-    const allNames = Object.keys(specMap);
-    const hasRadial = allNames.some(isPrimaryRadialParam);
-    let primaryFactor = 1;
-    let primaryUsed = false;
-    let secondaryMax = 0;
-    let secondaryUsed = false;
-
-    for (const [name, raw] of Object.entries(mergedParams)) {
-      if (!Object.hasOwn(specMap, name)) continue;
-      const spec = specMap[name];
-      if (!spec || !isPos(spec.default)) continue;
-      const clamped = Math.min(spec.max, Math.max(spec.min, raw));
-      if (Math.abs(clamped - spec.default) <= 1e-6) continue;
-      const ratio = clamped / spec.default;
-      if (!isPos(ratio)) continue;
-      if (isPrimaryRadialParam(name)) {
-        // Overall radial parameters (e.g. radius + shockwave on explosion.blast) compound cleanly.
-        primaryFactor *= ratio;
-        primaryUsed = true;
-      } else if (isSecondarySpatialParam(name, spec.about, hasRadial)) {
-        // Orthogonal spatial axes (width/height/length) govern the bounding half-size via the largest changed ratio.
-        if (!secondaryUsed || ratio > secondaryMax) secondaryMax = ratio;
-        secondaryUsed = true;
-      }
-    }
-
-    if (primaryUsed) factor = primaryFactor;
-    else if (secondaryUsed && secondaryMax > 0) factor = secondaryMax;
-
-    if (isPos(record.extentMax) && record.extentMax > base && factor > 1) {
-      const maxFactor = (record.extentMax / base) * 1.08;
-      if (factor > maxFactor) factor = maxFactor;
-    }
-  }
-
-  const out = base * factor * (options?.includeVariantScale ? variantScale : 1);
-  return isPos(out) ? out : base;
-}
 
 // ---------------------------------------------------------------- cached frame-probe measurement for live plays
 
 interface ExtentCache {
-  base: number;
-  byParams: Map<string, number>;
+  byKey: Map<string, number>;
 }
 const extentCache = new WeakMap<EffectDef, ExtentCache>();
 
@@ -212,26 +47,187 @@ function paramsDiffKey(def: EffectDef, params: Readonly<Record<string, number>>)
   return key;
 }
 
-function fieldReach(data: Float32Array, cx: number, cy: number): number {
-  const ox = data[8] ?? 0;
-  const oy = data[9] ?? 0;
-  const w = data[10] ?? 0;
-  const h = data[11] ?? 0;
-  const shape = data[12] ?? 0;
-  const originR = shape === 4 || shape === 8 ? 0.5 * Math.hypot(w, h) : shape === 5 ? Math.hypot(w, h) : Math.max(Math.abs(w), Math.abs(h));
-  const lifeMax = Math.max(0, data[17] ?? 0);
-  const speedMax = Math.max(Math.abs(data[18] ?? 0), Math.abs(data[19] ?? 0));
-  const drag = Math.max(0, data[23] ?? 0);
-  const ax = data[24] ?? 0;
-  const ay = data[25] ?? 0;
-  const sizeMax = Math.max(Math.abs(data[36] ?? 0), Math.abs(data[37] ?? 0));
-  const travel = drag > 1e-4 ? (1 - Math.exp(-drag * lifeMax)) / drag : lifeMax;
-  const accel = drag > 1e-4 ? (lifeMax - travel) / drag : 0.5 * lifeMax * lifeMax;
-  const dist = speedMax * travel + Math.hypot(ax, ay) * accel;
-  return Math.max(Math.abs(ox - cx), Math.abs(oy - cy)) + originR + dist + sizeMax;
+function styleDiffKey(style: MeasureStyle | undefined): string {
+  if (!style) return '';
+  let key = '';
+  const r = (n: number): number => Math.round(n * 1e3) / 1e3;
+  if (style.intensity !== undefined && Math.abs(style.intensity - 1) > 1e-4) key += `i=${r(style.intensity)};`;
+  if (style.gravity !== undefined && Math.abs(style.gravity - 1) > 1e-4) key += `g=${r(style.gravity)};`;
+  if (style.wind !== undefined && Math.abs(style.wind) > 1e-4) key += `w=${r(style.wind)};`;
+  if (style.particleSize !== undefined && Math.abs(style.particleSize - 1) > 1e-4) key += `ps=${r(style.particleSize)};`;
+  if (style.stretch && (Math.abs(style.stretch[0] - 1) > 1e-4 || Math.abs(style.stretch[1] - 1) > 1e-4)) {
+    key += `st=${r(style.stretch[0])},${r(style.stretch[1])};`;
+  }
+  if (typeof style.text === 'string' && style.text.length > 0) {
+    key += `txt=${style.text.slice(0, 32)};`;
+  }
+  if (style.parts) {
+    for (const name of Object.keys(style.parts).sort()) {
+      const p: PartMods | undefined = style.parts[name];
+      if (!p) continue;
+      if (p.off || Math.abs(p.size - 1) > 1e-4 || Math.abs(p.sx - 1) > 1e-4 || Math.abs(p.sy - 1) > 1e-4 || Math.abs(p.dx) > 1e-4 || Math.abs(p.dy) > 1e-4) {
+        key += `p.${name}=${p.off ? 1 : 0},${r(p.size)},${r(p.sx)},${r(p.sy)},${r(p.dx)},${r(p.dy)};`;
+      }
+    }
+  }
+  return key;
 }
 
-function frameReach(frame: Frame, cx: number, cy: number): number {
+function fieldRand(seed: number, lane: number): number {
+  let h = seed + Math.imul(lane, 2654435761);
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 8) / 16777216;
+}
+
+/** Sample actual visible particle positions of a GPU field at the current frame's age (mirrors render/canvas2d/field.ts). */
+function fieldReach(item: FieldItem, cx: number, cy: number): number {
+  const v = item.data;
+  const ox = v[56] ?? 0, oy = v[57] ?? 0, s = v[59] ?? 1;
+  const bxx = v[60] ?? 1, bxy = v[61] ?? 0, byx = v[64] ?? 0, byy = v[65] ?? 1, bnx = v[68] ?? 0, bny = v[69] ?? 0;
+  const period = v[2] ?? 0, turns = v[6] ?? 0, shape = v[12] ?? 0, drag = v[23] ?? 0;
+  const rootSeed = (v[4] ?? 0) | ((v[5] ?? 0) << 16);
+  const count = Math.min(FIELD_PROBE_LIMIT, item.count);
+  const path = item.path;
+  let reach = 0;
+
+  for (let i = 0; i < count; i += 1) {
+    let seed = rootSeed ^ Math.imul(i, 747796405);
+    const phase = Math.fround((v[3] ?? 0) * fieldRand(seed, 0));
+    let cycle = 0;
+    if (period > 0) {
+      cycle = Math.floor(((v[1] ?? 0) - phase) / period);
+      if (cycle < 0 && (!turns || v[81])) continue;
+    } else if (phase > (v[1] ?? 0)) continue;
+    const age = (v[0] ?? 0) - (phase + cycle * period);
+    if (turns) cycle = ((cycle % turns) + turns) % turns;
+    seed ^= Math.imul(cycle, 2891336453);
+    const life = Math.min(period || Infinity, lerp(v[16] ?? 0, v[17] ?? 0, fieldRand(seed, 1)));
+    if (age < 0 || age >= life || !(life > 0)) continue;
+    const u = age / life;
+    const u16 = u * 16;
+    const cell = Math.min(15, Math.floor(u16));
+    const cellFrac = u16 - cell;
+    const cellBase = 92 + cell * 8;
+    const fade = lerp(v[cellBase + 3] ?? 0, v[cellBase + 11] ?? 0, cellFrac) * (v[52] ?? 1);
+    let alpha = fade * (v[48] ?? 1);
+    let radius = lerp(v[36] ?? 0, v[37] ?? 0, fieldRand(seed, 8));
+    radius *= lerp(v[cellBase + 4] ?? 0, v[cellBase + 12] ?? 0, cellFrac) * (v[53] ?? 1) * (1 + ((v[51] ?? 1) - 1) * clamp01((0.8 - radius) * 2));
+    if ((v[50] ?? 0) > 0 && fade > 0.003 && fade < 1) {
+      const weight = fade ** (v[50] ?? 0);
+      radius *= Math.sqrt(weight);
+      alpha /= weight;
+    }
+    if (!(alpha > 0.004)) continue;
+
+    const a = fieldRand(seed, 2), b = fieldRand(seed, 3);
+    let x0 = v[8] ?? 0, y0 = v[9] ?? 0, bearing = fieldRand(seed, 4) * 2 * Math.PI;
+    if (shape >= 1 && shape <= 3) {
+      bearing = lerp(v[13] ?? 0, v[14] ?? 0, a);
+      const r0 = (v[10] ?? 0) * (shape === 1 ? Math.sqrt(b) : 1);
+      x0 += r0 * Math.cos(bearing); y0 += r0 * Math.sin(bearing);
+    } else if (shape === 4) {
+      x0 += (a - 0.5) * (v[10] ?? 0); y0 += (b - 0.5) * (v[11] ?? 0);
+    } else if (shape === 5) {
+      x0 += a * (v[10] ?? 0); y0 += a * (v[11] ?? 0);
+    }
+    const theta = (v[20] ?? 0) + bearing * (v[22] ?? 0) + (fieldRand(seed, 5) - 0.5) * (v[21] ?? 0);
+    const speed = lerp(v[18] ?? 0, v[19] ?? 0, fieldRand(seed, 6));
+    let vx = speed * Math.cos(theta), vy = speed * Math.sin(theta);
+    let z = (v[26] ?? 0) * (fieldRand(seed, 12) - 0.5), vz = 0;
+    let startZ = z;
+    if (v[90]) {
+      const tilt = v[84] ?? 0, ct = Math.cos(tilt), st = Math.sin(tilt);
+      z += v[82] ?? 0; vx *= ct; vy *= ct; vz = speed * st;
+      if (shape === 6) {
+        const h = 2 * a - 1, r = Math.sqrt(Math.max(0, 1 - h * h)), r0 = (v[10] ?? 0) * Math.cbrt(b);
+        x0 += r0 * r * Math.cos(bearing); y0 += r0 * r * Math.sin(bearing); z += r0 * h;
+        if (v[22] && !v[89]) { vx = speed * r * Math.cos(theta); vy = speed * r * Math.sin(theta); vz = speed * h; }
+      } else if (shape === 7) {
+        const angle = v[22] ? Math.PI / 2 : (v[20] ?? 0), c = Math.cos(angle), sn = Math.sin(angle);
+        const r = (v[10] ?? 0) * Math.sqrt(a), along = (v[11] ?? 0) * ct - st * Math.sin(bearing) * r;
+        const rx = c * along - sn * Math.cos(bearing) * r, ry = sn * along + c * Math.cos(bearing) * r;
+        const rz = st * (v[11] ?? 0) + ct * Math.sin(bearing) * r, q = Math.cbrt(b), len = Math.hypot(rx, ry, rz);
+        x0 += q * rx; y0 += q * ry; z += q * rz;
+        vx = speed * (len ? rx / len : c * ct); vy = speed * (len ? ry / len : sn * ct); vz = speed * (len ? rz / len : st);
+      } else if (shape === 8) {
+        x0 += (a - 0.5) * (v[10] ?? 0); y0 += (b - 0.5) * (v[11] ?? 0); z += (fieldRand(seed, 14) - 0.5) * (v[83] ?? 0);
+      }
+      startZ = z;
+      const dragZ = v[86] ?? 0, dampZ = dragZ * age > 0.001, decayZ = dampZ ? Math.exp(-dragZ * age) : 1;
+      const dz = dampZ ? (1 - decayZ) / dragZ : age, gz = dampZ ? (age - dz) / dragZ : age * age / 2;
+      z += vz * dz + (v[85] ?? 0) * gz;
+    }
+    const lift = v[22] ? bearing : theta;
+    const ax = (v[24] ?? 0) + (v[15] ?? 0) * Math.cos(lift), ay = (v[25] ?? 0) + (v[15] ?? 0) * Math.sin(lift);
+    const damp = drag * age > 0.001, decay = damp ? Math.exp(-drag * age) : 1;
+    const d = damp ? (1 - decay) / drag : age, g = damp ? (age - d) / drag : age * age / 2;
+    const dx = vx * d + ax * g, dy = vy * d + ay * g;
+    let driftX = 0, driftY = 0;
+    if (v[28]) {
+      for (let j = 0; j < 3; j += 1) {
+        const q = (j + 0.5) / 3;
+        const px = (x0 + dx * q + driftX) * (v[29] ?? 0), py = (y0 + dy * q + driftY) * (v[29] ?? 0);
+        const t = (phase + cycle * period + q * age) * (v[30] ?? 0);
+        const l = 0.52 * Math.cos(px + 0.7 * py + t), m = 0.33 * Math.cos(1.6 * py - 0.4 * px - 1.3 * t);
+        const n = 0.12 * Math.cos(2.3 * px - 1.8 * py + 0.6 * t);
+        driftX += v[28] * (0.7 * l + 1.6 * m - 1.8 * n) * age / 3;
+        driftY += v[28] * (-l + 0.4 * m - 2.3 * n) * age / 3;
+      }
+    }
+    let x = x0 + dx + driftX, y = y0 + dy + driftY;
+    if (path) {
+      const { samples, particles, takes, bytes } = path;
+      const root = rootSeed >>> 0, row = (root % takes) * particles + i % particles;
+      const phi = 2 * Math.PI * fieldRand(root, 17) + Math.floor(i / particles) * 2.39996323;
+      const c = Math.cos(phi), sn = Math.sin(phi), sign = root & 256 ? -1 : 1;
+      const offset = (fieldRand(seed, 15) - 0.5) * 0.16, f = (u + u * (1 - u) * offset) * (samples - 1);
+      const col = Math.min(Math.floor(f), samples - 2), ix = (row * samples + col) * 4;
+      const fc = f - col;
+      const ps = v[88] ?? 1;
+      const pt0 = lerp(pathComponent(bytes, ix, 0), pathComponent(bytes, ix + 4, 0), fc) * ps;
+      const pt1 = lerp(pathComponent(bytes, ix, 1), pathComponent(bytes, ix + 4, 1), fc) * ps;
+      const pt2 = lerp(pathComponent(bytes, ix, 2), pathComponent(bytes, ix + 4, 2), fc) * ps;
+      const bias = (v[75] ?? 0) + (1 - (v[79] ?? 1)) * 4;
+      x = x0 + c * sign * pt0 - sn * pt2 + (v[71] ?? 0) * g + driftX;
+      y = y0 + pt1 + bias * g + driftY;
+      z = startZ + sn * sign * pt0 + c * pt2;
+    } else if ((v[90] ?? 0) >= 2) {
+      // Baked path asset was not attached to the probe Run; clamp displacement to the path's own pathScale
+      // instead of letting fallback gravity integrate unboundedly past the baked path volume.
+      const ps = Math.abs(v[88] ?? 1);
+      const dist = Math.hypot(dx + driftX, dy + driftY);
+      if (dist > ps && dist > 1e-4) {
+        const k = ps / dist;
+        x = x0 + (dx + driftX) * k;
+        y = y0 + (dy + driftY) * k;
+      }
+    }
+    if (v[87]) {
+      const t = (phase + cycle * period + age * 0.5) * (v[30] ?? 0);
+      z += age * v[87] * Math.cos((0.9 * x - 1.2 * y) * (v[29] ?? 0) + t);
+    }
+    const orbit = lerp(v[32] ?? 0, v[33] ?? 0, fieldRand(seed, 7));
+    if (orbit) {
+      const c = Math.cos(orbit * age), sn = Math.sin(orbit * age);
+      const nx = c * x - sn * y, ny = sn * x + c * y;
+      x = nx; y = ny;
+    }
+    const pullAmt = lerp(v[cellBase + 5] ?? 0, v[cellBase + 13] ?? 0, cellFrac);
+    x = lerp(x, v[34] ?? 0, pullAmt); y = lerp(y, v[35] ?? 0, pullAmt);
+    if (v[31] && y0 >= (v[27] ?? 0) && y < (v[27] ?? 0)) y = v[27] ?? 0;
+
+    const wx = ox + s * (bxx * x + byx * y + bnx * z);
+    const wy = oy + s * (bxy * x + byy * y + bny * z);
+    const rx = Math.abs(wx - cx);
+    const ry = Math.abs(wy - cy);
+    if (rx > reach) reach = rx;
+    if (ry > reach) reach = ry;
+  }
+  return reach;
+}
+
+function frameReach(frame: Frame, cx: number, cy: number, sx = 1, sy = 1): number {
   let reach = 0;
   const m = frame.marks;
   for (let i = 0; i < frame.markCount; i += 1) {
@@ -240,8 +236,8 @@ function frameReach(frame: Frame, cx: number, cy: number): number {
     if (!(a > 0.004)) continue;
     const rx = Math.abs(m[o + 4] ?? 0) + Math.abs(m[o + 8] ?? 0);
     const ry = Math.abs(m[o + 5] ?? 0) + Math.abs(m[o + 9] ?? 0);
-    const dx = Math.abs((m[o] ?? 0) - cx) + rx;
-    const dy = Math.abs((m[o + 1] ?? 0) - cy) + ry;
+    const dx = (Math.abs((m[o] ?? 0) - cx) + rx) * sx;
+    const dy = (Math.abs((m[o + 1] ?? 0) - cy) + ry) * sy;
     if (dx > reach) reach = dx;
     if (dy > reach) reach = dy;
   }
@@ -249,15 +245,15 @@ function frameReach(frame: Frame, cx: number, cy: number): number {
   for (let i = 0; i < frame.vertCount; i += 1) {
     const o = i * RIBBON_FLOATS;
     if (!((v[o + 11] ?? 0) > 0.004)) continue;
-    const dx = Math.abs((v[o] ?? 0) - cx);
-    const dy = Math.abs((v[o + 1] ?? 0) - cy);
+    const dx = Math.abs((v[o] ?? 0) - cx) * sx;
+    const dy = Math.abs((v[o + 1] ?? 0) - cy) * sy;
     if (dx > reach) reach = dx;
     if (dy > reach) reach = dy;
   }
   const quad = (pos: readonly [number, number, number], u: readonly [number, number, number], vv: readonly [number, number, number], alpha: number): void => {
     if (!(alpha > 0.004)) return;
-    const dx = Math.abs(pos[0] - cx) + Math.abs(u[0]) + Math.abs(vv[0]);
-    const dy = Math.abs(pos[1] - cy) + Math.abs(u[1]) + Math.abs(vv[1]);
+    const dx = (Math.abs(pos[0] - cx) + Math.abs(u[0]) + Math.abs(vv[0])) * sx;
+    const dy = (Math.abs(pos[1] - cy) + Math.abs(u[1]) + Math.abs(vv[1])) * sy;
     if (dx > reach) reach = dx;
     if (dy > reach) reach = dy;
   };
@@ -269,33 +265,57 @@ function frameReach(frame: Frame, cx: number, cy: number): number {
     } else if (item.kind === 'volume') {
       if (!item.fallback.screen) quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3]);
     } else if (item.kind === 'field') {
-      const r = fieldReach(item.data, cx, cy);
-      if (r > reach) reach = r;
+      if (item.count > 0) {
+        const r = fieldReach(item, cx, cy) * Math.max(sx, sy);
+        if (r > reach) reach = r;
+      }
     } else if (item.kind === 'mesh') {
-      if (item.fallback && !item.fallback.screen) quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3]);
-      const inst = item.instances;
-      for (let j = 0; j < inst.length; j += 12) {
-        const px = inst[j + 3] ?? 0;
-        const py = inst[j + 7] ?? 0;
-        const r = Math.max(
-          Math.hypot(inst[j] ?? 0, inst[j + 4] ?? 0, inst[j + 8] ?? 0),
-          Math.hypot(inst[j + 1] ?? 0, inst[j + 5] ?? 0, inst[j + 9] ?? 0),
-        );
-        const dx = Math.abs(px - cx) + r;
-        const dy = Math.abs(py - cy) + r;
-        if (dx > reach) reach = dx;
-        if (dy > reach) reach = dy;
+      if (item.silhouette && item.fallback) {
+        if (!item.fallback.screen) quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3]);
+      } else if (item.count > 0 && item.alpha > 0.004 && item.erode < 0.99) {
+        const g = meshGeometry(item.geometry, false);
+        const inst = item.instances;
+        for (let j = 0; j < inst.length; j += 12) {
+          const a0 = inst[j] ?? 0, a1 = inst[j + 1] ?? 0, a3 = inst[j + 3] ?? 0;
+          const a4 = inst[j + 4] ?? 0, a5 = inst[j + 5] ?? 0, a7 = inst[j + 7] ?? 0;
+          const a8 = inst[j + 8] ?? 0, a9 = inst[j + 9] ?? 0;
+          for (let k = 0; k < g.length; k += 6) {
+            const gx = g[k] ?? 0, gy = g[k + 1] ?? 0, gz = g[k + 2] ?? 0;
+            const dx = Math.abs(a3 + a0 * gx + a4 * gy + a8 * gz - cx) * sx;
+            const dy = Math.abs(a7 + a1 * gx + a5 * gy + a9 * gz - cy) * sy;
+            if (dx > reach) reach = dx;
+            if (dy > reach) reach = dy;
+          }
+        }
       }
     }
   }
   return reach;
 }
 
-function probeReach(def: EffectDef, params: Readonly<Record<string, number>>, look: Look): number {
-  const probeLook: Look = look.floor ? { ...look, floor: undefined } : look;
+function probeReachOnce(
+  def: EffectDef,
+  params: Readonly<Record<string, number>>,
+  look: Look,
+  seed: number,
+  style?: MeasureStyle,
+): number {
+  const probeLook: Look = (look.floor || style?.gravity !== undefined || style?.wind !== undefined)
+    ? {
+        ...look,
+        floor: undefined,
+        gravity: style?.gravity !== undefined ? look.gravity * style.gravity : look.gravity,
+        wind: style?.wind !== undefined ? style.wind : look.wind,
+      }
+    : look;
+  const intensity = style?.intensity !== undefined && Number.isFinite(style.intensity) ? style.intensity : 1;
   const builder = new Builder({
-    def, look: probeLook, params, intensity: 1, text: '', seed: 1, density: 1, reduced: false,
+    def, look: probeLook, params, intensity,
+    text: typeof style?.text === 'string' ? style.text : '',
+    seed, density: 1, reduced: false,
     inputs: new Map(), aim: { target: null },
+    parts: style?.parts ?? null,
+    particleSize: style?.particleSize ?? 1,
   });
   try {
     def.build(builder);
@@ -304,10 +324,11 @@ function probeReach(def: EffectDef, params: Readonly<Record<string, number>>, lo
   }
   const hasSim = builder.layers.some((l) => l.mem !== undefined);
   const dur = isPos(def.duration) ? def.duration : 1;
-  const maxAge = hasSim ? Math.min(dur, 1.0) : dur;
+  const maxAge = hasSim ? Math.min(dur, 1.8) : dur;
   const peak = Math.min(maxAge, Math.max(0.01, peakAgeOf(def)));
-  const rawSamples = [maxAge * 0.05, maxAge * 0.18, peak, maxAge * 0.42, maxAge * 0.68, maxAge * 0.9];
-  const samples = [...new Set(rawSamples.map((t) => Math.min(maxAge * 0.99, Math.max(0.005, t))))].sort((a, b) => a - b);
+  const rawSamples: number[] = [0.02, 0.05, peak];
+  for (let i = 1; i <= 16; i += 1) rawSamples.push((i / 16) * maxAge);
+  const samples = [...new Set(rawSamples.map((t) => Math.min(maxAge * 0.995, Math.max(0.005, t))))].sort((a, b) => a - b);
 
   const frame = new Frame();
   const view = view2d(false, 1);
@@ -320,8 +341,8 @@ function probeReach(def: EffectDef, params: Readonly<Record<string, number>>, lo
   const run: Run = {
     def,
     look: probeLook,
-    seed: 1,
-    intensity: 1,
+    seed,
+    intensity,
     inputs: new Map(),
     target: null,
     age: 0,
@@ -361,6 +382,8 @@ function probeReach(def: EffectDef, params: Readonly<Record<string, number>>, lo
     flashOn: () => false,
   };
 
+  const sx = Math.abs(style?.stretch?.[0] ?? 1);
+  const sy = Math.abs(style?.stretch?.[1] ?? 1);
   let maxReach = 0;
   const o: [number, number, number] = [0, 0, 0];
   for (const t of samples) {
@@ -378,162 +401,53 @@ function probeReach(def: EffectDef, params: Readonly<Record<string, number>>, lo
         // Ignore a single broken layer while probing extent.
       }
     }
-    const r = frameReach(frame, cx, cy);
+    const r = frameReach(frame, cx, cy, sx, sy);
     if (r > maxReach) maxReach = r;
   }
   return maxReach;
 }
 
+function probeReach(
+  def: EffectDef,
+  params: Readonly<Record<string, number>>,
+  look: Look,
+  style?: MeasureStyle,
+): number {
+  const a = probeReachOnce(def, params, look, 1, style);
+  if (!(a > 1e-4)) return 0;
+  const b = probeReachOnce(def, params, look, 3, style);
+  return b > 1e-4 ? (a + b) * 0.5 : a;
+}
+
 /**
- * Effective half-size of `def` in effect units under resolved `params`.
- * - At default parameters, returns `def.extent` directly with zero probing.
- * - When parameters differ from defaults (from explicit `params`, a `variant` or `vary`), measures the exact reach
- *   ratio `reach(params) / reach(defaults)` once (cached per effect + param diff) and multiplies `def.extent`, falling
- *   back to metadata-based `effectiveExtent` if probing yields zero.
+ * Effective half-size of `def` in effect units under resolved `params` (and optional resolved `style` modifiers),
+ * measured directly from the effect's peak drawn visual reach so requested `radiusPx` (2D) or `radius` (3D) matches
+ * the actual drawn size accurately. Cached per `(EffectDef, theme, param-diff, style-diff)`.
+ * Falls back to metadata `effectiveExtent` if probing yields zero.
  */
-export function measureExtent(def: EffectDef, params: Readonly<Record<string, number>>, look: Look): number {
+export function measureExtent(
+  def: EffectDef,
+  params: Readonly<Record<string, number>>,
+  look: Look,
+  style?: MeasureStyle,
+): number {
   const hasExtent = isPos(def.extent);
   const diffKey = paramsDiffKey(def, params);
-  if (hasExtent && diffKey === '') return def.extent;
+  const stKey = styleDiffKey(style);
+  const cacheKey = `${look.theme.id}|${diffKey}|${stKey}`;
 
   let entry = extentCache.get(def);
   if (!entry) {
-    entry = { base: probeReach(def, resolveParams(def), look), byParams: new Map() };
+    entry = { byKey: new Map() };
     extentCache.set(def, entry);
   }
-  let measured = diffKey === '' ? entry.base : entry.byParams.get(diffKey);
+  let measured = entry.byKey.get(cacheKey);
   if (measured === undefined) {
-    measured = probeReach(def, params, look);
-    if (entry.byParams.size >= PROBE_CACHE_CAP) entry.byParams.clear();
-    entry.byParams.set(diffKey, measured);
+    measured = probeReach(def, diffKey === '' ? resolveParams(def) : params, look, stKey ? style : undefined);
+    if (entry.byKey.size >= PROBE_CACHE_CAP) entry.byKey.clear();
+    entry.byKey.set(cacheKey, measured);
   }
 
-  if (hasExtent && entry.base > 1e-4 && measured > 1e-4) {
-    let ratio = measured / entry.base;
-    if (Number.isFinite(ratio) && ratio > 0) {
-      // Ignore tiny <4% particle-count RNG jitter when metadata says no spatial parameter changed.
-      const meta = effectiveExtent(def, { params });
-      if (Math.abs(ratio - 1) < 0.04 && meta !== undefined && Math.abs(meta - def.extent) < 1e-6) ratio = 1;
-      ratio = Math.min(20, Math.max(0.05, ratio));
-      return def.extent * ratio;
-    }
-  }
-  if (!hasExtent && measured > 1e-4) return measured;
+  if (measured > 1e-4) return measured;
   return effectiveExtent(def, { params }) ?? (hasExtent ? def.extent : 0);
-}
-
-// ---------------------------------------------------------------- search answer helper
-
-const SCREEN_WIDE_CATEGORIES = new Set(['screen', 'transition', 'weather', 'ui', 'text']);
-const SCREEN_WIDE_KINDS = new Set(['transition', 'wash', 'sky', 'jolt', 'hud', 'glyph', 'shimmer']);
-const AREA_CATEGORIES = new Set(['explosion', 'aura', 'shield']);
-const AREA_KINDS = new Set(['rings', 'rim', 'vortex', 'creep', 'growth']);
-const NON_AREA_CATEGORIES = new Set([
-  'pickup', 'reward', 'slash', 'projectile', 'muzzle', 'beam', 'dash', 'jump', 'footstep', 'trail', 'ui', 'text',
-  'screen', 'transition', 'weather',
-]);
-
-// Words in a search query that explicitly imply a sized area (spell, aura, explosion, ground patch, zone, dome, etc.).
-const STRONG_AREA_WORDS = new Set([
-  'aoe', 'area', 'radius', 'explosion', 'explode', 'exploding', 'blast', 'detonation', 'detonate', 'nova', 'supernova',
-  'shockwave', 'aura', 'spell', 'patch', 'zone', 'field', 'puddle', 'pool', 'spill', 'dome', 'barrier', 'ward',
-  'circle', 'crater', 'vortex', 'whirlpool', 'sanctuary', 'consecrate', 'hazard', 'napalm', 'wildfire', 'territory',
-  'mire', 'swamp', 'bomb', 'grenade', 'mine', 'ground', 'floor', 'cloud', 'ring', 'rings', 'bubble', 'shield',
-  'portal', 'summon', 'ripple', 'blizzard', 'meteor', 'scorch', 'burning', 'rune',
-]);
-const NON_AREA_SUBJECTS = new Set([
-  'coin', 'gem', 'loot', 'pickup', 'slash', 'sword', 'blade', 'arrow', 'bullet', 'shot', 'missile', 'beam', 'laser',
-  'ray', 'muzzle', 'footstep', 'step', 'dash', 'jump', 'trail', 'spark', 'sparks', 'text', 'damage', 'number', 'label',
-  'button', 'click', 'cursor', 'hover', 'dart', 'bolt', 'spear',
-]);
-const AREA_ID_WORDS = new Set([
-  'ground', 'patch', 'pool', 'puddle', 'cloud', 'aura', 'ring', 'rings', 'circle', 'nova', 'blast', 'dome', 'zone',
-  'field', 'crater', 'vortex', 'shield', 'bubble', 'shockwave', 'ripple', 'sanctuary', 'ward', 'spill', 'mire',
-]);
-const CJK_AREA_RE = /范围|区域|爆炸|光环|护盾|结界|法阵|新星|冲击波|地面|火海|毒雾|毒池|水洼|漩涡|传送门|灼烧|焦土/;
-
-function isThreeEngine(engine: string | undefined): boolean {
-  if (!engine) return false;
-  const low = engine.toLowerCase();
-  return low === 'three' || low === '3d' || low === 'opengames3d';
-}
-
-function queryTokens(query: string): string[] {
-  return query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-}
-
-function explicitQueryRadius(query: string, three: boolean): number | undefined {
-  const unitRe = three
-    ? /\b(\d+(?:\.\d+)?)\s*(?:m|meters?|metres?|units?)\b/i
-    : /\b(\d+(?:\.\d+)?)\s*(?:px|pixels?)\b/i;
-  const m = unitRe.exec(query);
-  if (m && m[1]) {
-    const n = Number(m[1]);
-    if (isPos(n)) return three ? Number(n.toFixed(2)) : Math.round(n);
-  }
-  const rad = /\bradius\s*(?:of\s*)?(\d+(?:\.\d+)?)(?!\s*(?:s|ms|fps|deg|%|[a-z]))/i.exec(query);
-  if (rad && rad[1]) {
-    const n = Number(rad[1]);
-    if (isPos(n)) return three ? Number(n.toFixed(2)) : Math.round(n);
-  }
-  return undefined;
-}
-
-/**
- * Determine whether a search query + matched effect imply a sized area (spell, aura, explosion, ground patch, dome,
- * pool, zone, ring, etc.) and return the clean default `radiusPx` (2D hosts) or `radius` (3D hosts) to show in search
- * answers. Returns `null` for non-area and screen-wide effects.
- */
-export function areaRadiusHint(
-  query: string,
-  record: AreaRadiusRecord | null | undefined,
-  engine?: string,
-  options?: AreaRadiusOptions,
-): AreaRadiusHint | null {
-  const cat = record?.category?.toLowerCase() ?? (record?.id?.split('.')[0]?.toLowerCase() ?? '');
-  const kind = record?.kind?.toLowerCase() ?? '';
-  if (SCREEN_WIDE_CATEGORIES.has(cat) || SCREEN_WIDE_KINDS.has(kind) || record?.placement === 'screen') return null;
-
-  const text = typeof query === 'string' ? query : '';
-  const tokens = queryTokens(text);
-  const queryHasStrongArea = tokens.some((w) => STRONG_AREA_WORDS.has(w)) || CJK_AREA_RE.test(text);
-  const queryHasNonAreaSubject = tokens.some((w) => NON_AREA_SUBJECTS.has(w));
-  const idParts = (record?.id ?? '').toLowerCase().split(/[.-]/);
-
-  let isArea = false;
-  if (AREA_CATEGORIES.has(cat)) {
-    isArea = true;
-  } else if (NON_AREA_CATEGORIES.has(cat)) {
-    // Only show area radius on a non-area category if the user explicitly asked for an area radius / AoE / blast.
-    isArea = tokens.some((w) => w === 'aoe' || w === 'area' || w === 'radius');
-  } else {
-    const recordFloorArea = record?.placement === 'floor' && cat !== 'impact';
-    const recordKindArea = AREA_KINDS.has(kind);
-    const recordIdArea = idParts.some((p) => AREA_ID_WORDS.has(p));
-    if (queryHasStrongArea && !queryHasNonAreaSubject) isArea = true;
-    else if (queryHasStrongArea && (recordFloorArea || recordKindArea || recordIdArea)) isArea = true;
-    else if (!queryHasNonAreaSubject && (recordFloorArea || recordKindArea || recordIdArea)) isArea = true;
-  }
-
-  if (!isArea) return null;
-
-  const three = isThreeEngine(engine);
-  const option: 'radiusPx' | 'radius' = three ? 'radius' : 'radiusPx';
-  const unit = isPos(options?.unit) ? options.unit : (three ? DEFAULT_UNIT_3D : DEFAULT_UNIT_2D);
-
-  const explicit = explicitQueryRadius(text, three);
-  let value: number;
-  if (explicit !== undefined) {
-    value = explicit;
-  } else {
-    const ext = effectiveExtent(record, {
-      variant: options?.variant,
-      params: options?.params,
-      includeVariantScale: true,
-    }) ?? DEFAULT_AREA_EXTENT;
-    const raw = ext * unit;
-    value = three ? Math.max(0.1, Number(raw.toFixed(2))) : Math.max(1, Math.round(raw));
-  }
-
-  return { area: true, option, value, snippet: `${option}: ${value}` };
 }
