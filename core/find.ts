@@ -34,33 +34,226 @@ export const MIN_NEAR_P = 0.35;
 
 /** Three-way search outcome exposed for API, MCP, CLI and website consumers. */
 export type FindOutcome = 'match' | 'closest' | 'nothing_fits';
+/** Structural scope of an effect: standalone reusable core, narrow special twist, or multi-prop/domain scene. */
+export type EffectScope = 'plain' | 'special' | 'scene';
+/** Alternative effect suggested on a closest answer. */
+export interface ClosestAlternative { id: string; summary: string; p?: number }
 /** Data-driven role assigned to each query token from library data and corpus frequencies. */
 export type WordRole = 'main' | 'action' | 'element_color' | 'scene' | 'size_speed';
-export interface FindCalibration { v: number; matchP: number; closestP: number; rank: Readonly<Record<string, number>>; prob: { b: number; w: Readonly<Record<string, number>> } }
-export interface OutcomeClassification { outcome: FindOutcome; match?: Match; differs?: string; missed?: string[] }
+export interface FindCalibration {
+  v: number; matchP: number; closestP: number; fitP?: number;
+  rank: Readonly<Record<string, number>>;
+  prob: { b: number; w: Readonly<Record<string, number>> };
+  fit?: { b: number; w: Readonly<Record<string, number>> };
+}
+export interface OutcomeClassification { outcome: FindOutcome; match?: Match; differs?: string; missed?: string[]; alternatives?: ClosestAlternative[] }
 
 /** Default 5-fold cross-validated weights (refit with `node tools/calibrate-find.mjs`). */
 export const FIND_CALIBRATION: FindCalibration = {
-  v: 1, matchP: 0.84, closestP: 0.32,
+  v: 3, matchP: 0.86, closestP: 0.32, fitP: 0.61,
   rank: {
-    topIdfCov: 2.0282, phenomCov: 1.0169, mainNpCov: 1.6633, meaningCovKnown: 2.3698, matchedFrac: 2.2351,
-    titleHitCov: 0.7224, semTitleCov: 1.7775, fullMultiTitle: 0.5623, pidsQueryCov: 0.5797,
-    exactFeat: 0.3888, subExact: 1.7337, singleExact: 1.1552, exLink: 0.7202, linkEv: 0.8126, evtHit: 0.621,
-    ngSim: 0.6928, varMatch: 1.0317, unreqMass: -1.3783, maxUnreq: -1.4259, elemMis: -0.5434, catMis: -0.3092, isHighQ: 0.7117,
+    topIdfCov: 2.2814, phenomCov: 1.0081, mainNpCov: 1.7064, meaningCovKnown: 2.691, matchedFrac: 2.4195,
+    titleHitCov: -0.2923, semTitleCov: 1.8743, fullMultiTitle: 0.4558, pidsQueryCov: 0.8971,
+    exactFeat: 1.4272, subExact: 1.7047, singleExact: 1.1331, exLink: 1.7494, linkEv: 0.9212, evtHit: 0.5229,
+    ngSim: 0.9393, varMatch: 1.2954, unreqMass: -0.6504, maxUnreq: -0.9381, elemMis: -0.2518, catMis: -0.3585, isHighQ: 0.3203,
+    headCov: 0.3158, isPlain: 0.6026, shortPlain: -0.0488,
   },
   prob: {
-    b: -2.4777,
-    w: { rarestCovAll: 0.3344, meaningCov: 0.1424, semTitleCov: 0.1935, unreqMass: -0.5471, lead12: 0.2296, leadMed: 0.2393, headUnknown: -0.6938, unkRatio: -0.3678, rankNorm: 0.9392 },
+    b: -5.1693,
+    w: {
+      rarestCovAll: 0.3969, meaningCov: 0.3817, semTitleCov: 0.3254, unreqMass: -0.5239, lead12: 0.1171, leadMed: 0.3141,
+      headUnknown: -0.6301, unkRatio: -0.5439, rankNorm: 1.3545,
+      headCov: 0.3426, headNonVfxNoTitle: -0.8238, headTitleMissed: -0.1366, shortWeakHead: -0.554, logQlen: 0.3313,
+    },
+  },
+  fit: {
+    b: -4.0738,
+    w: {
+      rankNorm: 1.119, top3EffNorm: 1.1565, oovRankPenalty: -1.0884, meaningCov: 0.2243, unreqMass: -0.5717,
+      headCov: 0.4014, headNonVfxNoTitle: -1.2348, headTitleMissed: -0.3329, headUnknown: -0.4718, unkRatio: -0.4921,
+      shortWeakHead: -0.7398, logQlen: 0.1803,
+    },
   },
 };
 
-/** Classify the top matches into match, closest, or nothing_fits for callers. */
+const SCOPE_STOP = new Set(['a', 'an', 'the', 'and', 'of', 'for', 'with', 'on', 'in', 'to', 'at', 'from', 'over', 'under', 'into', 'by', 'as', 'up', 'down', 'off', 'out']);
+const scopeWords = (s: unknown): string[] => words(s).filter((w) => !SCOPE_STOP.has(w));
+const scopeWordMatch = (a: string, b: string): boolean => {
+  const sa = stem(a), sb = stem(b);
+  return sa === sb || (sa.length >= 4 && (sb.startsWith(sa) || sb.includes(sa))) || (sb.length >= 4 && (sa.startsWith(sb) || sa.includes(sb)));
+};
+const scopeOverlap = (a: readonly string[], b: readonly string[]): boolean => a.some((x) => b.some((y) => scopeWordMatch(x, y)));
+
+/**
+ * Derive an effect's structural scope ('plain' | 'special' | 'scene') from its record fields alone
+ * (objects, bare, source, id/title overlap, find.en[0], events, category, and optional catalog domain flag).
+ */
+export function deriveScope(row: FindRow & { source?: string | null; isDomainSlug?: boolean }): EffectScope {
+  if (row.scope === 'plain' || row.scope === 'special' || row.scope === 'scene') return row.scope;
+  const dot = row.id.indexOf('.');
+  const cat = dot >= 0 ? row.id.slice(0, dot) : (row.category ?? '');
+  const slug = dot >= 0 ? row.id.slice(dot + 1) : row.id;
+  const sw = scopeWords(slug), tw = scopeWords(row.title), idWords = scopeWords(`${cat} ${slug}`);
+  const f0 = scopeWords(row.find?.en?.[0] ?? '');
+  const findAllExact = new Set((row.find?.en ?? []).map((p) => String(p).toLowerCase().trim()));
+  const objs = Array.isArray(row.objects) ? row.objects : [];
+  const bare = row.bare ?? null;
+  const src = typeof row.source === 'string' && row.source ? row.source : null;
+  const srcDom = src ? src.split('/')[0] : null;
+  const isDom = Boolean(row.isDomainSlug);
+
+  const slugMatchesTitle = scopeOverlap(sw, tw);
+  const idMatchesTitle = scopeOverlap(idWords, tw);
+  const f0MatchesIdOrTitle = !f0.length || scopeOverlap(f0, [...idWords, ...tw]);
+  const selfWords = [...idWords, ...tw];
+  const foreignObjs = objs.filter((o) => !scopeOverlap(scopeWords(String(o).replace(/([a-z0-9])([A-Z])/g, '$1 $2')), selfWords));
+  const domainStyleTitle = /,/.test(row.title ?? '') || (/\band\b/i.test(row.title ?? '') && tw.length >= 3);
+
+  const coreSingleWordObj = cat !== 'ambient' && !src && sw.length === 1 && tw.length === 1 && slugMatchesTitle && objs.length === 2;
+  const multiProp = objs.length >= 3 || (objs.length >= 2 && !coreSingleWordObj);
+  const bareBlocked = bare === 'n' && !coreSingleWordObj && (foreignObjs.length >= 1 || objs.length >= 2 || cat === 'ambient' || sw.length >= 3);
+  const coreNonAmbSlugInFind = cat !== 'ambient' && sw.length === 1 && objs.length <= 1
+    && (findAllExact.has(slug) || scopeOverlap(sw, (row.find?.en ?? []).slice(0, 2).flatMap(scopeWords)));
+  const domainShowcase = (
+    (!idMatchesTitle && (isDom || Boolean(src) || cat === 'ambient') && !coreNonAmbSlugInFind)
+    || /-games$/.test(slug)
+    || (srcDom === slug && !slugMatchesTitle && !coreNonAmbSlugInFind)
+    || (cat === 'ambient' && isDom && (srcDom === slug || domainStyleTitle || !slugMatchesTitle))
+    || (isDom && !f0MatchesIdOrTitle)
+    || (domainStyleTitle && (cat === 'ambient' || isDom))
+  );
+  if (multiProp || bareBlocked || domainShowcase || (cat === 'ambient' && objs.length >= 1) || (srcDom === slug && foreignObjs.length >= 1)) {
+    return 'scene';
+  }
+  const f0Len = f0.length;
+  if (objs.length === 0) {
+    if (cat === 'ambient') return sw.length <= 2 && tw.length <= 2 && f0Len <= 2 && !src && f0MatchesIdOrTitle ? 'plain' : 'special';
+    if (srcDom === slug) return sw.length === 1 && tw.length === 1 && f0Len <= 1 && slugMatchesTitle && f0MatchesIdOrTitle ? 'plain' : 'special';
+    if (sw.length <= 2 && tw.length <= 2 && f0Len <= 3 && f0MatchesIdOrTitle) return 'plain';
+    if (sw.length === 1 && tw.length <= 3 && !src && slugMatchesTitle && f0MatchesIdOrTitle) return 'plain';
+    if (f0Len >= 1 && f0Len <= 2 && tw.length <= 2 && f0MatchesIdOrTitle && (row.events?.length ?? 0) >= 1 && !src) return 'plain';
+    return 'special';
+  }
+  if (coreSingleWordObj && f0Len <= 2 && f0MatchesIdOrTitle) return 'plain';
+  if (objs.length === 1 && cat !== 'ambient' && !src && sw.length <= 2 && tw.length <= 2) {
+    if ((foreignObjs.length === 0 && f0Len <= 3) || sw.length === 1 || (foreignObjs.length === 0 && f0Len <= 2 && bare !== 'c')) return 'plain';
+  }
+  return 'special';
+}
+
+/** Deterministic scope fallback for legacy index rows that lack a stored scope code. */
+export function fallbackScope(entry: Pick<EffectEntry, 'id' | 'title'>): EffectScope {
+  const dot = entry.id.indexOf('.');
+  const cat = dot >= 0 ? entry.id.slice(0, dot) : '';
+  const slug = dot >= 0 ? entry.id.slice(dot + 1) : entry.id;
+  const sw = scopeWords(slug), tw = scopeWords(entry.title), idWords = scopeWords(`${cat} ${slug}`);
+  const idMatchesTitle = scopeOverlap(idWords, tw);
+  const domainStyleTitle = /,/.test(entry.title ?? '') || (/\band\b/i.test(entry.title ?? '') && tw.length >= 3);
+  const settingPrep = cat === 'ambient' && /(?:^|-)(?:in|on|at|by|under|over|through|across|around|near)-/.test(slug);
+  if (!idMatchesTitle || domainStyleTitle || settingPrep || /-games$/.test(slug)) return 'scene';
+  if (cat === 'ambient') return sw.length <= 2 && tw.length <= 2 ? 'plain' : 'special';
+  return sw.length <= 2 && tw.length <= 2 ? 'plain' : 'special';
+}
+
+const SCOPE_TO_CODE: Record<EffectScope, 'p' | 's' | 'c'> = { plain: 'p', special: 's', scene: 'c' };
+const CODE_TO_SCOPE: Readonly<Record<string, EffectScope>> = { p: 'plain', s: 'special', c: 'scene' };
+
+/** Concise plain-English description of what an effect is (2-5 words, capped for compact comments). */
+export function effectSummary(title: string, use?: string, kind?: string, maxChars = 18): string {
+  const raw = String(title ?? '').replace(/[\r\n\s]+/g, ' ').replace(/[.!?:;,\s]+$/, '').trim();
+  const formatCase = (s: string) => (/^[A-Z0-9]{2,}\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+  const trimWords = (s: string, cap = maxChars) => {
+    const clean = s.replace(/[\r\n\s]+/g, ' ').trim();
+    const rawCut = clean.length <= cap ? clean : (clean.slice(0, cap).replace(/\s+\S*$/, '').trim() || clean.slice(0, cap).trim());
+    return rawCut.replace(/(?:\s+(?:to|of|in|on|at|for|with|from|by|as|into|onto|a|an|the|and|or))+$/i, '').trim() || rawCut;
+  };
+  const titleWords = raw ? raw.split(/\s+/) : [];
+  if (titleWords.length >= 2) return trimWords(formatCase(raw), maxChars);
+  if (use) {
+    const clause = String(use).replace(/[\r\n\s]+/g, ' ').trim().split(/[.:;—]/, 1)[0]?.split(',')[0]?.trim() ?? '';
+    const m = /^(?:an?\s+)?(.+)$/i.exec(clause);
+    if (m?.[1]) {
+      const ws = m[1].trim().split(/\s+/);
+      if (ws.length >= 2 && ws.length <= 5) return trimWords(formatCase(m[1].trim()), maxChars);
+      if (ws.length > 5 && /^(?:a|an)\s/i.test(clause)) {
+        const short = ws.slice(0, 4).join(' ').replace(/\b(?:of|with|in|on|at|to|from|that|which|for|and|or)$/i, '').trim();
+        if (short.split(/\s+/).length >= 2) return trimWords(formatCase(short), maxChars);
+      }
+    }
+  }
+  if (raw && kind && kind !== 'other' && stem(raw.toLowerCase()) !== stem(kind.toLowerCase())) {
+    return trimWords(`${formatCase(raw)} ${kind}`, maxChars);
+  }
+  return trimWords(formatCase(raw || kind || 'effect'), maxChars);
+}
+
+const ONE_SHOT_SUFFIX = /(?:^|-)(?:burst|flash|blast|break|release|pulse|pop|strike|splash|ignite|shock)$/;
+const CONTINUOUS_TIMING_SET = new Set(['loop', 'sustained', 'reactive']);
+
+/** Pick a plain one-shot companion in the same concept for a continuous effect, or undefined (caller suggests `hold`). */
+export function pickOneShot(
+  winner: Pick<Match, 'effect' | 'timing' | 'p' | 'steps' | 'title'>,
+  shortlist: readonly Match[] | undefined,
+  info?: ReadonlyMap<string, { timing?: string; category?: string; scope?: EffectScope; title?: string }>,
+): string | undefined {
+  const meta = info?.get(winner.effect);
+  const timing = (winner.steps?.length ?? 0) > 1 ? winner.timing : (meta?.timing ?? winner.timing);
+  if (!CONTINUOUS_TIMING_SET.has(timing)) return undefined;
+  const cat = meta?.category ?? winner.effect.split('.')[0] ?? '';
+  const scopeOf = (id: string, m?: Match): EffectScope => info?.get(id)?.scope ?? m?.scope ?? fallbackScope({ id, title: info?.get(id)?.title ?? m?.title ?? '' });
+  for (const suffix of ['burst', 'release']) {
+    const id = `${cat}.${suffix}`;
+    const direct = info?.get(id);
+    if (direct && direct.timing === 'once' && id !== winner.effect && scopeOf(id) === 'plain') return id;
+  }
+  const winStems = new Set(scopeWords(`${winner.effect.slice(winner.effect.indexOf('.') + 1)} ${winner.title}`).map(stem));
+  const cands = (shortlist ?? []).filter((m) => {
+    if (m.effect === winner.effect || (m.steps?.length ?? 0) > 1) return false;
+    if (m.outcome === 'nothing_fits' || m.p < Math.max(0.45, (winner.p ?? 0) - 0.30)) return false;
+    const mInfo = info?.get(m.effect);
+    const mTiming = mInfo?.timing ?? m.timing;
+    if (mTiming !== 'once') return false;
+    if ((mInfo?.category ?? m.effect.split('.')[0]) !== cat) return false;
+    if (scopeOf(m.effect, m) !== 'plain') return false;
+    const slug = m.effect.split('.')[1] ?? '';
+    const cWords = scopeWords(`${slug} ${mInfo?.title ?? m.title}`);
+    return ONE_SHOT_SUFFIX.test(slug) || cWords.some((w) => winStems.has(stem(w)));
+  });
+  if (!cands.length) return undefined;
+  cands.sort((a, b) => {
+    const aSlug = a.effect.split('.')[1] ?? '', bSlug = b.effect.split('.')[1] ?? '';
+    const aBurst = ONE_SHOT_SUFFIX.test(aSlug) ? 1 : 0, bBurst = ONE_SHOT_SUFFIX.test(bSlug) ? 1 : 0;
+    if (aBurst !== bBurst) return bBurst - aBurst;
+    const aWords = aSlug.split('-').length, bWords = bSlug.split('-').length;
+    if (aWords !== bWords) return aWords - bWords;
+    return b.p - a.p;
+  });
+  return cands[0]!.effect;
+}
+
+/** Classify the top matches into match, closest (with what-it-is + next-2 distinct alternatives), or nothing_fits. */
 export function classifyOutcome(matches: readonly Match[], _query?: string): OutcomeClassification {
   const best = matches[0];
   const missed = best?.missed?.length ? best.missed : undefined;
   if (!best || best.outcome === 'nothing_fits') return { outcome: 'nothing_fits', ...(missed ? { missed } : {}) };
   if (best.outcome === 'match') return { outcome: 'match', match: best, ...(missed ? { missed } : {}) };
-  return { outcome: 'closest', match: best, differs: missed ? `missing: ${missed.join(', ')}` : 'partial match on details', ...(missed ? { missed } : {}) };
+  const what = effectSummary(best.effectTitle ?? best.title);
+  const differs = missed ? `${what}; missing: ${missed.slice(0, 2).join(', ')}` : what;
+  const alternatives: ClosestAlternative[] = [];
+  const seen = new Set<string>([best.effect]);
+  for (const m of matches.slice(1)) {
+    if (alternatives.length >= 2) break;
+    if (!m.effect || seen.has(m.effect)) continue;
+    if (m.chain || (m.steps?.length ?? 0) > 1) continue;
+    if (m.level === 'kind' && m.matched === 0) continue;
+    seen.add(m.effect);
+    alternatives.push({ id: m.effect, summary: effectSummary(m.effectTitle ?? m.title, undefined, undefined, 15), p: m.p });
+  }
+  return {
+    outcome: 'closest', match: best, differs,
+    ...(missed ? { missed } : {}),
+    ...(alternatives.length ? { alternatives } : {}),
+  };
 }
 
 /** Words players and agents use that the effects' own phrases may not. */
@@ -97,7 +290,7 @@ export const THEME_ALIASES: Readonly<Record<string, string>> = { cartoon: 'toon'
 /** Words that ask for an element by another name. */
 export const ELEMENT_ALIASES: Readonly<Record<string, string>> = {
   electric: 'lightning', electrical: 'lightning', electricity: 'lightning', fiery: 'fire', flaming: 'fire',
-  icy: 'ice', frost: 'ice', frozen: 'ice', toxic: 'poison', magical: 'arcane',
+  icy: 'ice', frost: 'ice', frozen: 'ice', toxic: 'poison', acid: 'poison', acidic: 'poison', venom: 'poison', venomous: 'poison', magical: 'arcane',
 };
 // Material vocabulary is intentionally separate from the installed element ids. For now use the closest
 // available element, or a tint on a non-elemental lead. Never send an unrecognised material option to play.
@@ -305,7 +498,7 @@ export interface FindRow {
   variants?: readonly (string | { name: string; about?: string })[];
   timing?: string; duration?: number; needs?: readonly string[]; elemental?: boolean; target?: boolean; quality?: number;
   aliases?: readonly string[]; aliasVariants?: Readonly<Record<string, string>>;
-  objects?: readonly string[]; bare?: string; fit?: SearchFit;
+  objects?: readonly string[]; bare?: string; source?: string | null; scope?: EffectScope; isDomainSlug?: boolean; fit?: SearchFit;
 }
 export type PlainStyle = Record<string, unknown>;
 export type Level = 'own' | 'judged' | 'compiled' | 'kind';
@@ -446,6 +639,7 @@ export function expandObjects(o: PlainStyle, objects: readonly string[] | undefi
 /** What a ranked match needs of an effect: one row of an effect page. `q` is its quality. */
 export interface EffectEntry {
   id: string; title: string; timing: string; duration: number; needs: string[]; elemental: boolean; variants: string[]; target: boolean; q: number;
+  scope: EffectScope;
   aliasVariants?: Readonly<Record<string, string>>;
 }
 /** What a ranked match needs of a link: one row of a link page. `e` holds its effects' numbers (one, or a pair). */
@@ -488,6 +682,7 @@ const findEntryOf = (row: FindRow): EffectEntry => ({
   id: row.id, title: row.title, timing: String(row.timing ?? 'once'), duration: Number(row.duration ?? 1),
   needs: [...(row.needs ?? [])], elemental: row.elemental === true, variants: variantsOf(row).map((v) => v.name), target: row.target === true,
   q: unit(row.quality, 1),
+  scope: row.scope ?? deriveScope(row),
   ...(row.aliasVariants ? { aliasVariants: row.aliasVariants } : {}),
 });
 
@@ -777,6 +972,7 @@ const PLACE_SCENE = new Set('arena room level scene world battlefield path floor
 const SCENE_WORDS = new Set([...ACTOR_SCENE, ...PLACE_SCENE]);
 const SPATIAL_PREP = new Set('around over under above below behind near beside beneath underneath across inside outside against during at'.split(' '));
 const CLAUSE_SPLIT_PREP = new Set([...SPATIAL_PREP, 'from', 'off', 'onto', 'into', 'through', 'with', 'on']);
+const NP_END_PREP = new Set([...CLAUSE_SPLIT_PREP, 'for', 'in', 'of', 'by', 'to', 'toward', 'towards', 'between', 'after', 'before', 'while', 'when', 'as', 'until', 'upon', 'that', 'which']);
 const STYLE_PREP = new Set('to from into in'.split(' '));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
 const UK_NORM: Readonly<Record<string, string>> = { tyre: 'tire', tire: 'tyre', vapour: 'vapor', vapor: 'vapour', armour: 'armor', armor: 'armour', colour: 'color', color: 'colour', centre: 'center', grey: 'gray' };
@@ -1496,18 +1692,21 @@ export function assignWordRoles(
   const rawAll: string[] = [];
   for (const w of rawWords) {
     let split: [string, string] | null = null;
-    if (w.length >= 8 && dfInfo(stem(w)).all === 0) for (let i = 4; i <= w.length - 4; i++) {
-      if (dfInfo(stem(w.slice(0, i))).title >= 3 && dfInfo(stem(w.slice(i))).title >= 3) { split = [w.slice(0, i), w.slice(i)]; break; }
+    const wDf = dfInfo(stem(w));
+    if (w.length >= 7 && wDf.title <= 1 && wDf.all <= 6) for (let i = 3; i <= w.length - 3; i++) {
+      const minT = (i === 3 || w.length - i === 3) ? 5 : 3;
+      if (dfInfo(stem(w.slice(0, i))).title >= minT && dfInfo(stem(w.slice(i))).title >= minT) { split = [w.slice(0, i), w.slice(i)]; break; }
     }
     if (split) rawAll.push(...split); else rawAll.push(w);
   }
   const isColorOrTheme = (w: string) => Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
   const elementOf = (w: string, i: number) => (w === 'fire' && (GUNFIRE_BEFORE.has(rawAll[i - 1] ?? '') || rawAll[i + 1] === 'rate')) ? undefined : (elemWordMap.get(w) ?? elemWordMap.get(stem(w)));
   const isParticiple = (w: string) => w.length >= 5 && w.endsWith('ing') && !NON_PARTICIPLE_ING.has(w) && !kindStems.has(stem(w));
-  let splitIdx = rawAll.length, seenHead = 0, seenC = 0;
+  let splitIdx = rawAll.length, prepIdx = rawAll.length, seenHead = 0, seenC = 0;
   const inPrepTail = new Array<boolean>(rawAll.length).fill(false);
   for (let i = 0; i < rawAll.length; i++) {
     const w = rawAll[i]!;
+    if (prepIdx === rawAll.length && seenHead >= 1 && NP_END_PREP.has(w)) prepIdx = i;
     if (splitIdx === rawAll.length && seenHead >= 1 && (CLAUSE_SPLIT_PREP.has(w) || isParticiple(w))) splitIdx = i;
     if (seenC >= 2 && SPATIAL_PREP.has(w) && !inPrepTail[i]) for (let j = i; j < rawAll.length && rawAll[j] !== 'with'; j++) inPrepTail[j] = true;
     if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !manner(w) && !isColorOrTheme(w)) { seenC++; if (!isParticiple(w)) seenHead++; }
@@ -1534,16 +1733,20 @@ export function assignWordRoles(
   }
   if (!tokens.some((t) => t.role === 'main')) for (const t of tokens) if (!t.isManner && !t.colTheme && !t.isScene) t.role = 'main';
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== 'scene'), mainNp = nonScene.filter((t) => t.inMainNp);
-  const headTok = (mainNp.length ? mainNp : nonScene).at(-1);
+  const isNounHead = (t: RoleToken) => !t.isPart && !DIM_WORDS.has(t.w) && !AMOUNT_WORDS.has(t.w) && !(t.w.length >= 5 && t.w.endsWith('ly'));
+  const preSplitHead = mainNp.filter(isNounHead).at(-1) ?? mainNp.at(-1) ?? nonScene.at(-1);
+  const prePrepHead = nonScene.filter((t) => t.i < prepIdx && isNounHead(t)).at(-1) ?? preSplitHead;
+  const headTok = (preSplitHead && (preSplitHead.inKind || preSplitHead.elId || preSplitHead.df.title >= 15))
+    ? preSplitHead
+    : (prePrepHead ?? preSplitHead);
   const isUnk = (t?: RoleToken) => Boolean(t && !t.isPart && t.df.title <= 1 && t.df.all <= 7 && !t.inKind && !t.elId && !Object.hasOwn(SYNONYMS, t.w) && !Object.hasOwn(SYNONYMS, t.st));
-  const hasPredPhenom = splitIdx < rawAll.length && nonScene.some((t) => !t.inMainNp && !t.isOov && (t.inKind || t.df.title >= 15 || !!t.elId));
-  return { rawAll, tokens, splitIdx, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok) && !hasPredPhenom, oovCount: nonScene.filter((t) => t.isOov).length };
+  return { rawAll, tokens, splitIdx, headTok, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok), oovCount: nonScene.filter((t) => t.isOov).length };
 }
 
 /** Corpus-scale (effects >= 50) feature snapshot exported for reproducible calibration (tools/calibrate-find.mjs). */
 export interface CandidateFeatures {
-  ord: number; id: string; title: string; rank: Record<string, number>; prob: Record<string, number>;
-  rankScore: number; p: number; mainCovered: boolean; outcome: FindOutcome;
+  ord: number; id: string; title: string; scope: EffectScope; scopeBias: number; rank: Record<string, number>; prob: Record<string, number>;
+  fit: Record<string, number>; rankScore: number; p: number; pFit: number; mainCovered: boolean; outcome: FindOutcome;
 }
 type CorpusScan = {
   analysis: ReturnType<typeof assignWordRoles>; tokMaps: Map<number, number>[];
@@ -1555,13 +1758,18 @@ function corpusRankAndCalibrate(
   linkTargets: LinkTarget[], calibration: FindCalibration, capture?: (items: CandidateFeatures[]) => void,
 ) {
   const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem } = scan;
-  const { rawAll, tokens, splitIdx, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
+  const { rawAll, tokens, splitIdx, headTok, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== 'scene'), knownNonScene = nonScene.filter((t) => !t.isOov);
   const topSpecToks = [...knownNonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, knownNonScene.length));
   const phenomToks = nonScene.filter((t) => !t.isOov && (t.inKind || t.df.title >= 25));
   const mainNpToks = splitIdx < rawAll.length ? nonScene.filter((t) => t.inMainNp && !t.isOov) : [];
   const rarestAll = [...nonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, nonScene.length));
   const unkRatio = nonScene.length ? oovCount / nonScene.length : 0, reqElems = new Set(tokens.filter((t) => t.elId).map((t) => t.elId!));
+  const headIdx = headTok ? tokens.indexOf(headTok) : -1;
+  const isShortQuery = nonScene.length <= 3 && !tokens.some((t) => t.role === 'scene');
+  const isShortQ = nonScene.length <= 2 ? 1 : 0;
+  const logQlen = Math.log(nonScene.length + 1);
+  const shortHasOov = nonScene.length <= 3 && oovCount >= 1 ? 1 : 0;
 
   const exactLinkByEff = new Map<number, number>(), linkScoreByEff = new Map<number, number>(), judgedCustomLink = new Map<number, LinkTarget>();
   const byOrd = new Map<number, { s: Scored; e: EffectEntry }>();
@@ -1578,34 +1786,76 @@ function corpusRankAndCalibrate(
 
   const queryTriggeredCat = (cat: string) => coveredStem(stem(cat)) || Boolean(catTriggers.get(cat) && tokens.some((t) => t.fs.some((f) => catTriggers.get(cat)!.has(f))));
   const qNg = ngramVec(nonScene.map((t) => t.w)), qDistStems = nonScene.map((t) => t.st), saidSpace = ` ${rawAll.join(' ')} `;
-  const rw = calibration.rank, pw = calibration.prob;
-  const scoredItems: { s: Scored; e: EffectEntry; f: Record<string, number>; rankScore: number; rawMainCov: number; rarestCovAll: number; meaningCov: number; semTitleCov: number; unreqMass: number; missed: string[] }[] = [];
+  const rw = calibration.rank, pw = calibration.prob, fw = calibration.fit;
+  const scoredItems: { s: Scored; e: EffectEntry; cat: string; slugCovCnt: number; scope: EffectScope; scopeBias: number; unaskedSpecial: number; unreqSpecialWords: number; f: Record<string, number>; rankScore: number; rawMainCov: number; rarestCovAll: number; meaningCov: number; semTitleCov: number; unreqMass: number; headCov: number; headTitleHit: number; headNonVfxNoTitle: number; headTitleMissed: number; headNoTitle: number; headTitleShare: number; headLowDfMiss: number; shortMinTokCov: number; candHeadUnk: number; missed: string[] }[] = [];
 
   for (const { s, e } of byOrd.values()) {
-    const dot = e.id.indexOf('.'), cat = dot >= 0 ? e.id.slice(0, dot) : e.id;
-    const titleWords = words(e.title).filter(isContent), slugWords = words(e.id.slice(dot + 1).replace(/-/g, ' ')).filter(isContent);
+    const dot = e.id.indexOf('.'), cat = dot >= 0 ? e.id.slice(0, dot) : e.id, slug = dot >= 0 ? e.id.slice(dot + 1) : e.id;
+    const titleWords = words(e.title).filter(isContent), slugWords = words(slug.replace(/-/g, ' ')).filter(isContent);
     const titleStems = [...new Set(titleWords.map(stem))], slugStems = [...new Set(slugWords.map(stem))], checkStems = titleStems.length ? titleStems : slugStems;
     const fe = fullEx.get(s.ord) ?? 0, se = subEx.get(s.ord) ?? 0, sge = singleEx.get(s.ord) ?? 0;
-    const exLink = exactLinkByEff.get(s.ord) ?? 0, linkEv = linkScoreByEff.get(s.ord) ?? 0, evtHit = eventOrdHits.has(s.ord) ? 1 : 0, exactOverride = fe >= 20 || exLink >= 0.55;
+    const exLink = exactLinkByEff.get(s.ord) ?? 0, linkEv = linkScoreByEff.get(s.ord) ?? 0, evtHit = eventOrdHits.has(s.ord) ? 1 : 0;
+
+    // Scope alignment: short everyday queries strongly prefer plain; scenes & specials win only when requested.
+    const scope = e.scope ?? fallbackScope(e);
+    const idMatchesTitle = scopeOverlap(scopeWords(`${cat} ${slug}`), scopeWords(e.title));
+    const slugCovCnt = slugStems.filter((st) => coveredStem(st)).length;
+    const titleCovCnt = checkStems.filter((st) => coveredStem(st)).length;
+    const slugCovFrac = slugStems.length ? slugCovCnt / slugStems.length : 0;
+    const titleCovFrac = checkStems.length ? titleCovCnt / checkStems.length : 0;
+    const unreqSlugCnt = slugStems.length - slugCovCnt;
+    const catUnreqElem = elemSet.has(cat) && !reqElems.has(cat) && !coveredStem(stem(cat)) ? 1 : 0;
+    const unreqSpecialWords = unreqSlugCnt + catUnreqElem;
+    // Exact 2-word core compound (<cat>.<w1>-<w2> whose full slug is requested in a short query): never demote as an unrequested special.
+    const exactCoreCompound = scope !== 'scene' && isShortQuery && slugStems.length === 2 && unreqSlugCnt === 0 && nonScene.length <= 3;
+    const domainMismatchScene = scope === 'scene' && !idMatchesTitle && fe < 100 && nonScene.length <= 4
+      && !(isShortQuery ? slugStems.length >= 2 && slugCovFrac >= 0.5 : slugCovFrac >= 0.5);
+    const propScenePartial = scope === 'scene' && idMatchesTitle && isShortQuery && fe < 100
+      && !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75);
+    const propSceneStrongOverlap = propScenePartial && unreqSlugCnt <= 1 && slugCovFrac >= 0.5 && (slugCovCnt >= 2 || titleCovFrac >= 0.5);
+    const shortPropScene = propScenePartial && !propSceneStrongOverlap;
+    const unaskedScene = domainMismatchScene || shortPropScene ? 1.0 : 0;
+    const specialRequestedShort = exactCoreCompound
+      || (slugStems.length > 0 && unreqSlugCnt === 0 && catUnreqElem === 0 && titleCovFrac >= 0.65)
+      || (slugCovCnt >= 2 && slugCovFrac >= 0.65 && catUnreqElem === 0);
+    const specialUncovered = scope === 'special' && fe < 100 && (isShortQuery
+      ? !specialRequestedShort
+      : !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75) && !(slugCovFrac >= 1 && titleCovFrac >= 0.65));
+    const unaskedSpecial = specialUncovered ? (isShortQuery ? 1.0 : 0.25) : 0;
+
+    const catElemConflict = elemSet.has(cat) && !reqElems.has(cat);
+    const directElemConflict = fe < 100 && catElemConflict && reqElems.size > 0 && !coveredStem(stem(cat));
+    const exactTrusted = fe >= 100 || (!directElemConflict && ((scope === 'plain' && (fe >= 20 || exLink >= 0.6)) || (!unaskedScene && !unaskedSpecial && (fe >= 22 || exLink >= 0.6))));
     const tokVal = (ti: number, t: RoleToken) => {
       let v = tokMaps[ti]!.get(s.ord) ?? 0;
-      if (v < 8 && t.elId && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
-      return exactOverride ? Math.max(v, 10) : v;
+      if (v < 8 && t.elId && !catElemConflict && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
+      return exactTrusted ? Math.max(v, 10) : v;
     };
-    let mainNum = 0, mainDen = 0, meanNum = 0, meanDen = 0, meanKnownDen = 0, titleHitNum = 0, matchedKnownCnt = 0;
+    let mainNum = 0, mainDen = 0, meanNum = 0, meanDen = 0, meanKnownDen = 0, titleHitNum = 0, matchedKnownCnt = 0, minNonSceneCov = 1;
     const missedWords: string[] = [];
     for (let ti = 0; ti < tokens.length; ti++) {
       const t = tokens[ti]!; if (t.isManner || t.colTheme || t.role === 'scene') continue;
       const wIdf = 0.35 + 1.25 * t.df.idfAll, wt = wIdf * (t.role === 'main' ? 1.25 : t.role === 'element_color' ? 0.9 : 0.72), v = tokVal(ti, t), frac = Math.min(1, v / 10);
       meanDen += wt; meanNum += wt * frac;
+      if (frac < minNonSceneCov) minNonSceneCov = frac;
       if (!t.isOov) { meanKnownDen += wt; if (v >= 6) matchedKnownCnt++; }
       if (v >= 9.2) titleHitNum += wt;
       if (t.role === 'main') { mainDen += wIdf; mainNum += wIdf * frac; }
-      if (v < 4 && !t.elId && !exactOverride) missedWords.push(t.w);
+      if (v < 4 && !t.elId && !exactTrusted) missedWords.push(t.w);
     }
     const mainCov = mainDen ? mainNum / mainDen : (meanDen ? meanNum / meanDen : 0), meaningCov = meanDen ? meanNum / meanDen : 0;
     const meaningCovKnown = meanKnownDen ? Math.min(1, meanNum / meanKnownDen) : 0, titleHitCov = meanDen ? titleHitNum / meanDen : 0;
     const matchedFrac = knownNonScene.length ? matchedKnownCnt / knownNonScene.length : 0;
+    const headRawVal = headTok && headIdx >= 0 ? tokVal(headIdx, headTok) : 10;
+    const headCov = headTok && headIdx >= 0 ? Math.min(1, headRawVal / 10) : meaningCov;
+    const headTitleHit = headTok && headIdx >= 0 ? (headRawVal >= 9.2 ? 1 : 0) : 1;
+    // A rare real VFX word (e.g. "emp" -> energy.emp) that literally matches the candidate's title/slug is NOT unknown.
+    const candHeadUnk = headUnknown && !(headRawVal >= 9.2 || fe >= 21) ? 1 : 0;
+    const headLowDfMiss = headTok && !headTok.inKind && !headTok.elId && !headTok.isPart && headTok.df.title <= 4 && headRawVal < 6 ? 1 : 0;
+    const headTitleMissed = headTok && headRawVal < 6 ? 1 : 0;
+    const headNoTitle = headTok && headRawVal < 9.2 ? 1 : 0;
+    const headTitleShare = headTok ? Math.min(1, ((headTok.df.title + 0.5) / (headTok.df.all + 5)) * 4) : 1;
+    const shortMinTokCov = nonScene.length <= 3 ? minNonSceneCov : 1;
     const covFor = (list: readonly RoleToken[], fb: number) => {
       let num = 0, den = 0;
       for (const t of list) { const wt = 0.35 + 1.25 * t.df.idfAll; den += wt; num += wt * Math.min(1, tokVal(tokens.indexOf(t), t) / 10); }
@@ -1625,8 +1875,9 @@ function corpusRankAndCalibrate(
     };
     for (const st of checkStems) scoreUnreq(st, 1.0, true);
     for (const st of slugStems) if (!titleSet.has(st)) scoreUnreq(st, 0.45, false);
-    if (fe >= 20 || exLink >= 0.6) { unreqMass *= 0.15; maxUnreq *= 0.15; }
+    if (exactTrusted) { unreqMass *= 0.15; maxUnreq *= 0.15; }
     const semTitleCov = checkStems.length ? semTitleSum / checkStems.length : 0, fullMultiTitle = checkStems.length >= 2 && matchedTitle === checkStems.length ? 1 : 0;
+    const headNonVfxNoTitle = headTok && !headTok.inKind && !headTok.elId && !headTok.isPart && headTok.df.title <= 5 && (headRawVal < 9.2 || unreqMass >= 0.6) ? 1 : 0;
 
     let qSemNum = 0, qSemDen = 0;
     const candStems = [...new Set([...checkStems, ...slugStems, stem(cat)])];
@@ -1637,53 +1888,109 @@ function corpusRankAndCalibrate(
       qSemNum += wIdf * best;
     }
     let elemMis = 0, catMis = 0;
-    if (fe < 20 && exLink < 0.6) {
+    if (!exactTrusted) {
       const effElems = new Set<string>(); if (elemSet.has(cat)) effElems.add(cat);
       for (const w of [...titleWords, ...slugWords]) { const el = elemWordMap.get(w) ?? elemWordMap.get(stem(w)); if (el) effElems.add(el); }
       for (const el of effElems) if (!reqElems.has(el) && !coveredStem(stem(el))) elemMis += reqElems.size > 0 ? 1.0 : 0.45;
       if ((cat === 'debuff' || cat === 'status' || cat === 'transition' || cat === 'footstep') && !queryTriggeredCat(cat)) catMis += 1.0;
-      if ((cat === 'screen' || cat === 'ui' || cat === 'text') && !queryTriggeredCat(cat)) catMis += 0.6;
+      if ((cat === 'screen' || cat === 'ui' || cat === 'text') && !queryTriggeredCat(cat) && titleCovFrac < 0.5) catMis += 0.6;
     }
-    const exactFeat = fe >= 100 ? 3.0 : fe >= 22 ? 1.0 : fe === 21 ? 0.85 : fe >= 20 ? 0.72 : 0;
+    const rawExactFeat = fe >= 100 ? 3.0 : fe >= 22 ? 1.0 : fe === 21 ? 0.85 : fe >= 20 ? 0.72 : 0;
+    const exactFeat = fe < 100 && unaskedScene > 0 ? rawExactFeat * 0.25 : rawExactFeat;
     const ngSim = ngramCos(qNg, ngramVec([...titleWords, ...slugWords, ...e.variants.flatMap(nameWords), cat]));
     const varMatch = e.variants.some((v) => {
       const vp = words(String(v).replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
       return vp.length > 0 && !vp.every((w) => manner(w) || Object.hasOwn(COLOR_WORDS, w)) && saidSpace.includes(` ${vp.join(' ')} `);
     }) ? 1 : 0;
+    const effectivePlain = scope === 'plain' || (exactCoreCompound && !catUnreqElem);
     const f: Record<string, number> = {
       topIdfCov, phenomCov, mainNpCov, meaningCovKnown, matchedFrac, titleHitCov, semTitleCov, fullMultiTitle,
       pidsQueryCov: qSemDen ? qSemNum / qSemDen : 0, exactFeat, subExact: se, singleExact: sge, exLink, linkEv, evtHit, ngSim, varMatch,
       unreqMass: Math.min(3.5, unreqMass), maxUnreq, elemMis: Math.min(2.0, elemMis), catMis: Math.min(1.5, catMis), isHighQ: e.q >= 0.85 ? 1 : 0,
+      headCov, isPlain: effectivePlain ? 1 : 0, shortPlain: isShortQuery && effectivePlain ? 1 : 0, unaskedScene,
     };
-    let rankScore = fe >= 100 ? 20 : 0;
+    const compoundBoost = exactCoreCompound && !catUnreqElem && nonScene.length >= 2 ? 0.45 : 0;
+    const elemConflictBias = directElemConflict ? -0.85 : 0;
+    const scopeBias = fe >= 100 ? 20
+      : (isShortQuery ? (domainMismatchScene ? -2.4 : shortPropScene ? -2.0 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost)
+      : domainMismatchScene ? -1.0 : 0) + elemConflictBias;
+    let rankScore = scopeBias;
     for (const [k, w] of Object.entries(rw)) rankScore += w * (f[k] ?? 0);
-    scoredItems.push({ s, e, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass!, missed: missedWords });
+    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass!, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
   }
 
   scoredItems.sort((a, b) => b.rankScore - a.rankScore || b.e.q - a.e.q || a.s.ord - b.s.ord);
   const s0 = scoredItems[0]?.rankScore ?? 0, s1 = scoredItems[1]?.rankScore ?? s0 - 1, sMed = scoredItems[Math.min(4, scoredItems.length - 1)]?.rankScore ?? s0 - 1;
+  const top3Slice = scoredItems.slice(0, 3);
+  const top3AvgNorm = top3Slice.length ? Math.max(-2, Math.min(4, (top3Slice.reduce((sum, x) => sum + x.rankScore, 0) / top3Slice.length) / 3)) : -2;
   const inspectedOrds = new Set(scoredItems.map((x) => x.s.ord)), snapshots: CandidateFeatures[] = [];
-
-  scoredItems.forEach((item, idx) => {
-    const { s, e, f, rankScore, rawMainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass, missed } = item;
+  const prelim = scoredItems.map((item, idx) => {
+    const { s, f, rankScore, rawMainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass, headCov, headNonVfxNoTitle, headTitleMissed, candHeadUnk } = item;
     const isExactId = (fullEx.get(s.ord) ?? 0) >= 100;
+    const rankNorm = Math.max(-2, Math.min(4, rankScore / 3));
+    const top3EffNorm = Math.max(top3AvgNorm, rankNorm - 0.5);
+    const effUnkRatio = candHeadUnk === 0 && headUnknown && oovCount === 1 ? 0 : unkRatio;
+    const effShortHasOov = candHeadUnk === 0 && headUnknown && oovCount === 1 ? 0 : shortHasOov;
+    const shortWeakHead = isShortQ && (item.headNoTitle || effShortHasOov) ? 1 : 0;
     const probFeat: Record<string, number> = {
       rarestCovAll, meaningCov, semTitleCov, unreqMass,
       lead12: idx === 0 ? Math.max(0, Math.min(2, s0 - s1)) : 0, leadMed: Math.max(-1, Math.min(3, rankScore - sMed)),
-      headUnknown: headUnknown ? 1 : 0, unkRatio, rankNorm: Math.max(-2, Math.min(4, rankScore / 3)),
+      headUnknown: candHeadUnk, unkRatio: effUnkRatio, rankNorm,
+      headCov, headNonVfxNoTitle, headTitleMissed, shortWeakHead, logQlen,
+    };
+    const fitFeat: Record<string, number> = {
+      rankNorm, top3EffNorm, oovRankPenalty: effUnkRatio * rankNorm, meaningCov, unreqMass,
+      headCov, headNonVfxNoTitle, headTitleMissed, headUnknown: candHeadUnk, unkRatio: effUnkRatio,
+      shortWeakHead, logQlen,
     };
     let z = pw.b; for (const [k, w] of Object.entries(pw.w)) z += w * (probFeat[k] ?? 0);
     const pCal = isExactId ? 0.99 : Math.round(sigmoid(z) * 10000) / 10000;
-    const headBlocked = headUnknown && !(oovCount <= 1 && f.titleHitCov! >= 0.25 && pCal >= 0.55);
-    const tooUnknown = oovCount >= 2 && (unkRatio >= 0.45 || meaningCov < 0.30);
-    const covOk = rarestCovAll >= 0.30 || rawMainCov >= 0.40 || f.mainNpCov! >= 0.38 || f.phenomCov! >= 0.45 || f.titleHitCov! >= 0.25 || f.singleExact! >= 0.22 || f.subExact! >= 0.45 || f.exactFeat! >= 0.5 || f.exLink! >= 0.5;
+    let pFit = pCal;
+    if (fw) {
+      let zf = fw.b; for (const [k, w] of Object.entries(fw.w)) zf += w * (fitFeat[k] ?? 0);
+      pFit = isExactId ? 0.99 : Math.round(sigmoid(zf) * 10000) / 10000;
+    }
+    const headBlocked = candHeadUnk === 1 && !(oovCount <= 1 && f.titleHitCov! >= 0.45 && pCal >= 0.68 && !(f.unaskedScene! > 0));
+    const tooUnknown = oovCount >= 2 && effUnkRatio >= 0.45 && meaningCov < 0.28 && f.titleHitCov! < 0.22 && headCov < 0.75;
+    const covOk = rarestCovAll >= 0.30 || rawMainCov >= 0.40 || f.mainNpCov! >= 0.38 || f.phenomCov! >= 0.45 || f.titleHitCov! >= 0.25 || f.singleExact! >= 0.22 || f.subExact! >= 0.45 || f.exactFeat! >= 0.5 || f.exLink! >= 0.5 || headCov >= 0.80;
     const mainCovered = isExactId || (!headBlocked && !tooUnknown && covOk);
-    const outcome: FindOutcome = mainCovered && pCal >= calibration.matchP ? 'match' : mainCovered && pCal >= calibration.closestP ? 'closest' : 'nothing_fits';
+    const passesClosest = fw ? pFit >= (calibration.fitP ?? 0.55) : pCal >= calibration.closestP;
+    return { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest };
+  });
+
+  // Job 5 step 2: on a short 1-3 word query, demote a special-scoped effect carrying unrequested extra
+  // special words ONLY when a real plain candidate passes closest (or shares its category with p >= 0.15
+  // when zero of the special's slug words were requested).
+  const activePlains = isShortQuery ? prelim.filter((x) => x.item.scope === 'plain' && x.mainCovered && x.passesClosest) : [];
+  const sameCatPlains = isShortQuery ? prelim.filter((x) => x.item.scope === 'plain' && x.pCal >= 0.15) : [];
+  for (const x of prelim) {
+    const { item } = x;
+    if (item.unaskedSpecial <= 0 || x.isExactId) continue;
+    const sameCatZeroSlug = item.slugCovCnt === 0 && sameCatPlains.some((pl) => pl.item.cat === item.cat);
+    const strongPlainMatch = activePlains.some((pl) =>
+      pl.item.meaningCov >= item.meaningCov - 0.10
+      && pl.item.rarestCovAll >= item.rarestCovAll - 0.08
+      && pl.item.headCov >= item.headCov - 0.15
+      && pl.pCal >= x.pCal - 0.30,
+    );
+    if (sameCatZeroSlug || strongPlainMatch) {
+      const extra = -0.55 - 0.30 * Math.min(3, Math.max(1, item.unreqSpecialWords));
+      item.scopeBias += extra;
+      item.rankScore += extra;
+      (x as { demoted?: boolean }).demoted = true;
+    }
+  }
+
+  for (const row of prelim) {
+    const { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest } = row;
+    const { s, e, scopeBias, f, rankScore, missed } = item;
+    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean((row as { demoted?: boolean }).demoted));
+    const outcome: FindOutcome = mainCovered && !sceneCapped && pCal >= calibration.matchP && passesClosest ? 'match' : mainCovered && passesClosest ? 'closest' : 'nothing_fits';
     s.sentenceP = pCal; s.pq = pCal * e.q; s.order = 1000 + rankScore; s.mainCovered = mainCovered; s.outcome = outcome; s.corpusMissed = missed;
     const customLt = judgedCustomLink.get(s.ord);
     if (customLt) { customLt.s.sentenceP = pCal; customLt.s.pq = pCal * e.q; customLt.s.order = 1000 + rankScore + 0.01; customLt.s.mainCovered = mainCovered; customLt.s.outcome = outcome; customLt.s.corpusMissed = missed; }
-    if (capture) snapshots.push({ ord: s.ord, id: e.id, title: e.title, rank: f, prob: probFeat, rankScore, p: pCal, mainCovered, outcome });
-  });
+    if (capture) snapshots.push({ ord: s.ord, id: e.id, title: e.title, scope: e.scope ?? fallbackScope(e), scopeBias, rank: f, prob: probFeat, fit: fitFeat, rankScore, p: pCal, pFit, mainCovered, outcome });
+  }
 
   for (const s of allOut) {
     if (s.preserved || inspectedOrds.has(s.ord)) continue;
@@ -2079,6 +2386,10 @@ export interface MatchStep {
 /** A ranked result: an effect, a link to one (or to a pair), or the nearest kind's lead, with its options. */
 export interface Match {
   lang?: string; profile?: SearchProfile; kind: 'effect' | 'link' | 'kind'; id: string; effect: string; title: string;
+  /** The underlying effect's own title when `kind === 'link'` carries a keyword title. */
+  effectTitle?: string;
+  /** Structural scope of the winning effect ('plain' | 'special' | 'scene'). */
+  scope?: EffectScope;
   matched: number; score: number;
   /** Calibrated probability the answer fits the words. */
   p: number;
@@ -2213,6 +2524,8 @@ function matchOf(s: AnswerScore, p: Plan, priors: Priors, effects: EffectEntry[]
   const match: Match = {
     ...(p.ns ? { lang: p.ns.slice(0, -1) } : {}),
     kind: link ? 'link' : 'effect', id: link ? link.id : first.id, effect: first.id, title: link ? link.title : first.title,
+    ...(link ? { effectTitle: first.title } : {}),
+    scope: first.scope ?? fallbackScope(first),
     matched: s.matched, score: s.score, p: pVal, mainCovered, outcome, q,
     level: link ? link.level : 'own', why: link ? `${link.level === 'judged' ? 'judged link' : 'compiled'} ${link.id}` : 'own keyword',
     options: (steps[0] as MatchStep).options, steps,
@@ -2280,7 +2593,7 @@ function kindMatch(p: Plan, near: Near, lead: EffectEntry, priors: Priors, theme
     material && `material ${material}`].filter(Boolean).join(' ') : `nearest kind ${near.kind.id} (no word matched)`;
   const match: Match = {
     ...(p.ns ? { lang: p.ns.slice(0, -1) } : {}),
-    kind: 'kind', id: near.kind.id, effect: lead.id, title: lead.title, matched: near.overlap, score: 0, p: pk,
+    kind: 'kind', id: near.kind.id, effect: lead.id, title: lead.title, scope: lead.scope ?? fallbackScope(lead), matched: near.overlap, score: 0, p: pk,
     mainCovered: false, outcome: 'nothing_fits', q: lead.q, level: 'kind',
     why, options, steps: [{ effect: lead.id, options }],
     ...missing(p, themes, elements, (_, word) => {
@@ -2695,18 +3008,25 @@ export interface FindStore {
 export const filePath = (group: FileGroup | `x/${FileGroup}`, n: number, hash: string): string => `${group}/${n}.${hash}.json`;
 /** The page a number is on. */
 export const pageOf = (ord: number, page: number): number => Math.floor(ord / page);
-/** An effect page row: [id, title, timing, duration, needs, elemental 0|1, variants, target 0|1, quality]. */
-export type EffectPageRow = [string, string, string, number, string[], 0 | 1, string[], 0 | 1, number, Readonly<Record<string, string>>?];
+/** An effect page row: [id, title, timing, duration, needs, elemental 0|1, variants, target 0|1, quality, aliasVariants|scope?, scope?]. */
+export type EffectPageRow = [string, string, string, number, string[], 0 | 1, string[], 0 | 1, number, (Readonly<Record<string, string>> | 'p' | 's' | 'c')?, ('p' | 's' | 'c')?];
 /** A link page row: [keyword ref, effect numbers, options per effect, title, p, 'j' judged | 'c' compiled]. */
 export type LinkPageRow = [string, number[], PlainStyle[], string, number, 'j' | 'c'];
 
 export const effectRow = (e: EffectEntry): EffectPageRow => {
   const row: EffectPageRow = [e.id, e.title, e.timing, e.duration, e.needs, e.elemental ? 1 : 0, e.variants, e.target ? 1 : 0, e.q];
-  if (e.aliasVariants) row[9] = e.aliasVariants;
+  const sc = SCOPE_TO_CODE[e.scope ?? fallbackScope(e)];
+  if (e.aliasVariants) { row[9] = e.aliasVariants; row[10] = sc; }
+  else row[9] = sc;
   return row;
 };
 export const linkRow = (l: LinkEntry): LinkPageRow => [l.id, l.e, l.o, l.title, l.p, l.level === 'judged' ? 'j' : 'c'];
-const fromEffectRow = (r: EffectPageRow): EffectEntry => ({ id: r[0], title: r[1], timing: r[2], duration: r[3], needs: r[4], elemental: r[5] === 1, variants: r[6], target: r[7] === 1, q: r[8] ?? 1, ...(r[9] ? { aliasVariants: r[9] } : {}) });
+const fromEffectRow = (r: EffectPageRow): EffectEntry => {
+  const aliasVariants = r[9] && typeof r[9] === 'object' ? r[9] : undefined;
+  const rawScope = typeof r[9] === 'string' ? r[9] : typeof r[10] === 'string' ? r[10] : undefined;
+  const scope: EffectScope = (rawScope && CODE_TO_SCOPE[rawScope]) || fallbackScope({ id: r[0], title: r[1] });
+  return { id: r[0], title: r[1], timing: r[2], duration: r[3], needs: r[4], elemental: r[5] === 1, variants: r[6], target: r[7] === 1, q: r[8] ?? 1, scope, ...(aliasVariants ? { aliasVariants } : {}) };
+};
 const fromLinkRow = (r: LinkPageRow): LinkEntry => ({ id: r[0], e: r[1], o: r[2], title: r[3], p: r[4], level: r[5] === 'j' ? 'judged' : 'compiled' });
 
 /** Bucket count for an index: a power of two giving buckets of about `target` posting numbers each, at least 16. */
@@ -2968,7 +3288,7 @@ function storeReader(store: FindStore) {
     t.apply(effs, m.elements, lts);
   };
   const kindEntries: KindEntry[] = (m.kinds ?? []).map(([id, lead, w, modes]) => ({ id, lead, words: w, ...(modes ? { modes } : {}) }));
-  const cal = m.calibration ?? FIND_CALIBRATION;
+  const cal = m.calibration && m.calibration.v >= FIND_CALIBRATION.v ? m.calibration : FIND_CALIBRATION;
   return { m, effectAt, linkAt, lookup, fetchKeys, applyTitles, kindEntries, cal };
 }
 

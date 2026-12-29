@@ -3,28 +3,52 @@ import type { Variant } from './types.ts';
 
 const MIN_RADIUS_SCALE = 1e-4;
 const MAX_RADIUS_SCALE = 1e4;
-const DEFAULT_AREA_EXTENT = 2.5;
-const DEFAULT_UNIT_2D = 48;
-const DEFAULT_UNIT_3D = 1;
+const DEFAULT_AREA_EXTENT = 2.4;
+
+/** Default character height in pixels for a 1280x720 2D game when callers omit `char`. */
+export const DEFAULT_CHAR_HEIGHT = 60;
+/** Default character height in world units (meters) for 3D hosts, corresponding to `DEFAULT_CHAR_HEIGHT`. */
+export const DEFAULT_CHAR_HEIGHT_3D = 1.8;
+/** Minimum accepted `char` parameter (character height in pixels). */
+export const MIN_CHAR_HEIGHT = 12;
+/** Maximum accepted `char` parameter (character height in pixels). */
+export const MAX_CHAR_HEIGHT = 400;
+
+/** What an effect's world size relates to in a game. */
+export type SizeRel = 'item' | 'character' | 'area' | 'screen';
+
+const VALID_SIZE_REL: ReadonlySet<string> = new Set(['item', 'character', 'area', 'screen']);
 
 const isPos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+const clamp = (lo: number, hi: number, v: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Records accepted by `isWholeScreenEffect`, `effectiveExtent` and `areaRadiusHint`: live `EffectDef`, registry JSON records, or search rows. */
+/** True when `v` is a valid character height in pixels (`MIN_CHAR_HEIGHT..MAX_CHAR_HEIGHT`). */
+export function isValidCharHeight(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= MIN_CHAR_HEIGHT && v <= MAX_CHAR_HEIGHT;
+}
+
+/** Records accepted by `isWholeScreenEffect`, `sizeRelOf`, `effectiveExtent` and `areaRadiusHint`: live `EffectDef`, registry JSON records, or search rows. */
 export interface AreaRadiusRecord {
   id?: string;
   title?: string;
   category?: string;
   kind?: string | null;
   placement?: string;
+  sizeRel?: SizeRel;
   extent?: number;
   extentMax?: number;
   timing?: string;
-  params?: Readonly<Record<string, { default: number; min: number; max: number; about?: string }>> | readonly string[];
-  variants?: Readonly<Record<string, Variant>> | readonly (string | { name: string; style?: Record<string, unknown>; [k: string]: unknown })[];
+  target?: boolean;
+  moves?: boolean;
+  events?: readonly string[];
+  params?: Readonly<Record<string, unknown>> | readonly string[];
+  variants?: Readonly<Record<string, Variant>> | readonly (string | { readonly name: string; readonly style?: Readonly<Record<string, unknown>>; readonly scale?: unknown; readonly params?: unknown })[];
 }
 
 export interface AreaRadiusOptions {
-  /** Override the host unit (pixels per effect unit in 2D, world units per effect unit in 3D). */
+  /** Character height in pixels for 2D hosts (default 60 for 1280x720; scales 3D proportionally from 1.8 world units). */
+  char?: number;
+  /** Override the host unit (legacy fallback when scaling raw extent units). */
   unit?: number;
   /** Active variant name(s), if already chosen for the snippet. */
   variant?: string | readonly string[];
@@ -35,11 +59,13 @@ export interface AreaRadiusOptions {
 export interface AreaRadiusHint {
   /** True when the effect is placed in the world and sized via `radiusPx` (2D) or `radius` (3D). */
   area: boolean;
+  /** What this effect's size relates to (`'item' | 'character' | 'area'`; `'screen'` effects return `null`). */
+  sizeRel: Exclude<SizeRel, 'screen'>;
   /** Option name for the target engine: `'radiusPx'` on 2D hosts, `'radius'` on 3D hosts. */
   option: 'radiusPx' | 'radius';
   /** Suggested default radius in host units (pixels in 2D, world units in 3D). */
   value: number;
-  /** Ready-to-insert option snippet, e.g. `'radiusPx: 168'` or `'radius: 3.5'`. */
+  /** Ready-to-insert option snippet, e.g. `'radiusPx: 63'` or `'radius: 1.9'`. */
   snippet: string;
 }
 
@@ -171,7 +197,7 @@ export function effectiveExtent(
     }
 
     if (primaryUsed) factor = primaryFactor;
-    else if (secondaryUsed && secondaryMax > 0) factor = secondaryMax;
+    else if (secondaryUsed && secondaryMax > 0) factor = hasRadial ? Math.max(1, secondaryMax) : secondaryMax;
 
     if (isPos(record.extentMax) && record.extentMax > base && factor > 1) {
       const maxFactor = (record.extentMax / base) * 1.08;
@@ -183,26 +209,96 @@ export function effectiveExtent(
   return isPos(out) ? out : base;
 }
 
-// ---------------------------------------------------------------- record-driven world-size hint
+// ---------------------------------------------------------------- record-driven world-size hint & sizeRel
 
-// Whole-screen / viewport-space effects do not take radiusPx / radius; matches core/profile.ts screenWide().
+// Whole-screen / viewport-space effects do not take radiusPx / radius.
 const WHOLE_SCREEN_PLACEMENTS = new Set(['screen', 'screen + camera-facing']);
 const WHOLE_SCREEN_CATEGORIES = new Set(['screen', 'transition', 'weather']);
 const WHOLE_SCREEN_KINDS = new Set(['wash', 'transition', 'sky', 'jolt', 'shimmer']);
 
+const ITEM_CATEGORIES = new Set(['pickup', 'impact', 'muzzle', 'footstep', 'text', 'ui', 'jump']);
+const AREA_CATEGORIES = new Set(['explosion', 'celebration', 'portal', 'summon', 'destruction', 'cosmic', 'wind', 'vehicle']);
+const CHARACTER_CATEGORIES = new Set([
+  'shield', 'heal', 'aura', 'buff', 'debuff', 'status', 'slash', 'dash', 'charge',
+  'spawn', 'teleport', 'reward', 'death', 'beam', 'projectile', 'lightning', 'trail', 'signature',
+]);
+
+const AREA_EVENTS = new Set([
+  'death.boss', 'explode.large', 'barrel.explode', 'world.quake',
+  'portal.open', 'teleport.gate', 'spawn.portal',
+  'weather.storm', 'weather.thunder', 'weather.fog', 'weather.rain', 'weather.snow',
+]);
+const FLOOR_HAZARD_EVENTS = new Set(['fire.burn', 'debuff.poison', 'debuff.slow', 'debuff.freeze']);
+const ITEM_EVENTS = new Set([
+  'pickup.coin', 'pickup.gem', 'pickup.item', 'pickup.key', 'pickup.health', 'score.gain', 'item.drop',
+  'hit.light', 'bullet.impact', 'footstep', 'graze', 'hit.miss',
+  'ui.select', 'ui.confirm', 'ui.error', 'ui.target',
+]);
+const CHARACTER_DEATH_EVENTS = new Set(['death.enemy', 'player.death']);
+const MILESTONE_EVENTS = new Set(['levelup', 'achievement', 'reward.big', 'chest.open']);
+const AREA_KINDS = new Set(['fog', 'wave', 'flock', 'vortex', 'sky']);
+const CONTINUOUS_TIMING_SET = new Set(['loop', 'sustained', 'reactive']);
+
 /**
  * True when an effect is whole-screen / viewport-space so a world radius (`radiusPx` / `radius`) does not apply.
  * Decided strictly from the effect's own record metadata (`placement`, `category`, `kind`), never from request words.
+ * Explicit world placements (`floor`, `world`, `camera-facing`, `path`, etc.) are ALWAYS world-placed unless the
+ * effect's category itself is whole-screen (`screen`, `transition`, `weather`).
  */
 export function isWholeScreenEffect(record: AreaRadiusRecord | null | undefined): boolean {
   if (!record) return true;
-  const placement = typeof record.placement === 'string' ? record.placement.toLowerCase() : '';
+  if (record.sizeRel === 'screen') return true;
+  const placement = typeof record.placement === 'string' ? record.placement.trim().toLowerCase() : '';
   if (WHOLE_SCREEN_PLACEMENTS.has(placement)) return true;
   const cat = record.category?.toLowerCase() ?? (record.id?.split('.')[0]?.toLowerCase() ?? '');
   if (WHOLE_SCREEN_CATEGORIES.has(cat)) return true;
+  if (placement) return false;
   const kind = typeof record.kind === 'string' ? record.kind.toLowerCase() : '';
   if (WHOLE_SCREEN_KINDS.has(kind)) return true;
   return false;
+}
+
+/**
+ * Derive what an effect's size relates to (`'item' | 'character' | 'area' | 'screen'`) strictly from its record
+ * metadata (`placement`, `category`, `kind`, `extent`, `target`, `timing`, `events`), never from query words.
+ */
+export function sizeRelOf(record: AreaRadiusRecord | null | undefined): SizeRel {
+  if (!record || isWholeScreenEffect(record)) return 'screen';
+  if (typeof record.sizeRel === 'string' && VALID_SIZE_REL.has(record.sizeRel)) {
+    return record.sizeRel as SizeRel;
+  }
+  const cat = record.category?.toLowerCase() ?? (record.id?.split('.')[0]?.toLowerCase() ?? '');
+  const kind = typeof record.kind === 'string' ? record.kind.toLowerCase() : '';
+  const placement = typeof record.placement === 'string' ? record.placement.trim().toLowerCase() : '';
+  const timing = typeof record.timing === 'string' ? record.timing.toLowerCase() : '';
+  const events = Array.isArray(record.events) ? record.events : [];
+  const ext = isPos(record.extent) ? record.extent : DEFAULT_AREA_EXTENT;
+
+  // Target-aimed effects (beams, chains, thrown projectiles, pickup streams): length comes from `target`,
+  // while `radiusPx`/`radius` sets cross-section thickness & burst scale relative to an item or character.
+  if (record.target) return ITEM_CATEGORIES.has(cat) ? 'item' : 'character';
+
+  if (events.some((e) => AREA_EVENTS.has(e))) return 'area';
+  if (AREA_CATEGORIES.has(cat)) return 'area';
+  if (cat === 'poison' && (placement === 'floor' || CONTINUOUS_TIMING_SET.has(timing) || ext >= 2.6)) return 'area';
+
+  if (ITEM_CATEGORIES.has(cat)) {
+    if (ext >= 4.0 && events.some((e) => e === 'victory' || e === 'death.boss')) return 'area';
+    return 'item';
+  }
+  if (CHARACTER_CATEGORIES.has(cat)) {
+    return 'character';
+  }
+
+  // General / environmental categories (`ambient`, `fire`, `ice`, `earth`, `water`, `smoke`, `nature`, `light`, `shadow`, etc.).
+  if (CONTINUOUS_TIMING_SET.has(timing) && ((placement === 'floor' || !placement) && events.some((e) => FLOOR_HAZARD_EVENTS.has(e)) || (placement === 'floor' && ext >= 2.6))) {
+    return 'area';
+  }
+  if (AREA_KINDS.has(kind)) return 'area';
+  if (ext >= 3.4) return 'area';
+  if (events.some((e) => CHARACTER_DEATH_EVENTS.has(e))) return 'character';
+  if ((events.length > 0 && events.every((e) => ITEM_EVENTS.has(e))) || ext <= 1.5) return 'item';
+  return 'character';
 }
 
 function isThreeEngine(engine: string | undefined): boolean {
@@ -228,9 +324,29 @@ function explicitQueryRadius(query: string, three: boolean): number | undefined 
   return undefined;
 }
 
+/** Proportional base multiplier (in multiples of character height) for a world-placed effect's `sizeRel` and base `extent`. */
+function charMultiplier(record: AreaRadiusRecord, sizeRel: Exclude<SizeRel, 'screen'>, baseExt: number): number {
+  const cat = record.category?.toLowerCase() ?? (record.id?.split('.')[0]?.toLowerCase() ?? '');
+  const events = Array.isArray(record.events) ? record.events : [];
+  if (sizeRel === 'item') {
+    return clamp(0.45, 0.75, 0.65 * Math.pow(baseExt / 1.85, 0.55));
+  }
+  if (sizeRel === 'character') {
+    const milestone = !record.target && (cat === 'reward' || events.some((e) => MILESTONE_EVENTS.has(e)));
+    return milestone
+      ? clamp(1.25, 1.55, 1.38 * Math.pow(baseExt / 2.5, 0.35))
+      : clamp(0.90, 1.25, 1.00 * Math.pow(baseExt / 2.5, 0.35));
+  }
+  const isBoss = events.includes('death.boss');
+  return isBoss
+    ? clamp(3.8, 5.2, 4.4 * Math.pow(baseExt / 4.5, 0.45))
+    : clamp(1.60, 3.20, 2.10 * Math.pow(baseExt / 3.5, 0.55));
+}
+
 /**
  * Compute the default `radiusPx` (2D hosts) or `radius` (3D hosts) for any world-placed effect from its own record
- * metadata (`placement`, `kind`, `category`, `extent`, `extentMax`, `params`, `variants`).
+ * metadata (`placement`, `sizeRel`, `kind`, `category`, `extent`, `extentMax`, `target`, `events`, `params`, `variants`)
+ * scaled linearly to the game's character height `char` (default 60 px in 2D for 1280x720, 1.8 world units in 3D).
  * Returns `null` ONLY for whole-screen / viewport-space effects.
  * The optional `query` parameter is retained for backwards compatibility and explicit numeric unit overrides (e.g. `140px`, `4.5m`);
  * request words never decide whether an effect gets a size.
@@ -241,11 +357,12 @@ export function areaRadiusHint(
   engine?: string,
   options?: AreaRadiusOptions,
 ): AreaRadiusHint | null {
-  if (!record || isWholeScreenEffect(record)) return null;
+  if (!record) return null;
+  const sizeRel = sizeRelOf(record);
+  if (sizeRel === 'screen') return null;
 
   const three = isThreeEngine(engine);
   const option: 'radiusPx' | 'radius' = three ? 'radius' : 'radiusPx';
-  const unit = isPos(options?.unit) ? options.unit : (three ? DEFAULT_UNIT_3D : DEFAULT_UNIT_2D);
 
   const text = typeof query === 'string' ? query : '';
   const explicit = explicitQueryRadius(text, three);
@@ -253,14 +370,18 @@ export function areaRadiusHint(
   if (explicit !== undefined) {
     value = explicit;
   } else {
-    const ext = effectiveExtent(record, {
+    const charPx = isPos(options?.char) ? options.char : DEFAULT_CHAR_HEIGHT;
+    const charScale = three ? (charPx / DEFAULT_CHAR_HEIGHT) * DEFAULT_CHAR_HEIGHT_3D : charPx;
+    const baseExt = isPos(record.extent) ? record.extent : DEFAULT_AREA_EXTENT;
+    const effExt = effectiveExtent(record, {
       variant: options?.variant,
       params: options?.params,
       includeVariantScale: true,
-    }) ?? DEFAULT_AREA_EXTENT;
-    const raw = ext * unit;
+    }) ?? baseExt;
+    const varFactor = baseExt > 0 && isPos(effExt) ? effExt / baseExt : 1;
+    const raw = charScale * charMultiplier(record, sizeRel, baseExt) * varFactor;
     value = three ? Math.max(0.1, Number(raw.toFixed(2))) : Math.max(1, Math.round(raw));
   }
 
-  return { area: true, option, value, snippet: `${option}: ${value}` };
+  return { area: true, sizeRel, option, value, snippet: `${option}: ${value}` };
 }

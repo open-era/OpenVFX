@@ -65,6 +65,8 @@ interface Built {
   motion: ((age: number) => Vec2 | Vec3) | null; grounded: boolean; flashClocks: readonly FlashClock[];
   /** Meant to fill the screen: profile.maxCover does not apply. */
   wide: boolean;
+  /** True only for genuinely viewport-space effects (category screen/transition/weather, all-post, or post + screen kind) where world radiusPx/radius does not apply. */
+  screenPlaced: boolean;
 }
 
 /** The length, in the game's units, of the screen's shorter side where an effect stands; 0 or NaN: not known. */
@@ -212,7 +214,7 @@ class Inst implements Run, Handle {
     this.dress(st);
     this.refreshAim();
     let built = this.assemble(st);
-    const sized = this.sized(st, built.wide);
+    const sized = this.sized(st, built.screenPlaced);
     const fitted = this.fit(sized, built.wide, this.px[0]!, this.py[0]!, this.pz[0]!);
     if (fitted !== st) {
       this.dress(fitted);
@@ -299,11 +301,16 @@ class Inst implements Run, Handle {
       const fallback = profileFallback(def, st, b.uses, this.grain * st.density, reduced, this.sceneImage);
       if (fallback) return this.assemble(fallback);
     }
+    const drawn = b.uses.filter((u) => u.kind !== 'light' && !u.empty);
+    const hasWorldAnchor = drawn.some((u) => u.ground === true || u.from3d !== undefined || u.kind === 'volume');
+    const posts = drawn.filter((u) => u.kind === 'post').length;
+    const screenPlaced = def.category === 'screen' || def.category === 'transition' || def.category === 'weather'
+      || (!hasWorldAnchor && posts > 0 && (posts === drawn.length || def.kind === 'transition' || def.kind === 'wash' || def.kind === 'jolt' || def.kind === 'sky' || def.kind === 'hud'));
     return {
       // A build that read intensity may have baked it into sizes or counts. Otherwise only live reads need updating.
       liveStrength: b.strength.read ? null : b.strength,
       look, reduced, art, uses: !SLIM_2D && sys.projection ? b.uses : [], layers: b.layers, timed: b.timed, motion: b.motionFn,
-      grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks, wide: screenWide(def, b.uses),
+      grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks, wide: screenWide(def, b.uses), screenPlaced,
     };
   }
 
@@ -311,6 +318,7 @@ class Inst implements Run, Handle {
     this.look = b.look; this.reduced = b.reduced; this.art = b.art; this.liveStrength = b.liveStrength;
     this.uses = b.uses;
     this.wide = b.wide;
+    this.screenPlaced = b.screenPlaced;
     this.layers = b.layers; this.authored = b.timed; this.motion = b.motion; this.grounded = b.grounded; this.flashClocks = b.flashClocks;
     this.directionOfTime();
   }
@@ -365,12 +373,12 @@ class Inst implements Run, Handle {
     if (keys.every((k) => k !== 'parts' && k !== 'params' && Object.is(own[k], changes[k]))) return;
     const next = restyled(own, changes);
     const asked = resolveStyle(this.def, [...this.pieces.slice(0, last), next], warn, sys.options);
-    const sized = this.sized(asked, this.wide);
+    const sized = this.sized(asked, this.screenPlaced);
     const st = this.fit(sized, this.wide, this.ox, this.oy, this.oz);
     checkParams(this.def, [changes], warn);
     let built: Built | null = null;
     const resize = 'level' in changes && !this.liveStrength && st.intensity !== this.intensity;
-    if (resize || needsBuild(changes, st.floor !== null || this.st.floor !== null)) {
+    if (resize || needsBuild(changes, st.floor !== null || this.st.floor !== null || this.aimHost !== null)) {
       const prevAim = this.aimState.target ? [this.aimState.target[0], this.aimState.target[1]] as [number, number] : null;
       this.refreshAim(st);
       try {
@@ -429,6 +437,8 @@ class Inst implements Run, Handle {
   private auto?: AutoBackdrop;
   /** Built.wide of the layers in play. */
   private wide = false;
+  /** Built.screenPlaced of the layers in play. */
+  private screenPlaced = false;
 
   needsBackdrop(now: number): boolean {
     return this.auto !== undefined && this.alive && now >= this.visibleAt && this.auto.due(now, this.cyclic);

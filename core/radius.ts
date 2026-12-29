@@ -14,8 +14,11 @@ import { resolveParams, view2d } from './resolve.ts';
 import type { PartMods, Style } from './style.ts';
 import type { EffectDef, Look, ParamSpec } from './types.ts';
 
-export { areaRadiusHint, desiredRadius, effectiveExtent, isWholeScreenEffect, scaleForRadius } from './radius-hint.ts';
-export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord } from './radius-hint.ts';
+export {
+  DEFAULT_CHAR_HEIGHT, DEFAULT_CHAR_HEIGHT_3D, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT,
+  areaRadiusHint, desiredRadius, effectiveExtent, isValidCharHeight, isWholeScreenEffect, scaleForRadius, sizeRelOf,
+} from './radius-hint.ts';
+export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord, SizeRel } from './radius-hint.ts';
 
 /** Optional resolved style fields that can affect an effect's drawn visual reach (e.g. variant parts, stretch, forces, text). */
 export type MeasureStyle = Partial<Pick<Style, 'parts' | 'stretch' | 'intensity' | 'gravity' | 'wind' | 'particleSize'>> & {

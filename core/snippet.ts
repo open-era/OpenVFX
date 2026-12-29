@@ -1,7 +1,19 @@
 // Canonical OpenVFX snippet generator shared by effect records, search answers, get_effect, CLI and pages.
 // Pure TypeScript: zero Node, DOM, GLSL or runtime-player imports so it runs identically in Node, browsers and compiled registries.
-import { areaRadiusHint } from './radius-hint.ts';
-import type { AreaRadiusRecord } from './radius-hint.ts';
+import {
+  DEFAULT_CHAR_HEIGHT,
+  DEFAULT_CHAR_HEIGHT_3D,
+  MAX_CHAR_HEIGHT,
+  MIN_CHAR_HEIGHT,
+  areaRadiusHint,
+  effectiveExtent,
+  isValidCharHeight,
+  sizeRelOf,
+} from './radius-hint.ts';
+import type { AreaRadiusRecord, SizeRel } from './radius-hint.ts';
+
+export { DEFAULT_CHAR_HEIGHT, DEFAULT_CHAR_HEIGHT_3D, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT, isValidCharHeight, sizeRelOf };
+export type { SizeRel };
 
 export type NaturalMaterialElement = 'fire' | 'ice' | 'poison' | 'lightning' | 'water' | 'blood';
 export type SnippetStyle = 'classic' | 'module' | 'opengames';
@@ -9,6 +21,10 @@ export type SnippetEngine = 'canvas2d' | 'webgl' | 'three' | 'phaser' | 'pixi' |
 
 export const RADIUS_PX_COMMENT = 'visible radius in pixels; set it to your gameplay radius';
 export const RADIUS_WORLD_COMMENT = 'visible radius in world units; set it to your gameplay radius';
+export const TARGET_RADIUS_PX_COMMENT = 'beam/bolt thickness & burst scale in px (length comes from target)';
+export const TARGET_RADIUS_WORLD_COMMENT = 'beam/bolt thickness & burst scale in world units (length comes from target)';
+export const DEFAULT_CHAR_HEADER = `// Sized for ~${DEFAULT_CHAR_HEIGHT}px characters (1280x720); pass char=<px> to match yours`;
+export const DEFAULT_CHAR_HEADER_3D = `// Sized for ~${DEFAULT_CHAR_HEIGHT_3D}u characters (char=${DEFAULT_CHAR_HEIGHT}); pass char=<px> to scale`;
 
 export interface SnippetSignal {
   readonly name: string;
@@ -43,12 +59,15 @@ export interface SnippetRecord {
   readonly extent?: number;
   readonly extentMax?: number;
   readonly placement?: string;
+  readonly sizeRel?: SizeRel;
+  readonly moves?: boolean;
   readonly params?: Readonly<Record<string, unknown>>;
   readonly snippet?: string;
 }
 
 export interface PlaySnippetConfig {
   readonly engine?: string;
+  readonly char?: number;
   readonly handleName?: string;
   readonly query?: string;
   readonly callee?: string;
@@ -496,18 +515,19 @@ function numericParamsOf(opts: Record<string, unknown>): Record<string, number> 
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
-function radiusCommentFor(option: 'radiusPx' | 'radius' | null): string | null {
-  if (option === 'radiusPx') return RADIUS_PX_COMMENT;
-  if (option === 'radius') return RADIUS_WORLD_COMMENT;
+function radiusCommentFor(option: 'radiusPx' | 'radius' | null, isTarget = false): string | null {
+  if (option === 'radiusPx') return isTarget ? TARGET_RADIUS_PX_COMMENT : RADIUS_PX_COMMENT;
+  if (option === 'radius') return isTarget ? TARGET_RADIUS_WORLD_COMMENT : RADIUS_WORLD_COMMENT;
   return null;
 }
 
-/** Apply record-driven default `radiusPx` (2D) or `radius` (3D) for every world-placed effect. */
+/** Apply record-driven default `radiusPx` (2D) or `radius` (3D) for every world-placed effect, scaled to `char`. */
 function applyWorldSize(
   record: SnippetRecord | null | undefined,
   opts: Record<string, unknown>,
   engine: string | undefined,
   query: string | undefined,
+  char: number | undefined,
 ): 'radiusPx' | 'radius' | null {
   if (opts.radiusPx !== undefined) return 'radiusPx';
   if (opts.radius !== undefined) return 'radius';
@@ -521,25 +541,38 @@ function applyWorldSize(
     return null;
   }
 
-  const areaHint = areaRadiusHint(trimmedQuery, record as AreaRadiusRecord, engine, {
-    variant: typeof opts.variant === 'string' ? opts.variant : undefined,
-    params: numericParamsOf(opts),
-  });
+  const variant = typeof opts.variant === 'string' ? opts.variant : undefined;
+  const params = numericParamsOf(opts);
+  const hintOpts = {
+    ...(char !== undefined ? { char } : {}),
+    variant,
+    params,
+  };
+  const areaHint = areaRadiusHint(trimmedQuery, record as AreaRadiusRecord, engine, hintOpts);
   if (!areaHint) return null;
 
   if (hasNumericScale && trimmedQuery && !isExactIdQuery) {
     const scale = opts.scale as number;
-    const baseHint = areaRadiusHint('', record as AreaRadiusRecord, engine, {
-      variant: typeof opts.variant === 'string' ? opts.variant : undefined,
-      params: numericParamsOf(opts),
-    });
+    const baseHint = areaRadiusHint('', record as AreaRadiusRecord, engine, hintOpts);
     const explicitInQuery = baseHint !== null && areaHint.value !== baseHint.value;
-    const scaledValue = explicitInQuery
-      ? areaHint.value
-      : areaHint.option === 'radius'
-        ? Math.max(0.1, Number((areaHint.value * scale).toFixed(2)))
-        : Math.max(1, Math.round(areaHint.value * scale));
-    opts[areaHint.option] = scaledValue;
+    if (explicitInQuery) {
+      opts[areaHint.option] = areaHint.value;
+    } else {
+      // Avoid double-scaling when both a size-changing variant (e.g. `huge` -> 2.2x) and query-inferred `scale` push
+      // in the same direction, and keep boss-scale area effects bounded cleanly (~300px at char=60).
+      const baseExt = typeof record.extent === 'number' && record.extent > 0 ? record.extent : undefined;
+      const effExt = baseExt ? effectiveExtent(record as AreaRadiusRecord, { variant, params, includeVariantScale: true }) : undefined;
+      const varFactor = baseExt && effExt ? effExt / baseExt : 1;
+      let extraScale = scale;
+      if (varFactor > 1.15 && scale > 1) extraScale = Math.max(1, scale / varFactor);
+      else if (varFactor < 0.85 && scale < 1) extraScale = Math.min(1, scale / varFactor);
+      const isBoss = Array.isArray(record.events) && record.events.includes('death.boss');
+      if (isBoss && extraScale > 1) extraScale = Math.min(1.15, extraScale);
+      const raw = areaHint.value * extraScale;
+      opts[areaHint.option] = areaHint.option === 'radius'
+        ? Math.max(0.1, Number(raw.toFixed(2)))
+        : Math.max(1, Math.round(raw));
+    }
     delete opts.scale;
     return areaHint.option;
   }
@@ -566,6 +599,7 @@ export function buildPlayCode(
 ): string {
   const {
     engine,
+    char,
     handleName = 'handle',
     query,
     callee = 'fx.play',
@@ -621,9 +655,11 @@ export function buildPlayCode(
     fields.push(`rotation: ${safeJson(defaultRotation)}`);
   }
 
+  let hasTarget = Boolean(record?.target);
   if ('target' in opts && opts.target !== undefined) {
     fields.push(`target: ${safeJson(opts.target)}`);
     delete opts.target;
+    hasTarget = true;
   } else if (record?.target) {
     fields.push(`target: ${targetExpr ?? (three ? '[tx, ty, tz]' : '[tx, ty]')}`);
   }
@@ -642,7 +678,7 @@ export function buildPlayCode(
     else if (opts.colors === undefined) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
   }
 
-  const emittedRadius = applyWorldSize(record, opts, engine, query);
+  const emittedRadius = applyWorldSize(record, opts, engine, query, char);
 
   fields.push(...formatOptionEntries(opts, style, quoteStrings));
 
@@ -660,7 +696,7 @@ export function buildPlayCode(
     }
   }
 
-  const sizeNote = radiusCommentFor(emittedRadius);
+  const sizeNote = radiusCommentFor(emittedRadius, hasTarget);
   if (useBriefHold) {
     const parts = [...(sizeNote ? [sizeNote] : []), 'auto-stops after hold; do not call .stop()'];
     out[0] = `${out[0]} // ${parts.join('; ')}`;
@@ -685,7 +721,7 @@ export function buildMatchCode(
   records: readonly (SnippetRecord | null | undefined)[] | null | undefined,
   config: MatchSnippetConfig = {},
 ): string {
-  const { engine, handleName = 'handle', query, style = 'classic', quoteStrings = 'json', fallback } = config;
+  const { engine, char, handleName = 'handle', query, style = 'classic', quoteStrings = 'json', fallback } = config;
   const steps = Array.isArray(match?.steps) ? match.steps : [];
   if (steps.length <= 1) {
     const rec = records?.[0];
@@ -737,7 +773,7 @@ export function buildMatchCode(
       else if (opts.colors === undefined) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
     }
 
-    const stepRadius = applyWorldSize(rec, opts, engine, stepQuery);
+    const stepRadius = applyWorldSize(rec, opts, engine, stepQuery, char);
     if (stepRadius && !emittedRadius) emittedRadius = stepRadius;
 
     fields.push(...formatOptionEntries(opts, style, quoteStrings));
@@ -770,7 +806,7 @@ export function buildMatchCode(
   }
   const needsHandle = !useBriefHold && (isContinuous || setLines.length > 0);
   const call = `fx.${match.chain ? 'sequence' : 'compose'}([${stepParts.join(', ')}], { ${place.join(', ')} });`;
-  const sizeNote = radiusCommentFor(emittedRadius);
+  const sizeNote = radiusCommentFor(emittedRadius, anyTarget);
 
   if (useBriefHold) {
     const parts = [...(sizeNote ? [sizeNote] : []), 'auto-stops after hold; do not call .stop()'];
@@ -789,3 +825,6 @@ export function buildMatchCode(
     stopComment(handleName, effectiveTiming),
   ].join('\n');
 }
+
+export { classifyNone, formatFallbackForBatch, resolveNothingFitsFallback } from './fallback.ts';
+export type { FallbackResult, FallbackStep } from './fallback.ts';

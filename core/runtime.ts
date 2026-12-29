@@ -21,6 +21,9 @@ export type { ElementSpec, Library, Permutation, ThemeChanges } from './mix.ts';
 export { preset, type Preset, type PresetLibrary } from './preset.ts';
 export { describeEffect, peakAgeOf } from './describe.ts';
 export type { DescribeOptions, EffectSummary } from './describe.ts';
-export { areaRadiusHint, desiredRadius, effectiveExtent, isWholeScreenEffect, measureExtent, scaleForRadius } from './radius.ts';
-export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord, MeasureStyle } from './radius.ts';
+export {
+  DEFAULT_CHAR_HEIGHT, DEFAULT_CHAR_HEIGHT_3D, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT,
+  areaRadiusHint, desiredRadius, effectiveExtent, isValidCharHeight, isWholeScreenEffect, measureExtent, scaleForRadius, sizeRelOf,
+} from './radius.ts';
+export type { AreaRadiusHint, AreaRadiusOptions, AreaRadiusRecord, MeasureStyle, SizeRel } from './radius.ts';
 export type { LayerUse } from './layers.ts';

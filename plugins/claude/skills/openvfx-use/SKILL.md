@@ -231,12 +231,14 @@ A generated style is a starting point: keep a number only when it reads well in 
 
 ## 7. If the effect you need is not there
 
-Search again with other words; search also finds part, parameter and variant names. Then try the closest effect
-restyled (a variant, its parameters, colours, `scale`, `intensity`, parts switched off).
+Search returns one of three outcomes: `match`, `closest` (with `// or:` alternatives), or `nothing_fits`. When an
+effect returns `nothing_fits`, search answers with a 1-line `none` comment — draw it directly in the game instead of
+forcing a poor match.
 
-If it truly is missing (the best `p` is below 0.5, or nothing restyled shows what was asked for), do not force a
-poor match on the game. Tell the user which effect is missing. They can [open an issue](https://github.com/open-era/OpenVFX/issues)
-with the scene, trigger and motion they want. Never share private game code or assets. Do not edit files under `vfx/`.
+Search again with other words if needed; search also finds part, parameter and variant names. Do not force a poor
+match on the game, and do not edit files under `vfx/`. If you want to request or contribute a missing library effect
+later, [open an issue](https://github.com/open-era/OpenVFX/issues) with the scene, trigger and motion (never share
+private game code or assets).
 
 ## 8. Check it
 

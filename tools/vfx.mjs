@@ -25,16 +25,17 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 export const HELP = `OpenVFX: ready-made game effects, copied into your game as checksummed source.
 
   node vfx.mjs search <words> [--lang es] [--limit 10] [--json]     find effects
-  node vfx.mjs find --each "red explosion" "coin pickup" --code  or --each-file <path|->
-  node vfx.mjs find <words> [--lang es] [--code] [--limit 5] [--json]  the best effects and links for words, with the options
+  node vfx.mjs find --each "red explosion" "coin pickup" --code [--char 60]  or --each-file <path|->
+  node vfx.mjs find <words> [--lang es] [--code] [--char 60] [--limit 5] [--json]  the best effects and links for words, with the options
                                                         their colour, style and element words ask for; --code
                                                         prints a whole page that plays the first, inline;
+                                                        --char <px> scales sizes to your character height (default 60);
                                                         --revision <r> pins the answers to one index revision
   node vfx.mjs find <words> --code --host three        snippet for an existing three.js scene instead of a canvas page
   node vfx.mjs find <words> --view top --look real      rank for the game; or give --profile '<json>'
                                                         --size, --backdrop, --ambient, --quality and --theme
                                                         can refine the profile; flags override JSON
-  node vfx.mjs info <id> [--brief] [--json] [--host three]    parameters, events and snippet; --brief omits examples
+  node vfx.mjs info <id> [--brief] [--json] [--host three] [--char 60]   parameters, events and snippet; --brief omits examples
   node vfx.mjs info --brief <id> <id>...                 describe several effects; common options appear once
   node vfx.mjs add <id>... [--to <dir>] [--host canvas] [--theme neon] [--events] [--elements] [--js] [--force] [--sheet <name|preset.json>] [--sixway] [--volume <name>] [--path <name>]
                                                         copy effects and the runtime they need into <dir>/vfx/
@@ -151,6 +152,7 @@ function parseArgs(argv, command) {
   const valued = new Set(['to', 'from', 'host', 'theme', 'limit']);
   if (command === 'add') { valued.add('sheet'); valued.add('volume'); valued.add('path'); }
   if (command === 'find' || command === 'search') valued.add('lang');
+  if (command === 'find' || command === 'info') valued.add('char');
   if (command === 'find') for (const key of ['each-file', 'profile', 'revision', ...Object.keys(PROFILE_FIELDS)]) valued.add(key);
   const switches = new Set([...(command === 'find' ? ['each'] : []), 'json', 'events', 'elements', 'force', 'help', 'js', 'code']);
   if (command === 'add') switches.add('sixway').add('local');
@@ -176,6 +178,13 @@ function parseArgs(argv, command) {
     else flags[key] = value;
   }
   if (flags.limit !== undefined && !(Number.isInteger(Number(flags.limit)) && Number(flags.limit) > 0)) throw new Fail('--limit needs a whole number', 2);
+  if (flags.char !== undefined) {
+    const n = Number(flags.char);
+    if (!/^\d+(?:\.\d+)?$/.test(String(flags.char)) || !isValidCharHeight(n)) {
+      throw new Fail(`--char needs a number from ${MIN_CHAR_HEIGHT} to ${MAX_CHAR_HEIGHT} (character height in pixels)`, 2);
+    }
+    flags.char = n;
+  }
   return { words, flags };
 }
 
@@ -383,44 +392,225 @@ const FIND_FORMAT = 1;
 const WEAK_P = 0.5;
 const MIN_NEAR_P = 0.35;
 const FIND_CALIBRATION = {
-  v: 1,
-  matchP: 0.84,
+  v: 3,
+  matchP: 0.86,
   closestP: 0.32,
+  fitP: 0.61,
   rank: {
-    topIdfCov: 2.0282,
-    phenomCov: 1.0169,
-    mainNpCov: 1.6633,
-    meaningCovKnown: 2.3698,
-    matchedFrac: 2.2351,
-    titleHitCov: 0.7224,
-    semTitleCov: 1.7775,
-    fullMultiTitle: 0.5623,
-    pidsQueryCov: 0.5797,
-    exactFeat: 0.3888,
-    subExact: 1.7337,
-    singleExact: 1.1552,
-    exLink: 0.7202,
-    linkEv: 0.8126,
-    evtHit: 0.621,
-    ngSim: 0.6928,
-    varMatch: 1.0317,
-    unreqMass: -1.3783,
-    maxUnreq: -1.4259,
-    elemMis: -0.5434,
-    catMis: -0.3092,
-    isHighQ: 0.7117
+    topIdfCov: 2.2814,
+    phenomCov: 1.0081,
+    mainNpCov: 1.7064,
+    meaningCovKnown: 2.691,
+    matchedFrac: 2.4195,
+    titleHitCov: -0.2923,
+    semTitleCov: 1.8743,
+    fullMultiTitle: 0.4558,
+    pidsQueryCov: 0.8971,
+    exactFeat: 1.4272,
+    subExact: 1.7047,
+    singleExact: 1.1331,
+    exLink: 1.7494,
+    linkEv: 0.9212,
+    evtHit: 0.5229,
+    ngSim: 0.9393,
+    varMatch: 1.2954,
+    unreqMass: -0.6504,
+    maxUnreq: -0.9381,
+    elemMis: -0.2518,
+    catMis: -0.3585,
+    isHighQ: 0.3203,
+    headCov: 0.3158,
+    isPlain: 0.6026,
+    shortPlain: -0.0488
   },
   prob: {
-    b: -2.4777,
-    w: { rarestCovAll: 0.3344, meaningCov: 0.1424, semTitleCov: 0.1935, unreqMass: -0.5471, lead12: 0.2296, leadMed: 0.2393, headUnknown: -0.6938, unkRatio: -0.3678, rankNorm: 0.9392 }
+    b: -5.1693,
+    w: {
+      rarestCovAll: 0.3969,
+      meaningCov: 0.3817,
+      semTitleCov: 0.3254,
+      unreqMass: -0.5239,
+      lead12: 0.1171,
+      leadMed: 0.3141,
+      headUnknown: -0.6301,
+      unkRatio: -0.5439,
+      rankNorm: 1.3545,
+      headCov: 0.3426,
+      headNonVfxNoTitle: -0.8238,
+      headTitleMissed: -0.1366,
+      shortWeakHead: -0.554,
+      logQlen: 0.3313
+    }
+  },
+  fit: {
+    b: -4.0738,
+    w: {
+      rankNorm: 1.119,
+      top3EffNorm: 1.1565,
+      oovRankPenalty: -1.0884,
+      meaningCov: 0.2243,
+      unreqMass: -0.5717,
+      headCov: 0.4014,
+      headNonVfxNoTitle: -1.2348,
+      headTitleMissed: -0.3329,
+      headUnknown: -0.4718,
+      unkRatio: -0.4921,
+      shortWeakHead: -0.7398,
+      logQlen: 0.1803
+    }
   }
 };
+const SCOPE_STOP = /* @__PURE__ */ new Set(["a", "an", "the", "and", "of", "for", "with", "on", "in", "to", "at", "from", "over", "under", "into", "by", "as", "up", "down", "off", "out"]);
+const scopeWords = (s) => words(s).filter((w) => !SCOPE_STOP.has(w));
+const scopeWordMatch = (a, b) => {
+  const sa = stem(a), sb = stem(b);
+  return sa === sb || sa.length >= 4 && (sb.startsWith(sa) || sb.includes(sa)) || sb.length >= 4 && (sa.startsWith(sb) || sa.includes(sb));
+};
+const scopeOverlap = (a, b) => a.some((x) => b.some((y) => scopeWordMatch(x, y)));
+function deriveScope(row) {
+  if (row.scope === "plain" || row.scope === "special" || row.scope === "scene") return row.scope;
+  const dot = row.id.indexOf(".");
+  const cat = dot >= 0 ? row.id.slice(0, dot) : row.category ?? "";
+  const slug = dot >= 0 ? row.id.slice(dot + 1) : row.id;
+  const sw = scopeWords(slug), tw = scopeWords(row.title), idWords = scopeWords(`${cat} ${slug}`);
+  const f0 = scopeWords(row.find?.en?.[0] ?? "");
+  const findAllExact = new Set((row.find?.en ?? []).map((p) => String(p).toLowerCase().trim()));
+  const objs = Array.isArray(row.objects) ? row.objects : [];
+  const bare = row.bare ?? null;
+  const src = typeof row.source === "string" && row.source ? row.source : null;
+  const srcDom = src ? src.split("/")[0] : null;
+  const isDom = Boolean(row.isDomainSlug);
+  const slugMatchesTitle = scopeOverlap(sw, tw);
+  const idMatchesTitle = scopeOverlap(idWords, tw);
+  const f0MatchesIdOrTitle = !f0.length || scopeOverlap(f0, [...idWords, ...tw]);
+  const selfWords = [...idWords, ...tw];
+  const foreignObjs = objs.filter((o) => !scopeOverlap(scopeWords(String(o).replace(/([a-z0-9])([A-Z])/g, "$1 $2")), selfWords));
+  const domainStyleTitle = /,/.test(row.title ?? "") || /\band\b/i.test(row.title ?? "") && tw.length >= 3;
+  const coreSingleWordObj = cat !== "ambient" && !src && sw.length === 1 && tw.length === 1 && slugMatchesTitle && objs.length === 2;
+  const multiProp = objs.length >= 3 || objs.length >= 2 && !coreSingleWordObj;
+  const bareBlocked = bare === "n" && !coreSingleWordObj && (foreignObjs.length >= 1 || objs.length >= 2 || cat === "ambient" || sw.length >= 3);
+  const coreNonAmbSlugInFind = cat !== "ambient" && sw.length === 1 && objs.length <= 1 && (findAllExact.has(slug) || scopeOverlap(sw, (row.find?.en ?? []).slice(0, 2).flatMap(scopeWords)));
+  const domainShowcase = !idMatchesTitle && (isDom || Boolean(src) || cat === "ambient") && !coreNonAmbSlugInFind || /-games$/.test(slug) || srcDom === slug && !slugMatchesTitle && !coreNonAmbSlugInFind || cat === "ambient" && isDom && (srcDom === slug || domainStyleTitle || !slugMatchesTitle) || isDom && !f0MatchesIdOrTitle || domainStyleTitle && (cat === "ambient" || isDom);
+  if (multiProp || bareBlocked || domainShowcase || cat === "ambient" && objs.length >= 1 || srcDom === slug && foreignObjs.length >= 1) {
+    return "scene";
+  }
+  const f0Len = f0.length;
+  if (objs.length === 0) {
+    if (cat === "ambient") return sw.length <= 2 && tw.length <= 2 && f0Len <= 2 && !src && f0MatchesIdOrTitle ? "plain" : "special";
+    if (srcDom === slug) return sw.length === 1 && tw.length === 1 && f0Len <= 1 && slugMatchesTitle && f0MatchesIdOrTitle ? "plain" : "special";
+    if (sw.length <= 2 && tw.length <= 2 && f0Len <= 3 && f0MatchesIdOrTitle) return "plain";
+    if (sw.length === 1 && tw.length <= 3 && !src && slugMatchesTitle && f0MatchesIdOrTitle) return "plain";
+    if (f0Len >= 1 && f0Len <= 2 && tw.length <= 2 && f0MatchesIdOrTitle && (row.events?.length ?? 0) >= 1 && !src) return "plain";
+    return "special";
+  }
+  if (coreSingleWordObj && f0Len <= 2 && f0MatchesIdOrTitle) return "plain";
+  if (objs.length === 1 && cat !== "ambient" && !src && sw.length <= 2 && tw.length <= 2) {
+    if (foreignObjs.length === 0 && f0Len <= 3 || sw.length === 1 || foreignObjs.length === 0 && f0Len <= 2 && bare !== "c") return "plain";
+  }
+  return "special";
+}
+function fallbackScope(entry) {
+  const dot = entry.id.indexOf(".");
+  const cat = dot >= 0 ? entry.id.slice(0, dot) : "";
+  const slug = dot >= 0 ? entry.id.slice(dot + 1) : entry.id;
+  const sw = scopeWords(slug), tw = scopeWords(entry.title), idWords = scopeWords(`${cat} ${slug}`);
+  const idMatchesTitle = scopeOverlap(idWords, tw);
+  const domainStyleTitle = /,/.test(entry.title ?? "") || /\band\b/i.test(entry.title ?? "") && tw.length >= 3;
+  const settingPrep = cat === "ambient" && /(?:^|-)(?:in|on|at|by|under|over|through|across|around|near)-/.test(slug);
+  if (!idMatchesTitle || domainStyleTitle || settingPrep || /-games$/.test(slug)) return "scene";
+  if (cat === "ambient") return sw.length <= 2 && tw.length <= 2 ? "plain" : "special";
+  return sw.length <= 2 && tw.length <= 2 ? "plain" : "special";
+}
+const SCOPE_TO_CODE = { plain: "p", special: "s", scene: "c" };
+const CODE_TO_SCOPE = { p: "plain", s: "special", c: "scene" };
+function effectSummary(title, use, kind, maxChars = 18) {
+  const raw = String(title ?? "").replace(/[\r\n\s]+/g, " ").replace(/[.!?:;,\s]+$/, "").trim();
+  const formatCase = (s) => /^[A-Z0-9]{2,}\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+  const trimWords = (s, cap = maxChars) => {
+    const clean = s.replace(/[\r\n\s]+/g, " ").trim();
+    const rawCut = clean.length <= cap ? clean : clean.slice(0, cap).replace(/\s+\S*$/, "").trim() || clean.slice(0, cap).trim();
+    return rawCut.replace(/(?:\s+(?:to|of|in|on|at|for|with|from|by|as|into|onto|a|an|the|and|or))+$/i, "").trim() || rawCut;
+  };
+  const titleWords = raw ? raw.split(/\s+/) : [];
+  if (titleWords.length >= 2) return trimWords(formatCase(raw), maxChars);
+  if (use) {
+    const clause = String(use).replace(/[\r\n\s]+/g, " ").trim().split(/[.:;—]/, 1)[0]?.split(",")[0]?.trim() ?? "";
+    const m = /^(?:an?\s+)?(.+)$/i.exec(clause);
+    if (m?.[1]) {
+      const ws = m[1].trim().split(/\s+/);
+      if (ws.length >= 2 && ws.length <= 5) return trimWords(formatCase(m[1].trim()), maxChars);
+      if (ws.length > 5 && /^(?:a|an)\s/i.test(clause)) {
+        const short = ws.slice(0, 4).join(" ").replace(/\b(?:of|with|in|on|at|to|from|that|which|for|and|or)$/i, "").trim();
+        if (short.split(/\s+/).length >= 2) return trimWords(formatCase(short), maxChars);
+      }
+    }
+  }
+  if (raw && kind && kind !== "other" && stem(raw.toLowerCase()) !== stem(kind.toLowerCase())) {
+    return trimWords(`${formatCase(raw)} ${kind}`, maxChars);
+  }
+  return trimWords(formatCase(raw || kind || "effect"), maxChars);
+}
+const ONE_SHOT_SUFFIX = /(?:^|-)(?:burst|flash|blast|break|release|pulse|pop|strike|splash|ignite|shock)$/;
+const CONTINUOUS_TIMING_SET = /* @__PURE__ */ new Set(["loop", "sustained", "reactive"]);
+function pickOneShot(winner, shortlist, info) {
+  const meta = info?.get(winner.effect);
+  const timing = (winner.steps?.length ?? 0) > 1 ? winner.timing : meta?.timing ?? winner.timing;
+  if (!CONTINUOUS_TIMING_SET.has(timing)) return void 0;
+  const cat = meta?.category ?? winner.effect.split(".")[0] ?? "";
+  const scopeOf = (id, m) => info?.get(id)?.scope ?? m?.scope ?? fallbackScope({ id, title: info?.get(id)?.title ?? m?.title ?? "" });
+  for (const suffix of ["burst", "release"]) {
+    const id = `${cat}.${suffix}`;
+    const direct = info?.get(id);
+    if (direct && direct.timing === "once" && id !== winner.effect && scopeOf(id) === "plain") return id;
+  }
+  const winStems = new Set(scopeWords(`${winner.effect.slice(winner.effect.indexOf(".") + 1)} ${winner.title}`).map(stem));
+  const cands = (shortlist ?? []).filter((m) => {
+    if (m.effect === winner.effect || (m.steps?.length ?? 0) > 1) return false;
+    if (m.outcome === "nothing_fits" || m.p < Math.max(0.45, (winner.p ?? 0) - 0.3)) return false;
+    const mInfo = info?.get(m.effect);
+    const mTiming = mInfo?.timing ?? m.timing;
+    if (mTiming !== "once") return false;
+    if ((mInfo?.category ?? m.effect.split(".")[0]) !== cat) return false;
+    if (scopeOf(m.effect, m) !== "plain") return false;
+    const slug = m.effect.split(".")[1] ?? "";
+    const cWords = scopeWords(`${slug} ${mInfo?.title ?? m.title}`);
+    return ONE_SHOT_SUFFIX.test(slug) || cWords.some((w) => winStems.has(stem(w)));
+  });
+  if (!cands.length) return void 0;
+  cands.sort((a, b) => {
+    const aSlug = a.effect.split(".")[1] ?? "", bSlug = b.effect.split(".")[1] ?? "";
+    const aBurst = ONE_SHOT_SUFFIX.test(aSlug) ? 1 : 0, bBurst = ONE_SHOT_SUFFIX.test(bSlug) ? 1 : 0;
+    if (aBurst !== bBurst) return bBurst - aBurst;
+    const aWords = aSlug.split("-").length, bWords = bSlug.split("-").length;
+    if (aWords !== bWords) return aWords - bWords;
+    return b.p - a.p;
+  });
+  return cands[0].effect;
+}
 function classifyOutcome(matches, _query) {
   const best = matches[0];
   const missed = best?.missed?.length ? best.missed : void 0;
   if (!best || best.outcome === "nothing_fits") return { outcome: "nothing_fits", ...missed ? { missed } : {} };
   if (best.outcome === "match") return { outcome: "match", match: best, ...missed ? { missed } : {} };
-  return { outcome: "closest", match: best, differs: missed ? `missing: ${missed.join(", ")}` : "partial match on details", ...missed ? { missed } : {} };
+  const what = effectSummary(best.effectTitle ?? best.title);
+  const differs = missed ? `${what}; missing: ${missed.slice(0, 2).join(", ")}` : what;
+  const alternatives2 = [];
+  const seen = /* @__PURE__ */ new Set([best.effect]);
+  for (const m of matches.slice(1)) {
+    if (alternatives2.length >= 2) break;
+    if (!m.effect || seen.has(m.effect)) continue;
+    if (m.chain || (m.steps?.length ?? 0) > 1) continue;
+    if (m.level === "kind" && m.matched === 0) continue;
+    seen.add(m.effect);
+    alternatives2.push({ id: m.effect, summary: effectSummary(m.effectTitle ?? m.title, void 0, void 0, 15), p: m.p });
+  }
+  return {
+    outcome: "closest",
+    match: best,
+    differs,
+    ...missed ? { missed } : {},
+    ...alternatives2.length ? { alternatives: alternatives2 } : {}
+  };
 }
 const SYNONYMS = {
   boom: ["explosion"],
@@ -542,6 +732,10 @@ const ELEMENT_ALIASES = {
   frost: "ice",
   frozen: "ice",
   toxic: "poison",
+  acid: "poison",
+  acidic: "poison",
+  venom: "poison",
+  venomous: "poison",
   magical: "arcane"
 };
 const MATERIALS = {
@@ -895,6 +1089,7 @@ const findEntryOf = (row) => ({
   variants: variantsOf(row).map((v) => v.name),
   target: row.target === true,
   q: unit(row.quality, 1),
+  scope: row.scope ?? deriveScope(row),
   ...row.aliasVariants ? { aliasVariants: row.aliasVariants } : {}
 });
 function buildIndex(rows, input = {}) {
@@ -1147,6 +1342,7 @@ const PLACE_SCENE = new Set("arena room level scene world battlefield path floor
 const SCENE_WORDS = /* @__PURE__ */ new Set([...ACTOR_SCENE, ...PLACE_SCENE]);
 const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across inside outside against during at".split(" "));
 const CLAUSE_SPLIT_PREP = /* @__PURE__ */ new Set([...SPATIAL_PREP, "from", "off", "onto", "into", "through", "with", "on"]);
+const NP_END_PREP = /* @__PURE__ */ new Set([...CLAUSE_SPLIT_PREP, "for", "in", "of", "by", "to", "toward", "towards", "between", "after", "before", "while", "when", "as", "until", "upon", "that", "which"]);
 const STYLE_PREP = new Set("to from into in".split(" "));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
 const UK_NORM = { tyre: "tire", tire: "tyre", vapour: "vapor", vapor: "vapour", armour: "armor", armor: "armour", colour: "color", color: "colour", centre: "center", grey: "gray" };
@@ -1847,8 +2043,10 @@ function assignWordRoles(rawWords, lookup, effects, kinds = [], themes = [], ele
   const rawAll = [];
   for (const w of rawWords) {
     let split = null;
-    if (w.length >= 8 && dfInfo(stem(w)).all === 0) for (let i = 4; i <= w.length - 4; i++) {
-      if (dfInfo(stem(w.slice(0, i))).title >= 3 && dfInfo(stem(w.slice(i))).title >= 3) {
+    const wDf = dfInfo(stem(w));
+    if (w.length >= 7 && wDf.title <= 1 && wDf.all <= 6) for (let i = 3; i <= w.length - 3; i++) {
+      const minT = i === 3 || w.length - i === 3 ? 5 : 3;
+      if (dfInfo(stem(w.slice(0, i))).title >= minT && dfInfo(stem(w.slice(i))).title >= minT) {
         split = [w.slice(0, i), w.slice(i)];
         break;
       }
@@ -1859,10 +2057,11 @@ function assignWordRoles(rawWords, lookup, effects, kinds = [], themes = [], ele
   const isColorOrTheme = (w) => Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
   const elementOf = (w, i) => w === "fire" && (GUNFIRE_BEFORE.has(rawAll[i - 1] ?? "") || rawAll[i + 1] === "rate") ? void 0 : elemWordMap.get(w) ?? elemWordMap.get(stem(w));
   const isParticiple = (w) => w.length >= 5 && w.endsWith("ing") && !NON_PARTICIPLE_ING.has(w) && !kindStems.has(stem(w));
-  let splitIdx = rawAll.length, seenHead = 0, seenC = 0;
+  let splitIdx = rawAll.length, prepIdx = rawAll.length, seenHead = 0, seenC = 0;
   const inPrepTail = new Array(rawAll.length).fill(false);
   for (let i = 0; i < rawAll.length; i++) {
     const w = rawAll[i];
+    if (prepIdx === rawAll.length && seenHead >= 1 && NP_END_PREP.has(w)) prepIdx = i;
     if (splitIdx === rawAll.length && seenHead >= 1 && (CLAUSE_SPLIT_PREP.has(w) || isParticiple(w))) splitIdx = i;
     if (seenC >= 2 && SPATIAL_PREP.has(w) && !inPrepTail[i]) for (let j = i; j < rawAll.length && rawAll[j] !== "with"; j++) inPrepTail[j] = true;
     if (!STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !manner(w) && !isColorOrTheme(w)) {
@@ -1902,20 +2101,27 @@ function assignWordRoles(rawWords, lookup, effects, kinds = [], themes = [], ele
     for (const t of tokens) if (!t.isManner && !t.colTheme && !t.isScene) t.role = "main";
   }
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene"), mainNp = nonScene.filter((t) => t.inMainNp);
-  const headTok = (mainNp.length ? mainNp : nonScene).at(-1);
+  const isNounHead = (t) => !t.isPart && !DIM_WORDS.has(t.w) && !AMOUNT_WORDS.has(t.w) && !(t.w.length >= 5 && t.w.endsWith("ly"));
+  const preSplitHead = mainNp.filter(isNounHead).at(-1) ?? mainNp.at(-1) ?? nonScene.at(-1);
+  const prePrepHead = nonScene.filter((t) => t.i < prepIdx && isNounHead(t)).at(-1) ?? preSplitHead;
+  const headTok = preSplitHead && (preSplitHead.inKind || preSplitHead.elId || preSplitHead.df.title >= 15) ? preSplitHead : prePrepHead ?? preSplitHead;
   const isUnk = (t) => Boolean(t && !t.isPart && t.df.title <= 1 && t.df.all <= 7 && !t.inKind && !t.elId && !Object.hasOwn(SYNONYMS, t.w) && !Object.hasOwn(SYNONYMS, t.st));
-  const hasPredPhenom = splitIdx < rawAll.length && nonScene.some((t) => !t.inMainNp && !t.isOov && (t.inKind || t.df.title >= 15 || !!t.elId));
-  return { rawAll, tokens, splitIdx, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok) && !hasPredPhenom, oovCount: nonScene.filter((t) => t.isOov).length };
+  return { rawAll, tokens, splitIdx, headTok, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok), oovCount: nonScene.filter((t) => t.isOov).length };
 }
 function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTargets, calibration, capture) {
   const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem } = scan;
-  const { rawAll, tokens, splitIdx, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
+  const { rawAll, tokens, splitIdx, headTok, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene"), knownNonScene = nonScene.filter((t) => !t.isOov);
   const topSpecToks = [...knownNonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, knownNonScene.length));
   const phenomToks = nonScene.filter((t) => !t.isOov && (t.inKind || t.df.title >= 25));
   const mainNpToks = splitIdx < rawAll.length ? nonScene.filter((t) => t.inMainNp && !t.isOov) : [];
   const rarestAll = [...nonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, nonScene.length));
   const unkRatio = nonScene.length ? oovCount / nonScene.length : 0, reqElems = new Set(tokens.filter((t) => t.elId).map((t) => t.elId));
+  const headIdx = headTok ? tokens.indexOf(headTok) : -1;
+  const isShortQuery = nonScene.length <= 3 && !tokens.some((t) => t.role === "scene");
+  const isShortQ = nonScene.length <= 2 ? 1 : 0;
+  const logQlen = Math.log(nonScene.length + 1);
+  const shortHasOov = nonScene.length <= 3 && oovCount >= 1 ? 1 : 0;
   const exactLinkByEff = /* @__PURE__ */ new Map(), linkScoreByEff = /* @__PURE__ */ new Map(), judgedCustomLink = /* @__PURE__ */ new Map();
   const byOrd = /* @__PURE__ */ new Map();
   shortlist.forEach((s, i) => {
@@ -1940,20 +2146,41 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
   }
   const queryTriggeredCat = (cat) => coveredStem(stem(cat)) || Boolean(catTriggers.get(cat) && tokens.some((t) => t.fs.some((f) => catTriggers.get(cat).has(f))));
   const qNg = ngramVec(nonScene.map((t) => t.w)), qDistStems = nonScene.map((t) => t.st), saidSpace = ` ${rawAll.join(" ")} `;
-  const rw = calibration.rank, pw = calibration.prob;
+  const rw = calibration.rank, pw = calibration.prob, fw = calibration.fit;
   const scoredItems = [];
   for (const { s, e } of byOrd.values()) {
-    const dot = e.id.indexOf("."), cat = dot >= 0 ? e.id.slice(0, dot) : e.id;
-    const titleWords = words(e.title).filter(isContent), slugWords = words(e.id.slice(dot + 1).replace(/-/g, " ")).filter(isContent);
+    const dot = e.id.indexOf("."), cat = dot >= 0 ? e.id.slice(0, dot) : e.id, slug = dot >= 0 ? e.id.slice(dot + 1) : e.id;
+    const titleWords = words(e.title).filter(isContent), slugWords = words(slug.replace(/-/g, " ")).filter(isContent);
     const titleStems = [...new Set(titleWords.map(stem))], slugStems = [...new Set(slugWords.map(stem))], checkStems = titleStems.length ? titleStems : slugStems;
     const fe = fullEx.get(s.ord) ?? 0, se = subEx.get(s.ord) ?? 0, sge = singleEx.get(s.ord) ?? 0;
-    const exLink = exactLinkByEff.get(s.ord) ?? 0, linkEv = linkScoreByEff.get(s.ord) ?? 0, evtHit = eventOrdHits.has(s.ord) ? 1 : 0, exactOverride = fe >= 20 || exLink >= 0.55;
+    const exLink = exactLinkByEff.get(s.ord) ?? 0, linkEv = linkScoreByEff.get(s.ord) ?? 0, evtHit = eventOrdHits.has(s.ord) ? 1 : 0;
+    const scope = e.scope ?? fallbackScope(e);
+    const idMatchesTitle = scopeOverlap(scopeWords(`${cat} ${slug}`), scopeWords(e.title));
+    const slugCovCnt = slugStems.filter((st) => coveredStem(st)).length;
+    const titleCovCnt = checkStems.filter((st) => coveredStem(st)).length;
+    const slugCovFrac = slugStems.length ? slugCovCnt / slugStems.length : 0;
+    const titleCovFrac = checkStems.length ? titleCovCnt / checkStems.length : 0;
+    const unreqSlugCnt = slugStems.length - slugCovCnt;
+    const catUnreqElem = elemSet.has(cat) && !reqElems.has(cat) && !coveredStem(stem(cat)) ? 1 : 0;
+    const unreqSpecialWords = unreqSlugCnt + catUnreqElem;
+    const exactCoreCompound = scope !== "scene" && isShortQuery && slugStems.length === 2 && unreqSlugCnt === 0 && nonScene.length <= 3;
+    const domainMismatchScene = scope === "scene" && !idMatchesTitle && fe < 100 && nonScene.length <= 4 && !(isShortQuery ? slugStems.length >= 2 && slugCovFrac >= 0.5 : slugCovFrac >= 0.5);
+    const propScenePartial = scope === "scene" && idMatchesTitle && isShortQuery && fe < 100 && !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75);
+    const propSceneStrongOverlap = propScenePartial && unreqSlugCnt <= 1 && slugCovFrac >= 0.5 && (slugCovCnt >= 2 || titleCovFrac >= 0.5);
+    const shortPropScene = propScenePartial && !propSceneStrongOverlap;
+    const unaskedScene = domainMismatchScene || shortPropScene ? 1 : 0;
+    const specialRequestedShort = exactCoreCompound || slugStems.length > 0 && unreqSlugCnt === 0 && catUnreqElem === 0 && titleCovFrac >= 0.65 || slugCovCnt >= 2 && slugCovFrac >= 0.65 && catUnreqElem === 0;
+    const specialUncovered = scope === "special" && fe < 100 && (isShortQuery ? !specialRequestedShort : !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75) && !(slugCovFrac >= 1 && titleCovFrac >= 0.65));
+    const unaskedSpecial = specialUncovered ? isShortQuery ? 1 : 0.25 : 0;
+    const catElemConflict = elemSet.has(cat) && !reqElems.has(cat);
+    const directElemConflict = fe < 100 && catElemConflict && reqElems.size > 0 && !coveredStem(stem(cat));
+    const exactTrusted = fe >= 100 || !directElemConflict && (scope === "plain" && (fe >= 20 || exLink >= 0.6) || !unaskedScene && !unaskedSpecial && (fe >= 22 || exLink >= 0.6));
     const tokVal = (ti, t) => {
       let v = tokMaps[ti].get(s.ord) ?? 0;
-      if (v < 8 && t.elId && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
-      return exactOverride ? Math.max(v, 10) : v;
+      if (v < 8 && t.elId && !catElemConflict && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
+      return exactTrusted ? Math.max(v, 10) : v;
     };
-    let mainNum = 0, mainDen = 0, meanNum = 0, meanDen = 0, meanKnownDen = 0, titleHitNum = 0, matchedKnownCnt = 0;
+    let mainNum = 0, mainDen = 0, meanNum = 0, meanDen = 0, meanKnownDen = 0, titleHitNum = 0, matchedKnownCnt = 0, minNonSceneCov = 1;
     const missedWords = [];
     for (let ti = 0; ti < tokens.length; ti++) {
       const t = tokens[ti];
@@ -1961,6 +2188,7 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       const wIdf = 0.35 + 1.25 * t.df.idfAll, wt = wIdf * (t.role === "main" ? 1.25 : t.role === "element_color" ? 0.9 : 0.72), v = tokVal(ti, t), frac = Math.min(1, v / 10);
       meanDen += wt;
       meanNum += wt * frac;
+      if (frac < minNonSceneCov) minNonSceneCov = frac;
       if (!t.isOov) {
         meanKnownDen += wt;
         if (v >= 6) matchedKnownCnt++;
@@ -1970,11 +2198,20 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
         mainDen += wIdf;
         mainNum += wIdf * frac;
       }
-      if (v < 4 && !t.elId && !exactOverride) missedWords.push(t.w);
+      if (v < 4 && !t.elId && !exactTrusted) missedWords.push(t.w);
     }
     const mainCov = mainDen ? mainNum / mainDen : meanDen ? meanNum / meanDen : 0, meaningCov = meanDen ? meanNum / meanDen : 0;
     const meaningCovKnown = meanKnownDen ? Math.min(1, meanNum / meanKnownDen) : 0, titleHitCov = meanDen ? titleHitNum / meanDen : 0;
     const matchedFrac = knownNonScene.length ? matchedKnownCnt / knownNonScene.length : 0;
+    const headRawVal = headTok && headIdx >= 0 ? tokVal(headIdx, headTok) : 10;
+    const headCov = headTok && headIdx >= 0 ? Math.min(1, headRawVal / 10) : meaningCov;
+    const headTitleHit = headTok && headIdx >= 0 ? headRawVal >= 9.2 ? 1 : 0 : 1;
+    const candHeadUnk = headUnknown && !(headRawVal >= 9.2 || fe >= 21) ? 1 : 0;
+    const headLowDfMiss = headTok && !headTok.inKind && !headTok.elId && !headTok.isPart && headTok.df.title <= 4 && headRawVal < 6 ? 1 : 0;
+    const headTitleMissed = headTok && headRawVal < 6 ? 1 : 0;
+    const headNoTitle = headTok && headRawVal < 9.2 ? 1 : 0;
+    const headTitleShare = headTok ? Math.min(1, (headTok.df.title + 0.5) / (headTok.df.all + 5) * 4) : 1;
+    const shortMinTokCov = nonScene.length <= 3 ? minNonSceneCov : 1;
     const covFor = (list, fb) => {
       let num = 0, den = 0;
       for (const t of list) {
@@ -2008,11 +2245,12 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
     };
     for (const st of checkStems) scoreUnreq(st, 1, true);
     for (const st of slugStems) if (!titleSet.has(st)) scoreUnreq(st, 0.45, false);
-    if (fe >= 20 || exLink >= 0.6) {
+    if (exactTrusted) {
       unreqMass *= 0.15;
       maxUnreq *= 0.15;
     }
     const semTitleCov = checkStems.length ? semTitleSum / checkStems.length : 0, fullMultiTitle = checkStems.length >= 2 && matchedTitle === checkStems.length ? 1 : 0;
+    const headNonVfxNoTitle = headTok && !headTok.inKind && !headTok.elId && !headTok.isPart && headTok.df.title <= 5 && (headRawVal < 9.2 || unreqMass >= 0.6) ? 1 : 0;
     let qSemNum = 0, qSemDen = 0;
     const candStems = [.../* @__PURE__ */ new Set([...checkStems, ...slugStems, stem(cat)])];
     for (const t of nonScene) {
@@ -2030,7 +2268,7 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       qSemNum += wIdf * best;
     }
     let elemMis = 0, catMis = 0;
-    if (fe < 20 && exLink < 0.6) {
+    if (!exactTrusted) {
       const effElems = /* @__PURE__ */ new Set();
       if (elemSet.has(cat)) effElems.add(cat);
       for (const w of [...titleWords, ...slugWords]) {
@@ -2039,14 +2277,16 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       }
       for (const el of effElems) if (!reqElems.has(el) && !coveredStem(stem(el))) elemMis += reqElems.size > 0 ? 1 : 0.45;
       if ((cat === "debuff" || cat === "status" || cat === "transition" || cat === "footstep") && !queryTriggeredCat(cat)) catMis += 1;
-      if ((cat === "screen" || cat === "ui" || cat === "text") && !queryTriggeredCat(cat)) catMis += 0.6;
+      if ((cat === "screen" || cat === "ui" || cat === "text") && !queryTriggeredCat(cat) && titleCovFrac < 0.5) catMis += 0.6;
     }
-    const exactFeat = fe >= 100 ? 3 : fe >= 22 ? 1 : fe === 21 ? 0.85 : fe >= 20 ? 0.72 : 0;
+    const rawExactFeat = fe >= 100 ? 3 : fe >= 22 ? 1 : fe === 21 ? 0.85 : fe >= 20 ? 0.72 : 0;
+    const exactFeat = fe < 100 && unaskedScene > 0 ? rawExactFeat * 0.25 : rawExactFeat;
     const ngSim = ngramCos(qNg, ngramVec([...titleWords, ...slugWords, ...e.variants.flatMap(nameWords), cat]));
     const varMatch = e.variants.some((v) => {
       const vp = words(String(v).replace(/([a-z0-9])([A-Z])/g, "$1 $2"));
       return vp.length > 0 && !vp.every((w) => manner(w) || Object.hasOwn(COLOR_WORDS, w)) && saidSpace.includes(` ${vp.join(" ")} `);
     }) ? 1 : 0;
+    const effectivePlain = scope === "plain" || exactCoreCompound && !catUnreqElem;
     const f = {
       topIdfCov,
       phenomCov,
@@ -2069,18 +2309,32 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       maxUnreq,
       elemMis: Math.min(2, elemMis),
       catMis: Math.min(1.5, catMis),
-      isHighQ: e.q >= 0.85 ? 1 : 0
+      isHighQ: e.q >= 0.85 ? 1 : 0,
+      headCov,
+      isPlain: effectivePlain ? 1 : 0,
+      shortPlain: isShortQuery && effectivePlain ? 1 : 0,
+      unaskedScene
     };
-    let rankScore = fe >= 100 ? 20 : 0;
+    const compoundBoost = exactCoreCompound && !catUnreqElem && nonScene.length >= 2 ? 0.45 : 0;
+    const elemConflictBias = directElemConflict ? -0.85 : 0;
+    const scopeBias = fe >= 100 ? 20 : (isShortQuery ? domainMismatchScene ? -2.4 : shortPropScene ? -2 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost : domainMismatchScene ? -1 : 0) + elemConflictBias;
+    let rankScore = scopeBias;
     for (const [k, w] of Object.entries(rw)) rankScore += w * (f[k] ?? 0);
-    scoredItems.push({ s, e, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass, missed: missedWords });
+    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
   }
   scoredItems.sort((a, b) => b.rankScore - a.rankScore || b.e.q - a.e.q || a.s.ord - b.s.ord);
   const s0 = scoredItems[0]?.rankScore ?? 0, s1 = scoredItems[1]?.rankScore ?? s0 - 1, sMed = scoredItems[Math.min(4, scoredItems.length - 1)]?.rankScore ?? s0 - 1;
+  const top3Slice = scoredItems.slice(0, 3);
+  const top3AvgNorm = top3Slice.length ? Math.max(-2, Math.min(4, top3Slice.reduce((sum, x) => sum + x.rankScore, 0) / top3Slice.length / 3)) : -2;
   const inspectedOrds = new Set(scoredItems.map((x) => x.s.ord)), snapshots = [];
-  scoredItems.forEach((item, idx) => {
-    const { s, e, f, rankScore, rawMainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass, missed } = item;
+  const prelim = scoredItems.map((item, idx) => {
+    const { s, f, rankScore, rawMainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass, headCov, headNonVfxNoTitle, headTitleMissed, candHeadUnk } = item;
     const isExactId = (fullEx.get(s.ord) ?? 0) >= 100;
+    const rankNorm = Math.max(-2, Math.min(4, rankScore / 3));
+    const top3EffNorm = Math.max(top3AvgNorm, rankNorm - 0.5);
+    const effUnkRatio = candHeadUnk === 0 && headUnknown && oovCount === 1 ? 0 : unkRatio;
+    const effShortHasOov = candHeadUnk === 0 && headUnknown && oovCount === 1 ? 0 : shortHasOov;
+    const shortWeakHead = isShortQ && (item.headNoTitle || effShortHasOov) ? 1 : 0;
     const probFeat = {
       rarestCovAll,
       meaningCov,
@@ -2088,18 +2342,66 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       unreqMass,
       lead12: idx === 0 ? Math.max(0, Math.min(2, s0 - s1)) : 0,
       leadMed: Math.max(-1, Math.min(3, rankScore - sMed)),
-      headUnknown: headUnknown ? 1 : 0,
-      unkRatio,
-      rankNorm: Math.max(-2, Math.min(4, rankScore / 3))
+      headUnknown: candHeadUnk,
+      unkRatio: effUnkRatio,
+      rankNorm,
+      headCov,
+      headNonVfxNoTitle,
+      headTitleMissed,
+      shortWeakHead,
+      logQlen
+    };
+    const fitFeat = {
+      rankNorm,
+      top3EffNorm,
+      oovRankPenalty: effUnkRatio * rankNorm,
+      meaningCov,
+      unreqMass,
+      headCov,
+      headNonVfxNoTitle,
+      headTitleMissed,
+      headUnknown: candHeadUnk,
+      unkRatio: effUnkRatio,
+      shortWeakHead,
+      logQlen
     };
     let z = pw.b;
     for (const [k, w] of Object.entries(pw.w)) z += w * (probFeat[k] ?? 0);
     const pCal = isExactId ? 0.99 : Math.round(sigmoid(z) * 1e4) / 1e4;
-    const headBlocked = headUnknown && !(oovCount <= 1 && f.titleHitCov >= 0.25 && pCal >= 0.55);
-    const tooUnknown = oovCount >= 2 && (unkRatio >= 0.45 || meaningCov < 0.3);
-    const covOk = rarestCovAll >= 0.3 || rawMainCov >= 0.4 || f.mainNpCov >= 0.38 || f.phenomCov >= 0.45 || f.titleHitCov >= 0.25 || f.singleExact >= 0.22 || f.subExact >= 0.45 || f.exactFeat >= 0.5 || f.exLink >= 0.5;
+    let pFit = pCal;
+    if (fw) {
+      let zf = fw.b;
+      for (const [k, w] of Object.entries(fw.w)) zf += w * (fitFeat[k] ?? 0);
+      pFit = isExactId ? 0.99 : Math.round(sigmoid(zf) * 1e4) / 1e4;
+    }
+    const headBlocked = candHeadUnk === 1 && !(oovCount <= 1 && f.titleHitCov >= 0.45 && pCal >= 0.68 && !(f.unaskedScene > 0));
+    const tooUnknown = oovCount >= 2 && effUnkRatio >= 0.45 && meaningCov < 0.28 && f.titleHitCov < 0.22 && headCov < 0.75;
+    const covOk = rarestCovAll >= 0.3 || rawMainCov >= 0.4 || f.mainNpCov >= 0.38 || f.phenomCov >= 0.45 || f.titleHitCov >= 0.25 || f.singleExact >= 0.22 || f.subExact >= 0.45 || f.exactFeat >= 0.5 || f.exLink >= 0.5 || headCov >= 0.8;
     const mainCovered = isExactId || !headBlocked && !tooUnknown && covOk;
-    const outcome = mainCovered && pCal >= calibration.matchP ? "match" : mainCovered && pCal >= calibration.closestP ? "closest" : "nothing_fits";
+    const passesClosest = fw ? pFit >= (calibration.fitP ?? 0.55) : pCal >= calibration.closestP;
+    return { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest };
+  });
+  const activePlains = isShortQuery ? prelim.filter((x) => x.item.scope === "plain" && x.mainCovered && x.passesClosest) : [];
+  const sameCatPlains = isShortQuery ? prelim.filter((x) => x.item.scope === "plain" && x.pCal >= 0.15) : [];
+  for (const x of prelim) {
+    const { item } = x;
+    if (item.unaskedSpecial <= 0 || x.isExactId) continue;
+    const sameCatZeroSlug = item.slugCovCnt === 0 && sameCatPlains.some((pl) => pl.item.cat === item.cat);
+    const strongPlainMatch = activePlains.some(
+      (pl) => pl.item.meaningCov >= item.meaningCov - 0.1 && pl.item.rarestCovAll >= item.rarestCovAll - 0.08 && pl.item.headCov >= item.headCov - 0.15 && pl.pCal >= x.pCal - 0.3
+    );
+    if (sameCatZeroSlug || strongPlainMatch) {
+      const extra = -0.55 - 0.3 * Math.min(3, Math.max(1, item.unreqSpecialWords));
+      item.scopeBias += extra;
+      item.rankScore += extra;
+      x.demoted = true;
+    }
+  }
+  for (const row of prelim) {
+    const { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest } = row;
+    const { s, e, scopeBias, f, rankScore, missed } = item;
+    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean(row.demoted));
+    const outcome = mainCovered && !sceneCapped && pCal >= calibration.matchP && passesClosest ? "match" : mainCovered && passesClosest ? "closest" : "nothing_fits";
     s.sentenceP = pCal;
     s.pq = pCal * e.q;
     s.order = 1e3 + rankScore;
@@ -2115,8 +2417,8 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       customLt.s.outcome = outcome;
       customLt.s.corpusMissed = missed;
     }
-    if (capture) snapshots.push({ ord: s.ord, id: e.id, title: e.title, rank: f, prob: probFeat, rankScore, p: pCal, mainCovered, outcome });
-  });
+    if (capture) snapshots.push({ ord: s.ord, id: e.id, title: e.title, scope: e.scope ?? fallbackScope(e), scopeBias, rank: f, prob: probFeat, fit: fitFeat, rankScore, p: pCal, pFit, mainCovered, outcome });
+  }
   for (const s of allOut) {
     if (s.preserved || inspectedOrds.has(s.ord)) continue;
     if (s.ord >= effects) {
@@ -2696,6 +2998,8 @@ function matchOf(s, p, priors, effects, link, themes, elements, hits) {
     id: link ? link.id : first.id,
     effect: first.id,
     title: link ? link.title : first.title,
+    ...link ? { effectTitle: first.title } : {},
+    scope: first.scope ?? fallbackScope(first),
     matched: s.matched,
     score: s.score,
     p: pVal,
@@ -2771,6 +3075,7 @@ function kindMatch(p, near, lead, priors, themes, elements) {
     id: near.kind.id,
     effect: lead.id,
     title: lead.title,
+    scope: lead.scope ?? fallbackScope(lead),
     matched: near.overlap,
     score: 0,
     p: pk,
@@ -3163,11 +3468,20 @@ const filePath = (group, n, hash) => `${group}/${n}.${hash}.json`;
 const pageOf = (ord, page) => Math.floor(ord / page);
 const effectRow = (e) => {
   const row = [e.id, e.title, e.timing, e.duration, e.needs, e.elemental ? 1 : 0, e.variants, e.target ? 1 : 0, e.q];
-  if (e.aliasVariants) row[9] = e.aliasVariants;
+  const sc = SCOPE_TO_CODE[e.scope ?? fallbackScope(e)];
+  if (e.aliasVariants) {
+    row[9] = e.aliasVariants;
+    row[10] = sc;
+  } else row[9] = sc;
   return row;
 };
 const linkRow = (l) => [l.id, l.e, l.o, l.title, l.p, l.level === "judged" ? "j" : "c"];
-const fromEffectRow = (r) => ({ id: r[0], title: r[1], timing: r[2], duration: r[3], needs: r[4], elemental: r[5] === 1, variants: r[6], target: r[7] === 1, q: r[8] ?? 1, ...r[9] ? { aliasVariants: r[9] } : {} });
+const fromEffectRow = (r) => {
+  const aliasVariants = r[9] && typeof r[9] === "object" ? r[9] : void 0;
+  const rawScope = typeof r[9] === "string" ? r[9] : typeof r[10] === "string" ? r[10] : void 0;
+  const scope = rawScope && CODE_TO_SCOPE[rawScope] || fallbackScope({ id: r[0], title: r[1] });
+  return { id: r[0], title: r[1], timing: r[2], duration: r[3], needs: r[4], elemental: r[5] === 1, variants: r[6], target: r[7] === 1, q: r[8] ?? 1, scope, ...aliasVariants ? { aliasVariants } : {} };
+};
 const fromLinkRow = (r) => ({ id: r[0], e: r[1], o: r[2], title: r[3], p: r[4], level: r[5] === "j" ? "judged" : "compiled" });
 function bucketsFor(index, target = 2048) {
   let numbers = 0;
@@ -3445,7 +3759,7 @@ function storeReader(store) {
     t.apply(effs, m.elements, lts);
   };
   const kindEntries = (m.kinds ?? []).map(([id, lead, w, modes]) => ({ id, lead, words: w, ...modes ? { modes } : {} }));
-  const cal = m.calibration ?? FIND_CALIBRATION;
+  const cal = m.calibration && m.calibration.v >= FIND_CALIBRATION.v ? m.calibration : FIND_CALIBRATION;
   return { m, effectAt, linkAt, lookup, fetchKeys, applyTitles, kindEntries, cal };
 }
 async function indexedSingle(query, store, o, standard, orders) {
@@ -3650,10 +3964,13 @@ const ${fx} = host.vfx;
   bucketsFor,
   buildIndex,
   classifyOutcome,
+  deriveScope,
   effectKeys,
   effectOrder,
   effectRow,
+  effectSummary,
   expandObjects,
+  fallbackScope,
   filePath,
   filterNear,
   findIndexed,
@@ -3672,6 +3989,7 @@ const ${fx} = host.vfx;
   pageOf,
   pathIn,
   phraseRoutes,
+  pickOneShot,
   plan,
   playCode,
   playOptions,
@@ -3688,12 +4006,19 @@ const ${fx} = host.vfx;
 // ---- end of the copy of core/find.ts ----
 
 // ---- core/snippet.ts, copied as JavaScript by node tools/snippet-sync.mjs: do not edit here ----
-const { RADIUS_PX_COMMENT, RADIUS_WORLD_COMMENT, areaRadiusHint, buildMatchCode, buildPlayCode, isWholeScreenEffect, resolveNaturalElement } = (() => {
+const { DEFAULT_CHAR_HEADER, DEFAULT_CHAR_HEADER_3D, DEFAULT_CHAR_HEIGHT, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT, RADIUS_PX_COMMENT, RADIUS_WORLD_COMMENT, TARGET_RADIUS_PX_COMMENT, TARGET_RADIUS_WORLD_COMMENT, areaRadiusHint, buildMatchCode, buildPlayCode, classifyNone, formatFallbackForBatch, isValidCharHeight, isWholeScreenEffect, resolveNaturalElement, resolveNothingFitsFallback, sizeRelOf } = (() => {
 // core/radius-hint.ts
-var DEFAULT_AREA_EXTENT = 2.5;
-var DEFAULT_UNIT_2D = 48;
-var DEFAULT_UNIT_3D = 1;
+var DEFAULT_AREA_EXTENT = 2.4;
+var DEFAULT_CHAR_HEIGHT = 60;
+var DEFAULT_CHAR_HEIGHT_3D = 1.8;
+var MIN_CHAR_HEIGHT = 12;
+var MAX_CHAR_HEIGHT = 400;
+var VALID_SIZE_REL = /* @__PURE__ */ new Set(["item", "character", "area", "screen"]);
 var isPos = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+var clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v));
+function isValidCharHeight(v) {
+  return typeof v === "number" && Number.isFinite(v) && v >= MIN_CHAR_HEIGHT && v <= MAX_CHAR_HEIGHT;
+}
 var PRIMARY_RADIAL = /* @__PURE__ */ new Set(["radius", "diameter", "size", "scale", "area", "shockwave"]);
 var SECONDARY_SPATIAL = /* @__PURE__ */ new Set(["reach", "range", "span", "spread", "length", "height", "width"]);
 var PARTICLE_DETAIL_RE = /^(?:drop|mote|spark|flake|grain|puff|bead|glint|star|leaf|twinkle|cell|cross|node|flash|ember|chip|petal|shard|bubble|speck|dot|fleck|seed|dust|flame|lamp|sun|orb|band|ring|rim|line|trail|beam|cord|strip|edge|seam|vein|bar|tick|spike)s?(?:Size|Width|Thickness)$/i;
@@ -3780,7 +4105,7 @@ function effectiveExtent(record, options) {
       }
     }
     if (primaryUsed) factor = primaryFactor;
-    else if (secondaryUsed && secondaryMax > 0) factor = secondaryMax;
+    else if (secondaryUsed && secondaryMax > 0) factor = hasRadial ? Math.max(1, secondaryMax) : secondaryMax;
     if (isPos(record.extentMax) && record.extentMax > base && factor > 1) {
       const maxFactor = record.extentMax / base * 1.08;
       if (factor > maxFactor) factor = maxFactor;
@@ -3792,15 +4117,107 @@ function effectiveExtent(record, options) {
 var WHOLE_SCREEN_PLACEMENTS = /* @__PURE__ */ new Set(["screen", "screen + camera-facing"]);
 var WHOLE_SCREEN_CATEGORIES = /* @__PURE__ */ new Set(["screen", "transition", "weather"]);
 var WHOLE_SCREEN_KINDS = /* @__PURE__ */ new Set(["wash", "transition", "sky", "jolt", "shimmer"]);
+var ITEM_CATEGORIES = /* @__PURE__ */ new Set(["pickup", "impact", "muzzle", "footstep", "text", "ui", "jump"]);
+var AREA_CATEGORIES = /* @__PURE__ */ new Set(["explosion", "celebration", "portal", "summon", "destruction", "cosmic", "wind", "vehicle"]);
+var CHARACTER_CATEGORIES = /* @__PURE__ */ new Set([
+  "shield",
+  "heal",
+  "aura",
+  "buff",
+  "debuff",
+  "status",
+  "slash",
+  "dash",
+  "charge",
+  "spawn",
+  "teleport",
+  "reward",
+  "death",
+  "beam",
+  "projectile",
+  "lightning",
+  "trail",
+  "signature"
+]);
+var AREA_EVENTS = /* @__PURE__ */ new Set([
+  "death.boss",
+  "explode.large",
+  "barrel.explode",
+  "world.quake",
+  "portal.open",
+  "teleport.gate",
+  "spawn.portal",
+  "weather.storm",
+  "weather.thunder",
+  "weather.fog",
+  "weather.rain",
+  "weather.snow"
+]);
+var FLOOR_HAZARD_EVENTS = /* @__PURE__ */ new Set(["fire.burn", "debuff.poison", "debuff.slow", "debuff.freeze"]);
+var ITEM_EVENTS = /* @__PURE__ */ new Set([
+  "pickup.coin",
+  "pickup.gem",
+  "pickup.item",
+  "pickup.key",
+  "pickup.health",
+  "score.gain",
+  "item.drop",
+  "hit.light",
+  "bullet.impact",
+  "footstep",
+  "graze",
+  "hit.miss",
+  "ui.select",
+  "ui.confirm",
+  "ui.error",
+  "ui.target"
+]);
+var CHARACTER_DEATH_EVENTS = /* @__PURE__ */ new Set(["death.enemy", "player.death"]);
+var MILESTONE_EVENTS = /* @__PURE__ */ new Set(["levelup", "achievement", "reward.big", "chest.open"]);
+var AREA_KINDS = /* @__PURE__ */ new Set(["fog", "wave", "flock", "vortex", "sky"]);
+var CONTINUOUS_TIMING_SET = /* @__PURE__ */ new Set(["loop", "sustained", "reactive"]);
 function isWholeScreenEffect(record) {
   if (!record) return true;
-  const placement = typeof record.placement === "string" ? record.placement.toLowerCase() : "";
+  if (record.sizeRel === "screen") return true;
+  const placement = typeof record.placement === "string" ? record.placement.trim().toLowerCase() : "";
   if (WHOLE_SCREEN_PLACEMENTS.has(placement)) return true;
   const cat = record.category?.toLowerCase() ?? (record.id?.split(".")[0]?.toLowerCase() ?? "");
   if (WHOLE_SCREEN_CATEGORIES.has(cat)) return true;
+  if (placement) return false;
   const kind = typeof record.kind === "string" ? record.kind.toLowerCase() : "";
   if (WHOLE_SCREEN_KINDS.has(kind)) return true;
   return false;
+}
+function sizeRelOf(record) {
+  if (!record || isWholeScreenEffect(record)) return "screen";
+  if (typeof record.sizeRel === "string" && VALID_SIZE_REL.has(record.sizeRel)) {
+    return record.sizeRel;
+  }
+  const cat = record.category?.toLowerCase() ?? (record.id?.split(".")[0]?.toLowerCase() ?? "");
+  const kind = typeof record.kind === "string" ? record.kind.toLowerCase() : "";
+  const placement = typeof record.placement === "string" ? record.placement.trim().toLowerCase() : "";
+  const timing = typeof record.timing === "string" ? record.timing.toLowerCase() : "";
+  const events = Array.isArray(record.events) ? record.events : [];
+  const ext = isPos(record.extent) ? record.extent : DEFAULT_AREA_EXTENT;
+  if (record.target) return ITEM_CATEGORIES.has(cat) ? "item" : "character";
+  if (events.some((e) => AREA_EVENTS.has(e))) return "area";
+  if (AREA_CATEGORIES.has(cat)) return "area";
+  if (cat === "poison" && (placement === "floor" || CONTINUOUS_TIMING_SET.has(timing) || ext >= 2.6)) return "area";
+  if (ITEM_CATEGORIES.has(cat)) {
+    if (ext >= 4 && events.some((e) => e === "victory" || e === "death.boss")) return "area";
+    return "item";
+  }
+  if (CHARACTER_CATEGORIES.has(cat)) {
+    return "character";
+  }
+  if (CONTINUOUS_TIMING_SET.has(timing) && ((placement === "floor" || !placement) && events.some((e) => FLOOR_HAZARD_EVENTS.has(e)) || placement === "floor" && ext >= 2.6)) {
+    return "area";
+  }
+  if (AREA_KINDS.has(kind)) return "area";
+  if (ext >= 3.4) return "area";
+  if (events.some((e) => CHARACTER_DEATH_EVENTS.has(e))) return "character";
+  if (events.length > 0 && events.every((e) => ITEM_EVENTS.has(e)) || ext <= 1.5) return "item";
+  return "character";
 }
 function isThreeEngine(engine) {
   if (!engine) return false;
@@ -3821,31 +4238,833 @@ function explicitQueryRadius(query, three) {
   }
   return void 0;
 }
+function charMultiplier(record, sizeRel, baseExt) {
+  const cat = record.category?.toLowerCase() ?? (record.id?.split(".")[0]?.toLowerCase() ?? "");
+  const events = Array.isArray(record.events) ? record.events : [];
+  if (sizeRel === "item") {
+    return clamp(0.45, 0.75, 0.65 * Math.pow(baseExt / 1.85, 0.55));
+  }
+  if (sizeRel === "character") {
+    const milestone = !record.target && (cat === "reward" || events.some((e) => MILESTONE_EVENTS.has(e)));
+    return milestone ? clamp(1.25, 1.55, 1.38 * Math.pow(baseExt / 2.5, 0.35)) : clamp(0.9, 1.25, 1 * Math.pow(baseExt / 2.5, 0.35));
+  }
+  const isBoss = events.includes("death.boss");
+  return isBoss ? clamp(3.8, 5.2, 4.4 * Math.pow(baseExt / 4.5, 0.45)) : clamp(1.6, 3.2, 2.1 * Math.pow(baseExt / 3.5, 0.55));
+}
 function areaRadiusHint(query, record, engine, options) {
-  if (!record || isWholeScreenEffect(record)) return null;
+  if (!record) return null;
+  const sizeRel = sizeRelOf(record);
+  if (sizeRel === "screen") return null;
   const three = isThreeEngine(engine);
   const option = three ? "radius" : "radiusPx";
-  const unit = isPos(options?.unit) ? options.unit : three ? DEFAULT_UNIT_3D : DEFAULT_UNIT_2D;
   const text = typeof query === "string" ? query : "";
   const explicit = explicitQueryRadius(text, three);
   let value;
   if (explicit !== void 0) {
     value = explicit;
   } else {
-    const ext = effectiveExtent(record, {
+    const charPx = isPos(options?.char) ? options.char : DEFAULT_CHAR_HEIGHT;
+    const charScale = three ? charPx / DEFAULT_CHAR_HEIGHT * DEFAULT_CHAR_HEIGHT_3D : charPx;
+    const baseExt = isPos(record.extent) ? record.extent : DEFAULT_AREA_EXTENT;
+    const effExt = effectiveExtent(record, {
       variant: options?.variant,
       params: options?.params,
       includeVariantScale: true
-    }) ?? DEFAULT_AREA_EXTENT;
-    const raw = ext * unit;
+    }) ?? baseExt;
+    const varFactor = baseExt > 0 && isPos(effExt) ? effExt / baseExt : 1;
+    const raw = charScale * charMultiplier(record, sizeRel, baseExt) * varFactor;
     value = three ? Math.max(0.1, Number(raw.toFixed(2))) : Math.max(1, Math.round(raw));
   }
-  return { area: true, option, value, snippet: `${option}: ${value}` };
+  return { area: true, sizeRel, option, value, snippet: `${option}: ${value}` };
+}
+
+// core/fallback.ts
+var safeComment = (s) => String(s ?? "").replace(/[\r\n\u2028\u2029\s]+/g, " ").replaceAll("<", "\\u003c").trim();
+var MARKS = /[\u0300-\u036f]/g;
+var fbWords = (text) => String(text ?? "").normalize("NFD").replace(MARKS, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+var fbStem = (w) => {
+  if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+  if (w.length > 4 && /(ches|shes|xes|sses)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  return w;
+};
+var STOP = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "of",
+  "for",
+  "with",
+  "on",
+  "in",
+  "to",
+  "at",
+  "from",
+  "by",
+  "as",
+  "into",
+  "onto",
+  "over",
+  "under",
+  "up",
+  "down",
+  "out",
+  "off",
+  "through",
+  "around",
+  "across",
+  "it",
+  "its",
+  "that",
+  "this",
+  "is",
+  "are",
+  "when",
+  "where",
+  "while",
+  "vfx",
+  "effect",
+  "effects",
+  "visual",
+  "fx",
+  "game",
+  "in-game",
+  "style",
+  "look"
+]);
+var COLORS = /* @__PURE__ */ new Set([
+  "red",
+  "crimson",
+  "scarlet",
+  "ruby",
+  "orange",
+  "amber",
+  "yellow",
+  "gold",
+  "golden",
+  "green",
+  "emerald",
+  "jade",
+  "lime",
+  "mint",
+  "cyan",
+  "aqua",
+  "teal",
+  "turquoise",
+  "blue",
+  "azure",
+  "sapphire",
+  "indigo",
+  "purple",
+  "violet",
+  "lavender",
+  "magenta",
+  "pink",
+  "rose",
+  "white",
+  "silver",
+  "grey",
+  "gray",
+  "brown",
+  "black"
+]);
+var SIMPLE_SHAPE_NOUNS = /* @__PURE__ */ new Set([
+  "dot",
+  "point",
+  "pixel",
+  "circle",
+  "disc",
+  "disk",
+  "ring",
+  "outline",
+  "line",
+  "stroke",
+  "rect",
+  "rectangle",
+  "square",
+  "box",
+  "triangle",
+  "oval",
+  "ellipse",
+  "cross",
+  "plus",
+  "marker",
+  "reticle",
+  "crosshair",
+  "border",
+  "frame",
+  "flash",
+  "blink",
+  "tint",
+  "bar",
+  "fill"
+]);
+var SIMPLE_CUES = /* @__PURE__ */ new Set([
+  "simple",
+  "plain",
+  "basic",
+  "flat",
+  "solid",
+  "single",
+  "just",
+  "minimal",
+  "minimalist",
+  "thin",
+  "hollow",
+  "static",
+  "bare",
+  "1px",
+  "2px",
+  "hairline",
+  "clean",
+  "small",
+  "tiny",
+  "big",
+  "large",
+  "quick",
+  "brief",
+  "short"
+]);
+var NON_VFX_TECH = /* @__PURE__ */ new Set([
+  "api",
+  "rest",
+  "http",
+  "https",
+  "graphql",
+  "websocket",
+  "server",
+  "client",
+  "backend",
+  "frontend",
+  "netcode",
+  "multiplayer",
+  "matchmaking",
+  "rollback",
+  "tickrate",
+  "latency",
+  "sync",
+  "serializer",
+  "serialization",
+  "deserializer",
+  "parser",
+  "loader",
+  "scheduler",
+  "calculator",
+  "validator",
+  "validation",
+  "auth",
+  "oauth",
+  "oauth2",
+  "jwt",
+  "database",
+  "sql",
+  "sqlite",
+  "json",
+  "xml",
+  "yaml",
+  "csv",
+  "excel",
+  "binary",
+  "telemetry",
+  "analytics",
+  "metrics",
+  "dps",
+  "profiler",
+  "compiler",
+  "transpiler",
+  "bundler",
+  "router",
+  "cache",
+  "queue",
+  "config",
+  "configuration",
+  "plugin",
+  "sdk",
+  "cli",
+  "algorithm",
+  "pathfinding",
+  "navmesh",
+  "astar",
+  "heightmap",
+  "simplex",
+  "perlin",
+  "probability",
+  "formula",
+  "pity",
+  "receipt",
+  "purchase",
+  "billing",
+  "invoice",
+  "tax",
+  "spreadsheet",
+  "ledger",
+  "accounting",
+  "payroll",
+  "budget",
+  "report",
+  "leaderboard",
+  "standings",
+  "scoreboard",
+  "roster",
+  "morale",
+  "fatigue",
+  "inventory",
+  "equipment",
+  "dialogue",
+  "relationship",
+  "prerequisite",
+  "talent",
+  "questlog",
+  "calendar",
+  "login",
+  "signup",
+  "checkout",
+  "keyboard",
+  "form",
+  "widget",
+  "panel",
+  "menu",
+  "slider",
+  "sliders",
+  "dropdown",
+  "checkbox",
+  "button",
+  "modal",
+  "sidebar",
+  "navbar",
+  "toolbar",
+  "tooltip",
+  "scrollbar",
+  "scroll",
+  "layout",
+  "dashboard",
+  "chart",
+  "table",
+  "graph",
+  "editor",
+  "inspector",
+  "debugger",
+  "scrubber",
+  "timeline",
+  "toggle",
+  "toggles",
+  "minimap",
+  "tilemap",
+  "tileset",
+  "hitbox",
+  "hurtbox",
+  "collision",
+  "kinematics",
+  "ik",
+  "rigging",
+  "skeleton",
+  "morph",
+  "blendshape",
+  "rigidbody",
+  "buoyancy",
+  "friction",
+  "suspension",
+  "grip",
+  "handling",
+  "solver",
+  "cloth",
+  "simulation",
+  "navigation",
+  "mesh",
+  "geometry",
+  "glb",
+  "gltf",
+  "fbx",
+  "uv",
+  "atlas",
+  "ssr",
+  "reflections",
+  "audio",
+  "sound",
+  "sounds",
+  "sfx",
+  "music",
+  "song",
+  "track",
+  "melody",
+  "synthesizer",
+  "synth",
+  "oscillator",
+  "adsr",
+  "envelope",
+  "stem",
+  "crossfader",
+  "equalizer",
+  "reverb",
+  "midi",
+  "mp3",
+  "wav",
+  "ogg",
+  "foley",
+  "soundtrack",
+  "jingle",
+  "voice",
+  "podcast",
+  "cctv",
+  "playback",
+  "strategy",
+  "tactical",
+  "middleware",
+  "migration",
+  "exporter",
+  "script",
+  "utility",
+  "token",
+  "refresh"
+]);
+var STATIC_ASSET_NOUNS = /* @__PURE__ */ new Set([
+  "building",
+  "tavern",
+  "house",
+  "castle",
+  "tower",
+  "bridge",
+  "chair",
+  "desk",
+  "sofa",
+  "bed",
+  "cabinet",
+  "shelf",
+  "character",
+  "npc",
+  "villager",
+  "goblin",
+  "knight",
+  "wizard",
+  "portrait",
+  "avatar",
+  "logo",
+  "photograph",
+  "photo",
+  "document",
+  "book",
+  "recipe",
+  "sandwich",
+  "furniture",
+  "foliage",
+  "terrain",
+  "tree",
+  "oak",
+  "car",
+  "truck",
+  "ship",
+  "boat",
+  "cape",
+  "skirt",
+  "facial",
+  "expression",
+  "widget",
+  "spreadsheet",
+  "form",
+  "menu"
+]);
+var VFX_SIGNAL_WORDS = /* @__PURE__ */ new Set([
+  "fire",
+  "flame",
+  "flames",
+  "fiery",
+  "blaze",
+  "ember",
+  "embers",
+  "cinder",
+  "lava",
+  "magma",
+  "molten",
+  "burn",
+  "burning",
+  "ignite",
+  "inferno",
+  "pyro",
+  "torch",
+  "campfire",
+  "bonfire",
+  "candle",
+  "smoke",
+  "smoky",
+  "smog",
+  "fume",
+  "ash",
+  "soot",
+  "puff",
+  "plume",
+  "exhaust",
+  "steam",
+  "vapor",
+  "vapour",
+  "mist",
+  "fog",
+  "haze",
+  "cloud",
+  "clouds",
+  "spark",
+  "sparks",
+  "sparkle",
+  "sparkles",
+  "glint",
+  "gleam",
+  "shimmer",
+  "glitter",
+  "twinkle",
+  "explosion",
+  "explode",
+  "blast",
+  "burst",
+  "boom",
+  "detonate",
+  "nova",
+  "eruption",
+  "shockwave",
+  "ripple",
+  "wave",
+  "pulse",
+  "pulsing",
+  "strobe",
+  "flash",
+  "flare",
+  "glow",
+  "glowing",
+  "aura",
+  "halo",
+  "radiant",
+  "beam",
+  "laser",
+  "ray",
+  "rays",
+  "sunbeam",
+  "godray",
+  "lightning",
+  "thunder",
+  "electric",
+  "electrical",
+  "electricity",
+  "volt",
+  "arc",
+  "arcs",
+  "zap",
+  "static",
+  "plasma",
+  "energy",
+  "charge",
+  "charging",
+  "water",
+  "splash",
+  "splatter",
+  "spray",
+  "sweat",
+  "droplet",
+  "droplets",
+  "drop",
+  "drops",
+  "rain",
+  "raindrop",
+  "drizzle",
+  "waterfall",
+  "geyser",
+  "foam",
+  "bubble",
+  "bubbles",
+  "puddle",
+  "ice",
+  "icy",
+  "frost",
+  "frosty",
+  "freeze",
+  "frozen",
+  "snow",
+  "snowfall",
+  "snowflake",
+  "blizzard",
+  "hail",
+  "icicle",
+  "crystal",
+  "shard",
+  "shards",
+  "shatter",
+  "shattering",
+  "crack",
+  "cracks",
+  "fissure",
+  "splinter",
+  "splinters",
+  "debris",
+  "rubble",
+  "rock",
+  "rocks",
+  "stone",
+  "stones",
+  "boulder",
+  "boulders",
+  "dust",
+  "sand",
+  "grit",
+  "dirt",
+  "mud",
+  "poison",
+  "toxic",
+  "acid",
+  "acidic",
+  "venom",
+  "venomous",
+  "blight",
+  "miasma",
+  "slime",
+  "ooze",
+  "goo",
+  "blood",
+  "bleed",
+  "bleeding",
+  "gore",
+  "heal",
+  "healing",
+  "regen",
+  "holy",
+  "blessing",
+  "revive",
+  "shield",
+  "barrier",
+  "dome",
+  "ward",
+  "portal",
+  "vortex",
+  "swirl",
+  "spiral",
+  "whirlpool",
+  "tornado",
+  "cyclone",
+  "whirlwind",
+  "rift",
+  "warp",
+  "teleport",
+  "blink",
+  "dash",
+  "slash",
+  "swipe",
+  "slice",
+  "cut",
+  "strike",
+  "impact",
+  "hit",
+  "slam",
+  "smash",
+  "punch",
+  "sweep",
+  "trail",
+  "trails",
+  "streak",
+  "streaks",
+  "ribbon",
+  "meteor",
+  "comet",
+  "fireball",
+  "projectile",
+  "bolt",
+  "missile",
+  "rocket",
+  "muzzle",
+  "thruster",
+  "afterburner",
+  "jet",
+  "wind",
+  "gust",
+  "breeze",
+  "storm",
+  "leaf",
+  "leaves",
+  "petal",
+  "petals",
+  "confetti",
+  "firework",
+  "fireworks",
+  "mote",
+  "motes",
+  "firefly",
+  "fireflies",
+  "magic",
+  "magical",
+  "arcane",
+  "spell",
+  "rune",
+  "runes",
+  "sigil",
+  "glyph",
+  "curse",
+  "cursed",
+  "shadow",
+  "void",
+  "ghost",
+  "spectral",
+  "soul",
+  "spirit",
+  "chain",
+  "chains",
+  "snap",
+  "snapping",
+  "dissolve",
+  "disintegrate",
+  "melt",
+  "evaporate",
+  "aurora",
+  "rainbow",
+  "glitch",
+  "scanline",
+  "chromatic",
+  "distortion",
+  "mirage",
+  "vignette",
+  "wipe",
+  "iris",
+  "transition",
+  "fade",
+  "scorch",
+  "crater",
+  "orbit",
+  "ring",
+  "rings",
+  "orb",
+  "sphere",
+  "cone",
+  "fountain",
+  "shower",
+  "cascade"
+]);
+var AMBIGUOUS_TECH_VFX = /* @__PURE__ */ new Set([
+  "wave",
+  "drop",
+  "drops",
+  "fade",
+  "ring",
+  "rings",
+  "bar",
+  "chain",
+  "chains",
+  "cloud",
+  "clouds",
+  "flash",
+  "hit",
+  "impact",
+  "spark",
+  "wind",
+  "water",
+  "dust",
+  "stream",
+  "flow",
+  "grid",
+  "trail",
+  "screen",
+  "light",
+  "glow",
+  "shadow",
+  "blur",
+  "bloom",
+  "smoke",
+  "fire",
+  "pulse",
+  "sweep",
+  "charge",
+  "shield",
+  "heal",
+  "aura",
+  "burst",
+  "splash",
+  "ice",
+  "snow",
+  "rain",
+  "fog",
+  "mist",
+  "beam",
+  "laser",
+  "bolt",
+  "arc",
+  "orb",
+  "slash",
+  "crack"
+]);
+function classifyNone(query) {
+  const clean = safeComment(query);
+  const ws = fbWords(query);
+  const content = ws.filter((w) => !STOP.has(w));
+  if (content.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  const nonColorContent = content.filter((w) => !COLORS.has(w));
+  const hasSimpleCue = content.some((w) => SIMPLE_CUES.has(w));
+  const nonSimpleNonColor = nonColorContent.filter((w) => !SIMPLE_CUES.has(w));
+  const hasComplexVfx = content.some((w) => VFX_SIGNAL_WORDS.has(w) && !SIMPLE_SHAPE_NOUNS.has(w) && !SIMPLE_CUES.has(w));
+  if (nonSimpleNonColor.length >= 1 && nonSimpleNonColor.length <= 2 && nonSimpleNonColor.every((w) => SIMPLE_SHAPE_NOUNS.has(w) || SIMPLE_SHAPE_NOUNS.has(fbStem(w))) && !hasComplexVfx && (hasSimpleCue || content.length <= 2 || nonSimpleNonColor.every((w) => ["dot", "point", "pixel", "circle", "disc", "square", "rect", "rectangle", "line", "box", "oval", "triangle"].includes(fbStem(w))))) {
+    return {
+      kind: "simple_shape",
+      reason: "simple shape; draw directly",
+      code: `// ${clean} (none — simple shape; draw directly)`
+    };
+  }
+  const techHits = content.filter((w) => NON_VFX_TECH.has(w) || NON_VFX_TECH.has(fbStem(w)));
+  const staticAssetHits = content.filter((w) => STATIC_ASSET_NOUNS.has(w) || STATIC_ASSET_NOUNS.has(fbStem(w)));
+  const strongVfxHits = content.filter((w) => VFX_SIGNAL_WORDS.has(w) && !AMBIGUOUS_TECH_VFX.has(w) && !NON_VFX_TECH.has(w));
+  const anyVfxHits = content.filter((w) => VFX_SIGNAL_WORDS.has(w) && !NON_VFX_TECH.has(w));
+  const head = content[content.length - 1] ?? "";
+  const headIsTech = NON_VFX_TECH.has(head) || NON_VFX_TECH.has(fbStem(head));
+  const headIsAsset = STATIC_ASSET_NOUNS.has(head) || STATIC_ASSET_NOUNS.has(fbStem(head));
+  if (headIsTech && strongVfxHits.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (techHits.length >= 2 && strongVfxHits.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (techHits.length >= 1 && anyVfxHits.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (/\b(?:audio|sound\s+effects?|sfx|music\s+stem|synthesizer|oscillator|netcode|pathfinding|navmesh|heightmap|tileset|tilemap|spreadsheet|database|leaderboard|matchmaking|shader\s+pass|buoyancy|friction|kinematics|morph\s+targets?|cloth\s+simulation|crowd\s+navigation|drop\s+table|loot\s+table|dialogue\s+tree|pause\s+menu|equipment\s+screen|replay\s+(?:inspector|telemetry)|scrubber)\b/i.test(query)) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (headIsAsset && anyVfxHits.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (staticAssetHits.length >= 1 && anyVfxHits.length === 0 && !content.some((w) => COLORS.has(w))) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  if (anyVfxHits.length === 0) {
+    return { kind: "not_vfx", reason: "not a visual effect; draw directly", code: `// ${clean} (none — not a visual effect; draw directly)` };
+  }
+  return null;
+}
+async function resolveNothingFitsFallback(query) {
+  const none = classifyNone(query);
+  if (none) {
+    return {
+      step: "none",
+      reason: none.reason,
+      code: none.code,
+      effectIds: [],
+      needsBlocks: false
+    };
+  }
+  const clean = safeComment(query);
+  return {
+    step: "none",
+    reason: "no matching effect; draw directly",
+    code: `// ${clean} (none — no matching effect; draw directly)`,
+    effectIds: [],
+    needsBlocks: false
+  };
+}
+function formatFallbackForBatch(_query, fb) {
+  return fb.code;
 }
 
 // core/snippet.ts
 var RADIUS_PX_COMMENT = "visible radius in pixels; set it to your gameplay radius";
 var RADIUS_WORLD_COMMENT = "visible radius in world units; set it to your gameplay radius";
+var TARGET_RADIUS_PX_COMMENT = "beam/bolt thickness & burst scale in px (length comes from target)";
+var TARGET_RADIUS_WORLD_COMMENT = "beam/bolt thickness & burst scale in world units (length comes from target)";
+var DEFAULT_CHAR_HEADER = `// Sized for ~${DEFAULT_CHAR_HEIGHT}px characters (1280x720); pass char=<px> to match yours`;
+var DEFAULT_CHAR_HEADER_3D = `// Sized for ~${DEFAULT_CHAR_HEIGHT_3D}u characters (char=${DEFAULT_CHAR_HEIGHT}); pass char=<px> to scale`;
 var DIRECTED_CATEGORIES = /* @__PURE__ */ new Set([
   "slash",
   "projectile",
@@ -4206,12 +5425,12 @@ function numericParamsOf(opts) {
   const entries = Object.entries(opts.params).filter((kv) => typeof kv[1] === "number" && Number.isFinite(kv[1]));
   return entries.length > 0 ? Object.fromEntries(entries) : void 0;
 }
-function radiusCommentFor(option) {
-  if (option === "radiusPx") return RADIUS_PX_COMMENT;
-  if (option === "radius") return RADIUS_WORLD_COMMENT;
+function radiusCommentFor(option, isTarget = false) {
+  if (option === "radiusPx") return isTarget ? TARGET_RADIUS_PX_COMMENT : RADIUS_PX_COMMENT;
+  if (option === "radius") return isTarget ? TARGET_RADIUS_WORLD_COMMENT : RADIUS_WORLD_COMMENT;
   return null;
 }
-function applyWorldSize(record, opts, engine, query) {
+function applyWorldSize(record, opts, engine, query, char) {
   if (opts.radiusPx !== void 0) return "radiusPx";
   if (opts.radius !== void 0) return "radius";
   if (!record) return null;
@@ -4221,20 +5440,33 @@ function applyWorldSize(record, opts, engine, query) {
   if (opts.scale !== void 0 && !(hasNumericScale && trimmedQuery && !isExactIdQuery)) {
     return null;
   }
-  const areaHint = areaRadiusHint(trimmedQuery, record, engine, {
-    variant: typeof opts.variant === "string" ? opts.variant : void 0,
-    params: numericParamsOf(opts)
-  });
+  const variant = typeof opts.variant === "string" ? opts.variant : void 0;
+  const params = numericParamsOf(opts);
+  const hintOpts = {
+    ...char !== void 0 ? { char } : {},
+    variant,
+    params
+  };
+  const areaHint = areaRadiusHint(trimmedQuery, record, engine, hintOpts);
   if (!areaHint) return null;
   if (hasNumericScale && trimmedQuery && !isExactIdQuery) {
     const scale = opts.scale;
-    const baseHint = areaRadiusHint("", record, engine, {
-      variant: typeof opts.variant === "string" ? opts.variant : void 0,
-      params: numericParamsOf(opts)
-    });
+    const baseHint = areaRadiusHint("", record, engine, hintOpts);
     const explicitInQuery = baseHint !== null && areaHint.value !== baseHint.value;
-    const scaledValue = explicitInQuery ? areaHint.value : areaHint.option === "radius" ? Math.max(0.1, Number((areaHint.value * scale).toFixed(2))) : Math.max(1, Math.round(areaHint.value * scale));
-    opts[areaHint.option] = scaledValue;
+    if (explicitInQuery) {
+      opts[areaHint.option] = areaHint.value;
+    } else {
+      const baseExt = typeof record.extent === "number" && record.extent > 0 ? record.extent : void 0;
+      const effExt = baseExt ? effectiveExtent(record, { variant, params, includeVariantScale: true }) : void 0;
+      const varFactor = baseExt && effExt ? effExt / baseExt : 1;
+      let extraScale = scale;
+      if (varFactor > 1.15 && scale > 1) extraScale = Math.max(1, scale / varFactor);
+      else if (varFactor < 0.85 && scale < 1) extraScale = Math.min(1, scale / varFactor);
+      const isBoss = Array.isArray(record.events) && record.events.includes("death.boss");
+      if (isBoss && extraScale > 1) extraScale = Math.min(1.15, extraScale);
+      const raw = areaHint.value * extraScale;
+      opts[areaHint.option] = areaHint.option === "radius" ? Math.max(0.1, Number(raw.toFixed(2))) : Math.max(1, Math.round(raw));
+    }
     delete opts.scale;
     return areaHint.option;
   }
@@ -4244,6 +5476,7 @@ function applyWorldSize(record, opts, engine, query) {
 function buildPlayCode(record, options = {}, config = {}) {
   const {
     engine,
+    char,
     handleName = "handle",
     query,
     callee = "fx.play",
@@ -4288,9 +5521,11 @@ function buildPlayCode(record, options = {}, config = {}) {
   } else if (defaultRotation !== void 0 && !record?.target && opts.direction === void 0) {
     fields.push(`rotation: ${safeJson(defaultRotation)}`);
   }
+  let hasTarget = Boolean(record?.target);
   if ("target" in opts && opts.target !== void 0) {
     fields.push(`target: ${safeJson(opts.target)}`);
     delete opts.target;
+    hasTarget = true;
   } else if (record?.target) {
     fields.push(`target: ${targetExpr ?? (three ? "[tx, ty, tz]" : "[tx, ty]")}`);
   }
@@ -4306,7 +5541,7 @@ function buildPlayCode(record, options = {}, config = {}) {
     if (record?.elemental === true || categoryOf(record) === natural) opts.element = natural;
     else if (opts.colors === void 0) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
   }
-  const emittedRadius = applyWorldSize(record, opts, engine, query);
+  const emittedRadius = applyWorldSize(record, opts, engine, query, char);
   fields.push(...formatOptionEntries(opts, style, quoteStrings));
   if (wantsSignalCallback(query) && !("onSignal" in opts)) {
     const sig = signalCallbackCode(record);
@@ -4319,7 +5554,7 @@ function buildPlayCode(record, options = {}, config = {}) {
       out.push(`${handleName}.set('${safeJsString(input)}', value);`);
     }
   }
-  const sizeNote = radiusCommentFor(emittedRadius);
+  const sizeNote = radiusCommentFor(emittedRadius, hasTarget);
   if (useBriefHold) {
     const parts = [...sizeNote ? [sizeNote] : [], "auto-stops after hold; do not call .stop()"];
     out[0] = `${out[0]} // ${parts.join("; ")}`;
@@ -4337,7 +5572,7 @@ function buildPlayCode(record, options = {}, config = {}) {
   return out.join("\n");
 }
 function buildMatchCode(match, records, config = {}) {
-  const { engine, handleName = "handle", query, style = "classic", quoteStrings = "json", fallback } = config;
+  const { engine, char, handleName = "handle", query, style = "classic", quoteStrings = "json", fallback } = config;
   const steps = Array.isArray(match?.steps) ? match.steps : [];
   if (steps.length <= 1) {
     const rec = records?.[0];
@@ -4381,7 +5616,7 @@ function buildMatchCode(match, records, config = {}) {
       if (rec?.elemental === true || categoryOf(rec) === natural) opts.element = natural;
       else if (opts.colors === void 0) opts.colors = [...NATURAL_ELEMENT_COLORS[natural]];
     }
-    const stepRadius = applyWorldSize(rec, opts, engine, stepQuery);
+    const stepRadius = applyWorldSize(rec, opts, engine, stepQuery, char);
     if (stepRadius && !emittedRadius) emittedRadius = stepRadius;
     fields.push(...formatOptionEntries(opts, style, quoteStrings));
     if (wantsSignalCallback(stepQuery) && opts.onSignal === void 0) {
@@ -4409,7 +5644,7 @@ function buildMatchCode(match, records, config = {}) {
   }
   const needsHandle = !useBriefHold && (isContinuous || setLines.length > 0);
   const call = `fx.${match.chain ? "sequence" : "compose"}([${stepParts.join(", ")}], { ${place.join(", ")} });`;
-  const sizeNote = radiusCommentFor(emittedRadius);
+  const sizeNote = radiusCommentFor(emittedRadius, anyTarget);
   if (useBriefHold) {
     const parts = [...sizeNote ? [sizeNote] : [], "auto-stops after hold; do not call .stop()"];
     return `${call} // ${parts.join("; ")}`;
@@ -4427,7 +5662,7 @@ function buildMatchCode(match, records, config = {}) {
     stopComment(handleName, effectiveTiming)
   ].join("\n");
 }
-  return { RADIUS_PX_COMMENT, RADIUS_WORLD_COMMENT, areaRadiusHint, buildMatchCode, buildPlayCode, isWholeScreenEffect, resolveNaturalElement };
+  return { DEFAULT_CHAR_HEADER, DEFAULT_CHAR_HEADER_3D, DEFAULT_CHAR_HEIGHT, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT, RADIUS_PX_COMMENT, RADIUS_WORLD_COMMENT, TARGET_RADIUS_PX_COMMENT, TARGET_RADIUS_WORLD_COMMENT, areaRadiusHint, buildMatchCode, buildPlayCode, classifyNone, formatFallbackForBatch, isValidCharHeight, isWholeScreenEffect, resolveNaturalElement, resolveNothingFitsFallback, sizeRelOf };
 })();
 // ---- end of the copy of core/snippet.ts ----
 
@@ -4571,11 +5806,11 @@ export function weakness(matches) {
   return { weak: best < WEAK_P, best };
 }
 
-/** The line find prints after weak matches. */
-export function buildHint(best, query = '') {
+/** The line find prints after nothing_fits results (honest none first; optional library link second). */
+export function buildHint(_best, query = '', fallback = undefined) {
   const retry = query.trim().split(/\s+/).length > 6 ? 'Try asking again with the two or three words that name the effect, for example "lightning strike". ' : '';
-  const shown = best === undefined ? '' : Number(best.toFixed(2)) < WEAK_P ? best.toFixed(2) : best.toFixed(3);
-  return `${retry}No strong match (${best === undefined ? 'nothing found' : `best p ${shown} is below ${WEAK_P}`}): build it with OpenVFX, or request the missing effect at ${BUILD_URL}.`;
+  if (fallback?.code) return fallback.code;
+  return `${retry}Outcome nothing_fits: draw directly in your game, or optionally request it at ${BUILD_URL}.`;
 }
 
 const safeScriptJson = (v) => JSON.stringify(v).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
@@ -4618,17 +5853,20 @@ function profileMount(profile, fx = 'fx') {
 }
 
 /** A whole page that plays a match: the runtime, that effect's script, a canvas and the play call. */
-export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined, extras = [], records = null) {
+export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined, extras = [], records = null, char = undefined) {
   const safeRevision = revision ? safeComment(revision) : undefined;
   const where = [lang && `lang: ${safeScriptJson(lang)}`, revision && `revision: '${safeJsString(String(revision))}'`, match.profile && `profile: ${safeScriptJson(match.profile)}`].filter(Boolean);
   const recs = records ?? (match.steps ?? [{ effect: match.effect }]).map((s) => index?.effects?.find((e) => e.id === s.effect));
   const snippetCall = buildMatchCode(match, recs, {
     engine: 'canvas2d',
+    ...(char !== undefined ? { char } : {}),
     query: query === undefined ? undefined : String(query),
     fallback: () => playCode(match, 'fx', null),
   });
+  const charNote = char === undefined && /\bradiusPx:\s*\d/.test(snippetCall) ? [DEFAULT_CHAR_HEADER] : [];
   return [
     ...pageStart(index, match.steps, match.profile),
+    ...charNote,
     `// The answer to ${safeScriptJson(String(query))}${safeRevision ? ` (keyword index revision ${safeRevision})` : ''}, inline: this line needs no index at run time.`,
     ...(hint ? [`// ${safeComment(hint)}`] : []),
     `${profileMount(match.profile)}${snippetCall}`,
@@ -4963,15 +6201,15 @@ function threeSnippet(steps, plays, profile, js = false) {
   const playText = plays.join('\n');
   const namedThemes = [...new Set([...playText.matchAll(/\btheme:\s*([a-z][a-z0-9]*)\b/gi)].map((m) => m[1]))];
   const namedElements = [...new Set([...playText.matchAll(/\belement:\s*([a-z][a-z0-9]*)\b/gi)].map((m) => m[1]))];
-  const theme = steps.some(s => typeof s.options.theme === 'string') || namedThemes.length > 0;
-  const element = steps.some(s => typeof s.options.element === 'string') || namedElements.length > 0;
+  const theme = steps.some(s => typeof s.options?.theme === 'string') || namedThemes.length > 0;
+  const element = steps.some(s => typeof s.options?.element === 'string') || namedElements.length > 0;
   const themeImports = namedThemes.filter((t) => t !== 'neon').map((t) => `import { ${t} } from './vfx/themes/${t}.${ext}';`);
   const elementImports = namedElements.length > 0
     ? [`import { ${[...(playText.includes('ELEMENTS') ? ['ELEMENTS'] : []), ...namedElements].join(', ')} } from './vfx/elements/index.${ext}';`]
     : element ? [`import { ELEMENTS } from './vfx/elements/index.${ext}';`] : [];
   const options = profile ? `, profile: ${safeScriptJson(profile)}` : '';
   return [
-    `// node vfx.mjs add ${ids.join(' ')} --host three${theme ? ' --theme all' : ' --theme neon'}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
+    `// node vfx.mjs add ${ids.join(' ') || '<id>'} --host three${theme ? ' --theme all' : ' --theme neon'}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
     "import * as THREE from 'three';",
     `import { mountThree } from './vfx/hosts/three.${ext}';`,
     `import { neon } from './vfx/themes/neon.${ext}';`,
@@ -4988,16 +6226,17 @@ function threeSnippet(steps, plays, profile, js = false) {
   ].join('\n');
 }
 
-function threePlay(m, records = null, query = undefined) {
+function threePlay(m, records = null, query = undefined, char = undefined) {
   return buildMatchCode(m, records, {
     engine: 'three',
     style: 'module',
+    ...(char !== undefined ? { char } : {}),
     query,
     fallback: () => playCode(m, 'fx', null, 'three', undefined, ''),
   });
 }
 
-function threeInfo(record, js) {
+function threeInfo(record, js, char = undefined) {
   const options = {};
   if (record.timing === 'loop') options.offset = record.duration;
   if (/\brotation\b/.test(record.snippet ?? '')) options.direction = [1, 0, 0];
@@ -5005,6 +6244,7 @@ function threeInfo(record, js) {
   const call = buildPlayCode(record, options, {
     engine: 'three',
     style: 'module',
+    ...(char !== undefined ? { char } : {}),
     targetExpr: '[x + 3, y, z]',
   });
   return threeSnippet([step], call.split('\n'), undefined, js);
@@ -5038,6 +6278,26 @@ function bulkQueries(args, file) {
   return queries;
 }
 
+function closestLines(oc, entries, includedIds) {
+  if (oc.outcome !== 'closest') return [];
+  const best = oc.match;
+  const bestEntry = best ? entries.get(best.effect) : undefined;
+  const what = best ? effectSummary(bestEntry?.title ?? best.effectTitle ?? best.title, bestEntry?.use, bestEntry?.kind) : '';
+  const differs = oc.missed?.length ? `${what}; missing: ${oc.missed.slice(0, 2).join(', ')}` : (what || oc.differs || 'partial match');
+  const lines = [`// closest: ${safeComment(differs)}`];
+  const alts = (oc.alternatives ?? []).slice(0, 2).map((a) => {
+    const e = entries.get(a.id);
+    const summary = e ? effectSummary(e.title ?? a.id, e.use, e.kind, 15) : a.summary;
+    return { id: a.id, summary };
+  });
+  if (alts.length) {
+    const parts = alts.map((a) => `${safeComment(a.id)} (${safeComment(a.summary)})`).join(', ');
+    const needsAdd = !includedIds || alts.some((a) => !includedIds.has(a.id));
+    lines.push(`// or: ${parts}${needsAdd ? ' (add ID to bundle)' : ''}`);
+  }
+  return lines;
+}
+
 async function bulkFind(src, index, queries, flags, profile, emit) {
   const store = await keywordStore(src, flags.revision);
   const revision = store?.manifest.revision ?? null;
@@ -5045,38 +6305,61 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
   const three = flags.host.includes('three');
   const entries = new Map(index.effects.map(e => [e.id, e]));
   const recordCache = new Map();
+  const displayLimit = Number(flags.limit ?? 1);
   let first;
   for (const query of queries) {
-    const { matches } = await searchStore(src, store, index, query, Number(flags.limit ?? 1), profile, flags.lang);
+    const { matches: shortlist } = await searchStore(src, store, index, query, Math.max(5, displayLimit), profile, flags.lang);
+    const matches = shortlist.slice(0, displayLimit);
     const extras = await finishMatches(src, entries, matches, query, recordCache);
-    const oc = classifyOutcome(matches, query);
+    const oc = classifyOutcome(shortlist, query);
+    const alts = (oc.alternatives ?? []).slice(0, 2).map((a) => {
+      const e = entries.get(a.id);
+      return { id: a.id, summary: e ? effectSummary(e.title ?? a.id, e.use, e.kind, 15) : a.summary };
+    });
     const { weak, best } = weakness(matches);
-    const hint = oc.outcome === 'nothing_fits' ? buildHint(best, query) : undefined;
-    results.push({ query, outcome: oc.outcome, ...(oc.differs ? { differs: oc.differs } : {}), matches, weak, ...(weak ? { build: BUILD_URL } : {}) });
+    const fb = oc.outcome === 'nothing_fits' ? await resolveNothingFitsFallback(query) : undefined;
+    const hint = oc.outcome === 'nothing_fits' ? buildHint(best, query, fb) : undefined;
+    const cLines = closestLines(oc, entries);
+    results.push({
+      query,
+      outcome: oc.outcome,
+      ...(oc.differs ? { differs: oc.differs } : {}),
+      ...(oc.outcome === 'closest' && alts.length ? { alternatives: alts } : {}),
+      ...(fb ? { fallback: fb } : {}),
+      matches,
+      weak,
+      ...(weak ? { build: BUILD_URL } : {}),
+    });
     describeMatches(matches, entries);
-    blocks.push([query, ...matches.map((m, i) => matchLine(m, i, three)), ...(oc.outcome === 'closest' ? [`// closest effect (${oc.differs ?? 'partial match'})`] : []), ...(hint ? [hint] : [])].join('\n'));
+    blocks.push([query, ...matches.map((m, i) => matchLine(m, i, three)), ...cLines, ...(hint ? [hint] : [])].join('\n'));
     if (!flags.code) continue;
-    plays.push(`// ${safeScriptJson(query)}`);
     const match = oc.outcome === 'nothing_fits' ? null : matches[0];
     if (!match) {
-      plays.push(`// Nothing fits ${safeScriptJson(query)}.`);
+      plays.push(fb ? formatFallbackForBatch(query, fb) : `// ${safeComment(query)} (none — no matching effect; draw directly)`);
       continue;
     }
-    if (oc.outcome === 'closest') plays.push(`// closest effect (${safeComment(oc.differs ?? 'partial match')})`);
+    plays.push(`// ${safeScriptJson(query)}`);
+    if (cLines[0]) plays.push(cLines[0]);
     steps.push(...match.steps);
     const matchRecords = match.steps.map((s) => recordCache.get(s.effect) ?? entries.get(s.effect));
     // With a profile, mount the host on the first playable line.
     if (three) {
-      plays.push(threePlay(match, matchRecords, query));
+      plays.push(threePlay(match, matchRecords, query, flags.char));
     } else {
       const mount = first ? '' : profileMount(match.profile);
-      plays.push(`${mount}${buildMatchCode(match, matchRecords, { engine: 'canvas2d', query, fallback: () => playCode(match, 'fx', null) })}`);
+      plays.push(`${mount}${buildMatchCode(match, matchRecords, { engine: 'canvas2d', ...(flags.char !== undefined ? { char: flags.char } : {}), query, fallback: () => playCode(match, 'fx', null) })}`);
     }
+    if (cLines[1]) plays.push(cLines[1]);
     for (const line of extras.get(match) ?? []) plays.push(safeComment(line));
     first ??= match;
   }
-  const code = !flags.code ? undefined : three ? (first ? threeSnippet(steps, plays, first.profile, flags.js) : plays.join('\n'))
-    : [...pageStart(index, steps, first?.profile), ...plays, '</script>'].join('\n');
+  const hasSizedPlay = plays.some((p) => /\bradius(?:Px)?:\s*[\d.]/.test(p));
+  const charNote = flags.char === undefined && hasSizedPlay ? [three ? DEFAULT_CHAR_HEADER_3D : DEFAULT_CHAR_HEADER] : [];
+  const hasRunnableCode = Boolean(first || steps.length);
+  const code = !flags.code ? undefined
+    : three ? (hasRunnableCode ? threeSnippet(steps, [...charNote, ...plays], first?.profile, flags.js) : plays.join('\n'))
+    : hasRunnableCode ? [...pageStart(index, steps, first?.profile), ...charNote, ...plays, '</script>'].join('\n')
+    : plays.join('\n');
   if (code) blocks.push(code);
   emit({ revision, results, code }, blocks.join('\n\n'));
   return 0;
@@ -5774,37 +7057,54 @@ export async function main(argv, out = console.log) {
       const index = await loadIndex(src);
       if (queries) return bulkFind(src, index, queries, flags, profile, emit);
       const query = args.join(' ');
-      const { matches, indexed, revision } = await findMatches(src, index, query, Number(flags.limit ?? 5), flags.revision, profile, flags.lang);
+      const store = await keywordStore(src, flags.revision);
+      const { matches, indexed, revision } = await searchStore(src, store, index, query, Number(flags.limit ?? 5), profile, flags.lang);
       // Keep the request URL in the build field for existing clients.
       const oc = classifyOutcome(matches, query);
       const { weak, best } = weakness(matches);
-      const hint = weak ? buildHint(best, query) : undefined;
-      if (matches.length === 0) {
-        emit({ query, outcome: 'nothing_fits', matches, weak, build: BUILD_URL }, `Nothing matches "${query}". Try a plainer word, such as hit, pickup, rain or explosion.\n${hint}`);
-        return 0;
-      }
       const three = flags.host.includes('three');
       const entries = new Map(index.effects.map(e => [e.id, e]));
       const recordCache = new Map();
+      const fb = oc.outcome === 'nothing_fits' ? await resolveNothingFitsFallback(query) : undefined;
+      const hint = oc.outcome === 'nothing_fits' ? buildHint(best, query, fb) : undefined;
+      if (matches.length === 0) {
+        const emptyCode = !flags.code ? undefined : (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly)`);
+        emit({ query, outcome: 'nothing_fits', ...(fb ? { fallback: fb } : {}), matches, weak, build: BUILD_URL, ...(emptyCode ? { code: emptyCode } : {}) }, [hint, ...(emptyCode && emptyCode !== hint ? ['', emptyCode] : [])].join('\n'));
+        return 0;
+      }
       const extras = await finishMatches(src, entries, matches, query, recordCache);
       describeMatches(matches, entries);
       const lines = matches.map((m, i) => matchLine(m, i, three));
       if (!indexed) lines.push('(searched index.json: this registry has no keyword index, so no links)');
       else lines.push(`(keyword index revision ${revision}; pin it with --revision ${revision})`);
-      if (oc.outcome === 'closest') lines.push(`// closest effect (${oc.differs ?? 'partial match'})`);
+      const cLines = closestLines(oc, entries);
+      const alts = (oc.alternatives ?? []).slice(0, 2).map((a) => {
+        const e = entries.get(a.id);
+        return { id: a.id, summary: e ? effectSummary(e.title ?? a.id, e.use, e.kind) : a.summary };
+      });
+      if (cLines.length) lines.push(...cLines);
       else if (hint) lines.push(hint);
       const topExtras = [
-        ...(oc.outcome === 'closest' ? [`// closest effect (${oc.differs ?? 'partial match'})`] : []),
+        ...cLines,
         ...(extras.get(matches[0]) ?? []),
       ];
       const topRecords = matches[0].steps.map((s) => recordCache.get(s.effect) ?? entries.get(s.effect));
+      const threePlayCode = three && flags.code && oc.outcome !== 'nothing_fits' ? threePlay(matches[0], topRecords, query, flags.char) : '';
+      const threeCharNote = flags.char === undefined && /\bradius:\s*[\d.]/.test(threePlayCode) ? [DEFAULT_CHAR_HEADER_3D] : [];
       const code = !flags.code ? undefined
-        : oc.outcome === 'nothing_fits' ? `// Nothing fits ${safeScriptJson(query)}.`
+        : oc.outcome === 'nothing_fits'
+          ? (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly)`)
         : three
-          ? threeSnippet(matches[0].steps, [threePlay(matches[0], topRecords, query), ...topExtras.map((line) => safeComment(line))], matches[0].profile, flags.js)
-          : pageCode(matches[0], index, query, revision, oc.outcome === 'closest' ? undefined : hint, flags.lang, topExtras, topRecords);
+          ? threeSnippet(matches[0].steps, [...threeCharNote, threePlayCode, ...topExtras.map((line) => safeComment(line))], matches[0].profile, flags.js)
+          : pageCode(matches[0], index, query, revision, oc.outcome === 'closest' ? undefined : hint, flags.lang, topExtras, topRecords, flags.char);
       if (code) lines.push('', code);
-      emit({ query, revision, outcome: oc.outcome, ...(oc.differs ? { differs: oc.differs } : {}), matches, weak, ...(weak ? { build: BUILD_URL } : {}), ...(code ? { code } : {}) }, lines.join('\n'));
+      emit({
+        query, revision, outcome: oc.outcome,
+        ...(oc.differs ? { differs: oc.differs } : {}),
+        ...(oc.outcome === 'closest' && alts.length ? { alternatives: alts } : {}),
+        ...(fb ? { fallback: fb } : {}),
+        matches, weak, ...(weak ? { build: BUILD_URL } : {}), ...(code ? { code } : {}),
+      }, lines.join('\n'));
       return 0;
     }
     case 'info': {
@@ -5822,7 +7122,7 @@ export async function main(argv, out = console.log) {
       const records = [], descriptions = [];
       for (const entry of entries) {
         const record = await loadRecord(src, entry);
-        record.snippet = three ? threeInfo(record, index.language === PLAIN) : buildPlayCode(record);
+        record.snippet = three ? threeInfo(record, index.language === PLAIN, flags.char) : buildPlayCode(record, {}, flags.char !== undefined ? { char: flags.char } : {});
         if (flags.json) {
           const customise = { ...customiseOptions(index), example: customiseExample(record), variantExample: variantExample(record), stackedExample: stackedExample(record), restyleExample: restyleExample(record), takeExample: takeExample(record), comboExample: comboExample(record), endlessExamples: endlessExamples(record, index?.themes ?? []) };
           records.push({ ...record, verified: entry.verified, customise });
