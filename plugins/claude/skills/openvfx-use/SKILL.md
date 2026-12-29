@@ -10,17 +10,39 @@ Do not write particle systems, shaders or screen-shake code for a game effect. L
 every effect there already has sound, camera feel, a reduced-motion version and a flash limit, and is drawn in
 the game's art style. Read https://openvfx.ai/llms.txt for the reference; this page is the procedure.
 
-## 1. Get the tool and find the effect
+<!-- guide:one-step:start -->
+## 1. Fastest path: one search, one bundle (effects + assets)
 
-List every effect the project needs and look them all up at once. With no install, ask the search API (repeat `q`,
-up to 50) or, if you have MCP tools, call `find_effects` on `https://openvfx.ai/mcp` with every description. Give
-`look` (the game's art style, mood and palette) so lines come back fitted to it:
+List every visual effect and asset the game needs and fetch each in one call. Write simple sparks, flashes, and rings yourself. Use OpenVFX for effects that are hard to make well: complex explosions, volumetric fire or smoke, magic beams, portals, and weather.
+
+### Effects (OpenVFX, zlib)
+
+Call MCP `find_effects` on `https://openvfx.ai/mcp` (passing `queries`, `engine` as `canvas2d, webgl, three, phaser, pixi`, and `look`) or HTTP `format=code` (repeat `q`, up to 50):
 
 ```sh
-curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&format=code&look=dark+painterly+teal"
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal"
 ```
 
-To install effects as source, use the fetch tool:
+Load the returned `/bundle.js?effects=...&engine=...` script tag once (for offline single-file HTML, fetch it with `curl -fsSL --retry 3 --retry-all-errors "https://openvfx.ai/bundle.js?effects=explosion.blast,pickup.coin&engine=canvas2d" -o vfx.js` and inline it in `<script>...</script>` — zero network requests, works from `file://`), then paste the mount block and `fx.play(...)` lines. Use MCP `get_effect` for parameter ranges, variants and parts.
+
+### CC0 art, animations, sounds and music (OpenAssets)
+
+Search by keyword; never download a pack or category list. Call MCP `find_assets` on `https://openvfx.ai/mcp` or HTTP `format=code` (pass `view=side|top-down|isometric|front|3d` and `same_style=1` for a cohesive cast):
+
+```sh
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
+```
+
+Load the returned `/api/assets/bundle?...&format=js` script (offline HTML: `curl -fsSL --retry 3 --retry-all-errors "<format=js URL>" -o assets.js` and inline in `<script>...</script>`), then call its ready lines:
+- `await Assets.ready;` once before drawing (audio unlocks on first click/key)
+- `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`
+
+Other formats: `format=preview` (labelled PNG contact sheet), `format=zip&audio=compact`, or `format=json&audio=compact`. Quick guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
+
+### Alternative: install TypeScript or ES module source locally (`vfx.mjs`)
+
+To copy effects into your repository as checksummed source instead of loading `/bundle.js`, use the fetch tool:
 
 ```sh
 curl -fsSLO https://openvfx.ai/registry/vfx.mjs     # one file, no dependencies, Node 22.18+

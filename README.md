@@ -48,21 +48,40 @@ Every clip below is a real effect from this library. Click one to change its col
 
 ## Get started
 
+<!-- guide:one-step:start -->
 ### With an AI coding agent
 
 Paste this into Claude Code, Cursor, Codex, Gemini CLI or any other agent:
 
 ```text
-Add visual effects to my game with OpenVFX. Read https://openvfx.ai/llms.txt first.
+Add visual effects and CC0 art/audio to my game with OpenVFX. Read https://openvfx.ai/llms.txt and https://openvfx.ai/assets/llms.txt first.
 ```
 
-That's all it needs. To give your agent the search tools directly, add the free MCP server (no sign-in):
+To give your agent the search tools (`find_effects`, `get_effect`, `find_assets`) directly, add the free MCP server (no sign-in):
 
 ```sh
 claude mcp add --transport http openvfx https://openvfx.ai/mcp
 ```
 
 [Set up Cursor, VS Code, Codex, Gemini CLI and others](plugins/README.md)
+
+### One-step route: effects and CC0 assets
+
+- **Effects:** describe everything your game needs in one call via MCP `find_effects` or HTTP `format=code` (set `engine` to `canvas2d, webgl, three, phaser, pixi` and pass `look`):
+
+```sh
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal"
+```
+
+  You get one `/bundle.js?effects=...&engine=...` script tag (inline in `<script>...</script>` for offline single-file HTML), one mount block, and ready `fx.play(...)` lines.
+- **CC0 art, animations, sounds and music (OpenAssets):** Search by keyword; never download a pack or category list. Search once via MCP `find_assets` or HTTP `format=code`:
+
+```sh
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
+```
+
+  Save or load the returned `/api/assets/bundle?...&format=js` script (offline HTML: `curl -fsSL --retry 3 --retry-all-errors "<script address>" -o assets.js` and inline in `<script>...</script>`), then use its ready lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
 
 ### By hand
 
@@ -79,24 +98,6 @@ Save this as `index.html`, open it and click. There is nothing to install or bui
   canvas.onclick = (e) => host.vfx.play('explosion.blast', { x: e.offsetX, y: e.offsetY, element: OpenVFX.fire });
 </script>
 ```
-
-### Find more effects
-
-Describe what you need, in one call for the whole game:
-
-```sh
-curl "https://openvfx.ai/api/search?q=red+explosion&q=coin+pickup&q=healing+aura&format=code&engine=canvas2d"
-```
-
-You get one script to load and a line of code for each effect:
-
-```js
-fx.play('explosion.blast', { x, y, colors: ["#ff3030"], radiusPx: 168 });
-fx.play('pickup.coin', { x, y, text: '+25' });
-const handle = fx.play('heal.aura', { x, y, radiusPx: 125 }); // call handle.stop() to end it
-```
-
-Set `engine` to `canvas2d`, `webgl`, `three`, `phaser` or `pixi`.
 
 ## Why use it
 

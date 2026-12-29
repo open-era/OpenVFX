@@ -19,6 +19,8 @@ export interface FindOptions {
   profile?: SearchProfile;
   /** Theme id to use with a profile, overriding its theme and the words or link. */
   theme?: string | { id: string };
+  /** Game art style / aesthetic look words (e.g. "medieval storybook", "dark gothic") for style-clash penalties. */
+  look?: string;
   /** Minimum match probability to return; weaker matches and unmatched kind fallbacks are dropped. */
   minP?: number;
 }
@@ -875,14 +877,511 @@ export const bucketOf = (key: string, buckets: number): number => {
 
 // ---------------------------------------------------------------- queries
 
+/** Role of a query term in Job 5 visible-first classification: what you SEE vs how it LOOKS vs WHEN it plays. */
+export type QueryTermRole = 'visible' | 'look' | 'occasion';
+/** Aesthetic/era family parsed from a game's `look` or style words for symmetric style-clash checks. */
+export type LookFamily = 'medieval_fantasy' | 'cozy_cartoon' | 'dark_gothic' | 'scifi_neon' | 'pixel_retro' | 'anime_bright' | 'ink_brush';
+
+export interface QueryRoleClassification {
+  /** True when the query names BOTH a gameplay occasion and a visible visual phenomenon. */
+  hasVisibleAndOccasion: boolean;
+  /** Every non-stop query token with its assigned role. */
+  terms: { word: string; stem: string; role: QueryTermRole }[];
+  /** Visible phenomenon tokens (what you see, including colours/materials/manners modifying it). */
+  visible: string[];
+  /** Visual look / aesthetic style tokens found in the query. */
+  look: string[];
+  /** Gameplay occasion / trigger / actor / structure tokens (when/who/what triggered it). */
+  occasion: string[];
+  /** Focused visible-phenomenon phrase (for visible-first matching and dense reranking). */
+  visibleQuery: string;
+}
+
+// Pure art-style / aesthetic medium words inside a query (never physical VFX materials like ink/fire/ice).
+const QUERY_LOOK_WORDS: ReadonlySet<string> = new Set((
+  'medieval storybook fairytale painterly handpainted handdrawn illustrated cartoon cartoony toon comic kawaii ' +
+  'cozy cosy whimsical anime manga jrpg shonen celshaded pixel pixelated pixelart retro 8bit 16bit lofi voxel ' +
+  'scifi cyber cyberpunk synthwave vaporwave futuristic steampunk gothic grim grimdark noir gritty cinematic ' +
+  'filmic realistic photoreal photorealistic lowpoly minimalist vintage rustic sumi sumie watercolor watercolour ' +
+  'calligraphy woodcut monochrome'
+).split(' '));
+
+// Strong visible phenomenon nouns (particles, vapours, sparks, lights, debris, liquids, organic particles)
+// derived systematically from OpenVFX's kinds/ vocabulary and visual descriptors.
+const STRONG_VISIBLE_HEADS: ReadonlySet<string> = new Set((
+  'puff poof smoke dust mist fog haze steam vapor vapour cloud plume billow ash soot cinder ember pollen spore mote speck fleck wisp ' +
+  'spark sparkle glint glitter twinkle shimmer starburst flare flash glow aura halo pillar beam ray shaft ripple shockwave arc bolt ' +
+  'lightning flame blaze inferno tendril ribbon streak swirl vortex whirl whirlwind tornado cyclone spiral glare sheen radiance caustic ' +
+  'afterimage mirage debris rubble clod chunk shard fragment splinter chip pebble gravel splash splatter splat droplet drip foam froth ' +
+  'bubble spray shower fountain geyser ooze confetti petal leaf feather flutter firefly butterfly moth snowflake flake flurry swarm drift ' +
+  'snowfall blizzard hail firework'
+).split(' '));
+
+// Context-dependent visible heads: act as visible heads when paired with a visible modifier/material/color or after an occasion boundary.
+const CONTEXT_VISIBLE_HEADS: ReadonlySet<string> = new Set((
+  'burst ring wave shock pulse star pop shatter crumble drop trail orb sphere dome light fire ice frost snow rain water ink blood ' +
+  'mud dirt sand stone rock wood glass crystal metal shadow energy plasma poison toxic acid arcane slime coin rune sigil glyph slash ' +
+  'swipe crack fissure rift vine root thorn stream jet spill puddle explosion blast'
+).split(' '));
+
+// Visual modifiers (colours, manners, motion participles, materials) that belong inside a visible phenomenon phrase.
+const VISIBLE_MODIFIERS: ReadonlySet<string> = new Set((
+  'red orange yellow gold golden green cyan blue violet purple pink white black silver teal magenta brown grey gray ' +
+  'crimson scarlet ruby emerald jade sapphire indigo azure lavender ivory bronze brass copper turquoise amber lime ' +
+  'pastel rainbow prismatic iridescent chromatic warm cool cold hot bright dark dim pale deep vivid vibrant muted ' +
+  'faint soft gentle subtle fiery icy frosty frozen molten ' +
+  'tiny small big huge giant slow fast quick lingering intense violent sparse dense wide narrow upward downward leftward rightward clockwise counterclockwise ' +
+  'radial expanding floating falling rising drifting swirling spinning rotating glowing shimmering flaming blazing burning smoldering ' +
+  'cracking shattering splashing bursting popping flickering pulsing sparkling glittering cascading billowing wispy thick thin heavy light sharp jagged ' +
+  'wet muddy dusty sandy smoky misty foggy steamy metallic wooden stony rocky glassy crystalline healing soothing ' +
+  'ethereal spectral ghostly shadowy mystic magical magic holy sacred divine celestial cosmic solar lunar astral static kinetic electric electrical ' +
+  'toxic acidic venomous poisonous ' +
+  'dust smoke steam ash sand dirt mud water foam ice frost snow fire flame ember spark metal wood stone rock glass crystal ' +
+  'ink blood slime poison acid venom shadow light energy plasma lightning leaf petal feather pollen firefly coin star bubble shock shimmer glitter confetti rune sigil glyph arcane void wind earth nature lava magma iron steel'
+).split(' '));
+
+// Concrete 1-word particle/substance nouns that unambiguously stand alone as a visible phenomenon tail
+// (excludes generic 1-word suffixes like "glow", "flash", "beam", "pillar", "sparkle(s)", "spark(s)", "embers", "ring", "burst", "dust", "smoke"
+// which commonly embellish canonical occasion/UI effects like "gem pickup sparkles", "boss death flash", "start button glow").
+const STANDALONE_VISIBLE_TAIL: ReadonlySet<string> = new Set((
+  'petals confetti bubbles droplets splinters shards debris feathers leaves ' +
+  'fireflies snowflakes ripples tendrils wisps motes cinders pollen spores poof puff'
+).split(' '));
+
+// Explicit gameplay trigger / lifecycle / event verbs & action nouns (WHEN it happens).
+// Words that commonly appear in natural/non-occasion phrases (drop, spring, burn, freeze, bleed, bloom, fade, cut, start, mine, roll, slide, dive, break, open, ring, light, pop, explosion, shatter, burst, water, up)
+// are handled contextually in isContextualOccTrigger so "water drop", "spring breeze", "start button glow", "fireball explosion with burning embers" never falsely split.
+const OCCASION_TRIGGERS: ReadonlySet<string> = new Set((
+  'build built building construct constructed construction place placed placement deploy deployed deployment erect erected install installed ' +
+  'upgrade upgraded upgrading repair repaired repairing fix fixed craft crafted crafting smelt smelted smelting brew brewed brewing ' +
+  'finish finished finishing complete completed completing online ready awaken awakened awakening hatch hatched hatching ' +
+  'plant planted planting socket socketed enchant enchanted enchanting learn learned research researched summon summoned summoning ' +
+  'spawn spawned spawning appear appeared appearing entrance enter entered entering lit activate activated activating activation ' +
+  'trigger triggered triggering proc procced tick ticking ' +
+  'death die died dying defeat defeated kill killed slay slain destroy destroyed destruction banish banished vanish vanished ' +
+  'collapse collapsed collapsing defuse defused clear cleared capture captured drain drained ' +
+  'consume consumed drink drank chop chopped harvest harvested catch caught collect collected pickup picked ' +
+  'unlock unlocked unlocking pull pulled bounce bounced dock docked launch launched ' +
+  'boil boiled boiling read pray prayed rest rested smite success succeed reach reached ' +
+  'attack strike struck hit crit critical parry parried block blocked counter counterattack cast casting shot shoot reload reloaded ' +
+  'overcharge overcharged raise raised jump jumped land landed landing dash dashed sprint sprinted dodge dodged ' +
+  'step stepped blink teleport teleported attach attached slam slammed revive revived resurrect resurrected ' +
+  'levelup respawn respawned stun stunned'
+).split(' '));
+
+// Pure unambiguous single-word gameplay occasions (never an OpenVFX effect category or visual noun).
+const PURE_SINGLE_OCCASION_TRIGGERS: ReadonlySet<string> = new Set((
+  'counterattack upgrade upgraded built constructed construction deployed deployment placement defeated destroyed ' +
+  'unlocked triggered parried resurrected crafted harvested levelup respawn checkpoint waypoint achievement lockpick overcharge'
+).split(' '));
+
+// Gameplay actors, structures, props, containers, gear and game mechanics (WHO/WHAT triggered it).
+const OCCASION_ACTORS_OBJECTS: ReadonlySet<string> = new Set((
+  'player hero ally teammate character unit npc entity actor caster fighter warrior knight mage wizard archer rogue paladin priest alchemist ranger assassin monk druid pet mount companion ' +
+  'enemy foe mob minion creep monster boss goblin orc troll skeleton zombie slime golem demon ghost phantom spirit vampire spider dragon drone mech robot elemental creature bandit raider guard sentinel soldier troop squad horde decoy bee fish sniper ' +
+  'tower turret building base castle fortress fort outpost barracks farmhouse windmill shrine altar temple bridge wall gate door hatch ' +
+  'chest crate barrel box pot urn jar mirror statue furnace forge anvil workshop sawmill reactor generator mine ore quarry ' +
+  'tree crop seed garden hive camp campfire cauldron beacon lantern bell scroll book card deck flag banner wagon boat ship vehicle tank car ' +
+  'trap spike lever switch button pressure plate lock lockpick key checkpoint waypoint portal warp egg puddle pit cliff ledge ' +
+  'weapon sword blade bow gun rifle cannon bomb grenade armor armour shield barrier potion elixir gem item loot bounty quest mission ' +
+  'stage wave round level rank skill talent ability spell curse rune ritual achievement trade research combo ultimate mana health hp stamina status alchemy grapple stealth secret ground iron rare double heavy tool rockslide landslide avalanche earthquake quake'
+).split(' '));
+
+// Allowed modifiers inside an occasion prefix (elements/materials/states modifying an occasion noun, e.g. "frost spell cast", "mud pit step", "burn status tick").
+const OCCASION_PREFIX_MODS: ReadonlySet<string> = new Set((
+  'fire frost ice snow water wind earth mud sand stone wood iron steel crystal poison toxic burn freeze bleed arcane holy shadow lightning healing dark light big small large heavy light rare epic common magic magical fireball'
+).split(' '));
+
+// Prepositions that explicitly introduce a temporal gameplay occasion clause ("dust puff on tower build", "sparks when enemy dies").
+const OCCASION_PREPS: ReadonlySet<string> = new Set(['on', 'when', 'upon', 'after', 'during', 'for']);
+const NON_OCCASION_PREPS: ReadonlySet<string> = new Set('under over above below around behind near beside beneath underneath across inside outside from into onto through between against with where'.split(' '));
+const SPATIAL_SURFACE_WORDS: ReadonlySet<string> = new Set('ground floor screen surface water ice wall ceiling air sky roof table desk'.split(' '));
+const SPATIAL_OBJECT_ENDINGS: ReadonlySet<string> = new Set('sword blade weapon staff bow axe spear shield armor armour helmet button icon card tile slot tower wall door gate chest floor ground surface water ice character hero player enemy boss unit building tree rock stone plant crop flower pot anvil forge bridge boat ship'.split(' '));
+const TRIGGER_CONJ_WORDS: ReadonlySet<string> = new Set(['and']);
+const PURE_SUFFIX_TRIGGERS: ReadonlySet<string> = new Set('build built upgrade upgraded death defeat defeated unlock unlocked spawn spawned'.split(' '));
+const NARRATIVE_CLAUSE_RE = /\b(?:the|a|an)\s+[a-z]+\s+[a-z]{3,}s\b.*\band\b.*\b[a-z]{3,}s\b|\bis\s+an?\b|\band\s+(?:reappears|disappears|spreads|fades|vanishes)\b/i;
+
+function isStrongVisWord(w: string): boolean {
+  if (w === 'leaves' || w === 'leaf') return true;
+  if (w === 'leave') return false; // verb "leave", not noun "leaves"
+  const st = stem(w);
+  return STRONG_VISIBLE_HEADS.has(w) || STRONG_VISIBLE_HEADS.has(st);
+}
+function isContextVisWord(w: string): boolean {
+  const st = stem(w);
+  return CONTEXT_VISIBLE_HEADS.has(w) || CONTEXT_VISIBLE_HEADS.has(st);
+}
+function isVisModWord(w: string): boolean {
+  if (w === 'leaves' || w === 'leaf') return true;
+  if (w === 'leave') return false;
+  const st = stem(w);
+  return VISIBLE_MODIFIERS.has(w) || VISIBLE_MODIFIERS.has(st) || Object.hasOwn(COLOR_WORDS, w) || manner(w) || Object.hasOwn(ELEMENT_ALIASES, w);
+}
+function isOccasionObjWord(w: string): boolean {
+  const st = stem(w);
+  return OCCASION_ACTORS_OBJECTS.has(w) || OCCASION_ACTORS_OBJECTS.has(st);
+}
+function isDirectOccTrigger(w: string, allowThirdPersonS = false): boolean {
+  if (OCCASION_TRIGGERS.has(w)) return true;
+  // Avoid treating finite 3rd-person narrative verbs ("lightning triggers expanding dust ring", "water cannon hits flame spray")
+  // as unmarked occasion prefixes; allow them inside explicit temporal clauses ("when enemy dies", "when tool breaks").
+  if (allowThirdPersonS) return OCCASION_TRIGGERS.has(stem(w));
+  return false;
+}
+function isContextualOccTrigger(tokens: readonly string[], idx: number): boolean {
+  const w = tokens[idx]!, st = stem(w), prev = idx > 0 ? tokens[idx - 1]! : '', next = idx + 1 < tokens.length ? tokens[idx + 1]! : '';
+  if (w === 'up' && (prev === 'level' || prev === 'rank' || prev === 'power')) return true;
+  if (st === 'drop' && (prev === 'loot' || prev === 'item' || prev === 'coin' || prev === 'boss' || prev === 'enemy' || prev === 'supply' || prev === 'air')) return true;
+  if (st === 'break' || w === 'broken' || w === 'breaking') {
+    if (idx > 0 && (prev === 'shield' || prev === 'guard' || prev === 'armor' || prev === 'armour' || prev === 'barrier' || prev === 'mirror' || prev === 'wall' || prev === 'gate' || prev === 'door' || prev === 'crate' || prev === 'barrel' || prev === 'pot' || prev === 'lock' || prev === 'tool' || prev === 'weapon')) return true;
+  }
+  if (st === 'open' || w === 'opened' || w === 'opening') {
+    if (idx > 0 && (prev === 'chest' || prev === 'door' || prev === 'gate' || prev === 'wall' || prev === 'portal' || prev === 'crate' || prev === 'box' || prev === 'vault' || prev === 'hatch')) return true;
+  }
+  if (st === 'spring' && (prev === 'trap' || prev === 'spike' || prev === 'snare' || prev === 'plate' || prev === 'lock')) return true;
+  if (st === 'bloom' && (prev === 'tree' || prev === 'flower' || prev === 'crop' || prev === 'plant' || prev === 'vine' || prev === 'bush')) return true;
+  if (st === 'fade' && (prev === 'spirit' || prev === 'ghost' || prev === 'phantom' || prev === 'enemy' || prev === 'boss' || prev === 'minion' || prev === 'ally' || prev === 'hero' || prev === 'vampire')) return true;
+  if (st === 'cut' && (prev === 'sawmill' || prev === 'wood' || prev === 'tree' || prev === 'gem' || prev === 'sword' || prev === 'blade')) return true;
+  if (st === 'start' && (prev === 'dash' || prev === 'wave' || prev === 'level' || prev === 'round' || prev === 'battle' || prev === 'match' || prev === 'race' || prev === 'sprint' || prev === 'stage')) return true;
+  if (st === 'mine' && (prev === 'crystal' || prev === 'ore' || prev === 'gold' || prev === 'gem' || prev === 'rock' || prev === 'stone' || next === 'ore' || next === 'crystal' || next === 'gem' || next === 'gold' || next === 'rock' || next === 'stone')) return true;
+  if (st === 'roll' && (prev === 'dodge' || prev === 'tumble' || prev === 'dice')) return true;
+  if (st === 'slide' && (prev === 'wall' || prev === 'ground' || prev === 'dash' || prev === 'power')) return true;
+  if (st === 'dive' && (prev === 'water' || prev === 'dodge' || prev === 'sky' || prev === 'air' || prev === 'bomb')) return true;
+  if (st === 'ring' && (prev === 'bell' || prev === 'alarm' || prev === 'gong')) return true;
+  if (st === 'light' && (prev === 'lantern' || prev === 'torch' || prev === 'candle' || prev === 'beacon' || prev === 'lamp' || prev === 'campfire' || prev === 'brazier')) return true;
+  if (st === 'pop' && (prev === 'decoy' || prev === 'balloon' || prev === 'trap')) return true;
+  if (st === 'explosion' && idx > 0 && isOccasionObjWord(prev) && !Object.hasOwn(ELEMENT_ALIASES, prev) && prev !== 'fire' && prev !== 'energy' && prev !== 'plasma' && prev !== 'magic') return true;
+  if (st === 'shatter' && idx > 0 && (prev === 'armor' || prev === 'armour' || prev === 'shield' || prev === 'barrier' || prev === 'mirror' || prev === 'wall' || prev === 'gate' || prev === 'door' || prev === 'statue')) return true;
+  if (st === 'burst' && idx > 0 && (prev === 'sprint' || prev === 'dash' || prev === 'speed')) return true;
+  if (w === 'water' && (next === 'garden' || next === 'crop' || next === 'crops' || next === 'plant' || next === 'plants' || next === 'farm' || next === 'flower' || next === 'flowers')) return true;
+  return false;
+}
+
+function isValidVisibleSlice(slice: readonly string[], kindStems?: ReadonlySet<string>, allowSingleGeneric = false): boolean {
+  // Never start a visible slice on a preposition/conjunction like "with" or "and".
+  if (!slice.length || slice[0] === 'with' || slice[0] === 'and' || NON_OCCASION_PREPS.has(slice[0]!)) return false;
+  const content = slice.filter((w) => !STOP_WORDS.has(w) && !TRIGGER_CONJ_WORDS.has(w) && !QUERY_LOOK_WORDS.has(w));
+  if (!content.length) return false;
+  const nonManner = content.filter((w) => !manner(w));
+  if (!nonManner.length) return false;
+  if (nonManner.length === 1 && !allowSingleGeneric && !STANDALONE_VISIBLE_TAIL.has(nonManner[0]!)) return false;
+  let hasStrong = false, hasContextHead = false, hasVisMod = false;
+  for (const w of content) {
+    const st = stem(w);
+    const strong = isStrongVisWord(w) || Boolean(kindStems?.has(st));
+    const ctx = isContextVisWord(w);
+    const mod = isVisModWord(w);
+    if (!strong && !ctx && !mod) return false;
+    if (strong) hasStrong = true;
+    if (ctx) hasContextHead = true;
+    if (mod && !strong) hasVisMod = true;
+  }
+  if (hasStrong) return true;
+  if (nonManner.length >= 2 && hasContextHead && (hasVisMod || nonManner.filter(isContextVisWord).length >= 2)) {
+    return true;
+  }
+  return false;
+}
+
+function isKnownOccasionPrefixWord(tokens: readonly string[], idx: number, allowThirdPersonS = false): boolean {
+  const w = tokens[idx]!;
+  if (STOP_WORDS.has(w) || QUERY_LOOK_WORDS.has(w)) return true;
+  if (isDirectOccTrigger(w, allowThirdPersonS) || isContextualOccTrigger(tokens, idx) || isOccasionObjWord(w)) return true;
+  const st = stem(w);
+  return OCCASION_PREFIX_MODS.has(w) || OCCASION_PREFIX_MODS.has(st);
+}
+
+function isValidOccasionPrefix(tokens: readonly string[], end: number): boolean {
+  if (end <= 0) return false;
+  const rawPrefix = tokens.slice(0, end);
+  // Every word in the prefix must belong to the occasion/context vocabulary (never silently discard unknown OOV concepts!).
+  for (let i = 0; i < end; i++) {
+    if (!isKnownOccasionPrefixWord(tokens, i)) return false;
+  }
+  const prefix = rawPrefix.filter((w) => !STOP_WORDS.has(w) && !QUERY_LOOK_WORDS.has(w));
+  if (!prefix.length) return false;
+  if (prefix.length === 1) {
+    return PURE_SINGLE_OCCASION_TRIGGERS.has(prefix[0]!) || PURE_SINGLE_OCCASION_TRIGGERS.has(stem(prefix[0]!));
+  }
+  const last = prefix.at(-1)!, lastIdx = end - 1;
+  // Never let an occasion prefix absorb a natural weather/element compound like "fire explosion" or "lightning strike".
+  if (last === 'strike' && (prefix[0] === 'lightning' || prefix[0] === 'meteor' || prefix[0] === 'orbital' || prefix[0] === 'air')) return false;
+  // Case 1: prefix ends directly on a gameplay trigger (e.g. "tower build", "enemy death", "shield break", "frost spell cast", "level up", "bell ring", "mech explosion").
+  if (isDirectOccTrigger(last) || isContextualOccTrigger(tokens, lastIdx)) {
+    return true;
+  }
+  // Case 2: verb + occasion-object (e.g. "build tower", "chop tree", "mine ore", "harvest crop", "plant seed", "water garden", "revive hero", "reload gun").
+  if (isOccasionObjWord(last)) {
+    for (let i = 0; i < end - 1; i++) {
+      if (isDirectOccTrigger(tokens[i]!) || isContextualOccTrigger(tokens, i)) return true;
+    }
+  }
+  return false;
+}
+
+function isValidOccasionSuffix(tokens: readonly string[], start: number): boolean {
+  // Restrict unmarked reversed "<visible> <occasion>" strictly to compact 2-word pure lifecycle suffixes
+  // ("dust puff tower build", "smoke puff enemy death"), never absorbing descriptive clauses like "wall collapsing" or "wave of lantern light".
+  if (start > 0 && (NON_OCCASION_PREPS.has(tokens[start - 1]!) || tokens[start - 1] === 'of')) return false;
+  const suffix = tokens.slice(start).filter((w) => !STOP_WORDS.has(w) && !QUERY_LOOK_WORDS.has(w));
+  if (suffix.length !== 2) return false;
+  if (suffix.some((w) => isStrongVisWord(w) || w.endsWith('ing'))) return false;
+  const [a, b] = suffix as [string, string];
+  return (isOccasionObjWord(a) && (PURE_SUFFIX_TRIGGERS.has(b) || (a === 'level' && b === 'up')))
+    || (PURE_SUFFIX_TRIGGERS.has(a) && isOccasionObjWord(b));
+}
+
+/**
+ * Shared visible-first query role classifier: separates query words into
+ *   - `visible`:  what you SEE (particles, vapours, sparks, lights, debris, splashes, colours/materials)
+ *   - `look`:     art style / aesthetic look words
+ *   - `occasion`: WHEN it happens or WHO/WHAT triggered it (tower build, enemy death, level up, shield break, ...)
+ * Only activates `hasVisibleAndOccasion` when BOTH an occasion AND a visible phenomenon are present.
+ * Pure occasion queries ("enemy death", "level up", "coin pickup") and pure visual queries ("dust puff") stay intact.
+ */
+export function classifyQueryRoles(
+  input: string | readonly string[],
+  themes: readonly string[] = [],
+  kindStems?: ReadonlySet<string>,
+): QueryRoleClassification {
+  const rawStr = typeof input === 'string' ? input : input.join(' ');
+  const raw = typeof input === 'string' ? words(input) : [...input];
+  const themeSet = new Set(themes);
+  const isLook = (w: string) => QUERY_LOOK_WORDS.has(w) || themeSet.has(own(THEME_ALIASES, w) ?? w);
+  const defaultResult = (): QueryRoleClassification => {
+    const terms: QueryRoleClassification['terms'] = [];
+    const visible: string[] = [], look: string[] = [];
+    for (const w of raw) {
+      if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w)) continue;
+      const role: QueryTermRole = isLook(w) ? 'look' : 'visible';
+      terms.push({ word: w, stem: stem(w), role });
+      (role === 'look' ? look : visible).push(w);
+    }
+    return { hasVisibleAndOccasion: false, terms, visible, look, occasion: [], visibleQuery: visible.join(' ') };
+  };
+
+  if (raw.length < 2 || HAS_CJK.test(rawStr) || /^[a-z0-9-]+\.[a-z0-9-]+$/i.test(rawStr.trim())) return defaultResult();
+  if (NARRATIVE_CLAUSE_RE.test(rawStr)) return defaultResult();
+
+  let visSlice: string[] | null = null;
+  let occSlice: string[] | null = null;
+
+  // 1. Prepositional temporal occasion clause: "<visible> on/when/upon/after/during/for <occasion>"
+  for (let p = 1; p < raw.length - 1; p++) {
+    const prep = raw[p]!;
+    if (!OCCASION_PREPS.has(prep)) continue;
+    const left = raw.slice(0, p);
+    const right = raw.slice(p + 1);
+    const rightContent = right.filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !isLook(w));
+    if (!rightContent.length) continue;
+    if (prep === 'on') {
+      if (rightContent.every((w) => SPATIAL_SURFACE_WORDS.has(w) || SPATIAL_SURFACE_WORDS.has(stem(w)))) continue;
+      // Spatial "sparkles on enchanted sword" / "glow on upgrade button" ends on a physical/UI object, not a trigger event!
+      const lastRight = rightContent.at(-1)!;
+      if (SPATIAL_OBJECT_ENDINGS.has(lastRight) || SPATIAL_OBJECT_ENDINGS.has(stem(lastRight))) continue;
+    }
+    const allowThirdPerson = prep === 'when' || prep === 'upon' || prep === 'after';
+    const rightAllKnownOcc = rightContent.every((_, idx) => isKnownOccasionPrefixWord(rightContent, idx, allowThirdPerson));
+    const rightHasTrig = rightContent.some((w, idx) => isDirectOccTrigger(w, allowThirdPerson) || isContextualOccTrigger(rightContent, idx));
+    const allowSingle = allowThirdPerson;
+    if (rightAllKnownOcc && rightHasTrig && isValidVisibleSlice(left, kindStems, allowSingle)) {
+      visSlice = left;
+      occSlice = right;
+      break;
+    }
+  }
+
+  // 2. Leading preposition ("on tower build dust puff", "when enemy dies smoke puff") -> strip leading prep for prefix split
+  const body = !visSlice && OCCASION_PREPS.has(raw[0]!) && raw.length >= 4 ? raw.slice(1) : raw;
+
+  // 3. Unmarked "<occasion prefix> <visible suffix>" (skip if a spatial/descriptive preposition splits the query)
+  const hasSpatialPrep = body.some((w) => NON_OCCASION_PREPS.has(w) || w === 'of');
+  if (!visSlice && !hasSpatialPrep && body.length >= 2) {
+    let bestK = -1;
+    for (let k = 1; k < body.length; k++) {
+      if (isValidOccasionPrefix(body, k) && isValidVisibleSlice(body.slice(k), kindStems, false)) {
+        bestK = k;
+      }
+    }
+    if (bestK > 0) {
+      occSlice = body.slice(0, bestK);
+      visSlice = body.slice(bestK);
+    }
+  }
+
+  // 4. Reversed unmarked "<visible prefix> <occasion suffix>" (e.g. "dust puff tower build", "smoke puff enemy death")
+  // Never run when any preposition is present (Step 1 already handled temporal prepositions, and spatial prepositions like "on sword" / "of lantern light" must stay whole).
+  if (!visSlice && !raw.some((w) => NON_OCCASION_PREPS.has(w) || OCCASION_PREPS.has(w) || w === 'of') && raw.length >= 3) {
+    for (let k = 1; k <= raw.length - 2; k++) {
+      if (isValidVisibleSlice(raw.slice(0, k), kindStems, false) && isValidOccasionSuffix(raw, k)) {
+        visSlice = raw.slice(0, k);
+        occSlice = raw.slice(k);
+        break;
+      }
+    }
+  }
+
+  if (!visSlice || !occSlice) return defaultResult();
+
+  const visible: string[] = [], look: string[] = [], occasion: string[] = [];
+  const terms: QueryRoleClassification['terms'] = [];
+  for (const w of occSlice) {
+    if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w)) continue;
+    const role: QueryTermRole = isLook(w) ? 'look' : 'occasion';
+    terms.push({ word: w, stem: stem(w), role });
+    (role === 'look' ? look : occasion).push(w);
+  }
+  for (const w of visSlice) {
+    if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w)) continue;
+    const role: QueryTermRole = isLook(w) ? 'look' : 'visible';
+    terms.push({ word: w, stem: stem(w), role });
+    (role === 'look' ? look : visible).push(w);
+  }
+  if (!visible.length || !occasion.length) return defaultResult();
+  return { hasVisibleAndOccasion: true, terms, visible, look, occasion, visibleQuery: visible.join(' ') };
+}
+
+// ---------------------------------------------------------------- aesthetic look families & style-clash penalty
+
+const LOOK_FAMILY_KEYWORDS: Readonly<Record<LookFamily, ReadonlySet<string>>> = {
+  medieval_fantasy: new Set('medieval storybook fantasy fairytale feudal knightly rustic parchment painted handpainted illustrated pastoral woodland tavern castle kingdom watercolor watercolour'.split(' ')),
+  cozy_cartoon: new Set('cozy cosy cartoon cartoony toon kawaii cute whimsical cheerful wholesome kids playful candy bubbly celshaded comic farming'.split(' ')),
+  dark_gothic: new Set('gothic grim grimdark horror souls soulslike eldritch macabre bleak creepy haunted noir gritty occult vampire'.split(' ')),
+  scifi_neon: new Set('scifi cyber cyberpunk neon synthwave vaporwave futuristic hologram holographic tron mecha outrun tech digital'.split(' ')),
+  pixel_retro: new Set('pixel pixelated pixelart retro 8bit 16bit gameboy voxel lofi chiptune'.split(' ')),
+  anime_bright: new Set('anime manga jrpg shonen'.split(' ')),
+  ink_brush: new Set('ink sumi sumie brush brushwork calligraphy woodcut inkwash ukiyo'.split(' ')),
+};
+
+const CLASH_SCIFI_TECH = new Set('tech hologram holographic cyber cyberpunk scifi neon glitch circuit circuitry digital laser hud scanline wireframe matrix synthwave vaporwave tron keycard terminal crt lcd binary telemetry radar drone mech robot cyborg spaceship starship arcade vhs cctv modem microchip'.split(' '));
+const CLASH_SCIFI_TECH_COZY = new Set('tech hologram holographic cyber cyberpunk glitch circuit digital matrix wireframe scanline crt keycard terminal binary'.split(' '));
+const CLASH_GORE_HORROR = new Set('gore gory blood bloody skull skulls horror demonic demon hellish eldritch macabre corpse viscera grimdark necrotic gruesome brutal'.split(' '));
+const CLASH_GORE_GRITTY = new Set('gore gory horror skull skulls gritty realism realistic photoreal photorealistic rustic corpse viscera macabre bleak grimdark'.split(' '));
+const CLASH_FESTIVE_COZY = new Set('confetti rainbow candy pastel kawaii cute cheerful party balloon balloons unicorn birthday pinata bubblegum cupcake lollipop cartoon toon'.split(' '));
+const CLASH_PAINTERLY_PHOTO = new Set('watercolor watercolour oil photoreal photorealistic sumi sumie calligraphy brushstroke gouache impasto fresco charcoal etching woodcut photographic'.split(' '));
+const CLASH_MEDIEVAL_RUSTIC = new Set('medieval parchment woodcut rustic hay haystack storybook fairytale feudal quill thatch barn plough wagon tavern peasant cottage pastoral farmhouse windmill cauldron heraldic catapult trebuchet'.split(' '));
+const CLASH_PIXEL_DIGITAL = new Set('pixel pixelated pixelart 8bit 16bit voxel lowpoly'.split(' '));
+
+function normalizeStyleText(text: string): string[] {
+  const s = String(text ?? '').toLowerCase()
+    .replace(/\bsci[- ]?fi\b/g, 'scifi')
+    .replace(/\bcel[- ]?(?:shaded|shading)\b/g, 'celshaded')
+    .replace(/\b(8|16)[- ]?bit\b/g, '$1bit')
+    .replace(/\blo[- ]?fi\b/g, 'lofi')
+    .replace(/\blow[- ]?poly\b/g, 'lowpoly')
+    .replace(/\bhand[- ]?(painted|drawn)\b/g, 'hand$1')
+    .replace(/\bsumi[- ]?e\b/g, 'sumie')
+    .replace(/\bink[- ]?brush\b/g, 'ink brush')
+    .replace(/\boil[- ]?paint(?:ing|ed)?\b/g, 'oil')
+    .replace(/\bpixel[- ]?art\b/g, 'pixelart');
+  return words(s);
+}
+
+/** Parse a game's `look` string (e.g. "medieval storybook", "dark gothic") into aesthetic families. */
+export function parseLookFamilies(lookText?: string): Set<LookFamily> {
+  const fams = new Set<LookFamily>();
+  if (!lookText || typeof lookText !== 'string') return fams;
+  const ws = normalizeStyleText(lookText);
+  const wSet = new Set(ws);
+  for (const [fam, vocab] of Object.entries(LOOK_FAMILY_KEYWORDS) as [LookFamily, ReadonlySet<string>][]) {
+    if (ws.some((w) => vocab.has(w))) fams.add(fam);
+  }
+  // "dark" paired without sci-fi/cozy/anime indicates dark gothic tone; "cel" + "bright" indicates anime bright.
+  if (wSet.has('dark') && !fams.has('scifi_neon') && !fams.has('cozy_cartoon') && !fams.has('anime_bright')) {
+    if (fams.has('dark_gothic') || !fams.size) fams.add('dark_gothic');
+  }
+  if (wSet.has('cel') && wSet.has('bright')) fams.add('anime_bright');
+  return fams;
+}
+
+/** Collect aesthetic markers that clash with the requested `look`, exempting anything explicitly asked for in `query`. */
+export function forbiddenClashMarkers(lookText?: string, queryText = ''): Set<string> {
+  const fams = parseLookFamilies(lookText);
+  if (!fams.size) return new Set();
+  const forbidden = new Set<string>();
+  const addAll = (s: ReadonlySet<string>) => { for (const x of s) forbidden.add(x); };
+  if (fams.has('medieval_fantasy') && !fams.has('scifi_neon')) addAll(CLASH_SCIFI_TECH);
+  if (fams.has('cozy_cartoon')) {
+    if (!fams.has('scifi_neon')) addAll(CLASH_SCIFI_TECH_COZY);
+    if (!fams.has('dark_gothic')) addAll(CLASH_GORE_HORROR);
+  }
+  if (fams.has('dark_gothic')) {
+    if (!fams.has('scifi_neon')) addAll(CLASH_SCIFI_TECH);
+    if (!fams.has('cozy_cartoon')) addAll(CLASH_FESTIVE_COZY);
+  }
+  if (fams.has('scifi_neon') && !fams.has('medieval_fantasy')) addAll(CLASH_MEDIEVAL_RUSTIC);
+  if (fams.has('pixel_retro') && !fams.has('ink_brush') && !fams.has('medieval_fantasy')) addAll(CLASH_PAINTERLY_PHOTO);
+  if (fams.has('anime_bright') && !fams.has('dark_gothic')) addAll(CLASH_GORE_GRITTY);
+  if (fams.has('ink_brush')) {
+    if (!fams.has('scifi_neon')) addAll(CLASH_SCIFI_TECH);
+    if (!fams.has('pixel_retro')) addAll(CLASH_PIXEL_DIGITAL);
+  }
+  // Never forbid any marker or stem that the user's own query explicitly requested!
+  if (queryText) {
+    const qNorm = normalizeStyleText(queryText);
+    const qSet = new Set<string>();
+    for (const w of qNorm) {
+      qSet.add(w);
+      qSet.add(stem(w));
+      for (const s of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) { qSet.add(s); qSet.add(stem(s)); }
+    }
+    for (const m of [...forbidden]) {
+      if (qSet.has(m) || qSet.has(stem(m))) forbidden.delete(m);
+    }
+    if (qSet.has('hologram') || qSet.has('cyber') || qSet.has('scifi') || qSet.has('neon') || qSet.has('tech') || qSet.has('laser') || qSet.has('glitch') || qSet.has('circuit') || qSet.has('digital')) {
+      for (const x of CLASH_SCIFI_TECH) forbidden.delete(x);
+    }
+    if (qSet.has('blood') || qSet.has('bleed') || qSet.has('skull') || qSet.has('gore') || qSet.has('horror') || qSet.has('demon')) {
+      for (const x of CLASH_GORE_HORROR) forbidden.delete(x);
+    }
+    if (qSet.has('confetti') || qSet.has('rainbow') || qSet.has('candy') || qSet.has('pastel')) {
+      for (const x of CLASH_FESTIVE_COZY) forbidden.delete(x);
+    }
+    if (qSet.has('mud') || qSet.has('rustic')) forbidden.delete('rustic');
+  }
+  return forbidden;
+}
+
+/**
+ * Measure style-clash severity (0 = compatible, 1.0 = direct category/slug/title clash, 0.6 = secondary text clash)
+ * between an effect candidate and the game's `look`, respecting explicit requests in `query`.
+ */
+export function effectStyleClash(
+  cand: { id: string; title?: string; category?: string; text?: string },
+  lookText?: string,
+  queryText = '',
+  precomputedForbidden?: ReadonlySet<string>,
+): number {
+  const forbidden = precomputedForbidden ?? forbiddenClashMarkers(lookText, queryText);
+  if (!forbidden.size) return 0;
+  const dot = cand.id.indexOf('.');
+  const cat = (cand.category ?? (dot >= 0 ? cand.id.slice(0, dot) : '')).toLowerCase();
+  if (cat && (forbidden.has(cat) || forbidden.has(stem(cat)))) return 1.0;
+  const slug = dot >= 0 ? cand.id.slice(dot + 1) : cand.id;
+  const primary = normalizeStyleText(`${slug.replace(/-/g, ' ')} ${cand.title ?? ''}`);
+  for (const w of primary) {
+    if (forbidden.has(w) || forbidden.has(stem(w))) return 1.0;
+  }
+  if (cand.text) {
+    const secondary = normalizeStyleText(cand.text);
+    for (const w of secondary) {
+      if (forbidden.has(w) || forbidden.has(stem(w))) return 0.6;
+    }
+  }
+  return 0;
+}
+
 interface Alt { key: string; factor: number; value?: number; group: 'a' | 'b' | 's'; prefix?: boolean }
 /** A query read once: its subject words, how each can score, and the words that ask for a style. */
 export interface Plan {
   phrase: string; ns?: string; translated?: boolean; gloss?: boolean; core?: string; all: string[];
-  tokens: { token: string; alts: Alt[]; optional?: boolean; alternatives?: string[] }[];
+  tokens: { token: string; alts: Alt[]; optional?: boolean; alternatives?: string[]; queryRole?: QueryTermRole }[];
   excluded?: string[]; phrases?: string[]; subPhrases?: string[];
   sources?: { word: string; index: number }[];
   events?: { events: string[]; said: string[] };
+  occasionEvents?: { events: string[]; said: string[] };
+  roles?: QueryRoleClassification;
+  visibleCore?: string;
   context?: string[];
 }
 
@@ -1047,7 +1546,7 @@ function sentence(p: Plan): Plan {
   for (const t of p.tokens) if (!t.alternatives && (framing(t.token) || intros.has(t.token) || tail.has(t.token) || t.token === 'plus')) t.optional = true;
   if (p.tokens.every((t) => t.optional)) { const s = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0]; if (s) delete s.optional; }
   for (const t of p.tokens) if (!t.optional) for (const w of t.alternatives ?? [t.token]) for (const key of forms(w).slice(1)) t.alts.push({ key, factor: 0.9, group: 's' });
-  p.phrases = probePhrases(p.all, p.tokens, true);
+  p.phrases = probePhrases(p.roles?.hasVisibleAndOccasion ? p.roles.visible : p.all, p.tokens, true);
   return p;
 }
 
@@ -1068,7 +1567,13 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
     if (found.length && words(stripped).some((w) => !STOP_WORDS.has(w))) { positivePhrase = phraseOf(stripped); excluded.push(...found); }
   }
   const all = words(prose ? positivePhrase.replace(/['’]s\b/g, '') : positivePhrase), themeSet = new Set(themes);
-  const events = cjk.length ? undefined : eventsSaid(all);
+  const roles = cjk.length ? undefined : classifyQueryRoles(all, themes);
+  const hasOccSplit = Boolean(roles?.hasVisibleAndOccasion);
+  const visWordSet = hasOccSplit ? new Set(roles!.visible) : undefined;
+  const occWordSet = hasOccSplit ? new Set(roles!.occasion) : undefined;
+  const lookWordSet = hasOccSplit ? new Set(roles!.look) : undefined;
+  const events = cjk.length ? undefined : eventsSaid(hasOccSplit ? roles!.visible : all);
+  const occasionEvents = hasOccSplit ? eventsSaid(roles!.occasion) : undefined;
   const isStyle = (w: string) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) || (!!events && LOOK_WORDS.has(w));
   const isMod = (w: string) => (AMOUNT_WORDS.has(w) || DIM_WORDS.has(w)) && !events?.said.includes(w);
   const latin = [...new Set(all)], hasSubject = latin.some((w) => !isStyle(w) && !manner(w) && !isMod(w));
@@ -1081,12 +1586,18 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   const active = all.filter((w, i) => !dangling.has(i) && search(w));
   const subject = active.length ? [...new Set(active)] : latin.filter(search);
   const terms = subject.length || cjk.length ? [...subject, ...cjk] : latin;
-  const tokens: Plan['tokens'] = terms.map((token) => ({ token, alts: altsOf(token), ...(hasSubject && isMod(token) ? { optional: true } : {}) }));
+  const tokens: Plan['tokens'] = terms.map((token) => {
+    const isOccOnly = Boolean(hasOccSplit && occWordSet!.has(token) && !visWordSet!.has(token));
+    const isLookOnly = Boolean(hasOccSplit && lookWordSet!.has(token) && !visWordSet!.has(token));
+    const queryRole: QueryTermRole | undefined = hasOccSplit ? (isOccOnly ? 'occasion' : isLookOnly ? 'look' : 'visible') : undefined;
+    const opt = isOccOnly || isLookOnly || (hasSubject && isMod(token));
+    return { token, alts: altsOf(token), ...(opt ? { optional: true } : {}), ...(queryRole ? { queryRole } : {}) };
+  });
   if (!cjk.length && tokens.length >= 2) {
     const stems = new Set(terms.map(stem));
     for (const t of tokens) { const st = stem(t.token); t.alts = t.alts.filter((a) => a.group !== 's' || a.key === st || !stems.has(a.key)); }
   }
-  if (!prose && !cjk.length) for (let req = tokens.filter((t) => !t.optional).length, i = 0; i < tokens.length; i++) {
+  if (!prose && !cjk.length && !hasOccSplit) for (let req = tokens.filter((t) => !t.optional).length, i = 0; i < tokens.length; i++) {
     if (!tokens[i]!.optional && req >= 4 && scene(tokens[i]!.token)) { tokens[i]!.optional = true; req--; }
   }
   const kept: string[] = [];
@@ -1097,9 +1608,22 @@ function queryPlan(query: string, themes: readonly string[], prose: boolean): Pl
   while (kept.length > 1 && STOP_WORDS.has(kept[0]!)) kept.shift();
   while (kept.length > 1 && STOP_WORDS.has(kept.at(-1)!)) kept.pop();
   const coreText = kept.join(' '), core = !cjk.length && coreText && coreText !== phrase ? coreText : undefined;
+  const visibleKept = hasOccSplit ? roles!.visible.filter((w) => search(w) && !isMod(w) && !QUERY_LOOK_WORDS.has(w)) : [];
+  const visibleCore = hasOccSplit ? (visibleKept.join(' ') || roles!.visibleQuery) : undefined;
   const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
-  const subPhrases = !prose && !cjk.length && tokens.filter((t) => !t.optional).length >= 2 ? probePhrases(all, tokens, false) : [];
-  const p: Plan = { phrase, all, tokens, ...(core ? { core } : {}), ...(events ? { events } : {}), ...(cleanExcluded.length ? { excluded: cleanExcluded } : {}), ...(subPhrases.length ? { subPhrases } : {}) };
+  const probeSource = hasOccSplit ? roles!.visible : all;
+  const subPhrases = !prose && !cjk.length && (hasOccSplit ? probeSource.length >= 2 : tokens.filter((t) => !t.optional).length >= 2)
+    ? probePhrases(probeSource, tokens, false)
+    : [];
+  const p: Plan = {
+    phrase, all, tokens,
+    ...(core ? { core } : {}),
+    ...(events ? { events } : {}),
+    ...(occasionEvents ? { occasionEvents } : {}),
+    ...(hasOccSplit ? { roles, visibleCore } : {}),
+    ...(cleanExcluded.length ? { excluded: cleanExcluded } : {}),
+    ...(subPhrases.length ? { subPhrases } : {}),
+  };
   return prose && !cjk.length ? sentence(p) : p;
 }
 
@@ -1521,6 +2045,16 @@ function singularCore(p: Plan): string {
 /** Every key a plan reads (prefix scans aside): what a split index must fetch the buckets of. */
 export function keysOf(p: Plan): string[] {
   const keys = new Set<string>([exactKey(p), ...(p.core ? [exactKey(p, p.core)] : [])]);
+  if (p.roles?.hasVisibleAndOccasion) {
+    if (p.roles.visibleQuery) keys.add(exactKey(p, p.roles.visibleQuery));
+    if (p.visibleCore) {
+      keys.add(exactKey(p, p.visibleCore));
+      if (!p.visibleCore.includes(' ')) {
+        const s = stem(p.visibleCore);
+        if (s !== p.visibleCore) keys.add(exactKey(p, s));
+      }
+    }
+  }
   const singular = singularCore(p);
   if (singular) keys.add(exactKey(p, singular));
   for (const pr of [...(p.phrases ?? []), ...(p.subPhrases ?? [])]) keys.add('=' + pr);
@@ -1539,8 +2073,8 @@ export function keysOf(p: Plan): string[] {
     for (const w of p.all) { const el = own(ELEMENT_ALIASES, w) ?? own(ELEMENT_ALIASES, stem(w)); if (el) keys.add(stem(el)); }
     for (const [ev, phs] of Object.entries(EVENT_WORDS)) if (phs && phs.split('|').some((ph) => textPad.includes(` ${ph} `))) for (const part of ev.split('.')) keys.add(stem(part));
   }
-  for (const name of p.events?.events ?? []) for (const w of name.split('.')) keys.add(stem(w));
-  if (p.events?.events.length) keys.add('ambient');
+  for (const name of [...(p.events?.events ?? []), ...(p.occasionEvents?.events ?? [])]) for (const w of name.split('.')) keys.add(stem(w));
+  if (p.events?.events.length || p.occasionEvents?.events.length) keys.add('ambient');
   return [...keys];
 }
 
@@ -1751,13 +2285,18 @@ export interface CandidateFeatures {
 type CorpusScan = {
   analysis: ReturnType<typeof assignWordRoles>; tokMaps: Map<number, number>[];
   fullEx: Map<number, number>; subEx: Map<number, number>; singleEx: Map<number, number>; eventOrdHits: Set<number>; coveredStem: (st: string) => boolean;
+  hasOccSplit?: boolean;
+  occMaps?: Map<number, number>[];
+  occEventOrdHits?: Set<number>;
+  occCoveredStem?: (st: string) => boolean;
+  forbiddenClash?: ReadonlySet<string>;
 };
 
 function corpusRankAndCalibrate(
   scan: CorpusScan, shortlist: Scored[], rows: EffectEntry[], allOut: Scored[], effects: number,
   linkTargets: LinkTarget[], calibration: FindCalibration, capture?: (items: CandidateFeatures[]) => void,
 ) {
-  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem } = scan;
+  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit = false, occMaps = [], occEventOrdHits, occCoveredStem, forbiddenClash } = scan;
   const { rawAll, tokens, splitIdx, headTok, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== 'scene'), knownNonScene = nonScene.filter((t) => !t.isOov);
   const topSpecToks = [...knownNonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, knownNonScene.length));
@@ -1766,7 +2305,7 @@ function corpusRankAndCalibrate(
   const rarestAll = [...nonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, nonScene.length));
   const unkRatio = nonScene.length ? oovCount / nonScene.length : 0, reqElems = new Set(tokens.filter((t) => t.elId).map((t) => t.elId!));
   const headIdx = headTok ? tokens.indexOf(headTok) : -1;
-  const isShortQuery = nonScene.length <= 3 && !tokens.some((t) => t.role === 'scene');
+  const isShortQuery = hasOccSplit ? nonScene.length <= 3 : (nonScene.length <= 3 && !tokens.some((t) => t.role === 'scene'));
   const isShortQ = nonScene.length <= 2 ? 1 : 0;
   const logQlen = Math.log(nonScene.length + 1);
   const shortHasOov = nonScene.length <= 3 && oovCount >= 1 ? 1 : 0;
@@ -1787,7 +2326,7 @@ function corpusRankAndCalibrate(
   const queryTriggeredCat = (cat: string) => coveredStem(stem(cat)) || Boolean(catTriggers.get(cat) && tokens.some((t) => t.fs.some((f) => catTriggers.get(cat)!.has(f))));
   const qNg = ngramVec(nonScene.map((t) => t.w)), qDistStems = nonScene.map((t) => t.st), saidSpace = ` ${rawAll.join(' ')} `;
   const rw = calibration.rank, pw = calibration.prob, fw = calibration.fit;
-  const scoredItems: { s: Scored; e: EffectEntry; cat: string; slugCovCnt: number; scope: EffectScope; scopeBias: number; unaskedSpecial: number; unreqSpecialWords: number; f: Record<string, number>; rankScore: number; rawMainCov: number; rarestCovAll: number; meaningCov: number; semTitleCov: number; unreqMass: number; headCov: number; headTitleHit: number; headNonVfxNoTitle: number; headTitleMissed: number; headNoTitle: number; headTitleShare: number; headLowDfMiss: number; shortMinTokCov: number; candHeadUnk: number; missed: string[] }[] = [];
+  const scoredItems: { s: Scored; e: EffectEntry; cat: string; slugCovCnt: number; scope: EffectScope; scopeBias: number; unaskedSpecial: number; unreqSpecialWords: number; styleClash: number; visMissed: boolean; weakVisOnlyMatch: boolean; f: Record<string, number>; rankScore: number; rawMainCov: number; rarestCovAll: number; meaningCov: number; semTitleCov: number; unreqMass: number; headCov: number; headTitleHit: number; headNonVfxNoTitle: number; headTitleMissed: number; headNoTitle: number; headTitleShare: number; headLowDfMiss: number; shortMinTokCov: number; candHeadUnk: number; missed: string[] }[] = [];
 
   for (const { s, e } of byOrd.values()) {
     const dot = e.id.indexOf('.'), cat = dot >= 0 ? e.id.slice(0, dot) : e.id, slug = dot >= 0 ? e.id.slice(dot + 1) : e.id;
@@ -1795,15 +2334,20 @@ function corpusRankAndCalibrate(
     const titleStems = [...new Set(titleWords.map(stem))], slugStems = [...new Set(slugWords.map(stem))], checkStems = titleStems.length ? titleStems : slugStems;
     const fe = fullEx.get(s.ord) ?? 0, se = subEx.get(s.ord) ?? 0, sge = singleEx.get(s.ord) ?? 0;
     const exLink = exactLinkByEff.get(s.ord) ?? 0, linkEv = linkScoreByEff.get(s.ord) ?? 0, evtHit = eventOrdHits.has(s.ord) ? 1 : 0;
+    const styleClash = fe >= 100 || !forbiddenClash?.size ? 0 : effectStyleClash({ id: e.id, title: e.title, category: cat }, undefined, '', forbiddenClash);
 
     // Scope alignment: short everyday queries strongly prefer plain; scenes & specials win only when requested.
     const scope = e.scope ?? fallbackScope(e);
     const idMatchesTitle = scopeOverlap(scopeWords(`${cat} ${slug}`), scopeWords(e.title));
     const slugCovCnt = slugStems.filter((st) => coveredStem(st)).length;
     const titleCovCnt = checkStems.filter((st) => coveredStem(st)).length;
-    const slugCovFrac = slugStems.length ? slugCovCnt / slugStems.length : 0;
-    const titleCovFrac = checkStems.length ? titleCovCnt / checkStems.length : 0;
-    const unreqSlugCnt = slugStems.length - slugCovCnt;
+    const slugCovWithOcc = hasOccSplit ? slugStems.filter((st) => coveredStem(st) || Boolean(occCoveredStem?.(st))).length : slugCovCnt;
+    const titleCovWithOcc = hasOccSplit ? checkStems.filter((st) => coveredStem(st) || Boolean(occCoveredStem?.(st))).length : titleCovCnt;
+    const effSlugCovCnt = slugCovCnt > 0 ? slugCovWithOcc : slugCovCnt;
+    const effTitleCovCnt = titleCovCnt > 0 ? titleCovWithOcc : titleCovCnt;
+    const slugCovFrac = slugStems.length ? effSlugCovCnt / slugStems.length : 0;
+    const titleCovFrac = checkStems.length ? effTitleCovCnt / checkStems.length : 0;
+    const unreqSlugCnt = slugStems.length - effSlugCovCnt;
     const catUnreqElem = elemSet.has(cat) && !reqElems.has(cat) && !coveredStem(stem(cat)) ? 1 : 0;
     const unreqSpecialWords = unreqSlugCnt + catUnreqElem;
     // Exact 2-word core compound (<cat>.<w1>-<w2> whose full slug is requested in a short query): never demote as an unrequested special.
@@ -1812,12 +2356,12 @@ function corpusRankAndCalibrate(
       && !(isShortQuery ? slugStems.length >= 2 && slugCovFrac >= 0.5 : slugCovFrac >= 0.5);
     const propScenePartial = scope === 'scene' && idMatchesTitle && isShortQuery && fe < 100
       && !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75);
-    const propSceneStrongOverlap = propScenePartial && unreqSlugCnt <= 1 && slugCovFrac >= 0.5 && (slugCovCnt >= 2 || titleCovFrac >= 0.5);
+    const propSceneStrongOverlap = propScenePartial && unreqSlugCnt <= 1 && slugCovFrac >= 0.5 && (effSlugCovCnt >= 2 || titleCovFrac >= 0.5);
     const shortPropScene = propScenePartial && !propSceneStrongOverlap;
     const unaskedScene = domainMismatchScene || shortPropScene ? 1.0 : 0;
     const specialRequestedShort = exactCoreCompound
       || (slugStems.length > 0 && unreqSlugCnt === 0 && catUnreqElem === 0 && titleCovFrac >= 0.65)
-      || (slugCovCnt >= 2 && slugCovFrac >= 0.65 && catUnreqElem === 0);
+      || (effSlugCovCnt >= 2 && slugCovFrac >= 0.65 && catUnreqElem === 0);
     const specialUncovered = scope === 'special' && fe < 100 && (isShortQuery
       ? !specialRequestedShort
       : !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75) && !(slugCovFrac >= 1 && titleCovFrac >= 0.65));
@@ -1825,7 +2369,7 @@ function corpusRankAndCalibrate(
 
     const catElemConflict = elemSet.has(cat) && !reqElems.has(cat);
     const directElemConflict = fe < 100 && catElemConflict && reqElems.size > 0 && !coveredStem(stem(cat));
-    const exactTrusted = fe >= 100 || (!directElemConflict && ((scope === 'plain' && (fe >= 20 || exLink >= 0.6)) || (!unaskedScene && !unaskedSpecial && (fe >= 22 || exLink >= 0.6))));
+    const exactTrusted = fe >= 100 || (styleClash === 0 && !directElemConflict && ((scope === 'plain' && (fe >= 20 || exLink >= 0.6)) || (!unaskedScene && !unaskedSpecial && (fe >= 22 || exLink >= 0.6))));
     const tokVal = (ti: number, t: RoleToken) => {
       let v = tokMaps[ti]!.get(s.ord) ?? 0;
       if (v < 8 && t.elId && !catElemConflict && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
@@ -1863,6 +2407,27 @@ function corpusRankAndCalibrate(
     };
     const topIdfCov = covFor(topSpecToks, meaningCovKnown), rarestCovAll = covFor(rarestAll, meaningCov), mainNpCov = covFor(mainNpToks, mainCov), phenomCov = covFor(phenomToks, mainCov);
 
+    const visStrong = !hasOccSplit || (meaningCov >= 0.55 && headCov >= 0.55);
+    let maxVisDirect = 0;
+    if (hasOccSplit) {
+      for (let ti = 0; ti < tokens.length; ti++) {
+        const t = tokens[ti]!;
+        if (t.isManner || t.colTheme || t.role === 'scene') continue;
+        const rawV = tokMaps[ti]!.get(s.ord) ?? 0;
+        if (rawV > maxVisDirect) maxVisDirect = rawV;
+      }
+    }
+    let occCov = 0;
+    let occEvtHit = false;
+    if (hasOccSplit && fe < 100) {
+      let occHitSum = 0;
+      for (const om of occMaps) occHitSum += Math.min(1, (om.get(s.ord) ?? 0) / 10);
+      occCov = occMaps.length ? occHitSum / occMaps.length : 0;
+      occEvtHit = Boolean(occEventOrdHits?.has(s.ord));
+    }
+    // An effect genuinely IS BOTH when it directly names the visible thing in its own id/title (>= 9.5) AND strongly matches the occasion.
+    const isBothMatch = hasOccSplit && fe < 100 && styleClash === 0 && maxVisDirect >= 9.5 && (occCov >= 0.45 || (occCov >= 0.25 && occEvtHit));
+    const visMissed = hasOccSplit && fe < 100 && !isBothMatch && (meaningCov < 0.35 || (headCov < 0.35 && fe < 20));
     let unreqMass = 0, matchedTitle = 0, maxUnreq = 0, semTitleSum = 0;
     const titleSet = new Set(titleStems);
     const scoreUnreq = (st: string, weight: number, inTitle: boolean) => {
@@ -1870,7 +2435,9 @@ function corpusRankAndCalibrate(
       const info = dfInfo(st), r = 0.35 * info.idfAll + 0.65 * info.idfTitle;
       let bestDist = 0; for (const qs of qDistStems) { const d = distSim(qs, st); if (d > bestDist) bestDist = d; }
       if (inTitle) semTitleSum += bestDist;
-      const disc = 1 - Math.min(0.85, bestDist * 1.4);
+      let disc = 1 - Math.min(0.85, bestDist * 1.4);
+      // When a candidate already strongly matches the visible phenomenon (or is a true BOTH match), do not heavily penalize its occasion words.
+      if (hasOccSplit && (visStrong || isBothMatch) && occCoveredStem?.(st)) disc *= 0.25;
       unreqMass += weight * disc * r * r; if (disc * r > maxUnreq) maxUnreq = disc * r;
     };
     for (const st of checkStems) scoreUnreq(st, 1.0, true);
@@ -1911,12 +2478,26 @@ function corpusRankAndCalibrate(
     };
     const compoundBoost = exactCoreCompound && !catUnreqElem && nonScene.length >= 2 ? 0.45 : 0;
     const elemConflictBias = directElemConflict ? -0.85 : 0;
+    // Occasion tie-break ONLY for candidates that genuinely match the visible phenomenon (so "both" beats "visible-only",
+    // which decisively beats "occasion-only"); heavy penalty for occasion-only candidates.
+    let occAdj = 0;
+    if (hasOccSplit && fe < 100) {
+      if (visMissed) {
+        occAdj = -2.8;
+      } else if (isBothMatch) {
+        occAdj = Math.min(1.6, 1.35 * occCov + (occEvtHit ? 0.35 : 0));
+      } else if (visStrong) {
+        occAdj = Math.min(0.55, 0.45 * occCov + (occEvtHit ? 0.18 : 0));
+      }
+    }
+    const clashBias = styleClash > 0 ? -2.8 * styleClash : 0;
+    const weakVisOnlyMatch = hasOccSplit && fe < 100 && !isBothMatch && occCov === 0 && !occEvtHit && titleHitCov < 0.45 && fe < 21;
     const scopeBias = fe >= 100 ? 20
       : (isShortQuery ? (domainMismatchScene ? -2.4 : shortPropScene ? -2.0 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost)
-      : domainMismatchScene ? -1.0 : 0) + elemConflictBias;
+      : domainMismatchScene ? -1.0 : 0) + elemConflictBias + occAdj + clashBias;
     let rankScore = scopeBias;
     for (const [k, w] of Object.entries(rw)) rankScore += w * (f[k] ?? 0);
-    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass!, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
+    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, styleClash, visMissed: visMissed || false, weakVisOnlyMatch, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass!, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
   }
 
   scoredItems.sort((a, b) => b.rankScore - a.rankScore || b.e.q - a.e.q || a.s.ord - b.s.ord);
@@ -1983,10 +2564,11 @@ function corpusRankAndCalibrate(
 
   for (const row of prelim) {
     const { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest } = row;
-    const { s, e, scopeBias, f, rankScore, missed } = item;
-    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean((row as { demoted?: boolean }).demoted));
-    const outcome: FindOutcome = mainCovered && !sceneCapped && pCal >= calibration.matchP && passesClosest ? 'match' : mainCovered && passesClosest ? 'closest' : 'nothing_fits';
-    s.sentenceP = pCal; s.pq = pCal * e.q; s.order = 1000 + rankScore; s.mainCovered = mainCovered; s.outcome = outcome; s.corpusMissed = missed;
+    const { s, e, scopeBias, styleClash, visMissed, weakVisOnlyMatch, f, rankScore, missed } = item;
+    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean((row as { demoted?: boolean }).demoted) || styleClash > 0 || visMissed || weakVisOnlyMatch);
+    const effMainCovered = mainCovered && !visMissed;
+    const outcome: FindOutcome = effMainCovered && !sceneCapped && pCal >= calibration.matchP && passesClosest ? 'match' : effMainCovered && passesClosest ? 'closest' : 'nothing_fits';
+    s.sentenceP = pCal; s.pq = pCal * e.q; s.order = 1000 + rankScore; s.mainCovered = effMainCovered; s.outcome = outcome; s.corpusMissed = missed;
     const customLt = judgedCustomLink.get(s.ord);
     if (customLt) { customLt.s.sentenceP = pCal; customLt.s.pq = pCal * e.q; customLt.s.order = 1000 + rankScore + 0.01; customLt.s.mainCovered = mainCovered; customLt.s.outcome = outcome; customLt.s.corpusMissed = missed; }
     if (capture) snapshots.push({ ord: s.ord, id: e.id, title: e.title, scope: e.scope ?? fallbackScope(e), scopeBias, rank: f, prob: probFeat, fit: fitFeat, rankScore, p: pCal, pFit, mainCovered, outcome });
@@ -2007,6 +2589,7 @@ function corpusRankAndCalibrate(
 function smallFixtureRefine(
   p: Plan, hits: Ranking['hits'], subjects: number, shortlist: Scored[], rows: EffectEntry[],
   prior: Map<number, number>, priors: Priors, lookup: Lookup, effects: number, elements: readonly string[], linkTargets: LinkTarget[],
+  forbiddenClash?: ReadonlySet<string>,
 ) {
   const said = new Set<string>();
   for (const w of p.all) { said.add(w); for (const f of forms(w)) said.add(f); for (const s of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) { said.add(s); said.add(stem(s)); } }
@@ -2081,6 +2664,15 @@ function smallFixtureRefine(
         if (e.variants.some((v) => { const vp = words(String(v).replace(/([a-z0-9])([A-Z])/g, '$1 $2')); return vp.length > 0 && !vp.every((w) => manner(w) || Object.hasOwn(COLOR_WORDS, w)) && saidSp.includes(` ${vp.join(' ')} `); })) s.order *= 1.2;
       }
     }
+    if (e.id !== p.phrase && forbiddenClash?.size) {
+      const clash = effectStyleClash({ id: e.id, title: e.title }, undefined, '', forbiddenClash);
+      if (clash > 0) {
+        s.exact = false;
+        s.sentenceP = (s.sentenceP ?? priors.own * fit ** 2) * 0.25;
+        s.pq = s.sentenceP * q;
+        s.order *= 0.25;
+      }
+    }
   });
 }
 
@@ -2108,13 +2700,15 @@ function answering(events: readonly string[], lookup: Lookup, effects: number): 
 function scoring(
   p: Plan, lookup: Lookup, effects: number, priors: Priors,
   kinds: readonly KindEntry[] = [], themes: readonly string[] = [], elements: readonly string[] = [],
-  calibration: FindCalibration = FIND_CALIBRATION, capture?: (items: CandidateFeatures[]) => void,
+  calibration: FindCalibration = FIND_CALIBRATION, capture?: (items: CandidateFeatures[]) => void, look?: string,
 ): Ranking {
   if (p.events && effects < 50) {
     const { events: _named, ...wordsOnly } = p;
-    const plain = scoring(wordsOnly, lookup, effects, priors, kinds, themes, elements, calibration);
+    const plain = scoring(wordsOnly, lookup, effects, priors, kinds, themes, elements, calibration, undefined, look);
     if (plain.top.some((s) => (s.ord < effects ? s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2 : s.pq) >= WEAK_P)) return plain;
   }
+  const hasOccSplit = Boolean(p.roles?.hasVisibleAndOccasion);
+  const forbiddenClash = look ? forbiddenClashMarkers(look, p.phrase) : undefined;
   const hits: Ranking['hits'] = [], matched = new Map<number, number>(), total = new Map<number, number>(), prior = new Map<number, number>(), size = new Map<number, number>();
   const note = (ord: number, value: number): number => {
     if (!prior.has(ord)) prior.set(ord, (value % PRIOR_SCALE) / (PRIOR_SCALE - 1));
@@ -2130,11 +2724,11 @@ function scoring(
   }
   const declared = p.events && answering(p.events.events, lookup, effects);
   const strong = new Set<number>(), paramHits = new Map<number, number>(), aboutHits = new Map<number, number>();
-  const stage1 = new Map<number, number>(), effByStem = new Map<string, Map<number, number>>();
+  const stage1 = new Map<number, number>(), stage1Occ = new Map<number, number>(), effByStem = new Map<string, Map<number, number>>();
   const corpusMode = effects >= 50 && !p.ns && !p.tokens.some((t) => HAS_CJK.test(t.token));
   const logN = Math.log(effects + 1);
 
-  for (const { token, alts, optional, alternatives: altWords } of p.tokens) {
+  for (const { token, alts, optional, alternatives: altWords, queryRole } of p.tokens) {
     const a = new Map<number, number>(), b = new Map<number, number>(), s = new Map<number, number>(), direct = new Map<number, number>();
     const effMap = corpusMode && !altWords ? new Map<number, number>() : undefined;
     const into = (m: Map<number, number>, ord: number, v: number) => { if (v > (m.get(ord) ?? 0)) m.set(ord, v); };
@@ -2158,10 +2752,16 @@ function scoring(
     if (effMap) effByStem.set(stem(token), effMap);
     if (declared && p.events!.said.includes(token)) for (const [ord, value] of declared) { note(ord, value); into(a, ord, EVENT_MATCH_WEIGHT); }
     hits.push(a);
-    const idfW = corpusMode ? (0.35 + 1.25 * Math.log((effects + 1) / ((effMap?.size ?? a.size) + 1)) / logN) * (optional ? 0.3 : 1.0) : 1;
+    const isOccOrLook = queryRole === 'occasion' || queryRole === 'look';
+    const optWeight = isOccOrLook ? 0 : (optional ? 0.3 : 1.0);
+    const idfBase = corpusMode ? (0.35 + 1.25 * Math.log((effects + 1) / ((effMap?.size ?? a.size) + 1)) / logN) : 1;
+    const idfW = idfBase * optWeight;
     for (const [ord, v] of a) {
       if (v <= 0) continue;
-      if (corpusMode && ord < effects) stage1.set(ord, (stage1.get(ord) ?? 0) + idfW * Math.min(1, v / 10));
+      if (corpusMode && ord < effects) {
+        if (queryRole === 'occasion') stage1Occ.set(ord, (stage1Occ.get(ord) ?? 0) + idfBase * 0.35 * Math.min(1, v / 10));
+        else if (idfW > 0) stage1.set(ord, (stage1.get(ord) ?? 0) + idfW * Math.min(1, v / 10));
+      }
       if (optional && context) { if (v >= 8) context.set(ord, (context.get(ord) ?? 0) + 1); continue; }
       matched.set(ord, (matched.get(ord) ?? 0) + 1); total.set(ord, (total.get(ord) ?? 0) + v);
       if (ord < effects) {
@@ -2170,6 +2770,13 @@ function scoring(
         if (raw === 5 && v === 5) paramHits.set(ord, (paramHits.get(ord) ?? 0) + 1);
         else if (raw === 3 && v === 3) aboutHits.set(ord, (aboutHits.get(ord) ?? 0) + 1);
       }
+    }
+  }
+  // Only candidates that already have visible Stage 1 evidence receive an occasion shortlist boost (so "BOTH" effects always make the top 80,
+  // while occasion-only effects never push visible effects out of the shortlist).
+  if (hasOccSplit && corpusMode) {
+    for (const [ord, occBonus] of stage1Occ) {
+      if ((stage1.get(ord) ?? 0) > 0) stage1.set(ord, stage1.get(ord)! + occBonus);
     }
   }
   const literal = lookup.get(exactKey(p)) ?? [], coreExact = p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : [];
@@ -2185,6 +2792,25 @@ function scoring(
     total.set(ord, Math.max(total.get(ord) ?? 0, 10 * p.tokens.length) + w);
     if (corpusMode && ord < effects) stage1.set(ord, (stage1.get(ord) ?? 0) + 3.0);
   }
+  if (hasOccSplit && corpusMode && !p.ns) {
+    // Boost visible-phrase exact matches into the Stage 1 shortlist without marking them as full-query exact overrides.
+    const visProbes = new Set<string>([p.roles!.visibleQuery, p.visibleCore ?? ''].filter(Boolean));
+    if (p.visibleCore && !p.visibleCore.includes(' ')) {
+      const sv = stem(p.visibleCore);
+      if (sv !== p.visibleCore) visProbes.add(sv);
+    }
+    for (const vp of visProbes) {
+      const list = lookup.get(exactKey(p, vp));
+      if (!list) continue;
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        const ord = list[i]!, raw = note(ord, list[i + 1]!);
+        if (ord < effects && raw >= 20 && raw <= 22) {
+          stage1.set(ord, (stage1.get(ord) ?? 0) + 2.8);
+          if (!matched.has(ord)) { matched.set(ord, 1); total.set(ord, raw); }
+        }
+      }
+    }
+  }
   const subEx = new Map<number, number>();
   if (corpusMode) {
     for (const pr of [...(p.phrases ?? []), ...(p.subPhrases ?? [])]) {
@@ -2195,7 +2821,7 @@ function scoring(
         if (ord < effects && raw >= 20 && raw <= 22) {
           stage1.set(ord, (stage1.get(ord) ?? 0) + (multi ? 1.2 : 0.7));
           if (!matched.has(ord)) { matched.set(ord, 1); total.set(ord, raw); }
-          if (multi && pr !== p.phrase && pr !== p.core) {
+          if (multi && pr !== p.phrase && pr !== p.core && (!hasOccSplit || (pr !== p.roles!.visibleQuery && pr !== p.visibleCore))) {
             const v = (raw >= 22 ? 0.92 : raw === 21 ? 0.80 : 0.70) * (prW >= 3 ? 1.15 : 1.0);
             if (v > (subEx.get(ord) ?? 0)) subEx.set(ord, v);
           }
@@ -2229,7 +2855,9 @@ function scoring(
     const shortlist = out.filter((s) => s.ord < effects).sort((a, b) => ((stage1.get(b.ord) ?? 0) - (stage1.get(a.ord) ?? 0)) || byScore(a, b)).slice(0, 80);
     const linksOnly = out.filter((s) => s.ord >= effects);
     const linkCandidates = [...new Set([...linksOnly.filter((s) => s.exact), ...linksOnly.slice(0, 50)])].slice(0, 50);
-    const analysis = assignWordRoles(p.all, lookup, effects, kinds, themes, elements);
+    // When both occasion and visible phenomenon are present, run primary corpus analysis strictly on the visible phenomenon.
+    const analysisWords = hasOccSplit ? p.roles!.visible : p.all;
+    const analysis = assignWordRoles(analysisWords, lookup, effects, kinds, themes, elements);
     const { rawAll, tokens, declaredEvents, elemWordMap } = analysis, revSyn = revSynonyms(), said = new Set<string>(), qStems = new Set(tokens.map((t) => t.st));
     for (const w of rawAll) {
       said.add(w); for (const f of forms(w)) said.add(f);
@@ -2237,6 +2865,38 @@ function scoring(
       const el = elemWordMap.get(w) ?? elemWordMap.get(stem(w)); if (el) { said.add(el); said.add(stem(el)); }
     }
     const coveredStem = (st: string) => said.has(st) || forms(st).some((f) => said.has(f)) || Boolean(revSyn.get(st) && [...revSyn.get(st)!].some((rs) => said.has(rs)));
+    const occSaid = new Set<string>();
+    const occMaps: Map<number, number>[] = [];
+    const occEventOrdHits = new Set<number>();
+    if (hasOccSplit) {
+      for (const w of p.roles!.occasion) {
+        occSaid.add(w);
+        for (const f of forms(w)) occSaid.add(f);
+        for (const s of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) { occSaid.add(s); occSaid.add(stem(s)); }
+        const st = stem(w);
+        const reused = effByStem.get(st);
+        if (reused) { occMaps.push(reused); continue; }
+        const m = new Map<number, number>();
+        for (const f of new Set([st, ...forms(w)])) {
+          const list = lookup.get(f);
+          if (list) for (let i = 0; i + 1 < list.length; i += 2) if (list[i]! < effects) {
+            const v = Math.floor(list[i + 1]! / PRIOR_SCALE);
+            if (v > (m.get(list[i]!) ?? 0)) m.set(list[i]!, v);
+          }
+        }
+        if (m.size) occMaps.push(m);
+      }
+      for (const ev of p.occasionEvents?.events ?? []) {
+        let both: Set<number> | null = null;
+        for (const part of ev.split('.')) {
+          const list = lookup.get(stem(part)) ?? [], next = new Set<number>();
+          for (let i = 0; i + 1 < list.length; i += 2) if (list[i]! < effects && Math.floor(list[i + 1]! / PRIOR_SCALE) >= EVENT_WEIGHT && (!both || both.has(list[i]!))) next.add(list[i]!);
+          both = next;
+        }
+        for (const ord of both ?? []) occEventOrdHits.add(ord);
+      }
+    }
+    const occCoveredStem = hasOccSplit ? (st: string) => occSaid.has(st) || forms(st).some((f) => occSaid.has(f)) : undefined;
     const tokMaps = tokens.map((t) => {
       if (t.isManner || t.colTheme || t.role === 'scene') return new Map<number, number>();
       const reused = effByStem.get(t.st); if (reused) return reused;
@@ -2276,7 +2936,7 @@ function scoring(
       }
       for (const ord of both ?? []) eventOrdHits.add(ord);
     }
-    const scan: CorpusScan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem };
+    const scan: CorpusScan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit, occMaps, occEventOrdHits, occCoveredStem, forbiddenClash };
     const keysFor = (rows: EffectEntry[], lts: LinkTarget[]): string[] => {
       const keys = new Set<string>();
       for (const e of [...rows, ...lts.map((x) => x.target).filter(Boolean)]) {
@@ -2298,7 +2958,7 @@ function scoring(
     hits, top: out,
     titles: {
       candidates: shortlist, linkCandidates, keysFor: () => [],
-      apply(rows, els = elements, linkTargets = []) { smallFixtureRefine(p, hits, subjects, shortlist, rows, prior, priors, lookup, effects, els, linkTargets); out.sort(byScore); },
+      apply(rows, els = elements, linkTargets = []) { smallFixtureRefine(p, hits, subjects, shortlist, rows, prior, priors, lookup, effects, els, linkTargets, forbiddenClash); out.sort(byScore); },
     },
   };
 }
@@ -2904,7 +3564,7 @@ function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, sta
   const n = index.effects.length, themes = o.themes ?? [], elements = o.elements ?? [];
   const lang = o.lang ?? scriptLanguage(query), routes = o.input?.phrases?.routes;
   const check = lang === undefined ? languageCheck(query, standard, use, themes, elements, !!routes) : undefined;
-  const scorePlan = (p: Plan, lk: Lookup) => scoring(p, lk, n, index.priors, index.kinds, themes, elements);
+  const scorePlan = (p: Plan, lk: Lookup) => scoring(p, lk, n, index.priors, index.kinds, themes, elements, FIND_CALIBRATION, undefined, o.look);
   const applyTitles = (t?: Ranking['titles']) => t?.apply(
     t.candidates.map((s) => index.effects[s.ord]!), elements,
     t.linkCandidates.map((s) => { const link = index.links[s.ord - n]!; return { s, link, target: index.effects[link.e[0]!]! }; }),
@@ -3296,7 +3956,7 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, st
   if (store.manifest.format !== FIND_FORMAT) throw new Error(`OpenVFX: this keyword index is format ${store.manifest.format}; this runtime reads format ${FIND_FORMAT}.`);
   const { m, effectAt, linkAt, lookup, fetchKeys, applyTitles, kindEntries, cal } = storeReader(store);
   const lang = o.lang ?? scriptLanguage(query), choices: Candidate[] = [], fit = o.profile ? await readFit(store) : undefined;
-  const scorePlan = (p: Plan, lk: Lookup) => scoring(p, lk, m.effects, m.priors, kindEntries, m.themes, m.elements, cal);
+  const scorePlan = (p: Plan, lk: Lookup) => scoring(p, lk, m.effects, m.priors, kindEntries, m.themes, m.elements, cal, undefined, o.look);
   let decision: Decision | undefined;
   const results = async (p: Plan, ranking: Ranking): Promise<Match[]> => {
     await applyTitles(ranking.titles);

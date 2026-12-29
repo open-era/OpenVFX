@@ -103,16 +103,15 @@ The generator finds sets by scanning folders and follows real `import` and `expo
 
 The walk stops at a file that another set owns and records that set in `requires`. For example, `host:phaser` requires `host:overlay`, and `host:canvas` requires `core` and `render:gl2`. Bare imports such as `three` are listed in `packages`. The game must provide those packages. Every set entry has `about`, `requires`, `packages`, `bytes` and `files`.
 
+<!-- guide:one-step:start -->
 ## Search API and MCP server
 
-Without installing anything, `GET https://openvfx.ai/api/search?q=<words>` returns the best matches (`format=json`,
-the default; `format=code` for the play line; `format=html` for a whole page). Repeat `q`, up to 50 times, to look
-up several effects in one call: the answer lists each script to load once, then one play line per query.
+Without installing anything, use the one-step route for both effects and CC0 assets:
 
-`https://openvfx.ai/mcp` is the same search as a remote MCP server (Streamable HTTP, no sign-in), with the tools
-`find_effects` (many descriptions in one call) and `get_effect` (one effect's parameters, variants and parts).
-The [Claude Code plugin](../plugins/README.md#claude-code) connects to this server automatically.
-See the [install guide](../plugins/README.md) for other clients and manual setup.
+- **Effects (OpenVFX):** `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` (repeat `q` up to 50 times; set `engine` to `canvas2d, webgl, three, phaser, pixi`). Returns one `/bundle.js?effects=...&engine=...` script tag (offline-ready when inlined), one mount block, and ready `fx.play(...)` lines (`format=json` for structured results, `format=html` for a single-query page).
+- **CC0 art, animations, sounds and music (OpenAssets):** Search by keyword; never download a pack or category list. `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music` returns one `/api/assets/bundle?...&format=js` script tag (offline-ready when inlined via `curl -fsSL --retry 3 --retry-all-errors`) and ready lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`.
+- **MCP server (`https://openvfx.ai/mcp`, Streamable HTTP, no sign-in):** exposes `find_effects` (many effect descriptions in one call), `get_effect` (one effect's parameters, variants and parts), and `find_assets` (CC0 sprites, animations, sounds, music and 3D models as `format=js` + ready lines). The [Claude Code plugin](../plugins/README.md#claude-code) connects automatically; see the [install guide](../plugins/README.md) for other clients. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
 
 ## The fetch tool
 

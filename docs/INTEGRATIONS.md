@@ -9,6 +9,9 @@ the game calls every frame, and what does not work. Every host file starts with 
 
 ## Before any host
 
+<!-- guide:one-step:start -->
+- **Fastest zero-install route (effects + assets):** search once via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` to get one offline-ready `/bundle.js?effects=...&engine=...` script and mount block; for CC0 sprites, animations and audio (OpenAssets — Search by keyword; never download a pack or category list.), call MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music` to get one `/api/assets/bundle?...&format=js` script and ready lines (`await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`; other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`). Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
 - **Install** the effects, the host and one theme with the fetch tool (see the [README](../README.md)):
   `node tools/vfx.mjs add <ids> --to <game> --host <host> --theme <theme> --events`. Several hosts can be given,
   separated by commas. `add` verifies the files against the registry before writing them.

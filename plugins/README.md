@@ -47,10 +47,21 @@ gemini extensions install https://github.com/open-era/OpenVFX --auto-update
 { "servers": { "openvfx": { "type": "http", "url": "https://openvfx.ai/mcp" } } }
 ```
 
+<!-- guide:one-step:start -->
 ## Any other MCP client
 
 Add `https://openvfx.ai/mcp` as a Streamable HTTP server. No sign-in is required.
-Use `find_effects` for descriptions and `get_effect` for one effect’s parameters, parts and variants.
+Use `find_effects` for visual effects (`/bundle.js` + mount + play code), `get_effect` for one effect’s parameters, parts and variants, and `find_assets` for CC0 sprites, animations, sounds and music (`/api/assets/bundle?...&format=js` + `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`).
+
+## HTTP API (one-step route)
+
+```sh
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal"
+curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
+```
+
+Repeat `q` up to 50 times in one call. Effects return one `/bundle.js` script tag and ready `fx.play(...)` lines; OpenAssets returns one `/api/assets/bundle?...&format=js` script tag and ready `Assets.*` lines (other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`). Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
 
 ## npx openvfx
 
@@ -59,14 +70,6 @@ With Node.js 22.18.0 or later, list the closest effects with ready-to-paste code
 ```sh
 npx openvfx find "blue lightning strike" --code
 ```
-
-## HTTP API
-
-```sh
-curl 'https://openvfx.ai/api/search?q=blue%20lightning'
-```
-
-Repeat `q` for multiple effects. Append `&format=code` for play lines or `&format=html` for a page instead of JSON.
 
 ## What updates by itself
 

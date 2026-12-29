@@ -7,11 +7,24 @@ the same frames and sends the same events from the JavaScript as from the TypeSc
 
 | You have | Use | What the game does |
 |---|---|---|
-| One page, nothing installed | Script tags | `<script src=".../openvfx.js">` and one script for each effect, then the global `OpenVFX` |
+| One page, nothing installed (fastest) | `/bundle.js` | One `<script src="https://openvfx.ai/bundle.js?effects=...&engine=canvas2d">` (or inline for `file://`) |
+| Local registry mirror, no bundler | Script tags | `<script src=".../openvfx.js">` and one script for each effect, then the global `OpenVFX` |
 | A folder of files, no bundler | `add --js` | `import ... from './vfx/hosts/canvas.js'` in a `<script type="module">` |
 | A bundler that reads TypeScript | `add` | `import ... from './vfx/hosts/canvas.ts'` ([README](../README.md)) |
 
-## Quick setup
+<!-- guide:one-step:start -->
+## One-step bundle (fastest, zero install)
+
+Search once for all effects via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` (set `engine` to `canvas2d, webgl, three, phaser, pixi`). Load the single returned `/bundle.js` script tag (or inline it in `<script>...</script>` for offline `file://` HTML):
+
+```html
+<script src="https://openvfx.ai/bundle.js?effects=explosion.blast,pickup.coin&engine=canvas2d"></script>
+```
+
+For CC0 sprites, animated characters, sounds and music (OpenAssets — Search by keyword; never download a pack or category list.), search once via MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music`, load or inline the returned `/api/assets/bundle?...&format=js` script, and use `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+<!-- guide:one-step:end -->
+
+## Quick setup (local CLI / mirror)
 
 Try [the short Canvas 2D example](QUICK.md) with the all-in-one script, or save
 [the fetch tool](https://openvfx.ai/registry/vfx.mjs) and run `node vfx.mjs find --each "blue dash" "gold coin" rain --code`
