@@ -21,6 +21,7 @@ import type { MeshSpec } from './mesh.ts';
 import { simLayer } from './sim.ts';
 import type { SimMem } from './sim.ts';
 import { partLook, rampAt, slotsOf, wholeRecolour } from './style.ts';
+import { applyPalette, naturalPartPalette } from './resolve.ts';
 import { SLIM_2D } from './target.ts';
 import type { PartMods } from './style.ts';
 import { noiseSlope, pullSlope, stretchMark } from './velocity-stretch.ts';
@@ -1057,6 +1058,7 @@ export class Builder implements Fx {
   private readonly def: EffectDef;
   private readonly density: number;
   private readonly top: boolean;
+  private readonly naturalParts: boolean;
   readonly reduced: boolean;
   private readonly inputs: Map<string, number>;
   private readonly aim: { target: [number, number] | null };
@@ -1075,7 +1077,7 @@ export class Builder implements Fx {
     density: number; reduced: boolean; inputs: Map<string, number>; aim: { target: [number, number] | null };
     /** The game's changes to named parts (Styling.parts), merged. */
     parts?: Readonly<Record<string, PartMods>> | null;
-    flash?: number; flashMax?: number; particleSize?: number; top?: boolean;
+    flash?: number; flashMax?: number; particleSize?: number; top?: boolean; naturalParts?: boolean;
   }) {
     this.def = o.def;
     this.look = o.look;
@@ -1093,6 +1095,7 @@ export class Builder implements Fx {
     this.flashMax = o.flashMax ?? 1;
     this.particleSize = o.particleSize ?? 1;
     this.top = o.top === true;
+    this.naturalParts = o.naturalParts === true;
   }
 
   /** A particle layer's changes: its part's, with the play's particle size. */
@@ -1117,9 +1120,13 @@ export class Builder implements Fx {
       else for (const r of typeof paint === 'string' ? [paint] : paint ?? []) { own?.add(r); this.paints?.add(r); }
     }
     const p = this.partMods(name);
-    if (!p) return { look: this.look, mods: NO_MODS };
-    if (p.off) return null;
-    return { look: partLook(this.look, p, slotsOf(own), this.look.backdrop === 'light' && this.def.timing !== 'transition'), mods: modsOf(p) };
+    if (p?.off) return null;
+    const nat = this.naturalParts && (!p || (p.colors.length === 0 && p.hue === 0 && p.saturation === 1 && p.brightness === 1))
+      ? naturalPartPalette(name, this.look.theme)
+      : null;
+    const base = nat ? applyPalette(this.look, nat) : this.look;
+    if (!p) return { look: base, mods: NO_MODS };
+    return { look: partLook(base, p, slotsOf(own), base.backdrop === 'light' && this.def.timing !== 'transition'), mods: modsOf(p) };
   }
 
   /** Called just after recording a paint or matter layer. The game's own part colours have priority. */

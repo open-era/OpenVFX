@@ -312,8 +312,11 @@ float thick(int s, float k) {
   if (s == 2) return R * clamp(k, 0.04, 1.0) * 0.5;
   if (s == 11) return 0.27;
   if (s == 6) return 0.22;
+  if (s == 9) return 0.43;
   if (s == 5 || s == 10) return 0.45;
   if (s == 7) return 0.4;
+  if (s == 4) return 0.6;
+  if (s == 3) return 0.72;
   return R;
 }
 void main() {${(FIXED_TARGET ?? target) === 'gl2' ? '' : '\n  VFX_DEPTH'}

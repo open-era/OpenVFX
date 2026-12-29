@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
 import type { Fx, Particle, Role } from '../../core/index.ts';
-import { glow, ring } from '../../shapes/basic.ts';
+import { burst, glow, ring } from '../../shapes/basic.ts';
 
 type Params = 'rate' | 'burstSize' | 'area' | 'stars' | 'climb' | 'crackle' | 'hang' | 'droop';
 
@@ -15,7 +15,7 @@ const ROCKET_GRAV = 1.8;
 /** Drag on bursting peony stars so they spread fast, hang in a round sphere, then sag under gravity. */
 const STAR_DRAG = 2.9;
 /** Colour roles cycled across shells: each shell bursts in one vivid role, and every role follows Styling.colors. */
-const SHELL_ROLES: readonly Role[] = ['primary', 'accent', 'gold', 'secondary', 'good'];
+const SHELL_ROLES: readonly Role[] = ['primary', 'secondary', 'accent', 'gold'];
 
 interface Shell {
   launchAt: number;
@@ -143,7 +143,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     if (soft) {
       // Soft atmospheric sky glow lighting the area around each burst, kept within WCAG flash and blown-out limits.
-      const peakAlpha = calm ? 0.22 : lightBg ? 0.22 : 0.4;
+      const peakAlpha = calm ? (lightBg ? 0.16 : 0.34) : (lightBg ? 0.22 : 0.62);
       fx.shape(glow, {
         name: 'glow',
         at: sh.burstAt,
@@ -152,17 +152,42 @@ function make(fx: Fx<Params>, calm: boolean): void {
         size: (u) => {
           const t = u / glowFrac;
           if (t >= 1) return 0;
-          return R * (0.52 + 0.92 * ease.outCubic(t));
+          return R * (0.56 + 0.96 * ease.outCubic(t));
         },
         color: sh.role,
         color2: hot,
-        glow: 0.85,
+        glow: 0.92,
         alpha: (u) => {
           const t = u / glowFrac;
           if (t >= 1) return 0;
-          return peakAlpha * keys([0, 0], [0.15, 1], [0.48, 0.55], [1, 0])(t);
+          return peakAlpha * keys([0, 0], [0.14, 1], [0.5, 0.62], [1, 0])(t);
         },
-        p: { radius: 0.9, power: 2.0 },
+        p: { radius: 0.88, power: lightBg ? 2.0 : 1.65 },
+        close: closeGlow,
+      });
+
+      // Crisp luminous starburst flash at shell break so fireworks pop vividly against dark night skies.
+      const flashDur = (calm ? 0.26 : 0.24) * hang;
+      const flashFrac = Math.min(0.4, flashDur / PERIOD);
+      fx.shape(burst, {
+        name: 'glow',
+        at: sh.burstAt,
+        dur: PERIOD,
+        pos: [bx, by],
+        size: (u) => {
+          const t = u / flashFrac;
+          if (t >= 1) return 0;
+          return R * (0.16 + 0.26 * Math.sin(Math.PI * t));
+        },
+        color: sh.role,
+        color2: hot,
+        glow: 0.96,
+        alpha: (u) => {
+          const t = u / flashFrac;
+          if (t >= 1) return 0;
+          return (lightBg ? 0.72 : 0.96) * keys([0, 0], [0.18, 1], [0.58, 0.72], [1, 0])(t);
+        },
+        p: { spikes: 8, inner: 0.34, sharp: 1.9, jitter: 0.24, radius: 0.84 },
         close: closeGlow,
       });
     } else {
@@ -242,7 +267,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: rocketSpeed,
       drag: CLIMB_DRAG,
       gravity: ROCKET_GRAV,
-      size: soft ? 0.16 : 0.105,
+      size: soft ? 0.21 : 0.125,
       aspect: soft ? 2.2 : pixel ? 1 : 1.5,
       rot: 'velocity',
       sizeOver: keys([0, 0.75], [0.15, 1.05], [0.85, 0.9], [0.97, 1.35], [1, 0.2]),
@@ -278,12 +303,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
         speed: [0.65, 2.0],
         drag: 3.4,
         gravity: 3.2,
-        size: soft ? [0.08, 0.12] : pixel ? [0.06, 0.085] : [0.072, 0.105],
+        size: soft ? [0.1, 0.15] : pixel ? [0.072, 0.098] : [0.088, 0.125],
         aspect: soft ? [1.8, 2.8] : pixel ? [1, 1.25] : [1.4, 2.1],
         sizeOver: keys([0, 0.85], [0.25, 1], [1, 0.12]),
         alphaOver: fade(0.05, 0.55),
         color: [hot, 'gold', sh.role],
-        glow: 0.9,
+        glow: 0.95,
         each: (p: Particle) => {
           if (!calm && p.u > 0.35) {
             const flick = 0.65 + 0.35 * Math.sin(p.age * 32 + p.r[0] * TAU);
@@ -319,8 +344,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       // Twinkle out in the second half of life: alpha sparkle on soft themes, crisp size pulse on flat themes.
       if (!calm && p.u > 0.45) {
         const phase = (p.u - 0.45) / 0.55;
-        const tw = 0.42 + 0.58 * Math.sin(p.age * (15 + 14 * p.r[0]) + p.r[1] * TAU);
-        if (soft) p.alpha *= 1 - phase * 0.6 * (1 - tw);
+        const tw = 0.5 + 0.5 * Math.sin(p.age * (15 + 14 * p.r[0]) + p.r[1] * TAU);
+        if (soft) p.alpha *= 1 - phase * 0.45 * (1 - tw);
         else p.size *= 1 - phase * 0.36 * (1 - tw);
       }
     };
@@ -338,13 +363,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [burstSpeed * 0.74, burstSpeed * 1.04],
       drag: STAR_DRAG,
       gravity: starGravity,
-      size: soft ? [0.062, 0.098] : pixel ? [0.064, 0.09] : [0.088, 0.125],
+      size: soft ? [0.105, 0.155] : pixel ? [0.08, 0.11] : [0.11, 0.15],
       aspect: 1,
       rot: 'velocity',
-      sizeOver: keys([0, 0.35], [0.12, 0.88], [0.35, 1.05], [0.75, 0.74], [1, 0.08]),
-      alphaOver: keys([0, 0.85], [0.08, 1], [0.68, 0.95], [1, 0]),
-      color: [hot, sh.role, sh.role, sh.role, sh.role],
-      glow: soft ? 0.86 : 0.25,
+      sizeOver: keys([0, 0.42], [0.1, 1.02], [0.42, 1.08], [0.78, 0.82], [1, 0.08]),
+      alphaOver: keys([0, 0.92], [0.06, 1], [0.75, 1], [1, 0]),
+      color: lightBg ? [sh.role, sh.role, sh.role, sh.role] : (soft ? [hot, sh.role, sh.role, sh.role] : [hot, sh.role, sh.role, sh.role, sh.role]),
+      glow: soft ? 0.95 : 0.25,
       each: starTwinkle,
       close: closeMark,
     });
@@ -362,11 +387,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [burstSpeed * 0.18, burstSpeed * 0.72],
       drag: STAR_DRAG,
       gravity: starGravity * 0.92,
-      size: soft ? [0.082, 0.128] : pixel ? [0.06, 0.086] : [0.08, 0.112],
-      sizeOver: keys([0, 0.35], [0.14, 0.92], [0.4, 1.02], [0.75, 0.72], [1, 0.08]),
-      alphaOver: keys([0, 0.85], [0.08, 1], [0.65, 0.9], [1, 0]),
-      color: [hot, sh.role, sh.role, sh.role],
-      glow: soft ? 0.88 : 0.25,
+      size: soft ? [0.125, 0.18] : pixel ? [0.075, 0.105] : [0.1, 0.14],
+      sizeOver: keys([0, 0.42], [0.12, 1.02], [0.45, 1.06], [0.78, 0.8], [1, 0.08]),
+      alphaOver: keys([0, 0.92], [0.06, 1], [0.74, 0.96], [1, 0]),
+      color: lightBg ? [sh.role, sh.role, sh.role] : [hot, sh.role, sh.role, sh.role],
+      glow: soft ? 0.96 : 0.25,
       each: starTwinkle,
       close: closeMark,
     });
@@ -401,13 +426,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
           speed: [Math.max(0.4, drift - 1.2), drift + 1.5],
           drag: STAR_DRAG,
           gravity: starGravity,
-          size: soft ? [0.08, 0.125] : pixel ? [0.056, 0.082] : [0.068, 0.098],
+          size: soft ? [0.105, 0.155] : pixel ? [0.068, 0.096] : [0.085, 0.12],
           aspect: soft ? 1 : pixel ? 1 : [1.1, 1.6],
           rot: soft ? 0 : 'velocity',
-          sizeOver: keys([0, 0.25], [0.2, 1.25], [0.65, 0.65], [1, 0.05]),
-          alphaOver: keys([0, 0.4], [0.15, 1], [0.65, 0.88], [1, 0]),
-          color: [hot, 'gold', sh.role],
-          glow: soft ? 0.95 : 0.3,
+          sizeOver: keys([0, 0.35], [0.2, 1.25], [0.68, 0.72], [1, 0.05]),
+          alphaOver: keys([0, 0.5], [0.15, 1], [0.72, 0.92], [1, 0]),
+          color: [hot, sh.role, sh.role, 'gold'],
+          glow: soft ? 0.98 : 0.3,
           each: (p: Particle) => {
             if (!calm) {
               const pop = 0.5 + 0.5 * Math.sin(p.age * 40 + p.r[0] * TAU);

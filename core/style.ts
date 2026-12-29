@@ -741,6 +741,9 @@ export function styledTheme(game: Theme, st: Style): Theme {
 export const wholeRecolour = (list: readonly Colors[] | undefined): boolean =>
   list !== undefined && list.some((c) => typeof c !== 'object' || Array.isArray(c));
 
+const glowGain = (baseGlow: number, mul: number, dark: boolean): number =>
+  baseGlow > 0 ? Math.min(1, baseGlow * mul) : (dark && mul > 1 ? Math.min(0.45, (mul - 1) * 1.5) : 0);
+
 /**
  * The look a play draws with: the theme's (and element's) look with the style's colours, glow, shapes, pictures,
  * blend and forces. `floor` is the style's floor already brought into the effect's own units, or null. `paper`: as
@@ -753,7 +756,7 @@ export function styledLook(base: Look, st: Style, floor: { y: number; bounce: nu
   const { rgb, ramp } = painted(base, st.colors, st.hue, st.saturation, st.brightness, slots, paper);
   const look: Look = {
     // Glow is the share of a mark drawn as added light, so it tops out at 1.
-    ...base, rgb, glow: Math.min(1, base.glow * st.glow),
+    ...base, rgb, glow: glowGain(base.glow, st.glow, base.backdrop === 'dark'),
     sprites: st.shapes ? { ...base.sprites, ...st.shapes } : base.sprites,
     lift: st.lift ?? base.lift, jitter: st.jitter ?? base.jitter, gravity: base.gravity * st.gravity, wind: base.wind + st.wind,
   };
@@ -772,7 +775,7 @@ export function partLook(look: Look, part: PartMods | undefined, slots?: readonl
   const tones = part.hue !== 0 || part.saturation !== 1 || part.brightness !== 1;
   if (part.colors.length === 0 && !tones && part.glow === 1 && !part.blend && !part.sprite) return look;
   const { rgb, ramp } = painted(look, part.colors, part.hue, part.saturation, part.brightness, slots, paper);
-  const out: Look = { ...look, rgb, glow: Math.min(1, look.glow * part.glow) };
+  const out: Look = { ...look, rgb, glow: glowGain(look.glow, part.glow, look.backdrop === 'dark') };
   if (ramp) out.ramp = ramp; else delete out.ramp;
   if (wholeRecolour(part.colors)) out.recoloured = true;
   if (part.blend) out.blend = part.blend;

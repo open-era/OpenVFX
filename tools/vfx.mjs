@@ -1285,7 +1285,9 @@ const PURE_SINGLE_OCCASION_TRIGGERS = new Set("counterattack upgrade upgraded bu
 const OCCASION_ACTORS_OBJECTS = new Set("player hero ally teammate character unit npc entity actor caster fighter warrior knight mage wizard archer rogue paladin priest alchemist ranger assassin monk druid pet mount companion enemy foe mob minion creep monster boss goblin orc troll skeleton zombie slime golem demon ghost phantom spirit vampire spider dragon drone mech robot elemental creature bandit raider guard sentinel soldier troop squad horde decoy bee fish sniper tower turret building base castle fortress fort outpost barracks farmhouse windmill shrine altar temple bridge wall gate door hatch chest crate barrel box pot urn jar mirror statue furnace forge anvil workshop sawmill reactor generator mine ore quarry tree crop seed garden hive camp campfire cauldron beacon lantern bell scroll book card deck flag banner wagon boat ship vehicle tank car trap spike lever switch button pressure plate lock lockpick key checkpoint waypoint portal warp egg puddle pit cliff ledge weapon sword blade bow gun rifle cannon bomb grenade armor armour shield barrier potion elixir gem item loot bounty quest mission stage wave round level rank skill talent ability spell curse rune ritual achievement trade research combo ultimate mana health hp stamina status alchemy grapple stealth secret ground iron rare double heavy tool rockslide landslide avalanche earthquake quake".split(" "));
 const OCCASION_PREFIX_MODS = new Set("fire frost ice snow water wind earth mud sand stone wood iron steel crystal poison toxic burn freeze bleed arcane holy shadow lightning healing dark light big small large heavy light rare epic common magic magical fireball".split(" "));
 const OCCASION_PREPS = /* @__PURE__ */ new Set(["on", "when", "upon", "after", "during", "for"]);
-const NON_OCCASION_PREPS = new Set("under over above below around behind near beside beneath underneath across inside outside from into onto through between against with where".split(" "));
+const MODIFIER_CONJ = /* @__PURE__ */ new Set(["with", "featuring", "plus", "having"]);
+const SPATIAL_NON_OCC_PREPS = new Set("under over above below around behind near beside beneath underneath across inside outside from into onto through between against where".split(" "));
+const NON_OCCASION_PREPS = /* @__PURE__ */ new Set([...SPATIAL_NON_OCC_PREPS, ...MODIFIER_CONJ]);
 const SPATIAL_SURFACE_WORDS = new Set("ground floor screen surface water ice wall ceiling air sky roof table desk".split(" "));
 const SPATIAL_OBJECT_ENDINGS = new Set("sword blade weapon staff bow axe spear shield armor armour helmet button icon card tile slot tower wall door gate chest floor ground surface water ice character hero player enemy boss unit building tree rock stone plant crop flower pot anvil forge bridge boat ship".split(" "));
 const TRIGGER_CONJ_WORDS = /* @__PURE__ */ new Set(["and"]);
@@ -1346,7 +1348,7 @@ function isContextualOccTrigger(tokens, idx) {
 }
 function isValidVisibleSlice(slice, kindStems, allowSingleGeneric = false) {
   if (!slice.length || slice[0] === "with" || slice[0] === "and" || NON_OCCASION_PREPS.has(slice[0])) return false;
-  const content = slice.filter((w) => !STOP_WORDS.has(w) && !TRIGGER_CONJ_WORDS.has(w) && !QUERY_LOOK_WORDS.has(w));
+  const content = slice.filter((w) => !STOP_WORDS.has(w) && !TRIGGER_CONJ_WORDS.has(w) && !MODIFIER_CONJ.has(w) && !QUERY_LOOK_WORDS.has(w));
   if (!content.length) return false;
   const nonManner = content.filter((w) => !manner(w));
   if (!nonManner.length) return false;
@@ -1449,11 +1451,15 @@ function classifyQueryRoles(input, themes = [], kindStems) {
     }
   }
   const body = !visSlice && OCCASION_PREPS.has(raw[0]) && raw.length >= 4 ? raw.slice(1) : raw;
-  const hasSpatialPrep = body.some((w) => NON_OCCASION_PREPS.has(w) || w === "of");
+  const hasSpatialPrep = body.some((w) => SPATIAL_NON_OCC_PREPS.has(w) || w === "of");
   if (!visSlice && !hasSpatialPrep && body.length >= 2) {
     let bestK = -1;
     for (let k = 1; k < body.length; k++) {
-      if (isValidOccasionPrefix(body, k) && isValidVisibleSlice(body.slice(k), kindStems, false)) {
+      if (body.slice(0, k).some((w) => MODIFIER_CONJ.has(w))) break;
+      const tailSlice = body.slice(k);
+      const modIdxInTail = tailSlice.findIndex((w) => MODIFIER_CONJ.has(w));
+      const visHeadCheck = modIdxInTail > 0 ? tailSlice.slice(0, modIdxInTail) : tailSlice;
+      if (isValidOccasionPrefix(body, k) && isValidVisibleSlice(visHeadCheck, kindStems, false)) {
         bestK = k;
       }
     }
@@ -1481,13 +1487,13 @@ function classifyQueryRoles(input, themes = [], kindStems) {
     (role === "look" ? look : occasion).push(w);
   }
   for (const w of visSlice) {
-    if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w)) continue;
+    if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w) || MODIFIER_CONJ.has(w)) continue;
     const role = isLook(w) ? "look" : "visible";
     terms.push({ word: w, stem: stem(w), role });
     (role === "look" ? look : visible).push(w);
   }
   if (!visible.length || !occasion.length) return defaultResult();
-  return { hasVisibleAndOccasion: true, terms, visible, look, occasion, visibleQuery: visible.join(" ") };
+  return { hasVisibleAndOccasion: true, terms, visible, visibleRaw: visSlice, look, occasion, visibleQuery: visible.join(" ") };
 }
 const LOOK_FAMILY_KEYWORDS = {
   medieval_fantasy: new Set("medieval storybook fantasy fairytale feudal knightly rustic parchment painted handpainted illustrated pastoral woodland tavern castle kingdom watercolor watercolour".split(" ")),
@@ -1659,7 +1665,7 @@ const ACTOR_SCENE = new Set("player hero heroes mage wizard knight enemy monster
 const PLACE_SCENE = new Set("arena room level scene world battlefield path floor ground screen sky target".split(" "));
 const SCENE_WORDS = /* @__PURE__ */ new Set([...ACTOR_SCENE, ...PLACE_SCENE]);
 const SPATIAL_PREP = new Set("around over under above below behind near beside beneath underneath across inside outside against during at".split(" "));
-const CLAUSE_SPLIT_PREP = /* @__PURE__ */ new Set([...SPATIAL_PREP, "from", "off", "onto", "into", "through", "with", "on"]);
+const CLAUSE_SPLIT_PREP = /* @__PURE__ */ new Set([...SPATIAL_PREP, "from", "off", "onto", "into", "through", ...MODIFIER_CONJ, "on"]);
 const NP_END_PREP = /* @__PURE__ */ new Set([...CLAUSE_SPLIT_PREP, "for", "in", "of", "by", "to", "toward", "towards", "between", "after", "before", "while", "when", "as", "until", "upon", "that", "which"]);
 const STYLE_PREP = new Set("to from into in".split(" "));
 const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
@@ -1747,13 +1753,17 @@ function sentence(p) {
   }
   const intros = new Set([...positive.matchAll(/\b([a-z]+) (casts?|raises?|creates?|summons?) (?:an?|the)\b/g)].filter((m) => SCENE_WORDS.has(m[1])).map((m) => m[2]));
   const tail = spatialTail(p.all);
-  for (const t of p.tokens) if (!t.alternatives && (framing(t.token) || intros.has(t.token) || tail.has(t.token) || t.token === "plus")) t.optional = true;
+  for (const t of p.tokens) if (!t.alternatives && (framing(t.token) || intros.has(t.token) || tail.has(t.token) || t.token === "plus")) {
+    t.optional = true;
+    if (t.queryRole === "extra") delete t.queryRole;
+  }
   if (p.tokens.every((t) => t.optional)) {
     const s = p.tokens.find((t) => scene(t.token)) ?? p.tokens[0];
     if (s) delete s.optional;
   }
   for (const t of p.tokens) if (!t.optional) for (const w of t.alternatives ?? [t.token]) for (const key of forms(w).slice(1)) t.alts.push({ key, factor: 0.9, group: "s" });
-  p.phrases = probePhrases(p.roles?.hasVisibleAndOccasion ? p.roles.visible : p.all, p.tokens, true);
+  const basePhrases = probePhrases(p.roles?.hasVisibleAndOccasion ? p.roles.visible : p.all, p.tokens, true);
+  p.phrases = p.modMain ? [.../* @__PURE__ */ new Set([...basePhrases, ...probePhrases(p.modMain, p.tokens, true)])] : basePhrases;
   return p;
 }
 function plan(query, themes = []) {
@@ -1788,8 +1798,36 @@ function queryPlan(query, themes, prose) {
   const occasionEvents = hasOccSplit ? eventsSaid(roles.occasion) : void 0;
   const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(own(THEME_ALIASES, w) ?? w) || !!events && LOOK_WORDS.has(w);
   const isMod = (w) => (AMOUNT_WORDS.has(w) || DIM_WORDS.has(w)) && !events?.said.includes(w);
-  const latin = [...new Set(all)], hasSubject = latin.some((w) => !isStyle(w) && !manner(w) && !isMod(w));
-  const search = (w) => !isStyle(w) && !(hasSubject && manner(w));
+  const modSource = hasOccSplit ? roles.visibleRaw ?? roles.visible : all;
+  let modSplitAt = -1;
+  if (modSource.length <= 5 && !cjk.length && !/^[a-z0-9-]+\.[a-z0-9-]+$/i.test(query.trim())) {
+    const isMainContent = (w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !MODIFIER_CONJ.has(w) && !isStyle(w) && !manner(w) && !isMod(w);
+    const isExtraContent = (w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !MODIFIER_CONJ.has(w);
+    const BARE_INSTRUMENTAL = new Set("hit strike attack impact cast shoot cut burn freeze slash blast burst effect vfx magic energy particle particles spell power glow flash ring aura beam wave trail screen".split(" "));
+    for (let i = 1; i < modSource.length - 1; i++) {
+      if (!MODIFIER_CONJ.has(modSource[i])) continue;
+      const leftMain = modSource.slice(0, i).filter(isMainContent);
+      const rightRaw = modSource.slice(i + 1);
+      const rightExtra = rightRaw.filter(isExtraContent);
+      if (!leftMain.length || !rightExtra.length) continue;
+      if (rightExtra.length > 3 || rightRaw.includes("and")) continue;
+      if (leftMain.every((w) => SCENE_WORDS.has(w) || framing(w) || isOccasionObjWord(w))) continue;
+      if (leftMain.length === 1 && (hasOccSplit || BARE_INSTRUMENTAL.has(leftMain[0]))) continue;
+      modSplitAt = i;
+      break;
+    }
+  }
+  const hasModSplit = modSplitAt > 0;
+  const modMainRaw = hasModSplit ? modSource.slice(0, modSplitAt) : void 0;
+  const modExtraRaw = hasModSplit ? modSource.slice(modSplitAt + 1).filter((w) => !MODIFIER_CONJ.has(w)) : void 0;
+  const modMainSet = modMainRaw ? new Set(modMainRaw) : void 0;
+  const modExtraSet = modExtraRaw ? new Set(modExtraRaw) : void 0;
+  const modConnIdx = /* @__PURE__ */ new Set();
+  if (hasModSplit) {
+    for (let i = 0; i < all.length; i++) if (MODIFIER_CONJ.has(all[i])) modConnIdx.add(i);
+  }
+  const latin = [...new Set(all)], hasSubject = latin.some((w) => !isStyle(w) && !manner(w) && !isMod(w) && !(hasModSplit && MODIFIER_CONJ.has(w)));
+  const search = (w) => !isStyle(w) && !(hasSubject && manner(w)) && !(hasModSplit && MODIFIER_CONJ.has(w));
   const dangling = /* @__PURE__ */ new Set();
   if (hasSubject) {
     for (let i = 0; i < all.length; i++) if (STYLE_PREP.has(all[i])) {
@@ -1798,14 +1836,16 @@ function queryPlan(query, themes, prose) {
       if (j < all.length && !STOP_WORDS.has(all[j]) && !search(all[j])) dangling.add(i);
     }
   }
-  const active = all.filter((w, i) => !dangling.has(i) && search(w));
+  const active = all.filter((w, i) => !dangling.has(i) && !modConnIdx.has(i) && search(w));
   const subject = active.length ? [...new Set(active)] : latin.filter(search);
   const terms = subject.length || cjk.length ? [...subject, ...cjk] : latin;
   const tokens = terms.map((token) => {
     const isOccOnly = Boolean(hasOccSplit && occWordSet.has(token) && !visWordSet.has(token));
     const isLookOnly = Boolean(hasOccSplit && lookWordSet.has(token) && !visWordSet.has(token));
-    const queryRole = hasOccSplit ? isOccOnly ? "occasion" : isLookOnly ? "look" : "visible" : void 0;
-    const opt = isOccOnly || isLookOnly || hasSubject && isMod(token);
+    const isModTok = hasSubject && isMod(token);
+    const isExtraOnly = Boolean(hasModSplit && !isOccOnly && !isLookOnly && !isModTok && modExtraSet.has(token) && !modMainSet.has(token));
+    const queryRole = isExtraOnly ? "extra" : hasOccSplit ? isOccOnly ? "occasion" : isLookOnly ? "look" : "visible" : void 0;
+    const opt = isOccOnly || isLookOnly || isExtraOnly || isModTok;
     return { token, alts: altsOf(token), ...opt ? { optional: true } : {}, ...queryRole ? { queryRole } : {} };
   });
   if (!cjk.length && tokens.length >= 2) {
@@ -1815,7 +1855,7 @@ function queryPlan(query, themes, prose) {
       t.alts = t.alts.filter((a) => a.group !== "s" || a.key === st || !stems.has(a.key));
     }
   }
-  if (!prose && !cjk.length && !hasOccSplit) for (let req = tokens.filter((t) => !t.optional).length, i = 0; i < tokens.length; i++) {
+  if (!prose && !cjk.length && !hasOccSplit && !hasModSplit) for (let req = tokens.filter((t) => !t.optional).length, i = 0; i < tokens.length; i++) {
     if (!tokens[i].optional && req >= 4 && scene(tokens[i].token)) {
       tokens[i].optional = true;
       req--;
@@ -1833,9 +1873,13 @@ function queryPlan(query, themes, prose) {
   const coreText = kept.join(" "), core = !cjk.length && coreText && coreText !== phrase ? coreText : void 0;
   const visibleKept = hasOccSplit ? roles.visible.filter((w) => search(w) && !isMod(w) && !QUERY_LOOK_WORDS.has(w)) : [];
   const visibleCore = hasOccSplit ? visibleKept.join(" ") || roles.visibleQuery : void 0;
+  const mainKept = modMainRaw ? modMainRaw.filter((w) => search(w) && !isMod(w) && !QUERY_LOOK_WORDS.has(w)) : [];
+  const mainCore = modMainRaw ? mainKept.join(" ") || modMainRaw.filter((w) => !STOP_WORDS.has(w)).join(" ") : void 0;
   const cleanExcluded = excluded.length ? [...new Set(excluded)].filter((w) => !all.includes(w)) : [];
-  const probeSource = hasOccSplit ? roles.visible : all;
-  const subPhrases = !prose && !cjk.length && (hasOccSplit ? probeSource.length >= 2 : tokens.filter((t) => !t.optional).length >= 2) ? probePhrases(probeSource, tokens, false) : [];
+  const baseProbeSource = hasOccSplit ? roles.visible : all;
+  const baseSubPhrases = !prose && !cjk.length && (hasOccSplit ? baseProbeSource.length >= 2 : tokens.filter((t) => !t.optional || t.queryRole === "extra").length >= 2) ? probePhrases(baseProbeSource, tokens, false) : [];
+  const mainSubPhrases = !prose && !cjk.length && modMainRaw && modMainRaw.length >= 2 ? probePhrases(modMainRaw, tokens, false) : [];
+  const subPhrases = [.../* @__PURE__ */ new Set([...baseSubPhrases, ...mainSubPhrases])];
   const p = {
     phrase,
     all,
@@ -1844,6 +1888,7 @@ function queryPlan(query, themes, prose) {
     ...events ? { events } : {},
     ...occasionEvents ? { occasionEvents } : {},
     ...hasOccSplit ? { roles, visibleCore } : {},
+    ...hasModSplit ? { modMain: modMainRaw, modExtra: modExtraRaw, ...mainCore ? { mainCore } : {} } : {},
     ...cleanExcluded.length ? { excluded: cleanExcluded } : {},
     ...subPhrases.length ? { subPhrases } : {}
   };
@@ -2224,6 +2269,17 @@ function keysOf(p) {
       }
     }
   }
+  if (p.modMain?.length) {
+    const mainRaw = p.modMain.join(" ");
+    if (mainRaw) keys.add(exactKey(p, mainRaw));
+    if (p.mainCore) {
+      keys.add(exactKey(p, p.mainCore));
+      if (!p.mainCore.includes(" ")) {
+        const s = stem(p.mainCore);
+        if (s !== p.mainCore) keys.add(exactKey(p, s));
+      }
+    }
+  }
   const singular = singularCore(p);
   if (singular) keys.add(exactKey(p, singular));
   for (const pr of [...p.phrases ?? [], ...p.subPhrases ?? []]) keys.add("=" + pr);
@@ -2462,7 +2518,7 @@ function assignWordRoles(rawWords, lookup, effects, kinds = [], themes = [], ele
   return { rawAll, tokens, splitIdx, headTok, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok), oovCount: nonScene.filter((t) => t.isOov).length };
 }
 function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTargets, calibration, capture) {
-  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit = false, occMaps = [], occEventOrdHits, occCoveredStem, forbiddenClash } = scan;
+  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit = false, occMaps = [], occEventOrdHits, occCoveredStem, hasModSplit = false, extraMaps = [], extraWords = [], extraCoveredStem, forbiddenClash } = scan;
   const { rawAll, tokens, splitIdx, headTok, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene"), knownNonScene = nonScene.filter((t) => !t.isOov);
   const topSpecToks = [...knownNonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, knownNonScene.length));
@@ -2470,8 +2526,11 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
   const mainNpToks = splitIdx < rawAll.length ? nonScene.filter((t) => t.inMainNp && !t.isOov) : [];
   const rarestAll = [...nonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, nonScene.length));
   const unkRatio = nonScene.length ? oovCount / nonScene.length : 0, reqElems = new Set(tokens.filter((t) => t.elId).map((t) => t.elId));
+  if (hasModSplit && reqElems.size === 0) {
+    for (const ew of extraWords) if (ew.elId) reqElems.add(ew.elId);
+  }
   const headIdx = headTok ? tokens.indexOf(headTok) : -1;
-  const isShortQuery = hasOccSplit ? nonScene.length <= 3 : nonScene.length <= 3 && !tokens.some((t) => t.role === "scene");
+  const isShortQuery = hasOccSplit ? nonScene.length <= 3 : !hasModSplit && nonScene.length <= 3 && !tokens.some((t) => t.role === "scene");
   const isShortQ = nonScene.length <= 2 ? 1 : 0;
   const logQlen = Math.log(nonScene.length + 1);
   const shortHasOov = nonScene.length <= 3 && oovCount >= 1 ? 1 : 0;
@@ -2600,6 +2659,19 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
     }
     const isBothMatch = hasOccSplit && fe < 100 && styleClash === 0 && maxVisDirect >= 9.5 && (occCov >= 0.45 || occCov >= 0.25 && occEvtHit);
     const visMissed = hasOccSplit && fe < 100 && !isBothMatch && (meaningCov < 0.35 || headCov < 0.35 && fe < 20);
+    let extraCov = 0;
+    if (hasModSplit && fe < 100 && extraMaps.length) {
+      let extraSum = 0;
+      for (let ei = 0; ei < extraMaps.length; ei++) {
+        const ev = extraMaps[ei].get(s.ord) ?? 0;
+        extraSum += Math.min(1, ev / 10);
+        const ew = extraWords[ei];
+        if (ew && ev < 4 && !ew.elId && !exactTrusted) missedWords.push(ew.w);
+      }
+      extraCov = extraSum / extraMaps.length;
+    }
+    const mainStrong = !hasModSplit || meaningCov >= 0.5 && headCov >= 0.5;
+    const mainMissed = hasModSplit && fe < 100 && meaningCov < 0.25 && headCov < 0.25 && rarestCovAll < 0.25 && fe < 20;
     let unreqMass = 0, matchedTitle = 0, maxUnreq = 0, semTitleSum = 0;
     const titleSet = new Set(titleStems);
     const scoreUnreq = (st, weight, inTitle) => {
@@ -2619,6 +2691,10 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       if (inTitle) semTitleSum += bestDist;
       let disc = 1 - Math.min(0.85, bestDist * 1.4);
       if (hasOccSplit && (visStrong || isBothMatch) && occCoveredStem?.(st)) disc *= 0.25;
+      if (hasModSplit && mainStrong && (titleCovCnt > 0 || slugCovCnt > 0 || fe >= 20) && extraCoveredStem?.(st)) {
+        if (inTitle) semTitleSum += Math.max(0, 0.85 - bestDist);
+        disc *= 0.05;
+      }
       unreqMass += weight * disc * r * r;
       if (disc * r > maxUnreq) maxUnreq = disc * r;
     };
@@ -2706,9 +2782,20 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
         occAdj = Math.min(0.55, 0.45 * occCov + (occEvtHit ? 0.18 : 0));
       }
     }
+    const extraDirectMatch = hasModSplit && fe < 100 && mainStrong && (titleCovCnt > 0 || slugCovCnt > 0 || fe >= 20) && (checkStems.some((st) => extraCoveredStem?.(st)) || slugStems.some((st) => extraCoveredStem?.(st)));
+    let extraAdj = 0;
+    if (hasModSplit && fe < 100) {
+      if (mainMissed) {
+        extraAdj = -2.6;
+      } else if (extraDirectMatch && extraCov >= 0.35) {
+        extraAdj = Math.min(1.5, 1.35 * extraCov);
+      } else if (mainStrong && (titleCovCnt > 0 || slugCovCnt > 0 || fe >= 20)) {
+        extraAdj = Math.min(0.65, 0.65 * extraCov);
+      }
+    }
     const clashBias = styleClash > 0 ? -2.8 * styleClash : 0;
     const weakVisOnlyMatch = hasOccSplit && fe < 100 && !isBothMatch && occCov === 0 && !occEvtHit && titleHitCov < 0.45 && fe < 21;
-    const scopeBias = fe >= 100 ? 20 : (isShortQuery ? domainMismatchScene ? -2.4 : shortPropScene ? -2 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost : domainMismatchScene ? -1 : 0) + elemConflictBias + occAdj + clashBias;
+    const scopeBias = fe >= 100 ? 20 : (isShortQuery ? domainMismatchScene ? -2.4 : shortPropScene ? -2 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost : domainMismatchScene ? -1 : 0) + elemConflictBias + occAdj + extraAdj + clashBias;
     let rankScore = scopeBias;
     for (const [k, w] of Object.entries(rw)) rankScore += w * (f[k] ?? 0);
     scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, styleClash, visMissed: visMissed || false, weakVisOnlyMatch, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
@@ -2934,6 +3021,19 @@ function smallFixtureRefine(p, hits, subjects, shortlist, rows, prior, priors, l
         })) s.order *= 1.2;
       }
     }
+    if (p.modExtra?.length && s.matched >= subjects) {
+      const extraIdxs = p.tokens.flatMap((t, idx) => t.queryRole === "extra" ? [idx] : []);
+      if (extraIdxs.length) {
+        let extraSum = 0;
+        for (const idx of extraIdxs) {
+          const v = hits[idx]?.get(s.ord) ?? 0;
+          if (v >= 6) extraSum += 1;
+          else if (v >= 4) extraSum += 0.85;
+          else if (v > 0) extraSum += 0.6;
+        }
+        if (extraSum > 0) s.order *= 1 + 0.35 * (extraSum / extraIdxs.length);
+      }
+    }
     if (e.id !== p.phrase && forbiddenClash?.size) {
       const clash = effectStyleClash({ id: e.id, title: e.title }, void 0, "", forbiddenClash);
       if (clash > 0) {
@@ -2971,6 +3071,30 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
     if (plain.top.some((s) => (s.ord < effects ? s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2 : s.pq) >= WEAK_P)) return plain;
   }
   const hasOccSplit = Boolean(p.roles?.hasVisibleAndOccasion);
+  const corpusMode = effects >= 50 && !p.ns && !p.tokens.some((t) => HAS_CJK.test(t.token));
+  let hasModSplit = Boolean(p.modMain?.length && p.modExtra?.length);
+  if (hasModSplit && corpusMode) {
+    for (const w of p.modExtra) {
+      if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w) || MODIFIER_CONJ.has(w) || manner(w) || Object.hasOwn(COLOR_WORDS, w)) continue;
+      let df = 0;
+      const probeKeys = /* @__PURE__ */ new Set([stem(w), ...forms(w)]);
+      for (const syn of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) {
+        probeKeys.add(syn);
+        probeKeys.add(stem(syn));
+      }
+      for (const k of probeKeys) {
+        const list = lookup.get(k);
+        if (!list) continue;
+        let cnt = 0;
+        for (let i = 0; i + 1 < list.length; i += 2) if (list[i] < effects) cnt++;
+        if (cnt > df) df = cnt;
+      }
+      if (df < 5) {
+        hasModSplit = false;
+        break;
+      }
+    }
+  }
   const forbiddenClash = look ? forbiddenClashMarkers(look, p.phrase) : void 0;
   const hits = [], matched = /* @__PURE__ */ new Map(), total = /* @__PURE__ */ new Map(), prior = /* @__PURE__ */ new Map(), size = /* @__PURE__ */ new Map();
   const note = (ord, value) => {
@@ -2980,7 +3104,8 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
     size.set(ord, raw % 16);
     return Math.floor(raw / 16);
   };
-  const subjects = subjectCount(p), context = subjects < p.tokens.length ? /* @__PURE__ */ new Map() : void 0;
+  const subjects = hasModSplit ? subjectCount(p) : Math.max(1, p.tokens.filter((t) => !t.optional || t.queryRole === "extra").length);
+  const context = subjects < p.tokens.length ? /* @__PURE__ */ new Map() : void 0;
   const excluded = /* @__PURE__ */ new Set();
   for (const word of p.excluded ?? []) {
     const list = lookup.get(stem(word)) ?? [];
@@ -2988,10 +3113,11 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
   }
   const declared = p.events && answering(p.events.events, lookup, effects);
   const strong = /* @__PURE__ */ new Set(), paramHits = /* @__PURE__ */ new Map(), aboutHits = /* @__PURE__ */ new Map();
-  const stage1 = /* @__PURE__ */ new Map(), stage1Occ = /* @__PURE__ */ new Map(), effByStem = /* @__PURE__ */ new Map();
-  const corpusMode = effects >= 50 && !p.ns && !p.tokens.some((t) => HAS_CJK.test(t.token));
+  const stage1 = /* @__PURE__ */ new Map(), stage1Occ = /* @__PURE__ */ new Map(), stage1Extra = /* @__PURE__ */ new Map(), effByStem = /* @__PURE__ */ new Map();
   const logN = Math.log(effects + 1);
-  for (const { token, alts, optional, alternatives: altWords, queryRole } of p.tokens) {
+  for (const { token, alts, optional: rawOptional, alternatives: altWords, queryRole: rawQueryRole } of p.tokens) {
+    const queryRole = !hasModSplit && rawQueryRole === "extra" ? void 0 : rawQueryRole;
+    const optional = !hasModSplit && rawQueryRole === "extra" ? false : rawOptional;
     const a = /* @__PURE__ */ new Map(), b = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), direct = /* @__PURE__ */ new Map();
     const effMap = corpusMode && !altWords ? /* @__PURE__ */ new Map() : void 0;
     const into = (m, ord, v) => {
@@ -3024,7 +3150,7 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       into(a, ord, EVENT_MATCH_WEIGHT);
     }
     hits.push(a);
-    const isOccOrLook = queryRole === "occasion" || queryRole === "look";
+    const isOccOrLook = queryRole === "occasion" || queryRole === "look" || queryRole === "extra";
     const optWeight = isOccOrLook ? 0 : optional ? 0.3 : 1;
     const idfBase = corpusMode ? 0.35 + 1.25 * Math.log((effects + 1) / ((effMap?.size ?? a.size) + 1)) / logN : 1;
     const idfW = idfBase * optWeight;
@@ -3032,6 +3158,7 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       if (v <= 0) continue;
       if (corpusMode && ord < effects) {
         if (queryRole === "occasion") stage1Occ.set(ord, (stage1Occ.get(ord) ?? 0) + idfBase * 0.35 * Math.min(1, v / 10));
+        else if (queryRole === "extra") stage1Extra.set(ord, (stage1Extra.get(ord) ?? 0) + idfBase * 0.6 * Math.min(1, v / 10));
         else if (idfW > 0) stage1.set(ord, (stage1.get(ord) ?? 0) + idfW * Math.min(1, v / 10));
       }
       if (optional && context) {
@@ -3053,6 +3180,11 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       if ((stage1.get(ord) ?? 0) > 0) stage1.set(ord, stage1.get(ord) + occBonus);
     }
   }
+  if (hasModSplit && corpusMode) {
+    for (const [ord, extraBonus] of stage1Extra) {
+      if ((stage1.get(ord) ?? 0) > 0) stage1.set(ord, stage1.get(ord) + extraBonus);
+    }
+  }
   const literal = lookup.get(exactKey(p)) ?? [], coreExact = p.core && !(p.ns && !p.gloss && literal.length) ? lookup.get(exactKey(p, p.core)) ?? [] : [];
   const singular = singularCore(p), singularExact = singular ? lookup.get(exactKey(p, singular)) ?? [] : [];
   const exact = [...literal, ...coreExact, ...singularExact], whole = /* @__PURE__ */ new Map();
@@ -3067,11 +3199,16 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
     total.set(ord, Math.max(total.get(ord) ?? 0, 10 * p.tokens.length) + w);
     if (corpusMode && ord < effects) stage1.set(ord, (stage1.get(ord) ?? 0) + 3);
   }
-  if (hasOccSplit && corpusMode && !p.ns) {
-    const visProbes = new Set([p.roles.visibleQuery, p.visibleCore ?? ""].filter(Boolean));
-    if (p.visibleCore && !p.visibleCore.includes(" ")) {
-      const sv = stem(p.visibleCore);
-      if (sv !== p.visibleCore) visProbes.add(sv);
+  if ((hasOccSplit || hasModSplit) && corpusMode && !p.ns) {
+    const visProbes = new Set([
+      ...hasOccSplit ? [p.roles.visibleQuery, p.visibleCore ?? ""] : [],
+      ...hasModSplit ? [p.modMain.join(" "), p.mainCore ?? ""] : []
+    ].filter(Boolean));
+    for (const single of [p.visibleCore, p.mainCore]) {
+      if (single && !single.includes(" ")) {
+        const sv = stem(single);
+        if (sv !== single) visProbes.add(sv);
+      }
     }
     for (const vp of visProbes) {
       const list = lookup.get(exactKey(p, vp));
@@ -3139,7 +3276,7 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
     const shortlist2 = out.filter((s) => s.ord < effects).sort((a, b) => (stage1.get(b.ord) ?? 0) - (stage1.get(a.ord) ?? 0) || byScore(a, b)).slice(0, 80);
     const linksOnly = out.filter((s) => s.ord >= effects);
     const linkCandidates2 = [.../* @__PURE__ */ new Set([...linksOnly.filter((s) => s.exact), ...linksOnly.slice(0, 50)])].slice(0, 50);
-    const analysisWords = hasOccSplit ? p.roles.visible : p.all;
+    const analysisWords = hasModSplit ? p.modMain : hasOccSplit ? p.roles.visible : p.all;
     const analysis = assignWordRoles(analysisWords, lookup, effects, kinds, themes, elements);
     const { rawAll, tokens, declaredEvents, elemWordMap } = analysis, revSyn = revSynonyms(), said = /* @__PURE__ */ new Set(), qStems = new Set(tokens.map((t) => t.st));
     for (const w of rawAll) {
@@ -3196,6 +3333,43 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       }
     }
     const occCoveredStem = hasOccSplit ? (st) => occSaid.has(st) || forms(st).some((f) => occSaid.has(f)) : void 0;
+    const extraSaid = /* @__PURE__ */ new Set();
+    const extraMaps = [];
+    const extraWords = [];
+    if (hasModSplit) {
+      const seenExtra = /* @__PURE__ */ new Set();
+      for (const w of p.modExtra) {
+        if (STOP_WORDS.has(w) || FUNCTION_WORDS.has(w) || MODIFIER_CONJ.has(w) || manner(w) || Object.hasOwn(COLOR_WORDS, w)) continue;
+        extraSaid.add(w);
+        for (const f of forms(w)) extraSaid.add(f);
+        for (const s of own(SYNONYMS, w) ?? own(SYNONYMS, stem(w)) ?? []) {
+          extraSaid.add(s);
+          extraSaid.add(stem(s));
+        }
+        const st = stem(w);
+        if (seenExtra.has(st)) continue;
+        seenExtra.add(st);
+        const elId = elemWordMap.get(w) ?? elemWordMap.get(st) ?? (elements.includes(w) ? w : elements.includes(st) ? st : own(ELEMENT_ALIASES, w) ?? own(ELEMENT_ALIASES, st));
+        extraWords.push({ w, ...elId ? { elId } : {} });
+        const reused = effByStem.get(st);
+        if (reused) {
+          extraMaps.push(reused);
+          continue;
+        }
+        const m = /* @__PURE__ */ new Map();
+        for (const f of /* @__PURE__ */ new Set([st, ...forms(w)])) {
+          const list = lookup.get(f);
+          if (list) {
+            for (let i = 0; i + 1 < list.length; i += 2) if (list[i] < effects) {
+              const v = Math.floor(list[i + 1] / PRIOR_SCALE);
+              if (v > (m.get(list[i]) ?? 0)) m.set(list[i], v);
+            }
+          }
+        }
+        extraMaps.push(m);
+      }
+    }
+    const extraCoveredStem = hasModSplit ? (st) => extraSaid.has(st) || forms(st).some((f) => extraSaid.has(f)) : void 0;
     const tokMaps = tokens.map((t) => {
       if (t.isManner || t.colTheme || t.role === "scene") return /* @__PURE__ */ new Map();
       const reused = effByStem.get(t.st);
@@ -3255,7 +3429,7 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       }
       for (const ord of both ?? []) eventOrdHits.add(ord);
     }
-    const scan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit, occMaps, occEventOrdHits, occCoveredStem, forbiddenClash };
+    const scan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit, occMaps, occEventOrdHits, occCoveredStem, hasModSplit, extraMaps, extraWords, extraCoveredStem, forbiddenClash };
     const keysFor = (rows, lts) => {
       const keys = /* @__PURE__ */ new Set();
       for (const e of [...rows, ...lts.map((x) => x.target).filter(Boolean)]) {
@@ -3359,7 +3533,7 @@ function missing(p, themes, elements, covered) {
   const check = (word, i) => {
     const term = p.tokens[i];
     const token = term?.token;
-    if (term?.optional || term && (term.alternatives ?? [term.token]).some((w) => covered(i, w))) return;
+    if (term?.optional && term.queryRole !== "extra" || term && (term.alternatives ?? [term.token]).some((w) => covered(i, w))) return;
     if (token && (!p.ns || p.translated)) {
       if (STOP_WORDS.has(token) || manner(token) || Object.hasOwn(COLOR_WORDS, token)) return;
       if (themes.includes(own(THEME_ALIASES, token) ?? token) || elements.includes(own(ELEMENT_ALIASES, token) ?? token)) return;
@@ -3698,7 +3872,7 @@ function answers(all, o, fit, orders, maxCollect) {
   };
   return { out, add, full: (next) => !(out.length < limit) && next.order <= (values.at(-1) ?? Infinity) };
 }
-const partSubjects = (p) => p.tokens.filter((t) => !t.optional && !framing(t.token) && !stageModifier(t.token) && !STOP_WORDS.has(t.token));
+const partSubjects = (p) => p.tokens.filter((t) => (!t.optional || t.queryRole === "extra") && !framing(t.token) && !stageModifier(t.token) && !STOP_WORDS.has(t.token));
 function simultaneous(query, p) {
   if (!p.phrases || /[^\x00-\x7f\s’“”–—]/u.test(query)) return;
   const subjects = new Set(partSubjects(p).flatMap((t) => t.alternatives ?? [t.token]));

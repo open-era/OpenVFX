@@ -16,7 +16,7 @@ import { Builder } from './layers.ts';
 import { floorView } from './part.ts';
 import { profileFallback, profileOptions, screenWide, volumeLimit, warnProfile } from './profile.ts';
 import { desiredRadius, measureExtent, scaleForRadius } from './radius.ts';
-import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, needsBuild, notElement, recoverMisplacedParams, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
+import { applyPalette, checkParams, clipArea, dot, finite, floorIn, healPalette, isElement, keepsSims, naturalPaletteFor, needsBuild, notElement, recoverMisplacedParams, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
 import { playOnSurface, reactionFor } from './surface.ts';
 import { repeatOf, styledLook, styledTheme } from './style.ts';
@@ -290,10 +290,12 @@ class Inst implements Run, Handle {
       || ink[0] !== gameInk[0] || ink[1] !== gameInk[1] || ink[2] !== gameInk[2]
       ? { pixel: look.theme.pixel, edge: look.edge, outline: look.outline, ink: [ink[0], ink[1], ink[2]] as const } : null;
     const reduced = this.calm || st.reduced;
+    const naturalParts = this.element === undefined && sys.look.element === null
+      && st.colors.length === 0 && st.hue === 0 && st.saturation === 1 && st.brightness === 1;
     const b = new Builder({
       def, look, params: resolveParams(def, st.params), intensity: st.intensity, text: this.text, seed: this.seed,
       density: this.grain * st.density, reduced, inputs: this.inputs, aim: this.aimState, parts: st.parts, flash: st.flash, flashMax: st.flashMax,
-      particleSize: st.particleSize, top: sys.options.profile?.view === 'top',
+      particleSize: st.particleSize, top: sys.options.profile?.view === 'top', naturalParts,
     });
     if (reduced && def.reduced) def.reduced(b);
     else def.build(b);
@@ -957,6 +959,30 @@ class System {
         } else {
           if (natural && def.elemental) base = resolveLook(theme, natural, backdrop);
           else base = applyPalette(games ? this.plainLook : resolveLook(theme, null, backdrop), natural ?? healPalette(theme));
+          if (key) this.categoryLooks.set(key, base);
+        }
+      } else {
+        const physical = own === undefined ? naturalPaletteFor(def, theme) : null;
+        if (physical) {
+          const key = games ? `n:${def.id}` : '';
+          const cached = key ? this.categoryLooks.get(key) : undefined;
+          if (cached) base = cached;
+          else {
+            base = applyPalette(games ? this.plainLook : resolveLook(theme, null, backdrop), physical);
+            if (key) this.categoryLooks.set(key, base);
+          }
+        } else {
+          base = games ? this.plainLook : resolveLook(theme, null, backdrop);
+        }
+      }
+    } else if (own === undefined && this.look.element === null) {
+      const physical = naturalPaletteFor(def, theme);
+      if (physical) {
+        const key = games ? `n:${def.id}` : '';
+        const cached = key ? this.categoryLooks.get(key) : undefined;
+        if (cached) base = cached;
+        else {
+          base = applyPalette(games ? this.plainLook : resolveLook(theme, null, backdrop), physical);
           if (key) this.categoryLooks.set(key, base);
         }
       } else {

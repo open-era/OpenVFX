@@ -5,7 +5,7 @@ import { PART_ROLES } from './context.ts';
 import { clamp01, hex } from './curve.ts';
 import type { ClipArea } from './frame.ts';
 import { profileStyle } from './profile.ts';
-import { isPicture, mergeStyles, variantAt, variantNames } from './style.ts';
+import { drawnOf, isPicture, mergeStyles, variantAt, variantNames } from './style.ts';
 import type { Style } from './style.ts';
 import { hash01 } from './rng.ts';
 import { PLAY_KEYS, PLAY_OPTION_KEYS, RESERVED_PARAM_KEYS, ROLES } from './types.ts';
@@ -37,6 +37,134 @@ export function healPalette(theme: Theme): Pick<Element, 'roles' | 'onLight'> {
     roles: { core: '#f2fff7', primary: theme.roles.good, secondary: '#2aa86b', accent: '#c8ffdc' },
     onLight: { core: '#146b3a', primary: theme.onLight?.good ?? theme.roles.good, secondary: '#127846', accent: '#3bb878' },
   };
+}
+
+export type NaturalPalette = Pick<Element, 'roles' | 'onLight'>;
+
+// Natural physical palettes for things with an intrinsic colour (bone/skull, snow, dust, mud, wood, stone, lava,
+// smoke, blood, gold/coin). Each provides both dark-backdrop tones (below the 245/255 blown-out white threshold)
+// and light-backdrop tones tailored to how the theme draws (inked, flat, soft) so every role reads on paper.
+function bonePalette(theme: Theme): NaturalPalette {
+  const drawn = drawnOf(theme);
+  return {
+    roles: { core: '#faf5ea', primary: '#eae1ce', secondary: '#8d7f70', accent: '#e2cc92' },
+    onLight: drawn === 'inked'
+      ? { core: '#6e5e4b', primary: '#dbd0ba', secondary: '#847463', accent: '#caa248' }
+      : drawn === 'flat'
+        ? { core: '#574b3d', primary: '#bcb09a', secondary: '#706253', accent: '#b48d3a' }
+        : { core: '#463c31', primary: '#918371', secondary: '#5c5044', accent: '#a38542' },
+  };
+}
+
+function snowPalette(theme: Theme): NaturalPalette {
+  const drawn = drawnOf(theme);
+  return {
+    roles: { core: '#f4f9ff', primary: '#e2eef8', secondary: '#8faec9', accent: '#cde2f5' },
+    onLight: drawn === 'inked'
+      ? { core: '#355478', primary: '#bfd4e8', secondary: '#6b8eb2', accent: '#8cb2d6' }
+      : drawn === 'flat'
+        ? { core: '#2c4868', primary: '#9bbad6', secondary: '#597ca0', accent: '#789fc4' }
+        : { core: '#243c58', primary: '#6889ab', secondary: '#456485', accent: '#587da1' },
+  };
+}
+
+function dustPalette(theme: Theme): NaturalPalette {
+  const drawn = drawnOf(theme);
+  return {
+    roles: { core: '#f4e9d2', primary: '#c9af87', secondary: '#80694c', accent: '#decba9' },
+    onLight: drawn === 'soft'
+      ? { core: '#4f3e29', primary: '#8e7552', secondary: '#5e4b34', accent: '#a3885e' }
+      : { core: '#4f3e29', primary: '#b59b74', secondary: '#6c563b', accent: '#c4ac84' },
+  };
+}
+
+const MUD_PALETTE: NaturalPalette = {
+  roles: { core: '#c4a686', primary: '#85603f', secondary: '#4f3622', accent: '#a67f58' },
+  onLight: { core: '#3b2615', primary: '#6d4c2f', secondary: '#452e1b', accent: '#8a6440' },
+};
+
+const WOOD_PALETTE: NaturalPalette = {
+  roles: { core: '#f0d8b0', primary: '#bd8449', secondary: '#6e4724', accent: '#d9aa6f' },
+  onLight: { core: '#4f2f14', primary: '#8f5d2c', secondary: '#5c3818', accent: '#ab763c' },
+};
+
+const STONE_PALETTE: NaturalPalette = {
+  roles: { core: '#e8e4dc', primary: '#a8a299', secondary: '#69645e', accent: '#c7c1b8' },
+  onLight: { core: '#3f3c38', primary: '#78736c', secondary: '#524e49', accent: '#948e86' },
+};
+
+const LAVA_PALETTE: NaturalPalette = {
+  roles: { core: '#fff0a6', primary: '#ff6a14', secondary: '#b81d0a', accent: '#ffb326' },
+  onLight: { core: '#7a1600', primary: '#d94800', secondary: '#9c1406', accent: '#cc7a00' },
+};
+
+const SMOKE_PALETTE: NaturalPalette = {
+  roles: { core: '#eae7e2', primary: '#b5b0aa', secondary: '#6d6965', accent: '#d1ccc5' },
+  onLight: { core: '#3d3a37', primary: '#787470', secondary: '#524e4b', accent: '#918d88' },
+};
+
+const BLOOD_PALETTE: NaturalPalette = {
+  roles: { core: '#ff8a8a', primary: '#d8102e', secondary: '#7a0012', accent: '#ff3a50' },
+  onLight: { core: '#5a0010', primary: '#b8001e', secondary: '#7a0012', accent: '#d41a34' },
+};
+
+function goldPalette(theme: Theme): NaturalPalette {
+  return {
+    roles: { core: '#fff5c2', primary: theme.roles.gold, secondary: '#b87a14', accent: '#ffe066' },
+    onLight: { core: '#6e4400', primary: theme.onLight?.gold ?? '#b87d00', secondary: '#8a5808', accent: '#c48f12' },
+  };
+}
+
+// Physical/neutral categories where an effect's subject carries a natural material palette unless overridden.
+// Elemental and abstract/energy/UI categories stay controlled by elements or the game's theme.
+const NATURAL_CATEGORIES = new Set([
+  'death', 'footstep', 'smoke', 'weather', 'destruction', 'liquid', 'impact', 'pickup', 'jump', 'dash', 'spawn', 'vehicle', 'ambient',
+]);
+
+// Words naming an explicit non-natural hue or supernatural energy tint; effects declaring these keep theme colours.
+const EXPLICIT_HUE_WORDS = new Set((
+  'red orange yellow green cyan blue violet purple pink magenta teal rainbow prismatic ' +
+  'neon cyber hologram plasma arcane spectral ghost ghostly toxic acid poison cursed ' +
+  'electric laser crystal emerald crimson amber ruby sapphire indigo jade cobalt turquoise'
+).split(' '));
+
+const NATURAL_BONE_PART = /^(?:skull|skulls|bone|bones|backbones|loosebones|skeleton|cranium|ribcage)$/;
+
+/**
+ * Intrinsic natural colour palette for physical effects (skulls, bones, snow, dust, wood, stone, mud, lava, smoke,
+ * blood, coins) so a theme's primary colour (e.g. cyan/blue/pink) does not wash natural subjects into unnatural hues.
+ * Returns null for abstract/themed effects and for effects whose own name requests an explicit hue.
+ */
+export function naturalPaletteFor(def: Pick<EffectDef, 'id' | 'title' | 'category'>, theme: Theme): NaturalPalette | null {
+  if (!NATURAL_CATEGORIES.has(def.category)) return null;
+  const dot = def.id.indexOf('.');
+  const slug = dot >= 0 ? def.id.slice(dot + 1) : def.id;
+  const words = `${slug} ${def.title ?? ''}`.toLowerCase().match(/[a-z]+/g) ?? [];
+  if (words.length === 0) return null;
+  const set = new Set(words);
+  for (const w of set) if (EXPLICIT_HUE_WORDS.has(w)) return null;
+  const has = (...keys: string[]): boolean => keys.some((k) => set.has(k));
+  if (has('skull', 'skulls', 'bone', 'bones', 'skeleton', 'skeletal', 'ossuary', 'cranium', 'ribcage')) return bonePalette(theme);
+  if (has('lava', 'magma', 'molten')) return LAVA_PALETTE;
+  if (has('blood', 'bloody', 'bleed', 'bleeding')) return BLOOD_PALETTE;
+  if (has('snow', 'snowfall', 'snowflake', 'snowflakes', 'blizzard')) return snowPalette(theme);
+  if (has('mud', 'muddy')) return MUD_PALETTE;
+  if (has('wood', 'wooden', 'timber', 'plank', 'planks', 'bark', 'splinter', 'splinters', 'sawdust')) return WOOD_PALETTE;
+  if (has('dust', 'dusty', 'dirt', 'sand', 'sandy', 'clay', 'gravel', 'grit')) return dustPalette(theme);
+  if (has('stone', 'stones', 'rock', 'rocks', 'boulder', 'boulders', 'rubble', 'pebble', 'pebbles', 'brick', 'bricks', 'concrete', 'masonry')) return STONE_PALETTE;
+  if (has('smoke', 'smoky', 'soot', 'ash', 'ashes', 'steam', 'steamy', 'fog', 'foggy', 'mist', 'misty', 'poof')) return SMOKE_PALETTE;
+  if (has('coin', 'coins')) return goldPalette(theme);
+  return null;
+}
+
+/**
+ * Natural palette for an unambiguous anatomical/physical object part (such as a `skull` or `bone` part inside an
+ * elemental or healing effect), keeping bone ivory while surrounding spell/energy parts keep theme/element colours.
+ */
+export function naturalPartPalette(partName: string | undefined, theme: Theme): NaturalPalette | null {
+  if (!partName) return null;
+  if (NATURAL_BONE_PART.test(partName.toLowerCase())) return bonePalette(theme);
+  return null;
 }
 
 /**
