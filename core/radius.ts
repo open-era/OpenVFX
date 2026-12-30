@@ -4,7 +4,7 @@ import { clamp01, lerp } from './curve.ts';
 import { peakAgeOf } from './describe.ts';
 import { pathComponent } from './field-paths.ts';
 import { Frame, Place } from './frame.ts';
-import type { FieldItem } from './frame.ts';
+import type { FieldItem, ShapeItem } from './frame.ts';
 import { MARK_FLOATS, RIBBON_FLOATS } from './glsl.ts';
 import { Builder } from './layers.ts';
 import type { Run } from './layers.ts';
@@ -12,7 +12,7 @@ import { meshGeometry } from './mesh-geometry.ts';
 import { effectiveExtent } from './radius-hint.ts';
 import { resolveParams, view2d } from './resolve.ts';
 import type { PartMods, Style } from './style.ts';
-import type { EffectDef, Look, ParamSpec } from './types.ts';
+import type { EffectDef, Look, ParamSpec, ShapeDef } from './types.ts';
 
 export {
   DEFAULT_CHAR_HEIGHT, DEFAULT_CHAR_HEIGHT_3D, MAX_CHAR_HEIGHT, MIN_CHAR_HEIGHT,
@@ -83,8 +83,87 @@ function fieldRand(seed: number, lane: number): number {
   return ((h ^ (h >>> 16)) >>> 8) / 16777216;
 }
 
+interface ShapeRadiusSpec {
+  rIdx: number;
+  wIdx: number;
+  armIdx: number;
+  hIdx: number;
+  eIdx: number;
+  hasHalfW: boolean;
+  isRing: boolean;
+}
+
+const shapeSpecCache = new WeakMap<ShapeDef, ShapeRadiusSpec | null>();
+
+/**
+ * Inspect a procedural ShapeDef's declared UV parameters and GLSL once to determine whether it draws a
+ * radially parameterized shape (ring, shockwave band, disc, burst, glow, chevron ring) inside a padded quad.
+ */
+function analyzeShape(def: ShapeDef): ShapeRadiusSpec | null {
+  let cached = shapeSpecCache.get(def);
+  if (cached !== undefined) return cached;
+  const params = def.params;
+  const glsl = def.glsl ?? '';
+  const names = params && typeof params === 'object' ? Object.keys(params) : [];
+  let rIdx = names.indexOf('radius');
+  let rName = 'radius';
+  if (rIdx < 0) {
+    const ringIdx = names.indexOf('ring');
+    if (ringIdx >= 0 && /\b(?:length\s*\(\s*uv\b|r\b)[^;\n]*p_ring\b|\bp_ring\b/.test(glsl)) {
+      rIdx = ringIdx;
+      rName = 'ring';
+    }
+  }
+  const rDefault = rIdx >= 0 ? params?.[rName] : undefined;
+  const hasRadialUv = /length\s*\(\s*uv\b/.test(glsl) || /\batan\s*\(\s*uv\.y\s*,\s*uv\.x\s*\)/.test(glsl);
+  if (
+    rIdx < 0
+    || !hasRadialUv
+    || typeof rDefault !== 'number'
+    || !(rDefault > 0 && rDefault <= 1.05)
+    || !new RegExp(`\\bp_${rName}\\b`).test(glsl)
+  ) {
+    shapeSpecCache.set(def, null);
+    return null;
+  }
+  const wIdx = names.indexOf('width') >= 0 && /\bp_width\b/.test(glsl) ? names.indexOf('width') : -1;
+  const armIdx = names.indexOf('arm') >= 0 && /\bp_arm\b/.test(glsl) ? names.indexOf('arm') : -1;
+  const hIdx = names.indexOf('hole') >= 0 && /\bp_hole\b/.test(glsl) ? names.indexOf('hole') : -1;
+  const eIdx = names.indexOf('erode') >= 0 && /\bp_erode\b/.test(glsl) ? names.indexOf('erode') : -1;
+  const inward = /p_radius\s*-\s*p_width|\(\s*rWave\s*-\s*r\s*\)/.test(glsl);
+  const hasHalfW = wIdx >= 0 && !inward;
+  const isRing = wIdx >= 0 || armIdx >= 0;
+  cached = { rIdx, wIdx, armIdx, hIdx, eIdx, hasHalfW, isRing };
+  shapeSpecCache.set(def, cached);
+  return cached;
+}
+
+/**
+ * Visible outer radius fraction (0..1) of a procedural ShapeItem inside its [-1, 1] UV quad, and whether it is a
+ * ring/band shape. Returns `{ frac: 1, isRing: false }` for non-radial shapes whose geometry fills the quad.
+ */
+export function shapeVisibleFraction(item: Pick<ShapeItem, 'def' | 'p'>): { frac: number; isRing: boolean } {
+  const spec = analyzeShape(item.def);
+  if (!spec) return { frac: 1, isRing: false };
+  const r = item.p[spec.rIdx] ?? 0;
+  if (!(r > 1e-4)) return { frac: 0, isRing: spec.isRing };
+  if (spec.eIdx >= 0 && (item.p[spec.eIdx] ?? 0) >= 0.99) return { frac: 0, isRing: spec.isRing };
+  if (spec.hIdx >= 0 && r <= (item.p[spec.hIdx] ?? 0) + 1e-4) return { frac: 0, isRing: spec.isRing };
+  if (spec.wIdx >= 0) {
+    const w = item.p[spec.wIdx] ?? 0;
+    if (!(w > 0.002)) return { frac: 0, isRing: true };
+    const outer = spec.hasHalfW ? r + w * 0.5 : r + Math.min(0.052, w * 0.2);
+    return { frac: Math.min(1, Math.max(0, outer)), isRing: true };
+  }
+  if (spec.armIdx >= 0) {
+    const arm = Math.max(0, item.p[spec.armIdx] ?? 0);
+    return { frac: Math.min(1, Math.max(0, r + arm)), isRing: true };
+  }
+  return { frac: Math.min(1, Math.max(0, r)), isRing: false };
+}
+
 /** Sample actual visible particle positions of a GPU field at the current frame's age (mirrors render/canvas2d/field.ts). */
-function fieldReach(item: FieldItem, cx: number, cy: number): number {
+function fieldReach(item: FieldItem, cx: number, cy: number, sx = 1, sy = 1): number {
   const v = item.data;
   const ox = v[56] ?? 0, oy = v[57] ?? 0, s = v[59] ?? 1;
   const bxx = v[60] ?? 1, bxy = v[61] ?? 0, byx = v[64] ?? 0, byy = v[65] ?? 1, bnx = v[68] ?? 0, bny = v[69] ?? 0;
@@ -222,59 +301,68 @@ function fieldReach(item: FieldItem, cx: number, cy: number): number {
 
     const wx = ox + s * (bxx * x + byx * y + bnx * z);
     const wy = oy + s * (bxy * x + byy * y + bny * z);
-    const rx = Math.abs(wx - cx);
-    const ry = Math.abs(wy - cy);
-    if (rx > reach) reach = rx;
-    if (ry > reach) reach = ry;
+    const pr = Math.max(0, radius * s) * Math.max(sx, sy);
+    const r = Math.hypot((wx - cx) * sx, (wy - cy) * sy) + pr;
+    if (r > reach) reach = r;
   }
   return reach;
 }
 
-function frameReach(frame: Frame, cx: number, cy: number, sx = 1, sy = 1): number {
+function frameReach(frame: Frame, cx: number, cy: number, sx = 1, sy = 1): { total: number; ring: number } {
   let reach = 0;
+  let ringReach = 0;
   const m = frame.marks;
   for (let i = 0; i < frame.markCount; i += 1) {
     const o = i * MARK_FLOATS;
     const a = m[o + 15] ?? 0;
     if (!(a > 0.004)) continue;
-    const rx = Math.abs(m[o + 4] ?? 0) + Math.abs(m[o + 8] ?? 0);
-    const ry = Math.abs(m[o + 5] ?? 0) + Math.abs(m[o + 9] ?? 0);
-    const dx = (Math.abs((m[o] ?? 0) - cx) + rx) * sx;
-    const dy = (Math.abs((m[o + 1] ?? 0) - cy) + ry) * sy;
-    if (dx > reach) reach = dx;
-    if (dy > reach) reach = dy;
+    const ux = (m[o + 4] ?? 0) * sx, uy = (m[o + 5] ?? 0) * sy;
+    const vx = (m[o + 8] ?? 0) * sx, vy = (m[o + 9] ?? 0) * sy;
+    const mr = Math.max(Math.hypot(ux, uy), Math.hypot(vx, vy));
+    const r = Math.hypot(((m[o] ?? 0) - cx) * sx, ((m[o + 1] ?? 0) - cy) * sy) + mr;
+    if (r > reach) reach = r;
   }
   const v = frame.verts;
   for (let i = 0; i < frame.vertCount; i += 1) {
     const o = i * RIBBON_FLOATS;
     if (!((v[o + 11] ?? 0) > 0.004)) continue;
-    const dx = Math.abs((v[o] ?? 0) - cx) * sx;
-    const dy = Math.abs((v[o + 1] ?? 0) - cy) * sy;
-    if (dx > reach) reach = dx;
-    if (dy > reach) reach = dy;
+    const r = Math.hypot(((v[o] ?? 0) - cx) * sx, ((v[o + 1] ?? 0) - cy) * sy);
+    if (r > reach) reach = r;
   }
-  const quad = (pos: readonly [number, number, number], u: readonly [number, number, number], vv: readonly [number, number, number], alpha: number): void => {
-    if (!(alpha > 0.004)) return;
-    const dx = (Math.abs(pos[0] - cx) + Math.abs(u[0]) + Math.abs(vv[0])) * sx;
-    const dy = (Math.abs(pos[1] - cy) + Math.abs(u[1]) + Math.abs(vv[1])) * sy;
-    if (dx > reach) reach = dx;
-    if (dy > reach) reach = dy;
+  const quad = (pos: readonly [number, number, number], u: readonly [number, number, number], vv: readonly [number, number, number], alpha: number, frac = 1): number => {
+    if (!(alpha > 0.004) || !(frac > 0)) return 0;
+    const qr = Math.max(Math.hypot(u[0] * sx, u[1] * sy), Math.hypot(vv[0] * sx, vv[1] * sy)) * frac;
+    const r = Math.hypot((pos[0] - cx) * sx, (pos[1] - cy) * sy) + qr;
+    if (r > reach) reach = r;
+    return r;
   };
   for (const item of frame.items) {
     if (item.kind === 'shape') {
-      if (!item.screen) quad(item.pos, item.u, item.v, item.t[3]);
+      if (!item.screen) {
+        const { frac, isRing } = shapeVisibleFraction(item);
+        const r = quad(item.pos, item.u, item.v, item.t[3], frac);
+        if (isRing && r > ringReach) ringReach = r;
+      }
     } else if (item.kind === 'text') {
       quad(item.pos, item.u, item.v, item.rgba[3]);
     } else if (item.kind === 'volume') {
-      if (!item.fallback.screen) quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3]);
+      if (!item.fallback.screen) {
+        const { frac, isRing } = shapeVisibleFraction(item.fallback);
+        const r = quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3], frac);
+        if (isRing && r > ringReach) ringReach = r;
+      }
     } else if (item.kind === 'field') {
       if (item.count > 0) {
-        const r = fieldReach(item, cx, cy) * Math.max(sx, sy);
+        const r = fieldReach(item, cx, cy, sx, sy);
         if (r > reach) reach = r;
       }
     } else if (item.kind === 'mesh') {
       if (item.silhouette && item.fallback) {
-        if (!item.fallback.screen) quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3]);
+        if (!item.fallback.screen) {
+          const { frac, isRing } = shapeVisibleFraction(item.fallback);
+          const r = quad(item.fallback.pos, item.fallback.u, item.fallback.v, item.fallback.t[3], frac);
+          if (isRing && r > ringReach) ringReach = r;
+        }
       } else if (item.count > 0 && item.alpha > 0.004 && item.erode < 0.99) {
         const g = meshGeometry(item.geometry, false);
         const inst = item.instances;
@@ -284,16 +372,14 @@ function frameReach(frame: Frame, cx: number, cy: number, sx = 1, sy = 1): numbe
           const a8 = inst[j + 8] ?? 0, a9 = inst[j + 9] ?? 0;
           for (let k = 0; k < g.length; k += 6) {
             const gx = g[k] ?? 0, gy = g[k + 1] ?? 0, gz = g[k + 2] ?? 0;
-            const dx = Math.abs(a3 + a0 * gx + a4 * gy + a8 * gz - cx) * sx;
-            const dy = Math.abs(a7 + a1 * gx + a5 * gy + a9 * gz - cy) * sy;
-            if (dx > reach) reach = dx;
-            if (dy > reach) reach = dy;
+            const r = Math.hypot((a3 + a0 * gx + a4 * gy + a8 * gz - cx) * sx, (a7 + a1 * gx + a5 * gy + a9 * gz - cy) * sy);
+            if (r > reach) reach = r;
           }
         }
       }
     }
   }
-  return reach;
+  return { total: reach, ring: ringReach };
 }
 
 function probeReachOnce(
@@ -337,8 +423,9 @@ function probeReachOnce(
   const view = view2d(false, 1);
   const plView = new Place();
   const plGround = new Place();
-  const cx = def.center?.[0] ?? 0;
-  const cy = def.center?.[1] ?? 0;
+  // Measure from the play origin (0, 0), not def.center, so off-center rings never overshoot the requested radius.
+  const cx = 0;
+  const cy = 0;
   const motion = builder.motionFn;
 
   const run: Run = {
@@ -388,6 +475,7 @@ function probeReachOnce(
   const sx = Math.abs(style?.stretch?.[0] ?? 1);
   const sy = Math.abs(style?.stretch?.[1] ?? 1);
   let maxReach = 0;
+  let maxRing = 0;
   const o: [number, number, number] = [0, 0, 0];
   for (const t of samples) {
     run.age = t;
@@ -404,8 +492,14 @@ function probeReachOnce(
         // Ignore a single broken layer while probing extent.
       }
     }
-    const r = frameReach(frame, cx, cy, sx, sy);
-    if (r > maxReach) maxReach = r;
+    const { total, ring } = frameReach(frame, cx, cy, sx, sy);
+    if (total > maxReach) maxReach = total;
+    if (ring > maxRing) maxRing = ring;
+  }
+  // When a ring/shockwave carries the effect's footprint (not a tiny secondary highlight), match its visible outer edge
+  // so stray outer sparks never shrink the requested ring below radius / radiusPx.
+  if (maxRing > 1e-4 && maxRing >= maxReach * 0.6 && (def.kind === 'rings' || maxRing >= maxReach * 0.85)) {
+    return maxRing;
   }
   return maxReach;
 }

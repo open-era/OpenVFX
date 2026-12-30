@@ -487,6 +487,26 @@ class Inst implements Run, Handle {
     }
   }
 
+  /** Unit 3D world aim vector (from `target` or `direction`) when drawing in a 3D floor view; null otherwise. */
+  private aimDir(): [number, number, number] | null {
+    if (SLIM_2D || !floorView(this.view)) return null;
+    if (this.aimHost) {
+      const anchor: [number, number, number] = [0, 0, 0];
+      this.anchorAt(this.picture?.rawAge ?? this.rawAge, anchor);
+      const dx = this.aimHost[0] - anchor[0];
+      const dy = this.aimHost[1] - anchor[1];
+      const dz = this.aimHost[2] - anchor[2];
+      const len = Math.hypot(dx, dy, dz);
+      if (len > 1e-5) return [dx / len, dy / len, dz / len];
+    }
+    const d = this.direction;
+    if (d) {
+      const len = Math.hypot(d[0], d[1], d[2]);
+      if (len > 1e-5) return [d[0] / len, d[1] / len, d[2] / len];
+    }
+    return null;
+  }
+
   /** The effect's rotation on screen. `spin`: with the turn Styling.spin has added by now (the path it moves along does not turn). */
   private viewRot(spin = true): number {
     const d = this.direction;
@@ -494,8 +514,13 @@ class Inst implements Run, Handle {
   }
 
   private groundRot(): number {
-    const d = this.direction;
-    return (d ? Math.atan2(dot(this.view.groundY, d[0], d[1], d[2]), dot(this.view.groundX, d[0], d[1], d[2])) : this.rotation) + this.turn * this.age;
+    const d = this.aimDir() ?? this.direction;
+    if (d) {
+      const gx = dot(this.view.groundX, d[0], d[1], d[2]);
+      const gy = dot(this.view.groundY, d[0], d[1], d[2]);
+      if (Math.hypot(gx, gy) > 1e-4) return Math.atan2(gy, gx) + this.turn * this.age;
+    }
+    return this.rotation + this.turn * this.age;
   }
 
   private uprightRot(): number {
@@ -507,11 +532,14 @@ class Inst implements Run, Handle {
   }
 
   place(ground: boolean, flat: boolean, upright = false): Place {
-    const pl = !SLIM_2D && upright
-      ? this.placeUpright.set(this.view, false, flat, this.uprightRot(), this.ox, this.oy, this.oz, this.s, true)
-      : ground
-        ? this.placeGround.set(this.view, true, flat, this.groundRot(), this.ox, this.oy, this.oz, this.s)
-        : this.placeView.set(this.view, false, flat, this.viewRot(), this.ox, this.oy, this.oz, this.s);
+    const dir = !SLIM_2D && !ground ? this.aimDir() : null;
+    const pl = dir
+      ? (upright ? this.placeUpright : this.placeView).setAimed(this.view, dir, flat, this.turn * this.age, this.ox, this.oy, this.oz, this.s, upright)
+      : !SLIM_2D && upright
+        ? this.placeUpright.set(this.view, false, flat, this.uprightRot(), this.ox, this.oy, this.oz, this.s, true)
+        : ground
+          ? this.placeGround.set(this.view, true, flat, this.groundRot(), this.ox, this.oy, this.oz, this.s)
+          : this.placeView.set(this.view, false, flat, this.viewRot(), this.ox, this.oy, this.oz, this.s);
     const stretch = this.st.stretch;
     if (stretch) {
       // Stretched along its own axes, as a stretched picture would be: marks that lie in the effect's plane stretch
@@ -563,7 +591,14 @@ class Inst implements Run, Handle {
       const mirror = this.st.mirror;
       const m0 = path[0] * (stretch?.[0] ?? 1) * (mirror === 'x' ? -1 : 1);
       const m1 = path[1] * (stretch?.[1] ?? 1) * (mirror === true ? -1 : 1);
-      if (!SLIM_2D && path.length === 3 && floorView(this.view) && !this.frame.flatParticles) {
+      const dir = !SLIM_2D && floorView(this.view) ? this.aimDir() : null;
+      if (dir) {
+        const pl = this.placeUpright.setAimed(this.view, dir, true, 0, 0, 0, 0, this.s, true);
+        const m2 = path.length === 3 ? path[2] : 0;
+        out[0] += this.s * (pl.bxx * m0 + pl.byx * m1 + pl.bnx * m2);
+        out[1] += this.s * (pl.bxy * m0 + pl.byy * m1 + pl.bny * m2);
+        out[2] += this.s * (pl.bxz * m0 + pl.byz * m1 + pl.bnz * m2);
+      } else if (!SLIM_2D && path.length === 3 && floorView(this.view) && !this.frame.flatParticles) {
         const gx = this.view.groundX, gy = this.view.groundN, gn = this.view.groundY;
         const rot = this.direction
           ? Math.atan2(dot(gy, this.direction[0], this.direction[1], this.direction[2]), dot(gx, this.direction[0], this.direction[1], this.direction[2]))

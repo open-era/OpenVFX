@@ -4307,8 +4307,9 @@ const optionCode = (options: PlainStyle, three: boolean, ns = 'OpenVFX.'): strin
  */
 export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas', setup?: string, ns = 'OpenVFX.'): string {
   const three = host === 'three';
-  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
-    : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
+  const themeId = typeof profile?.theme === 'string' && /^[a-z][a-z0-9]*$/i.test(profile.theme) ? profile.theme : 'neon';
+  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: ${themeId}, effects: EFFECTS, profile: ${safeJson(profile)} });\nconst ${fx} = host.vfx;\n`
+    : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.${themeId}, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
   const before = setup === undefined ? mount : setup && `${setup.replace(/\n$/, '')}\n`;
   const place = three ? ['x', 'y', 'z'] : ['x', 'y'];
   if (match.target) {

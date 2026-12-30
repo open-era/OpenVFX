@@ -98,6 +98,11 @@ const LAVA_PALETTE: NaturalPalette = {
   onLight: { core: '#7a1600', primary: '#d94800', secondary: '#9c1406', accent: '#cc7a00' },
 };
 
+const FIRE_PALETTE: NaturalPalette = {
+  roles: { core: '#fff3b0', primary: '#ff9a1f', secondary: '#ff4b14', accent: '#ffd23f', dark: '#4a1c12' },
+  onLight: { core: '#c2330a', primary: '#d95b00', secondary: '#b82208', accent: '#c48400', dark: '#4a1c12' },
+};
+
 const SMOKE_PALETTE: NaturalPalette = {
   roles: { core: '#eae7e2', primary: '#b5b0aa', secondary: '#6d6965', accent: '#d1ccc5' },
   onLight: { core: '#3d3a37', primary: '#787470', secondary: '#524e4b', accent: '#918d88' },
@@ -121,6 +126,32 @@ const NATURAL_CATEGORIES = new Set([
   'death', 'footstep', 'smoke', 'weather', 'destruction', 'liquid', 'impact', 'pickup', 'jump', 'dash', 'spawn', 'vehicle', 'ambient',
 ]);
 
+// Built-in theme ids where fiery explosions keep their natural fire palette unless the play overrides colour/element.
+// Custom themes built with makeTheme / mixThemes / themeFrom keep their own brand colours on explosions.
+const BUILTIN_THEMES = new Set(['neon', 'toon', 'pixel', 'cinematic', 'ink', 'storybook', 'anime', 'grim']);
+
+// Categories where explosive/fiery detonation effects carry a natural fire palette unless overridden.
+const FIRE_EXPLOSION_CATEGORIES = new Set([
+  'ambient', 'death', 'destruction', 'impact', 'projectile', 'vehicle',
+]);
+
+// Non-fire explosion subjects that keep theme or element colours instead of natural fire.
+const NON_FIRE_EXPLOSION_WORDS = new Set((
+  'energy plasma shockwave shockwaves underwater water ice frost snow blizzard ' +
+  'poison toxic acid venom arcane void shadow dark holy divine radiant ' +
+  'electric lightning sonic emp pulse kinetic magnetic gravity grav ' +
+  'confetti heart hearts gold coin coins gravel dust smoke sand mud ' +
+  'implosion nova paused seed petal petals flower crystal glass slime blood ' +
+  'fireless'
+).split(' '));
+
+const FIRE_EXPLOSION_WORDS = new Set((
+  'explosion explosions fireball grenade landmine napalm detonation nuke nuclear ' +
+  'bomb molotov dynamite tnt warhead'
+).split(' '));
+
+const FIRELESS_USE_RE = /\b(?:fireless|no\s+fire|without\s+fire)\b/i;
+
 // Words naming an explicit non-natural hue or supernatural energy tint; effects declaring these keep theme colours.
 const EXPLICIT_HUE_WORDS = new Set((
   'red orange yellow green cyan blue violet purple pink magenta teal rainbow prismatic ' +
@@ -131,11 +162,33 @@ const EXPLICIT_HUE_WORDS = new Set((
 const NATURAL_BONE_PART = /^(?:skull|skulls|bone|bones|backbones|loosebones|skeleton|cranium|ribcage)$/;
 
 /**
- * Intrinsic natural colour palette for physical effects (skulls, bones, snow, dust, wood, stone, mud, lava, smoke,
- * blood, coins) so a theme's primary colour (e.g. cyan/blue/pink) does not wash natural subjects into unnatural hues.
- * Returns null for abstract/themed effects and for effects whose own name requests an explicit hue.
+ * True when an effect is a natural fiery explosion (not energy/plasma/shockwave/nova/underwater/confetti)
+ * so it stays fire-coloured in every built-in theme including default `neon`, while explicit `colors`, `element`,
+ * `variant`, `element: null`, or custom themes built with `makeTheme`/`mixThemes`/`themeFrom` still override it.
  */
-export function naturalPaletteFor(def: Pick<EffectDef, 'id' | 'title' | 'category'>, theme: Theme): NaturalPalette | null {
+export function isFireExplosion(def: Pick<EffectDef, 'id' | 'title' | 'category'> & { use?: string }): boolean {
+  const cat = def.category;
+  if (cat !== 'explosion' && !FIRE_EXPLOSION_CATEGORIES.has(cat)) return false;
+  const dot = def.id.indexOf('.');
+  const slug = dot >= 0 ? def.id.slice(dot + 1) : def.id;
+  const words = `${slug} ${def.title ?? ''}`.toLowerCase().match(/[a-z]+/g) ?? [];
+  if (words.length === 0) return false;
+  for (const w of words) {
+    if (EXPLICIT_HUE_WORDS.has(w) || NON_FIRE_EXPLOSION_WORDS.has(w)) return false;
+  }
+  if (typeof def.use === 'string' && FIRELESS_USE_RE.test(def.use)) return false;
+  if (cat === 'explosion') return true;
+  return words.some((w) => FIRE_EXPLOSION_WORDS.has(w));
+}
+
+/**
+ * Intrinsic natural colour palette for physical effects (skulls, bones, snow, dust, wood, stone, mud, lava, fire
+ * explosions, smoke, blood, coins) so a theme's primary/secondary colour (e.g. neon cyan/purple) does not wash
+ * natural subjects into unnatural hues. Returns null for abstract/themed effects and for effects whose own name
+ * requests an explicit hue.
+ */
+export function naturalPaletteFor(def: Pick<EffectDef, 'id' | 'title' | 'category'> & { use?: string }, theme: Theme): NaturalPalette | null {
+  if (BUILTIN_THEMES.has(theme.id) && isFireExplosion(def)) return FIRE_PALETTE;
   if (!NATURAL_CATEGORIES.has(def.category)) return null;
   const dot = def.id.indexOf('.');
   const slug = dot >= 0 ? def.id.slice(dot + 1) : def.id;

@@ -190,6 +190,10 @@ const BLEED_RE = /\bbleed(?:ing)?\b/i;
 const BLEED_EXCLUDE_RE = /\b(?:ink|paint|dye|seam|postmark|speech|text|colou?r|light|edge|halo|print|paper|book|page)\b/i;
 const POISON_RE = /\b(?:poison|poisonous|toxic|toxin|venom|venomous|acid|acidic|blight|plague|miasma|noxious|corrosive|biohazard)\b/i;
 const FIRE_RE = /\b(?:fire|fires|fiery|flame|flames|flaming|blaze|blazing|ember|embers|lava|magma|inferno|meteor|meteorite|fireball|burning|burn|flamethrower|campfire|bonfire|torch|candle|candles|napalm|pyro|incinerat\w*|cinder|cinders|molten|volcanic|hearth|brazier|wildfire|furnace|combustion|ignition|ignite|igniting)\b/i;
+const FIRE_EXPLOSION_CATS: ReadonlySet<string> = new Set(['ambient', 'cosmic', 'death', 'destruction', 'impact', 'projectile', 'vehicle']);
+const FIRE_EXPLOSION_RE = /\b(?:explosion|explosions|fireball|grenade|landmine|napalm|detonation|nuke|nuclear|bomb|molotov|dynamite|tnt|warhead)\b/i;
+const NON_FIRE_EXPLOSION_RE = /\b(?:energy|plasma|shockwave|shockwaves|underwater|water|ice|frost|snow|blizzard|poison|toxic|acid|venom|arcane|void|shadow|dark|holy|divine|radiant|electric|lightning|sonic|emp|pulse|kinetic|magnetic|gravity|grav|confetti|heart|hearts|gold|coin|coins|gravel|dust|smoke|sand|mud|implosion|nova|paused|seed|petal|petals|flower|crystal|glass|slime|blood|fireless|no\s+fire|without\s+fire)\b/i;
+const DIRECTED_NAME_RE = /\b(?:jet|cone|breath|flamethrower|beam|muzzle)\b/i;
 const FIRE_USE_CATS: ReadonlySet<string> = new Set(['explosion', 'cosmic', 'debuff', 'projectile']);
 const FIRE_USE_RE = /\b(?:fireball|burning\s+meteor|fiery\s+blast|molten\s+lava|tongues\s+of\s+flame|sheets?\s+of\s+flame)\b/i;
 const ICE_RE = /\b(?:ice|icy|frost|frosty|frosted|frozen|freeze|freezing|snow|snowy|snowfall|snowflake|snowflakes|blizzard|glacier|glacial|icicle|icicles|hail|hailstone|sleet|rime|cryo|permafrost|subzero|frostbite)\b/i;
@@ -267,6 +271,12 @@ export function naturalElement(record: SnippetRecord | null | undefined): Natura
   ) return 'blood';
   if (POISON_RE.test(slugTitle) && ok('poison')) return 'poison';
   if ((FIRE_RE.test(slugTitle) || record.kind === 'flame') && ok('fire')) return 'fire';
+  if (
+    (cat === 'explosion' || (FIRE_EXPLOSION_CATS.has(cat) && FIRE_EXPLOSION_RE.test(slugTitle)))
+    && !NON_FIRE_EXPLOSION_RE.test(slugTitle)
+    && !NON_FIRE_EXPLOSION_RE.test(String(record.use ?? ''))
+    && ok('fire')
+  ) return 'fire';
   if (ICE_RE.test(slugTitle) && ok('ice')) return 'ice';
   if (LIGHTNING_RE.test(slugTitle) && ok('lightning')) return 'lightning';
   if (!/watercolou?r/i.test(slugTitle) && ok('water')) {
@@ -638,24 +648,36 @@ export function buildPlayCode(
     opts.direction = worldDirection(opts.rotation);
     delete opts.rotation;
     numericRotationConverted = true;
+  } else if (three && 'rotation' in opts) {
+    delete opts.rotation;
   }
 
   const fields: string[] = [position ?? (three ? 'x, y, z' : 'x, y')];
 
-  const directed = directedRotation && DIRECTED_CATEGORIES.has(categoryOf(record));
-  if ('rotation' in opts && opts.rotation !== undefined) {
-    fields.push(`rotation: ${safeJson(opts.rotation)}`);
-    delete opts.rotation;
-  } else if (numericRotationConverted && 'direction' in opts && opts.direction !== undefined) {
-    fields.push(`direction: ${safeJson(opts.direction)}`);
-    delete opts.direction;
-  } else if (directed && opts.direction === undefined) {
-    fields.push(defaultRotation !== undefined ? `rotation: ${safeJson(defaultRotation)}` : 'rotation');
-  } else if (defaultRotation !== undefined && !record?.target && opts.direction === undefined) {
-    fields.push(`rotation: ${safeJson(defaultRotation)}`);
+  let hasTarget = Boolean(record?.target) || ('target' in opts && opts.target !== undefined);
+  const directed = directedRotation && (
+    DIRECTED_CATEGORIES.has(categoryOf(record))
+    || (!hasTarget && DIRECTED_NAME_RE.test(`${record?.id ?? ''} ${record?.title ?? ''}`))
+  );
+
+  if (three) {
+    if (numericRotationConverted && 'direction' in opts && opts.direction !== undefined) {
+      fields.push(`direction: ${safeJson(opts.direction)}`);
+      delete opts.direction;
+    } else if (!hasTarget && (directed || defaultRotation !== undefined) && opts.direction === undefined) {
+      fields.push(`direction: ${safeJson(defaultRotation !== undefined ? worldDirection(defaultRotation) : [1, 0, 0])}`);
+    }
+  } else {
+    if ('rotation' in opts && opts.rotation !== undefined) {
+      fields.push(`rotation: ${safeJson(opts.rotation)}`);
+      delete opts.rotation;
+    } else if (directed && !hasTarget && opts.direction === undefined) {
+      fields.push(defaultRotation !== undefined ? `rotation: ${safeJson(defaultRotation)}` : 'rotation');
+    } else if (defaultRotation !== undefined && !hasTarget && opts.direction === undefined) {
+      fields.push(`rotation: ${safeJson(defaultRotation)}`);
+    }
   }
 
-  let hasTarget = Boolean(record?.target);
   if ('target' in opts && opts.target !== undefined) {
     fields.push(`target: ${safeJson(opts.target)}`);
     delete opts.target;
@@ -753,14 +775,19 @@ export function buildMatchCode(
     if (three && typeof opts.rotation === 'number') {
       opts.direction = worldDirection(opts.rotation);
       delete opts.rotation;
+    } else if (three && 'rotation' in opts) {
+      delete opts.rotation;
     }
 
     const fields: string[] = [`effect: '${safeJsString(s.effect)}'`];
     if (three && !match.chain && s.q && s.placement !== 'screen') {
       fields.push(s.at === 'target' ? 'x: x + 3' : 'x', s.placement === 'floor' ? 'y: 0' : 'y', 'z');
     }
-    if (DIRECTED_CATEGORIES.has(categoryOf(rec)) && opts.rotation === undefined && opts.direction === undefined) {
-      fields.push('rotation');
+    const stepHasTarget = anyTarget || Boolean(rec?.target) || opts.target !== undefined;
+    const stepDirected = DIRECTED_CATEGORIES.has(categoryOf(rec))
+      || (!stepHasTarget && DIRECTED_NAME_RE.test(`${rec?.id ?? ''} ${rec?.title ?? ''}`));
+    if (stepDirected && !stepHasTarget && opts.rotation === undefined && opts.direction === undefined) {
+      fields.push(three ? 'direction: [1,0,0]' : 'rotation');
     }
     if (Array.isArray(rec?.needs) && rec.needs.includes('text') && opts.text === undefined) {
       const defaultText = resolveSnippetText(rec, stepQuery);

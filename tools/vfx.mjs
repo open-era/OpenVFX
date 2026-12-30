@@ -4562,9 +4562,10 @@ const safeJson = (v) => JSON.stringify(v).replaceAll("<", "\\u003c").replaceAll(
 const optionCode = (options, three, ns = "OpenVFX.") => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${ns}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${safeJsString(v)}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : safeJson(k)}: ${safeJson(v)}`);
 function playCode(match, fx = "fx", profile = match.profile, host = "canvas", setup, ns = "OpenVFX.") {
   const three = host === "three";
-  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${safeJson(profile)} });
+  const themeId = typeof profile?.theme === "string" && /^[a-z][a-z0-9]*$/i.test(profile.theme) ? profile.theme : "neon";
+  const mount = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: ${themeId}, effects: EFFECTS, profile: ${safeJson(profile)} });
 const ${fx} = host.vfx;
-` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });
+` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.${themeId}, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS, profile: ${safeJson(profile)} });
 host.start();
 const ${fx} = host.vfx;
 ` : "";
@@ -4903,7 +4904,8 @@ function charMultiplier(record, sizeRel, baseExt) {
     return milestone ? clamp(1.25, 1.55, 1.38 * Math.pow(baseExt / 2.5, 0.35)) : clamp(0.9, 1.25, 1 * Math.pow(baseExt / 2.5, 0.35));
   }
   const isBoss = events.includes("death.boss");
-  return isBoss ? clamp(3.8, 5.2, 4.4 * Math.pow(baseExt / 4.5, 0.45)) : clamp(1.6, 3.2, 2.1 * Math.pow(baseExt / 3.5, 0.55));
+  const isRingArea = !isBoss && record.kind === "rings";
+  return isBoss ? clamp(3.8, 5.2, 4.4 * Math.pow(baseExt / 4.5, 0.45)) : isRingArea ? clamp(1.25, 2, 1.55 * Math.pow(baseExt / 3.5, 0.35)) : clamp(1.6, 3.2, 2.1 * Math.pow(baseExt / 3.5, 0.55));
 }
 function areaRadiusHint(query, record, engine, options) {
   if (!record) return null;
@@ -5865,6 +5867,10 @@ var BLEED_RE = /\bbleed(?:ing)?\b/i;
 var BLEED_EXCLUDE_RE = /\b(?:ink|paint|dye|seam|postmark|speech|text|colou?r|light|edge|halo|print|paper|book|page)\b/i;
 var POISON_RE = /\b(?:poison|poisonous|toxic|toxin|venom|venomous|acid|acidic|blight|plague|miasma|noxious|corrosive|biohazard)\b/i;
 var FIRE_RE = /\b(?:fire|fires|fiery|flame|flames|flaming|blaze|blazing|ember|embers|lava|magma|inferno|meteor|meteorite|fireball|burning|burn|flamethrower|campfire|bonfire|torch|candle|candles|napalm|pyro|incinerat\w*|cinder|cinders|molten|volcanic|hearth|brazier|wildfire|furnace|combustion|ignition|ignite|igniting)\b/i;
+var FIRE_EXPLOSION_CATS = /* @__PURE__ */ new Set(["ambient", "cosmic", "death", "destruction", "impact", "projectile", "vehicle"]);
+var FIRE_EXPLOSION_RE = /\b(?:explosion|explosions|fireball|grenade|landmine|napalm|detonation|nuke|nuclear|bomb|molotov|dynamite|tnt|warhead)\b/i;
+var NON_FIRE_EXPLOSION_RE = /\b(?:energy|plasma|shockwave|shockwaves|underwater|water|ice|frost|snow|blizzard|poison|toxic|acid|venom|arcane|void|shadow|dark|holy|divine|radiant|electric|lightning|sonic|emp|pulse|kinetic|magnetic|gravity|grav|confetti|heart|hearts|gold|coin|coins|gravel|dust|smoke|sand|mud|implosion|nova|paused|seed|petal|petals|flower|crystal|glass|slime|blood|fireless|no\s+fire|without\s+fire)\b/i;
+var DIRECTED_NAME_RE = /\b(?:jet|cone|breath|flamethrower|beam|muzzle)\b/i;
 var FIRE_USE_CATS = /* @__PURE__ */ new Set(["explosion", "cosmic", "debuff", "projectile"]);
 var FIRE_USE_RE = /\b(?:fireball|burning\s+meteor|fiery\s+blast|molten\s+lava|tongues\s+of\s+flame|sheets?\s+of\s+flame)\b/i;
 var ICE_RE = /\b(?:ice|icy|frost|frosty|frosted|frozen|freeze|freezing|snow|snowy|snowfall|snowflake|snowflakes|blizzard|glacier|glacial|icicle|icicles|hail|hailstone|sleet|rime|cryo|permafrost|subzero|frostbite)\b/i;
@@ -5906,6 +5912,7 @@ function naturalElement(record) {
   if ((BLOOD_RE.test(slugTitle) || GORE_RE.test(slugTitle) && !/\bglobe\b/i.test(slugTitle) || BLEED_RE.test(slugTitle) && !BLEED_EXCLUDE_RE.test(slugTitle)) && ok("blood")) return "blood";
   if (POISON_RE.test(slugTitle) && ok("poison")) return "poison";
   if ((FIRE_RE.test(slugTitle) || record.kind === "flame") && ok("fire")) return "fire";
+  if ((cat === "explosion" || FIRE_EXPLOSION_CATS.has(cat) && FIRE_EXPLOSION_RE.test(slugTitle)) && !NON_FIRE_EXPLOSION_RE.test(slugTitle) && !NON_FIRE_EXPLOSION_RE.test(String(record.use ?? "")) && ok("fire")) return "fire";
   if (ICE_RE.test(slugTitle) && ok("ice")) return "ice";
   if (LIGHTNING_RE.test(slugTitle) && ok("lightning")) return "lightning";
   if (!/watercolou?r/i.test(slugTitle) && ok("water")) {
@@ -6161,21 +6168,29 @@ function buildPlayCode(record, options = {}, config = {}) {
     opts.direction = worldDirection(opts.rotation);
     delete opts.rotation;
     numericRotationConverted = true;
+  } else if (three && "rotation" in opts) {
+    delete opts.rotation;
   }
   const fields = [position ?? (three ? "x, y, z" : "x, y")];
-  const directed = directedRotation && DIRECTED_CATEGORIES.has(categoryOf(record));
-  if ("rotation" in opts && opts.rotation !== void 0) {
-    fields.push(`rotation: ${safeJson(opts.rotation)}`);
-    delete opts.rotation;
-  } else if (numericRotationConverted && "direction" in opts && opts.direction !== void 0) {
-    fields.push(`direction: ${safeJson(opts.direction)}`);
-    delete opts.direction;
-  } else if (directed && opts.direction === void 0) {
-    fields.push(defaultRotation !== void 0 ? `rotation: ${safeJson(defaultRotation)}` : "rotation");
-  } else if (defaultRotation !== void 0 && !record?.target && opts.direction === void 0) {
-    fields.push(`rotation: ${safeJson(defaultRotation)}`);
+  let hasTarget = Boolean(record?.target) || "target" in opts && opts.target !== void 0;
+  const directed = directedRotation && (DIRECTED_CATEGORIES.has(categoryOf(record)) || !hasTarget && DIRECTED_NAME_RE.test(`${record?.id ?? ""} ${record?.title ?? ""}`));
+  if (three) {
+    if (numericRotationConverted && "direction" in opts && opts.direction !== void 0) {
+      fields.push(`direction: ${safeJson(opts.direction)}`);
+      delete opts.direction;
+    } else if (!hasTarget && (directed || defaultRotation !== void 0) && opts.direction === void 0) {
+      fields.push(`direction: ${safeJson(defaultRotation !== void 0 ? worldDirection(defaultRotation) : [1, 0, 0])}`);
+    }
+  } else {
+    if ("rotation" in opts && opts.rotation !== void 0) {
+      fields.push(`rotation: ${safeJson(opts.rotation)}`);
+      delete opts.rotation;
+    } else if (directed && !hasTarget && opts.direction === void 0) {
+      fields.push(defaultRotation !== void 0 ? `rotation: ${safeJson(defaultRotation)}` : "rotation");
+    } else if (defaultRotation !== void 0 && !hasTarget && opts.direction === void 0) {
+      fields.push(`rotation: ${safeJson(defaultRotation)}`);
+    }
   }
-  let hasTarget = Boolean(record?.target);
   if ("target" in opts && opts.target !== void 0) {
     fields.push(`target: ${safeJson(opts.target)}`);
     delete opts.target;
@@ -6253,13 +6268,17 @@ function buildMatchCode(match, records, config = {}) {
     if (three && typeof opts.rotation === "number") {
       opts.direction = worldDirection(opts.rotation);
       delete opts.rotation;
+    } else if (three && "rotation" in opts) {
+      delete opts.rotation;
     }
     const fields = [`effect: '${safeJsString(s.effect)}'`];
     if (three && !match.chain && s.q && s.placement !== "screen") {
       fields.push(s.at === "target" ? "x: x + 3" : "x", s.placement === "floor" ? "y: 0" : "y", "z");
     }
-    if (DIRECTED_CATEGORIES.has(categoryOf(rec)) && opts.rotation === void 0 && opts.direction === void 0) {
-      fields.push("rotation");
+    const stepHasTarget = anyTarget || Boolean(rec?.target) || opts.target !== void 0;
+    const stepDirected = DIRECTED_CATEGORIES.has(categoryOf(rec)) || !stepHasTarget && DIRECTED_NAME_RE.test(`${rec?.id ?? ""} ${rec?.title ?? ""}`);
+    if (stepDirected && !stepHasTarget && opts.rotation === void 0 && opts.direction === void 0) {
+      fields.push(three ? "direction: [1,0,0]" : "rotation");
     }
     if (Array.isArray(rec?.needs) && rec.needs.includes("text") && opts.text === void 0) {
       const defaultText = resolveSnippetText(rec, stepQuery);
@@ -6494,7 +6513,7 @@ function pageStart(index, steps, profile) {
     ...new Set(scripts),
     '<script>',
     ...(profile ? ["const canvas = document.getElementById('fx'), x = 320, y = 180;"] : [
-      "const host = OpenVFX.mountCanvas(document.getElementById('fx'), { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS });",
+      "const host = OpenVFX.mountCanvas(document.getElementById('fx'), { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS });",
       'host.start();',
       'const fx = host.vfx, x = 320, y = 180;',
     ]),
@@ -6503,7 +6522,8 @@ function pageStart(index, steps, profile) {
 
 function profileMount(profile, fx = 'fx') {
   if (!profile) return '';
-  return `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n`;
+  const themeId = typeof profile.theme === 'string' && /^[a-z][a-z0-9]*$/i.test(profile.theme) ? profile.theme : 'neon';
+  return `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.${themeId}, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS, profile: ${safeJson(profile)} });\nhost.start();\nconst ${fx} = host.vfx;\n`;
 }
 
 /** A whole page that plays a match: the runtime, that effect's script, a canvas and the play call. */
@@ -6853,25 +6873,26 @@ function threeSnippet(steps, plays, profile, js = false) {
   const ext = js ? 'js' : 'ts';
   const ids = [...new Set(steps.map(s => s.effect))];
   const playText = plays.join('\n');
+  const baseTheme = typeof profile?.theme === 'string' && /^[a-z][a-z0-9]*$/i.test(profile.theme) ? profile.theme : 'neon';
   const namedThemes = [...new Set([...playText.matchAll(/\btheme:\s*([a-z][a-z0-9]*)\b/gi)].map((m) => m[1]))];
   const namedElements = [...new Set([...playText.matchAll(/\belement:\s*([a-z][a-z0-9]*)\b/gi)].map((m) => m[1]))];
   const theme = steps.some(s => typeof s.options?.theme === 'string') || namedThemes.length > 0;
   const element = steps.some(s => typeof s.options?.element === 'string') || namedElements.length > 0;
-  const themeImports = namedThemes.filter((t) => t !== 'neon').map((t) => `import { ${t} } from './vfx/themes/${t}.${ext}';`);
+  const themeImports = namedThemes.filter((t) => t !== baseTheme).map((t) => `import { ${t} } from './vfx/themes/${t}.${ext}';`);
   const elementImports = namedElements.length > 0
     ? [`import { ${[...(playText.includes('ELEMENTS') ? ['ELEMENTS'] : []), ...namedElements].join(', ')} } from './vfx/elements/index.${ext}';`]
     : element ? [`import { ELEMENTS } from './vfx/elements/index.${ext}';`] : [];
   const options = profile ? `, profile: ${safeScriptJson(profile)}` : '';
   return [
-    `// node vfx.mjs add ${ids.join(' ') || '<id>'} --host three${theme ? ' --theme all' : ' --theme neon'}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
+    `// node vfx.mjs add ${ids.join(' ') || '<id>'} --host three${theme ? ' --theme all' : ` --theme ${baseTheme}`}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
     "import * as THREE from 'three';",
     `import { mountThree } from './vfx/hosts/three.${ext}';`,
-    `import { neon } from './vfx/themes/neon.${ext}';`,
+    `import { ${baseTheme} } from './vfx/themes/${baseTheme}.${ext}';`,
     ...themeImports,
     `import { EFFECTS } from './vfx/effects/index.${ext}';`,
     ...(theme && playText.includes('ALL_THEMES') ? [`import { ALL_THEMES } from './vfx/themes/index.${ext}';`] : []),
     ...elementImports,
-    `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS${options} });`,
+    `const host = mountThree(THREE, { scene, camera, theme: ${baseTheme}, effects: EFFECTS${options} });`,
     'const fx = host.vfx;',
     `const x = 0, y = ${steps.some(s => s.placement === 'floor' && (!s.q || s.after !== undefined)) ? 0 : 1}, z = 0; // world units, y up`,
     ...plays,

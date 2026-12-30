@@ -86,6 +86,8 @@ export class Place {
   fxx = 1; fxy = 0; fxz = 0; fyx = 0; fyy = 1; fyz = 0;
   /** Marks and shapes placed here lie flat on the ground. */
   lying = false;
+  /** True when this Place was oriented along a 3D world aim vector (`direction` or `target`). */
+  aimed = false;
   /** Height of the floor the effect stands on, along the ground normal; null when it has no ground layers. */
   floor: number | null = null;
 
@@ -102,12 +104,79 @@ export class Place {
     this.byx = ay[0] * c - ax[0] * sn; this.byy = ay[1] * c - ax[1] * sn; this.byz = ay[2] * c - ax[2] * sn;
     this.bnx = an[0]; this.bny = an[1]; this.bnz = an[2];
     this.lying = ground && flat && !up;
+    this.aimed = false;
     if (flat || (!ground && !up)) {
       this.fxx = this.bxx; this.fxy = this.bxy; this.fxz = this.bxz;
       this.fyx = this.byx; this.fyy = this.byy; this.fyz = this.byz;
     } else {
       this.fxx = view.right[0]; this.fxy = view.right[1]; this.fxz = view.right[2];
       this.fyx = view.up[0]; this.fyy = view.up[1]; this.fyz = view.up[2];
+    }
+    return this;
+  }
+
+  /**
+   * 3D world-space aimed frame along unit forward vector `dir`: local +x points along `dir`, +y stays upright toward
+   * `view.groundN`, and +z (`bn`) completes a right-handed orthonormal basis. For `flat && !upright` shapes (muzzle
+   * flashes, flames, slashes), `fx` follows `dir` and `fy` billboards axially toward the camera so the card is never
+   * seen edge-on when firing toward or away from the viewer.
+   */
+  setAimed(view: View, dir: readonly [number, number, number], flat: boolean, spinRot: number, ox: number, oy: number, oz: number, s: number, upright = false): this {
+    const fx = dir[0], fy = dir[1], fz = dir[2];
+    const wx = view.groundN[0], wy = view.groundN[1], wz = view.groundN[2];
+    // bn = normalize(F x W), falling back to F x (-groundX) when aiming straight up/down along W.
+    let nx = fy * wz - fz * wy;
+    let ny = fz * wx - fx * wz;
+    let nz = fx * wy - fy * wx;
+    let nLen = Math.hypot(nx, ny, nz);
+    if (nLen < 1e-4) {
+      const gx = -view.groundX[0], gy = -view.groundX[1], gz = -view.groundX[2];
+      nx = fy * gz - fz * gy;
+      ny = fz * gx - fx * gz;
+      nz = fx * gy - fy * gx;
+      nLen = Math.hypot(nx, ny, nz);
+      if (nLen < 1e-4) { nx = 0; ny = 0; nz = 1; nLen = 1; }
+    }
+    nx /= nLen; ny /= nLen; nz /= nLen;
+    // by = bn x F (right-handed, stays upright toward +W).
+    let ux = ny * fz - nz * fy;
+    let uy = nz * fx - nx * fz;
+    let uz = nx * fy - ny * fx;
+    if (spinRot !== 0) {
+      const c = Math.cos(spinRot), sn = Math.sin(spinRot);
+      const rux = ux * c + nx * sn, ruy = uy * c + ny * sn, ruz = uz * c + nz * sn;
+      const rnx = nx * c - ux * sn, rny = ny * c - uy * sn, rnz = nz * c - uz * sn;
+      ux = rux; uy = ruy; uz = ruz;
+      nx = rnx; ny = rny; nz = rnz;
+    }
+    this.ox = ox; this.oy = oy; this.oz = oz; this.s = s;
+    this.bxx = fx; this.bxy = fy; this.bxz = fz;
+    this.byx = ux; this.byy = uy; this.byz = uz;
+    this.bnx = nx; this.bny = ny; this.bnz = nz;
+    this.lying = false;
+    this.aimed = true;
+    if (!flat) {
+      this.fxx = view.right[0]; this.fxy = view.right[1]; this.fxz = view.right[2];
+      this.fyx = view.up[0]; this.fyy = view.up[1]; this.fyz = view.up[2];
+    } else if (upright) {
+      this.fxx = fx; this.fxy = fy; this.fxz = fz;
+      this.fyx = ux; this.fyy = uy; this.fyz = uz;
+    } else {
+      // Axial billboard around F: fx = F, fy = normalize(view.normal x F) oriented toward +by.
+      const vx = view.normal[0], vy = view.normal[1], vz = view.normal[2];
+      let ax = vy * fz - vz * fy;
+      let ay = vz * fx - vx * fz;
+      let az = vx * fy - vy * fx;
+      const aLen = Math.hypot(ax, ay, az);
+      if (aLen >= 0.08) {
+        ax /= aLen; ay /= aLen; az /= aLen;
+        if (ax * ux + ay * uy + az * uz < 0) { ax = -ax; ay = -ay; az = -az; }
+        this.fxx = fx; this.fxy = fy; this.fxz = fz;
+        this.fyx = ax; this.fyy = ay; this.fyz = az;
+      } else {
+        this.fxx = fx; this.fxy = fy; this.fxz = fz;
+        this.fyx = ux; this.fyy = uy; this.fyz = uz;
+      }
     }
     return this;
   }

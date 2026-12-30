@@ -606,6 +606,7 @@ const ribbonLocal: number[] = [];
 function strip(
   frame: Frame, count: number, nx: number, ny: number, nz: number, width: (q: number) => number,
   paint: PaintFn, paintAt: (q: number) => number, alpha: number, add: number, soft: number,
+  fnx = nx, fny = ny, fnz = nz,
 ): void {
   let lx = 0, ly = 0, lz = 0, lr = 0, lg = 0, lb = 0, rx = 0, ry = 0, rz = 0, lq = 0;
   for (let j = 0; j < count; j += 1) {
@@ -617,7 +618,13 @@ function strip(
     let sx = ny * tz - nz * ty;
     let sy = nz * tx - nx * tz;
     let sz = nx * ty - ny * tx;
-    const len = Math.hypot(sx, sy, sz) || 1;
+    let len = Math.hypot(sx, sy, sz);
+    if (len < 1e-4) {
+      sx = fny * tz - fnz * ty;
+      sy = fnz * tx - fnx * tz;
+      sz = fnx * ty - fny * tx;
+      len = Math.hypot(sx, sy, sz) || 1;
+    }
     const q = count > 1 ? j / (count - 1) : 0;
     const w = width(q) / len;
     sx *= w; sy *= w; sz *= w;
@@ -717,8 +724,11 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part
         }
       }
       const half = at(spec.width, u, 0.1) * 0.5 * pl.s * thin * endS;
-      strip(run.frame, segments + 1, pl.bnx, pl.bny, pl.bnz, (q) => half * taper(q), paint,
-        (q) => lerp(tail, head, q), alpha * endO, add, look.edge);
+      const billboard = !SLIM_2D && !clock.ground && pl.aimed;
+      strip(run.frame, segments + 1,
+        billboard ? view.normal[0] : pl.bnx, billboard ? view.normal[1] : pl.bny, billboard ? view.normal[2] : pl.bnz,
+        (q) => half * taper(q), paint, (q) => lerp(tail, head, q), alpha * endO, add, look.edge,
+        pl.bnx, pl.bny, pl.bnz);
     },
   };
 }
@@ -755,7 +765,11 @@ function trailLayer(spec: TrailSpec, def: EffectDef, look: Look, m: Mods): Layer
         for (let j = 0; j <= segments; j += 1) { PX[j] = (PX[j] ?? 0) + mx; PY[j] = (PY[j] ?? 0) + my; PZ[j] = (PZ[j] ?? 0) + mz; }
       }
       const half = at(spec.width, u, 0.1) * 0.5 * pl.s * thin * endS;
-      strip(run.frame, segments + 1, pl.bnx, pl.bny, pl.bnz, (q) => half * q ** 0.7, paint, (q) => q, alpha * endO, add, look.edge);
+      const billboard = !SLIM_2D && !clock.ground && pl.aimed;
+      strip(run.frame, segments + 1,
+        billboard ? run.view.normal[0] : pl.bnx, billboard ? run.view.normal[1] : pl.bny, billboard ? run.view.normal[2] : pl.bnz,
+        (q) => half * q ** 0.7, paint, (q) => q, alpha * endO, add, look.edge,
+        pl.bnx, pl.bny, pl.bnz);
     },
   };
 }
@@ -799,6 +813,49 @@ function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: 
     const world = pos.length === 3 && !ground && floorView(run.view);
     const pl = placed(run, ground, true, m, world);
     const facing = spec.facing ?? (ground ? 'floor' : 'camera');
+    if (pl.aimed) {
+      const sx = Math.hypot(pl.bxx, pl.bxy, pl.bxz) || 1;
+      const sy = Math.hypot(pl.byx, pl.byy, pl.byz) || 1;
+      if (facing === 'camera') {
+        const tf = m.tf;
+        const c = tf ? Math.cos(tf.rot) : 1;
+        const sn = tf ? Math.sin(tf.rot) : 0;
+        const rx = run.view.right, up = run.view.up;
+        pl.fxx = (rx[0] * c + up[0] * sn) * sx; pl.fxy = (rx[1] * c + up[1] * sn) * sx; pl.fxz = (rx[2] * c + up[2] * sn) * sx;
+        pl.fyx = (up[0] * c - rx[0] * sn) * sy; pl.fyy = (up[1] * c - rx[1] * sn) * sy; pl.fyz = (up[2] * c - rx[2] * sn) * sy;
+        pl.lying = false;
+      } else if (facing === 'upright') {
+        pl.fxx = pl.bxx; pl.fxy = pl.bxy; pl.fxz = pl.bxz;
+        pl.fyx = pl.byx; pl.fyy = pl.byy; pl.fyz = pl.byz;
+        pl.lying = false;
+      } else {
+        const bx = pl.bxx / sx, by_ = pl.bxy / sx, bz = pl.bxz / sx;
+        const ux = pl.byx / sy, uy = pl.byy / sy, uz = pl.byz / sy;
+        const fx0 = facing === 'floor' ? 0 : facing[0];
+        const fy0 = facing === 'floor' ? 1 : facing[1];
+        const fz0 = facing === 'floor' ? 0 : facing[2];
+        let nx = fx0 * bx + fy0 * ux + fz0 * pl.bnx;
+        let ny = fx0 * by_ + fy0 * uy + fz0 * pl.bny;
+        let nz = fx0 * bz + fy0 * uz + fz0 * pl.bnz;
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        nx /= nLen; ny /= nLen; nz /= nLen;
+        const db = bx * nx + by_ * ny + bz * nz;
+        let tx = bx - db * nx, ty = by_ - db * ny, tz = bz - db * nz;
+        let tLen = Math.hypot(tx, ty, tz);
+        if (tLen < 1e-4) {
+          const dn = pl.bnx * nx + pl.bny * ny + pl.bnz * nz;
+          tx = pl.bnx - dn * nx; ty = pl.bny - dn * ny; tz = pl.bnz - dn * nz;
+          tLen = Math.hypot(tx, ty, tz) || 1;
+        }
+        tx /= tLen; ty /= tLen; tz /= tLen;
+        const vx = ny * tz - nz * ty, vy = nz * tx - nx * tz, vz = nx * ty - ny * tx;
+        pl.fxx = tx * sx; pl.fxy = ty * sx; pl.fxz = tz * sx;
+        pl.fyx = vx * sy; pl.fyy = vy * sy; pl.fyz = vz * sy;
+        const gn = run.view.groundN;
+        pl.lying = Math.abs(nx * gn[0] + ny * gn[1] + nz * gn[2]) > 0.999;
+      }
+      return pl;
+    }
     const onFloor = facing !== 'camera';
     // The player keeps separate view, floor and upright places. Take the artwork's transform from
     // the matching plane when the centre and the face use different planes.

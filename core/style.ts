@@ -398,7 +398,7 @@ function fromHsl(h: number, s: number, l: number): Rgb {
 const toward = (c: Rgb, target: number, t: number): Rgb => [c[0] + (target - c[0]) * t, c[1] + (target - c[1]) * t, c[2] + (target - c[2]) * t];
 
 /** The second colour worked out from the main one: a neighbouring hue, a little deeper or lighter. */
-function companion(main: Rgb, turn: number, lighten: number): Rgb {
+export function companion(main: Rgb, turn: number, lighten: number): Rgb {
   const [h, s, l] = toHsl(main);
   // A grey has no hue to turn: its companion is a lighter or darker grey.
   return fromHsl(h + turn, s, hold(l + lighten, 0.08, 0.94));

@@ -3,7 +3,7 @@
 // (core/look.test.ts holds the list to themes/). When words or an effect's own data do not clearly say something,
 // nothing is added.
 import { COLOR_WORDS, ELEMENT_ALIASES, STOP_WORDS, SYNONYMS, THEME_ALIASES, nameWords, stem, words } from './find.ts';
-import { drawnOf, lchOf, lightOf, parseColor, readsOnLight, rgbOf } from './style.ts';
+import { companion, drawnOf, lchOf, lightOf, parseColor, readsOnLight, rgbOf } from './style.ts';
 import type { Role, Rgb } from './types.ts';
 
 export interface GameLook {
@@ -363,10 +363,19 @@ export function mountCode(look?: GameLook, host: MountEngine = 'canvas'): string
   const lines: string[] = [];
   if (!look) lines.push("// Neon is only a placeholder: describe your game's look (art style, colours, mood) and use the theme that fits it.");
   // Only known roles, valid colours and finite numbers reach the code.
+  // Fill missing secondary/accent with harmonious companions of primary so the base theme's unrelated hues
+  // (such as neon's purple secondary or pink accent) never leak into a custom-coloured look.
   const roles: Partial<Record<Role, string>> = {};
   for (const role of ['primary', 'secondary', 'accent', 'gold'] as const) {
     const hex = hexOf(String(look?.roles?.[role] ?? ''));
     if (hex) roles[role] = hex;
+  }
+  if (roles.primary) {
+    const main = parseColor(roles.primary);
+    if (main) {
+      if (!roles.secondary) roles.secondary = toHex(companion(main, -30 / 360, -0.08));
+      if (!roles.accent) roles.accent = toHex(companion(main, 30 / 360, 0.1));
+    }
   }
   let theme = `theme: ${name}`;
   if (Object.keys(roles).length) {

@@ -338,9 +338,12 @@ function charMultiplier(record: AreaRadiusRecord, sizeRel: Exclude<SizeRel, 'scr
       : clamp(0.90, 1.25, 1.00 * Math.pow(baseExt / 2.5, 0.35));
   }
   const isBoss = events.includes('death.boss');
+  const isRingArea = !isBoss && record.kind === 'rings';
   return isBoss
     ? clamp(3.8, 5.2, 4.4 * Math.pow(baseExt / 4.5, 0.45))
-    : clamp(1.60, 3.20, 2.10 * Math.pow(baseExt / 3.5, 0.55));
+    : isRingArea
+      ? clamp(1.25, 2.0, 1.55 * Math.pow(baseExt / 3.5, 0.35))
+      : clamp(1.60, 3.20, 2.10 * Math.pow(baseExt / 3.5, 0.55));
 }
 
 /**
