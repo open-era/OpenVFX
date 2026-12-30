@@ -126,7 +126,7 @@ function fetchFile(url: string): Promise<ArrayBuffer | string> {
 /**
  * Fetch the game's own sound files into the cache every synth on the page shares, without an audio context and
  * without warning. Resolves with the URLs that could not be fetched; never rejects. Synth.preload() does this and
- * decodes too: use this only where there is no synth yet (the OpenGames bridge before the engine hands over its audio).
+ * decodes too: use this only where there is no synth yet (a bridge before the game hands over its audio).
  */
 export async function fetchSoundFiles(urls: Iterable<string>): Promise<string[]> {
   const list = urlList(urls);

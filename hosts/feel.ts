@@ -1,6 +1,6 @@
 // Camera feel for games with no camera system of their own. Effects ask for shake, hit-stop and a zoom punch (an
 // explosion shakes, a heavy hit freezes the game for a few frames); this turns those requests into numbers the game
-// applies to its own drawing each frame. Engines that already have this (OpenGames) use their own instead.
+// applies to its own drawing each frame. Engines that already have a camera system use their own instead.
 //
 //   const feel = createFeel();
 //   const synth = createSynth();                                   // if you also use the sound host

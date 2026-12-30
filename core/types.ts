@@ -88,7 +88,7 @@ export interface Theme {
   font: { family: string; weight: number; outline: number };
   /** Event bindings this theme changes, on top of the defaults the game passes in. */
   events?: Readonly<Record<string, Binding>>;
-  /** OpenGames art style ids this theme suits. */
+  /** Art style ids this theme suits. */
   styles: readonly string[];
 }
 
@@ -1118,11 +1118,11 @@ export interface VfxOptions {
   };
   /** Optional scene points in host coordinates, after effect lights. Read only by six-way sheets with lights on. */
   sheetLights?: readonly import('./frame.ts').LightItem[];
-  /** Set true to let effects light the scene, on a host that can show lights (three.js, OpenGames 3D, Canvas 2D with bridge lights on). Default false: effects' lights are skipped. */
+  /** Set true to let effects light the scene, on a host that can show lights (three.js, Canvas 2D with bridge lights on). Default false: effects' lights are skipped. */
   lights?: boolean;
   /**
    * True when the host hands the renderer its picture (DrawOptions.scene), so warps can run. The Canvas 2D bridge
-   * and the OpenGames 2D host do; three.js and sprite sheets do not, and get each warp's fallback instead.
+   * and the canvas host with `scene` do; three.js and sprite sheets do not, and get each warp's fallback instead.
    */
   sceneImage?: boolean;
   on?: HostCallbacks;

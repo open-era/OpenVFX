@@ -7162,10 +7162,13 @@ async function addLocal(ids, flags) {
   ] };
 }
 
-function setsFor(sets, hosts, themes, extra) {
+function setsFor(sets, hosts, themes, extra, publicHosts = null) {
   const names = ['core'];
+  const shown = Array.isArray(publicHosts) && publicHosts.length
+    ? publicHosts
+    : Object.keys(sets).filter((n) => n.startsWith('host:')).map((n) => n.slice(5)).filter((h) => !h.startsWith('opengames'));
   for (const h of hosts) {
-    if (!sets[`host:${h}`]) throw new Fail(`No host "${h}". Hosts: ${Object.keys(sets).filter((n) => n.startsWith('host:')).map((n) => n.slice(5)).join(', ')}`, 2);
+    if (!sets[`host:${h}`]) throw new Fail(`No host "${h}". Hosts: ${shown.join(', ')}`, 2);
     names.push(`host:${h}`);
   }
   for (const t of themes) {
@@ -7215,7 +7218,7 @@ async function install({ ids, to, from, hosts, themes, events, elements, force, 
   const chosenHosts = pick(hosts, 'host:', index.defaults?.host);
   const chosenThemes = pick(themes, 'theme', index.defaults?.theme);
   const extra = [...lockedSets, ...(events ? ['events'] : []), ...(elements ? ['elements'] : [])];
-  const setNames = setsFor(sets, chosenHosts, chosenThemes, extra);
+  const setNames = setsFor(sets, chosenHosts, chosenThemes, extra, index.hosts);
 
   // The plan: path -> wanted checksum, from the runtime sets and every requested effect.
   const plan = new Map();

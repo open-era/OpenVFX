@@ -1,6 +1,6 @@
 ---
 name: openvfx-use
-description: Add ready-made visual effects (hits, explosions, pickups, heals, shields, portals, weather, transitions) to a browser game from the OpenVFX library instead of hand-writing particles or shaders. Use when a game needs any visual effect, juice or feedback, in Canvas 2D, WebGL, three.js, Phaser, PixiJS or OpenGames.
+description: Add ready-made visual effects (hits, explosions, pickups, heals, shields, portals, weather, transitions) to a browser game from the OpenVFX library instead of hand-writing particles or shaders. Use when a game needs any visual effect, juice or feedback, in Canvas 2D, WebGL, three.js, Phaser or PixiJS.
 license: Zlib
 ---
 
@@ -62,8 +62,7 @@ node vfx.mjs add impact.hit-spark explosion.blast pickup.coin --to . --host <hos
 ```
 
 - `--host`: how the game draws. `canvas2d` for a Canvas 2D game, `canvas` for an effects canvas OpenVFX owns,
-  `overlay` for a transparent overlay above an existing game canvas, `three` for three.js, `phaser`, `pixi`,
-  `opengames2d`, `opengames3d`, `opengames-canvas`.
+  `overlay` for a transparent overlay above an existing game canvas, `three` for three.js, `phaser`, `pixi`.
   For a three.js game, start with the [one-page three.js guide](https://github.com/open-era/OpenVFX/blob/main/docs/THREE-QUICK.md) and its `ACTION3D` pack.
 - `--theme`: the art style. Core: `toon` (flat colour, ink outline), `pixel` (pixel art), `neon` (arcade glow).
   Opt-in: `cinematic`, `ink`, `storybook`, `anime`, `grim`; or `all`. Use the one that matches the game, and only

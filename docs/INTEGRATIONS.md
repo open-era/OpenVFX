@@ -47,9 +47,6 @@ the game calls every frame, and what does not work. Every host file starts with 
 | Any canvas game, from above | `hosts/overlay.ts` | Game world through a 2D camera, 48 per unit | down | `setCamera`, `update(dt)`, `render()` | No | No |
 | Phaser 3 or 4 | `hosts/phaser.ts` | Game world, like the sprites | down | Nothing: Phaser's loop drives it | No | No |
 | PixiJS 8 | `hosts/pixi.ts` | The world container's coordinates | down | Nothing: `app.ticker` drives it | No | No |
-| OpenGames Stage2D | `hosts/opengames2d.ts` | Engine world units, 48 per unit unless set | down | `fx.update(frame)`, `fx.draw()` | Yes | No |
-| OpenGames StageCanvas2D | `hosts/opengames-canvas.ts` | Engine world units, 48 per unit unless set | down | `fx.update(frame)`, `fx.draw()` | Yes | No |
-| OpenGames Stage3D | `hosts/opengames3d.ts` | World units, 1 per unit | up | `fx.update(frame)`, `fx.draw()` | No | On by default |
 | Any other engine | [Sprite sheets](SPRITE-SHEETS.md) | Sheet pixels per unit | | Play the animation | Left out | Left out |
 
 ## Standard timing events
@@ -379,7 +376,7 @@ the last has finished. `fx.has(name)` is true for a combo; an effect keeps its i
 - **Blend.** `blend: 'normal' | 'add' | 'multiply' | 'screen'`, for the effect or one part: `'multiply'` darkens what
   is under it (a shadow, ink, a void over a bright scene), `'screen'` lightens without burning out. Left out, the
   theme's own mix of plain and added light is used. Multiply and screen are exact where the effects are drawn into
-  the picture they blend with: in the game's own WebGL context (OpenGames 2D, three.js), or on the canvas host with
+  the picture they blend with: in the game's own WebGL context (three.js), or on the canvas host with
   `background`. On a see-through canvas above the page (the overlay host, or the canvas host without `background`)
   the game's picture is not in the buffer, so a coloured multiply darkens by the colour's brightness but loses its
   hue (it shows as grey), and a coloured screen lightens with the wrong tint; both are exact for grey colours and
@@ -685,11 +682,11 @@ sample; subsequent asynchronous submissions averaged 1.7 ms and 9.7 ms per frame
 loops and hits at that rate started 10 reads in 120 frames at 60 Hz. Nine other frames collected completed buffers.
 A read can still be expensive, especially on the bridge. Measure on your target device or use a fixed backdrop.
 
-- The Canvas 2D bridge and both OpenGames 2D hosts use the world drawn so far. Call them before drawing the HUD.
+- The Canvas 2D bridge uses the world drawn so far. Call it before drawing the HUD.
 - `mountCanvas` uses its `background` colour or picture, otherwise its `scene` provider. A warp and a measurement
   can share the same picture. A readable canvas, image or video under a game overlay also works, including the
   game canvas in Phaser and PixiJS. Draw before a WebGL game discards its drawing buffer.
-- A page overlay, a plain HTML element, three.js, OpenGames 3D and a player used without a picture use the fallback.
+- A page overlay, a plain HTML element, three.js and a player used without a picture use the fallback.
   So do unreadable cross-origin pictures and areas that are entirely transparent or off screen. CSS behind a
   transparent canvas is not part of the picture.
 
@@ -993,48 +990,6 @@ Not supported, by design: effects are always above everything on that canvas, HU
 the game's layers. The game's post-processing and filters do not reach them, and a screenshot of the game canvas
 alone does not contain them. Warps draw their fallback. Lights are not shown.
 
-## OpenGames
-
-Three hosts for [OpenGames](OPENGAMES.md) games share one bridge in
-`hosts/opengames2d.ts`: the game's clock (effects freeze in pause and hit-stop), camera feel through the engine's
-juice, sound through the engine's audio director, the engine's VFX density and its reduced-motion setting.
-
-| Stage | Host | Positions | Warps | Lights |
-| --- | --- | --- | --- | --- |
-| Stage2D (WebGL2) | `mountOpenGames2D` in `hosts/opengames2d.ts` | Engine world units, y down | Yes | No |
-| StageCanvas2D | `mountOpenGamesCanvas` in `hosts/opengames-canvas.ts` | Engine world units, y down | Yes | No |
-| Stage3D (three.js) | `mountOpenGames3D` in `hosts/opengames3d.ts` | World units, y up | No | On by default |
-
-```ts
-import { getRuntimeVfxDensity } from '@engine';
-import { mountOpenGamesCanvas } from './vfx/hosts/opengames-canvas.ts';
-import { toon } from './vfx/themes/toon.ts';
-import { EFFECTS } from './vfx/effects/index.ts';
-import { BINDINGS } from './vfx/events/bindings.ts';
-
-const fx = mountOpenGamesCanvas(stage, { theme: toon, effects: EFFECTS, events: BINDINGS, unit: 40,
-                                         density: getRuntimeVfxDensity(meta.vfxDensity) });
-```
-
-The options are the player's (`theme`, `effects`, `events`, `styles`, `unit` and the rest) plus `density` (0..1, or
-the engine's `getRuntimeVfxDensity(meta.vfxDensity)`, whose `particleScale` is used, capped at 1), `feel` (send shake
-and hit-stop to the engine's juice; default true) and `sound` (play effects' sounds; default true). Reduced motion
-comes from the engine's frame, so it is not an option. Stage3D also takes `lights` (default true), `renderOrder`,
-`depthTest`, `maxLights`, `lightScale`, `ground` and `toneMapped`, as the three.js host does.
-
-In the game's `render(world, frame, r, events)`: call `fx.update(frame)` once, before cueing this frame's events,
-then `fx.draw()` between `stage.beginFrame(frame)` and `stage.endFrame(frame)` at the point in the draw order where
-effects belong. In `onAudio(events, audio)`, call `fx.useAudio(audio)`; until then every sound uses the built-in
-synthesiser. The engine has no zoom punch: multiply your camera zoom by `fx.zoom` (1 when idle). The player is
-rebuilt when reduced motion changes, so read `fx.vfx` each time rather than keeping it. `fx.stats` counts the sounds
-sent to the engine and to the synthesiser, the shakes, the hit-stop milliseconds and the rebuilds, and names the
-last sound and where it went. When the game leaves the scene, call `fx.dispose()`: it clears the effects, closes the
-synthesiser and frees the renderer (on Stage3D, the three.js host it made).
-
-Not supported: the Stage2D host needs the stage's `drawCustom` hook, and this repository cannot check that your
-engine version has it. Warps run on Stage2D and StageCanvas2D, which hand over what the game has drawn so far in the
-frame; on Stage3D a warp draws its fallback.
-
 ## Other engines: sprite sheets
 
 An engine that cannot run TypeScript can play a recorded sprite sheet: a PNG atlas, a
@@ -1081,7 +1036,6 @@ it loops, the playing effect's id and its position. When the game has swapped th
   Or, per sound and without a host of your own, give the `sounds` option the game's own audio
   (`sounds: { explosion: { url: 'sfx/boom.ogg' } }`, which the sound host loads once) or a callback that plays it
   the game's way (`sounds: { coin: (e) => myAudio.play(e) }`, called in place of `on.sound`).
-- **OpenGames**: the bridge uses the engine's audio presets where they match and the synthesiser otherwise.
 
 ### Weight, variation and space
 
@@ -1145,8 +1099,8 @@ function frame(realDt: number): void {
 }
 ```
 
-With reduced motion the core already sends no shake or zoom and caps hit-stop at 60 ms. OpenGames hosts send feel to
-the engine instead, and the Phaser host follows the Phaser camera's own shake.
+With reduced motion the core already sends no shake or zoom and caps hit-stop at 60 ms. The Phaser host follows the
+Phaser camera's own shake.
 
 `node tools/vfx.mjs info <id>` prints the feel an effect asks for in numbers: shake trauma (0..1), zoom punch (a
 fraction) and hit-stop in milliseconds, with the time it comes. That is what `on.feel` receives at intensity 1.

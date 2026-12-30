@@ -34,9 +34,6 @@ it there; the console then names the programs that were being built (see [Limits
 | `hosts/overlay.ts`, `phaser.ts`, `pixi.ts` | At mount | `host.warmed` | Draws on its own canvas for a few idle frames after mounting. |
 | `hosts/canvas2d.ts` | At the first `bridge.draw(ctx, fx)` | `bridge.warm(fx)` | Call `bridge.warm(fx)` to start earlier. |
 | `hosts/three.ts` | At mount when given `webgl`; otherwise behind the game's first frame | `host.warmed` | See [three.js](#threejs). |
-| `hosts/opengames3d.ts` | As `hosts/three.ts` | `fx.warmed` | `webgl` and `warmTarget` are passed on. |
-| `hosts/opengames2d.ts` | At mount | `fx.warmed` | No first draws while idle: see [Limits](#limits). |
-| `hosts/opengames-canvas.ts` | At mount | `fx.warmed` | |
 
 The option is `warm`, on every host above (for the Canvas 2D bridge: `createCanvas2dBridge({ warm })`):
 
@@ -174,10 +171,6 @@ run to run, and the picture does not.
 
 ## Limits
 
-- **`hosts/opengames2d.ts`** draws inside the engine's own frame and adds no command to it while no effect plays.
-  Its programs are built at mount, but each gets its first draw only in a frame that draws effects, one a frame.
-  The first frames that draw effects therefore still carry the first-draw share (7 to 20 ms in a frame on the GPU
-  path, as measured above with the build alone; in software rendering most of the stall), and no longer the build.
 - **Software rendering** keeps a smaller stall: one frame of 10 to 34 ms in about half of the effects, where a later
   play of the same frame takes under 2 ms (see the table). It comes in a frame where another layer of the effect
   starts to draw. No program is built in those frames, and it is not the first drawn pixel of a program either: an

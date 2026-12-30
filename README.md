@@ -126,8 +126,8 @@ We gave the same model the same game brief with and without the libraries:
 <br>
 
 - One game brief, built by Claude Sonnet 5.6 on 27 and 28 December 2026: two builds without the libraries and three with
-  the latest version. The "with" builds also used OpenAssets and the
-  [OpenGames](https://github.com/open-era/OpenGames) guide, so the saving is not from OpenVFX alone.
+  the latest version. The "with" builds also used OpenAssets and an in-house game-building guide, so the saving is not
+  from OpenVFX alone.
 - The model ran faster during the "with" builds. At equal speed we estimate they would take about a third less time, not half.
 - An earlier round with an older version was 18% slower than building without the libraries, though it cost 15% less.
 - Every "with" build passed an automated check at 60 frames per second. We did not compare how good the games look or play.
