@@ -1,12 +1,14 @@
 ---
 name: Showcase a game
-about: Submit a game to the Made with OpenVFX gallery
+about: Submit a game for editorial consideration in the Made with OpenVFX gallery
 title: "Showcase: "
 ---
 
-Submit your game for the **Made with OpenVFX** gallery. Featured games receive a promotional listing on https://openvfx.ai/showcase/ and a dofollow link from https://antgames.ai/.
+Submit your game for editorial consideration in the **Made with OpenVFX** gallery on https://openvfx.ai/showcase/.
 
-Attribution is completely optional and never required under the Zlib license.
+Submissions are reviewed editorially for usefulness to game developers. Listing is not guaranteed, and submissions do not come with promotional placements or SEO link exchanges.
+
+Attribution is completely optional and never required under the zlib license.
 
 ## Game name
 
@@ -30,4 +32,4 @@ Link to a screenshot, GIF or short clip showing the game in action.
 
 ## Optional credit note
 
-Optional: let us know if you included a voluntary "Powered by OpenVFX" credit in your README or credits screen (not required to be featured).
+Optional: let us know if you included a voluntary "Powered by OpenVFX" credit in your README or credits screen (completely optional and has no effect on editorial selection).

@@ -224,8 +224,8 @@ host.vfx.play('explosion.blast', { x: 320, y: 180, variant: 'huge', colors: ['#f
 
 ## Made something with OpenVFX?
 
-[Show us your game](https://github.com/open-era/OpenVFX/issues/new?template=showcase-game.md) and we'll add it to the
-[showcase](https://openvfx.ai/showcase/).
+[Submit your game](https://github.com/open-era/OpenVFX/issues/new?template=showcase-game.md) for editorial
+consideration in the [showcase](https://openvfx.ai/showcase/).
 
 ## Licence
 
