@@ -30,7 +30,7 @@
   },
   "scripts": {
     "vfx": "node tools/vfx.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "node --max-old-space-size=8192 ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

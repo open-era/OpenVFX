@@ -94,6 +94,7 @@ export interface MatchLike {
   readonly effect: string;
   readonly chain?: boolean;
   readonly timing?: string;
+  readonly duration?: number;
   readonly target?: boolean;
   readonly options?: Record<string, unknown>;
   readonly steps?: readonly MatchStepLike[];
@@ -828,8 +829,9 @@ export function buildMatchCode(
   const effectiveTiming = continuousRec?.timing ?? match.timing;
   const isContinuous = Boolean(effectiveTiming && CONTINUOUS_TIMINGS.has(effectiveTiming));
   const useBriefHold = isContinuous && setLines.length === 0 && isBriefQuery(query);
+  const holdRec = continuousRec ?? (typeof match.duration === 'number' && match.duration > 0 ? { id: match.effect, duration: match.duration } : undefined);
   if (useBriefHold) {
-    place.push(`hold: ${briefHoldSeconds(continuousRec)}`);
+    place.push(`hold: ${briefHoldSeconds(holdRec)}`);
   }
   const needsHandle = !useBriefHold && (isContinuous || setLines.length > 0);
   const call = `fx.${match.chain ? 'sequence' : 'compose'}([${stepParts.join(', ')}], { ${place.join(', ')} });`;

@@ -2517,8 +2517,51 @@ function assignWordRoles(rawWords, lookup, effects, kinds = [], themes = [], ele
   const isUnk = (t) => Boolean(t && !t.isPart && t.df.title <= 1 && t.df.all <= 7 && !t.inKind && !t.elId && !Object.hasOwn(SYNONYMS, t.w) && !Object.hasOwn(SYNONYMS, t.st));
   return { rawAll, tokens, splitIdx, headTok, declaredEvents, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown: isUnk(headTok), oovCount: nonScene.filter((t) => t.isOov).length };
 }
+function makeElemWordMap(elements) {
+  const elemSet = new Set(elements);
+  const elemWordMap = /* @__PURE__ */ new Map();
+  for (const el of elements) {
+    elemWordMap.set(el, el);
+    elemWordMap.set(stem(el), el);
+  }
+  for (const [al, el] of Object.entries(ELEMENT_ALIASES)) if (elemSet.has(el)) {
+    elemWordMap.set(al, el);
+    elemWordMap.set(stem(al), el);
+  }
+  return { elemSet, elemWordMap };
+}
+function wordsElementsOf(ws, elemWordMap) {
+  const out = /* @__PURE__ */ new Set();
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i];
+    if (w === "fire" && (GUNFIRE_BEFORE.has(ws[i - 1] ?? "") || ws[i + 1] === "rate")) continue;
+    const el = elemWordMap.get(w) ?? elemWordMap.get(stem(w)) ?? forms(w).map((f) => elemWordMap.get(f)).find(Boolean);
+    if (el) out.add(el);
+  }
+  return out;
+}
+function effectElementsOf(e, elemSet, elemWordMap) {
+  const dot = e.id.indexOf(".");
+  const cat = dot >= 0 ? e.id.slice(0, dot) : e.id;
+  const slug = dot >= 0 ? e.id.slice(dot + 1) : e.id;
+  const out = wordsElementsOf([...words(e.title), ...words(slug.replace(/-/g, " "))], elemWordMap);
+  if (elemSet.has(cat)) out.add(cat);
+  return out;
+}
+function isDirectElementConflict(e, reqElems, elemSet, elemWordMap, coveredStem) {
+  if (!reqElems.size) return false;
+  const effElems = effectElementsOf(e, elemSet, elemWordMap);
+  if (!effElems.size) return false;
+  let hasUnasked = false;
+  let hasReq = false;
+  for (const el of effElems) {
+    if (reqElems.has(el)) hasReq = true;
+    else if (!coveredStem?.(stem(el))) hasUnasked = true;
+  }
+  return hasUnasked && !hasReq;
+}
 function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTargets, calibration, capture) {
-  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit = false, occMaps = [], occEventOrdHits, occCoveredStem, hasModSplit = false, extraMaps = [], extraWords = [], extraCoveredStem, forbiddenClash } = scan;
+  const { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit = false, occWords, occMaps = [], occEventOrdHits, occCoveredStem, hasModSplit = false, extraMaps = [], extraWords = [], extraCoveredStem, forbiddenClash } = scan;
   const { rawAll, tokens, splitIdx, headTok, catTriggers, elemSet, elemWordMap, dfInfo, distSim, headUnknown, oovCount } = analysis;
   const nonScene = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene"), knownNonScene = nonScene.filter((t) => !t.isOov);
   const topSpecToks = [...knownNonScene].sort((a, b) => b.df.idfAll - a.df.idfAll).slice(0, Math.min(2, knownNonScene.length));
@@ -2528,6 +2571,9 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
   const unkRatio = nonScene.length ? oovCount / nonScene.length : 0, reqElems = new Set(tokens.filter((t) => t.elId).map((t) => t.elId));
   if (hasModSplit && reqElems.size === 0) {
     for (const ew of extraWords) if (ew.elId) reqElems.add(ew.elId);
+  }
+  if (hasOccSplit && reqElems.size === 0 && occWords?.length) {
+    for (const el of wordsElementsOf(occWords, elemWordMap)) reqElems.add(el);
   }
   const headIdx = headTok ? tokens.indexOf(headTok) : -1;
   const isShortQuery = hasOccSplit ? nonScene.length <= 3 : !hasModSplit && nonScene.length <= 3 && !tokens.some((t) => t.role === "scene");
@@ -2589,12 +2635,15 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
     const specialRequestedShort = exactCoreCompound || slugStems.length > 0 && unreqSlugCnt === 0 && catUnreqElem === 0 && titleCovFrac >= 0.65 || effSlugCovCnt >= 2 && slugCovFrac >= 0.65 && catUnreqElem === 0;
     const specialUncovered = scope === "special" && fe < 100 && (isShortQuery ? !specialRequestedShort : !(slugCovFrac >= 0.75 && titleCovFrac >= 0.75) && !(slugCovFrac >= 1 && titleCovFrac >= 0.65));
     const unaskedSpecial = specialUncovered ? isShortQuery ? 1 : 0.25 : 0;
-    const catElemConflict = elemSet.has(cat) && !reqElems.has(cat);
-    const directElemConflict = fe < 100 && catElemConflict && reqElems.size > 0 && !coveredStem(stem(cat));
+    const effElems = effectElementsOf(e, elemSet, elemWordMap);
+    const unaskedElems = [...effElems].filter((el) => !reqElems.has(el) && !coveredStem(stem(el)));
+    const hasReqElemInCand = [...reqElems].some((el) => effElems.has(el));
+    const anyElemConflict = unaskedElems.length > 0;
+    const directElemConflict = fe < 100 && reqElems.size > 0 && anyElemConflict && !hasReqElemInCand;
     const exactTrusted = fe >= 100 || styleClash === 0 && !directElemConflict && (scope === "plain" && (fe >= 20 || exLink >= 0.6) || !unaskedScene && !unaskedSpecial && (fe >= 22 || exLink >= 0.6));
     const tokVal = (ti, t) => {
       let v = tokMaps[ti].get(s.ord) ?? 0;
-      if (v < 8 && t.elId && !catElemConflict && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
+      if (v < 8 && t.elId && !anyElemConflict && (e.elemental || e.variants.some((vn) => vn.toLowerCase() === t.elId))) v = Math.max(v, 8);
       return exactTrusted ? Math.max(v, 10) : v;
     };
     let mainNum = 0, mainDen = 0, meanNum = 0, meanDen = 0, meanKnownDen = 0, titleHitNum = 0, matchedKnownCnt = 0, minNonSceneCov = 1;
@@ -2724,13 +2773,7 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
     }
     let elemMis = 0, catMis = 0;
     if (!exactTrusted) {
-      const effElems = /* @__PURE__ */ new Set();
-      if (elemSet.has(cat)) effElems.add(cat);
-      for (const w of [...titleWords, ...slugWords]) {
-        const el = elemWordMap.get(w) ?? elemWordMap.get(stem(w));
-        if (el) effElems.add(el);
-      }
-      for (const el of effElems) if (!reqElems.has(el) && !coveredStem(stem(el))) elemMis += reqElems.size > 0 ? 1 : 0.45;
+      for (const _el of unaskedElems) elemMis += reqElems.size > 0 ? 1 : 0.45;
       if ((cat === "debuff" || cat === "status" || cat === "transition" || cat === "footstep") && !queryTriggeredCat(cat)) catMis += 1;
       if ((cat === "screen" || cat === "ui" || cat === "text") && !queryTriggeredCat(cat) && titleCovFrac < 0.5) catMis += 0.6;
     }
@@ -2771,7 +2814,7 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
       unaskedScene
     };
     const compoundBoost = exactCoreCompound && !catUnreqElem && nonScene.length >= 2 ? 0.45 : 0;
-    const elemConflictBias = directElemConflict ? -0.85 : 0;
+    const elemConflictBias = directElemConflict ? -2.2 : 0;
     let occAdj = 0;
     if (hasOccSplit && fe < 100) {
       if (visMissed) {
@@ -2798,7 +2841,7 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
     const scopeBias = fe >= 100 ? 20 : (isShortQuery ? domainMismatchScene ? -2.4 : shortPropScene ? -2 : propSceneStrongOverlap ? -0.7 : unaskedSpecial > 0 ? -0.6 : compoundBoost : domainMismatchScene ? -1 : 0) + elemConflictBias + occAdj + extraAdj + clashBias;
     let rankScore = scopeBias;
     for (const [k, w] of Object.entries(rw)) rankScore += w * (f[k] ?? 0);
-    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, styleClash, visMissed: visMissed || false, weakVisOnlyMatch, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
+    scoredItems.push({ s, e, cat, slugCovCnt, scope, scopeBias, unaskedSpecial, unreqSpecialWords, styleClash, directElemConflict, visMissed: visMissed || false, weakVisOnlyMatch, f, rankScore, rawMainCov: mainCov, rarestCovAll, meaningCov, semTitleCov, unreqMass: f.unreqMass, headCov, headTitleHit, headNonVfxNoTitle, headTitleMissed, headNoTitle, headTitleShare, headLowDfMiss, shortMinTokCov, candHeadUnk, missed: missedWords });
   }
   scoredItems.sort((a, b) => b.rankScore - a.rankScore || b.e.q - a.e.q || a.s.ord - b.s.ord);
   const s0 = scoredItems[0]?.rankScore ?? 0, s1 = scoredItems[1]?.rankScore ?? s0 - 1, sMed = scoredItems[Math.min(4, scoredItems.length - 1)]?.rankScore ?? s0 - 1;
@@ -2877,8 +2920,8 @@ function corpusRankAndCalibrate(scan, shortlist, rows, allOut, effects, linkTarg
   }
   for (const row of prelim) {
     const { item, isExactId, probFeat, fitFeat, pCal, pFit, mainCovered, passesClosest } = row;
-    const { s, e, scopeBias, styleClash, visMissed, weakVisOnlyMatch, f, rankScore, missed } = item;
-    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean(row.demoted) || styleClash > 0 || visMissed || weakVisOnlyMatch);
+    const { s, e, scopeBias, styleClash, directElemConflict, visMissed, weakVisOnlyMatch, f, rankScore, missed } = item;
+    const sceneCapped = !isExactId && ((f.unaskedScene ?? 0) > 0 || Boolean(row.demoted) || styleClash > 0 || directElemConflict || visMissed || weakVisOnlyMatch);
     const effMainCovered = mainCovered && !visMissed;
     const outcome = effMainCovered && !sceneCapped && pCal >= calibration.matchP && passesClosest ? "match" : effMainCovered && passesClosest ? "closest" : "nothing_fits";
     s.sentenceP = pCal;
@@ -2959,11 +3002,17 @@ function smallFixtureRefine(p, hits, subjects, shortlist, rows, prior, priors, l
       s.order *= sc;
     }
   }
+  const { elemSet: sfElemSet, elemWordMap: sfElemWordMap } = makeElemWordMap(elements);
+  const sfReqElems = new Set(elTokens.map((x) => x.elId));
   shortlist.forEach((s, i) => {
     const e = rows[i];
     if (!e || s.preserved) return;
     const q = prior.get(s.ord) ?? e.q, qMod = 0.75 + 0.25 * q;
-    if (!s.exact && subjects >= 2 && elTokens.length) {
+    const sfEffElems = effectElementsOf(e, sfElemSet, sfElemWordMap);
+    const sfUnasked = [...sfEffElems].filter((el) => !sfReqElems.has(el) && !covered(stem(el)));
+    const sfHasReq = [...sfReqElems].some((el) => sfEffElems.has(el));
+    const sfDirectConflict = !s.exact && sfReqElems.size > 0 && sfUnasked.length > 0 && !sfHasReq;
+    if (!s.exact && subjects >= 2 && elTokens.length && sfUnasked.length === 0) {
       const missEl = elTokens.filter(({ i: idx, elId }) => !hits[idx]?.has(s.ord) && (e.elemental || e.variants.some((v) => v.toLowerCase() === elId)));
       if (missEl.length && reqTokens.some(({ i: idx }) => !elTokens.some((et) => et.i === idx) && (hits[idx]?.get(s.ord) ?? 0) >= 8)) {
         s.score += missEl.length * 8;
@@ -3033,6 +3082,12 @@ function smallFixtureRefine(p, hits, subjects, shortlist, rows, prior, priors, l
         }
         if (extraSum > 0) s.order *= 1 + 0.35 * (extraSum / extraIdxs.length);
       }
+    }
+    if (sfDirectConflict) {
+      s.exact = false;
+      s.sentenceP = (s.sentenceP ?? priors.own * fit ** 2) * 0.25;
+      s.pq = s.sentenceP * q;
+      s.order *= 0.25;
     }
     if (e.id !== p.phrase && forbiddenClash?.size) {
       const clash = effectStyleClash({ id: e.id, title: e.title }, void 0, "", forbiddenClash);
@@ -3429,7 +3484,7 @@ function scoring(p, lookup, effects, priors, kinds = [], themes = [], elements =
       }
       for (const ord of both ?? []) eventOrdHits.add(ord);
     }
-    const scan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit, occMaps, occEventOrdHits, occCoveredStem, hasModSplit, extraMaps, extraWords, extraCoveredStem, forbiddenClash };
+    const scan = { analysis, tokMaps, fullEx, subEx, singleEx, eventOrdHits, coveredStem, hasOccSplit, ...hasOccSplit ? { occWords: p.roles.occasion } : {}, occMaps, occEventOrdHits, occCoveredStem, hasModSplit, extraMaps, extraWords, extraCoveredStem, forbiddenClash };
     const keysFor = (rows, lts) => {
       const keys = /* @__PURE__ */ new Set();
       for (const e of [...rows, ...lts.map((x) => x.target).filter(Boolean)]) {
@@ -3629,12 +3684,13 @@ function withFirstElement(matches) {
   }
   return matches;
 }
-function matchOf(s, p, priors, effects, link, themes, elements, hits) {
+function matchOf(s, p, priors, effects, link, themes, elements, hits, styleAll) {
   const request = p;
   if (s.reading) ({ plan: p, hits } = s.reading);
+  const styleWords = styleAll ?? p.all;
   const steps = effects.map((e, i) => {
     const variant = !link && e.aliasVariants && Object.hasOwn(e.aliasVariants, p.phrase) ? e.aliasVariants[p.phrase] : void 0;
-    return { effect: e.id, options: variant ? { variant } : { ...link?.o[i] ?? {}, ...styleFromWords(p.all, e, themes, elements) } };
+    return { effect: e.id, options: variant ? { variant } : { ...link?.o[i] ?? {}, ...styleFromWords(styleWords, e, themes, elements) } };
   });
   const first = effects[0];
   const q = effects.reduce((x, e) => x * e.q, 1);
@@ -4024,6 +4080,102 @@ function sortNearByP(out, o, effects = 0) {
   }
   return out.length > limit ? out.slice(0, limit) : out;
 }
+function buildRelaxationPlan(query, standard, lookup, effects, kinds, themes, elements) {
+  if (effects < 50 || standard.ns || HAS_CJK.test(query) || /^[a-z0-9-]+\.[a-z0-9-]+$/i.test(query.trim())) return null;
+  const origWords = standard.all;
+  if (origWords.length < 2) return null;
+  const analysis = assignWordRoles(origWords, lookup, effects, kinds, themes, elements);
+  const { tokens, headTok, headUnknown, elemSet, elemWordMap } = analysis;
+  if (!headTok || tokens.length < 2) return null;
+  const isVfxHead = !headTok.isOov && !headUnknown && (Boolean(headTok.elId) || isStrongVisWord(headTok.w) || isContextVisWord(headTok.w) || Object.hasOwn(SYNONYMS, headTok.w) || Object.hasOwn(SYNONYMS, headTok.st));
+  if (!isVfxHead) return null;
+  const nonStyleToks = tokens.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene");
+  const isVfxDomainTok = (t) => !t.isOov && (Boolean(t.elId) || isStrongVisWord(t.w) || isContextVisWord(t.w) || isVisModWord(t.w) || Object.hasOwn(SYNONYMS, t.w) || Object.hasOwn(SYNONYMS, t.st) || t.df.title >= 2);
+  if (nonStyleToks.length >= 3 && nonStyleToks.filter(isVfxDomainTok).length < 2) return null;
+  const droppable = tokens.filter((t) => t !== headTok);
+  if (!droppable.length) return null;
+  const dropKey = (t) => {
+    const isZeroTitleNonVfx = t.isOov || t.df.title === 0 && !t.inKind && !t.elId && !isStrongVisWord(t.w) && !isContextVisWord(t.w);
+    const tier = t.role === "size_speed" ? 0 : t.role === "scene" ? 1 : t.colTheme ? 2 : isZeroTitleNonVfx ? 3 : t.role === "element_color" ? 4 : t.role === "action" ? 5 : 6;
+    const isVfxLex = t.inKind || isStrongVisWord(t.w) || isContextVisWord(t.w) ? 1 : 0;
+    return [tier, isVfxLex, t.df.idfAll, t.i];
+  };
+  droppable.sort((a, b) => {
+    const ka = dropKey(a), kb = dropKey(b);
+    return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2] || ka[3] - kb[3];
+  });
+  const minKeepNonStyle = nonStyleToks.length >= 3 ? 2 : 1;
+  const steps = [];
+  const seen = /* @__PURE__ */ new Set([standard.phrase]);
+  const makeStep = (dropList) => {
+    const dropSet = new Set(dropList.map((t) => t.st));
+    const keptNonStyle = nonStyleToks.filter((t) => !dropSet.has(t.st));
+    if (keptNonStyle.length < minKeepNonStyle) return null;
+    if (nonStyleToks.length === 2 && keptNonStyle.length === 1) {
+      const droppedNonStyle = dropList.filter((t) => !t.isManner && !t.colTheme && t.role !== "scene");
+      if (droppedNonStyle.some((t) => t.role === "main")) return null;
+    }
+    const keptWords = origWords.filter((w) => !dropSet.has(stem(w)));
+    if (!keptWords.length) return null;
+    const phrase = keptWords.join(" ");
+    if (seen.has(phrase)) return null;
+    seen.add(phrase);
+    const subPlan = plan(phrase, themes);
+    if (!subPlan.tokens.length) return null;
+    return { phrase, plan: subPlan, dropped: dropList.map((t) => t.w) };
+  };
+  const acc = [];
+  let nonStyleDrops = 0;
+  for (const tok of droppable) {
+    const isStyleTok = tok.isManner || tok.colTheme || tok.role === "scene";
+    if (!isStyleTok && nonStyleDrops >= 3) break;
+    acc.push(tok);
+    if (!isStyleTok) nonStyleDrops += 1;
+    const step = makeStep(acc);
+    if (step) steps.push(step);
+  }
+  if (droppable.length >= 2 && steps.length < 4) {
+    const alt = makeStep([droppable[1]]);
+    if (alt) steps.splice(Math.min(1, steps.length), 0, alt);
+  }
+  if (!steps.length) return null;
+  const reqElems = wordsElementsOf(origWords, elemWordMap);
+  return { steps, reqElems, elemSet, elemWordMap, origWords };
+}
+function finalizeRelaxedMatches(relaxed, step, ctx, query, themes, elements, cal, look, limit = 10) {
+  const minRelaxP = Math.max(cal.closestP, MIN_NEAR_P, 0.45);
+  const forbidden = look ? forbiddenClashMarkers(look, query) : void 0;
+  const themeSet = new Set(themes);
+  const droppedContent = step.dropped.filter(
+    (w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !manner(w) && !Object.hasOwn(COLOR_WORDS, w) && !themeSet.has(own(THEME_ALIASES, w) ?? w)
+  );
+  const valid = [];
+  for (const m of relaxed) {
+    if (m.level === "kind" || m.outcome === "nothing_fits") continue;
+    const cand = { id: m.effect, title: m.effectTitle ?? m.title };
+    if (isDirectElementConflict(cand, ctx.reqElems, ctx.elemSet, ctx.elemWordMap)) continue;
+    if (forbidden?.size && effectStyleClash(cand, void 0, "", forbidden) > 0) continue;
+    const damp = Math.max(0.72, 1 - 0.06 * Math.max(1, droppedContent.length));
+    const cappedP = Math.round(Math.min(cal.matchP - 0.02, Math.max(cal.closestP, m.p * damp)) * 1e4) / 1e4;
+    const missedSet = /* @__PURE__ */ new Set([...m.missed ?? [], ...droppedContent]);
+    const origIdx = (w) => {
+      const idx = ctx.origWords.indexOf(w);
+      return idx < 0 ? 999 : idx;
+    };
+    const missed = [...missedSet].sort((a, b) => origIdx(a) - origIdx(b));
+    valid.push({
+      ...m,
+      p: cappedP,
+      mainCovered: true,
+      outcome: "closest",
+      ...missed.length ? { missed } : {}
+    });
+  }
+  if (!valid.length) return null;
+  const rawTop = relaxed.find((m) => m.effect === valid[0].effect && m.id === valid[0].id);
+  if (!rawTop || rawTop.p < minRelaxP) return null;
+  return valid.slice(0, Math.ceil(limit));
+}
 function rankSingle(rows, query, o, standard, orders) {
   const { index, lookup, hintsFor } = memoryIndex(rows, o.input ?? NO_INPUT);
   const use = o.prefix === false ? { get: lookup.get, clues: lookup.clues } : lookup;
@@ -4039,12 +4191,12 @@ function rankSingle(rows, query, o, standard, orders) {
       return { s, link, target: index.effects[link.e[0]] };
     })
   );
-  const results = (p, ranking) => {
+  const results = (p, ranking, styleAll) => {
     applyTitles(ranking.titles);
     const { out, full, add } = answers(standard.all, o, index.fit, orders);
     const matchAt = (s) => {
       const link = s.ord >= n ? index.links[s.ord - n] : void 0;
-      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord]), link, themes, elements, ranking.hits);
+      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord]), link, themes, elements, ranking.hits, styleAll);
     };
     const replay = replayPlans(p, ranking, standard, themes, elements);
     if (replay && p.ns && p.translated) {
@@ -4076,41 +4228,55 @@ function rankSingle(rows, query, o, standard, orders) {
     }
     return sortNearByP(out, o, n);
   };
-  const finish = (hits) => {
-    const p = standardReading(standard, hits, o);
-    return p ? includeStandard(hits, results(p, scorePlan(p, use)), p, o) : hits;
+  const finish = (hits2) => {
+    const p = standardReading(standard, hits2, o);
+    return p ? includeStandard(hits2, results(p, scorePlan(p, use)), p, o) : hits2;
   };
-  const choices = [], glosses = /* @__PURE__ */ new Map();
-  if (check?.covered && !check.styles.size) {
-    const out = results(standard, scorePlan(standard, use)), hit = candidate("en", out, false);
-    if (hit.best >= WEAK_P) return out;
-    choices.push(hit);
+  const primary = () => {
+    const choices = [], glosses = /* @__PURE__ */ new Map();
+    if (check?.covered && !check.styles.size) {
+      const out = results(standard, scorePlan(standard, use)), hit = candidate("en", out, false);
+      if (hit.best >= WEAK_P) return out;
+      choices.push(hit);
+    }
+    if (routes && check) {
+      check.exact = use.clues?.(exactKey(standard)) ?? [];
+      if (check.covered && !check.exact.length && !check.styles.size) return choices[0].out;
+    }
+    const decision = check ? identify(hintsFor(check.han), check) : void 0;
+    if (routes && decision?.codes.includes("en") && !choices.length) choices.push(candidate("en", results(standard, scorePlan(standard, use)), false));
+    for (const raw of searchPlans(query, standard, lang, decision)) {
+      if (!raw.ns && choices[0]?.code === "en") continue;
+      const code = raw.ns?.slice(0, -1);
+      if (routes && code && LATIN_LANGS.includes(code) && choices[0]?.code === "en" && !decision?.style && !couldBeat(raw, routes, index.priors.own, choices[0].best)) continue;
+      const dict = code && index.dictionaries?.[code], map = code && dict ? vocabulary(dict, code) : void 0;
+      const gloss = map && glossPlan(raw, map, themes, use);
+      if (gloss && code) glosses.set(code, gloss);
+      const p = gloss && (!decision || decision.codes.length === 1) ? gloss : map ? translate(raw, map, themes) : raw;
+      const ranking = p.tokens.length ? scorePlan(p, p.gloss ? { get: use.get } : use) : { top: [], hits: [] };
+      if (!ranking.top.length && p.ns && !p.gloss) continue;
+      const out = results(p, ranking);
+      if (!decision) return finish(out);
+      choices.push(candidate(code ?? "en", out, !p.gloss && !!use.get(exactKey(p))));
+    }
+    if (decision && choices.length) {
+      const chosen = choose(decision, choices), gloss = decision.codes.length > 1 && glosses.get(chosen[0]?.lang ?? "");
+      return finish(gloss ? results(gloss, scorePlan(gloss, { get: use.get })) : chosen);
+    }
+    return results(standard, scorePlan(standard, use));
+  };
+  const hits = primary();
+  if ((!hits.length || hits[0].outcome === "nothing_fits") && (!lang || /^en(?:-|$)/i.test(lang)) && !hits[0]?.lang) {
+    const planCtx = buildRelaxationPlan(query, standard, use, n, index.kinds, themes, elements);
+    if (planCtx) {
+      for (const step of planCtx.steps) {
+        const subHits = results(step.plan, scorePlan(step.plan, use), standard.all);
+        const relaxed = finalizeRelaxedMatches(subHits, step, planCtx, query, themes, elements, FIND_CALIBRATION, o.look, o.limit ?? 10);
+        if (relaxed) return relaxed;
+      }
+    }
   }
-  if (routes && check) {
-    check.exact = use.clues?.(exactKey(standard)) ?? [];
-    if (check.covered && !check.exact.length && !check.styles.size) return choices[0].out;
-  }
-  const decision = check ? identify(hintsFor(check.han), check) : void 0;
-  if (routes && decision?.codes.includes("en") && !choices.length) choices.push(candidate("en", results(standard, scorePlan(standard, use)), false));
-  for (const raw of searchPlans(query, standard, lang, decision)) {
-    if (!raw.ns && choices[0]?.code === "en") continue;
-    const code = raw.ns?.slice(0, -1);
-    if (routes && code && LATIN_LANGS.includes(code) && choices[0]?.code === "en" && !decision?.style && !couldBeat(raw, routes, index.priors.own, choices[0].best)) continue;
-    const dict = code && index.dictionaries?.[code], map = code && dict ? vocabulary(dict, code) : void 0;
-    const gloss = map && glossPlan(raw, map, themes, use);
-    if (gloss && code) glosses.set(code, gloss);
-    const p = gloss && (!decision || decision.codes.length === 1) ? gloss : map ? translate(raw, map, themes) : raw;
-    const ranking = p.tokens.length ? scorePlan(p, p.gloss ? { get: use.get } : use) : { top: [], hits: [] };
-    if (!ranking.top.length && p.ns && !p.gloss) continue;
-    const out = results(p, ranking);
-    if (!decision) return finish(out);
-    choices.push(candidate(code ?? "en", out, !p.gloss && !!use.get(exactKey(p))));
-  }
-  if (decision && choices.length) {
-    const chosen = choose(decision, choices), gloss = decision.codes.length > 1 && glosses.get(chosen[0]?.lang ?? "");
-    return finish(gloss ? results(gloss, scorePlan(gloss, { get: use.get })) : chosen);
-  }
-  return results(standard, scorePlan(standard, use));
+  return hits;
 }
 const INLINE_HASHES = 512;
 const TABLE = 256;
@@ -4418,9 +4584,9 @@ async function indexedSingle(query, store, o, standard, orders) {
   const lang = o.lang ?? scriptLanguage(query), choices = [], fit = o.profile ? await readFit(store) : void 0;
   const scorePlan = (p, lk) => scoring(p, lk, m.effects, m.priors, kindEntries, m.themes, m.elements, cal, void 0, o.look);
   let decision;
-  const results = async (p, ranking) => {
+  const results = async (p, ranking, styleAll) => {
     await applyTitles(ranking.titles);
-    const { hits } = ranking, replay = replayPlans(p, ranking, standard, m.themes, m.elements);
+    const { hits: hits2 } = ranking, replay = replayPlans(p, ranking, standard, m.themes, m.elements);
     if (replay) {
       const code = p.ns?.slice(0, -1);
       for (const row of replay.plans) {
@@ -4438,9 +4604,9 @@ async function indexedSingle(query, store, o, standard, orders) {
     if (replayed?.titles.length) await Promise.all(replayed.titles.map(applyTitles));
     const groups = replayed?.groups(), top = groups?.[0] ?? ranking.top;
     const matchAt = async (s) => {
-      if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], void 0, m.themes, m.elements, hits);
+      if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], void 0, m.themes, m.elements, hits2, styleAll);
       const link = await linkAt(s.ord);
-      return matchOf(s, p, m.priors, await Promise.all(link.e.map(effectAt)), link, m.themes, m.elements, hits);
+      return matchOf(s, p, m.priors, await Promise.all(link.e.map(effectAt)), link, m.themes, m.elements, hits2, styleAll);
     };
     const collect = Math.ceil(o.limit ?? 10), { out, add, full } = answers(standard.all, o, fit, orders, collect);
     const compose = async (first, score2) => {
@@ -4467,56 +4633,72 @@ async function indexedSingle(query, store, o, standard, orders) {
     }
     return sortNearByP(out, o, m.effects);
   };
-  if (lang === void 0 && m.hints && /^[0-9a-f]{8}$/.test(m.hints)) {
-    if (standard.tokens.length) await fetchKeys(keysOf(standard));
-    const check = languageCheck(query, standard, lookup, m.themes, m.elements);
-    if (check?.covered && !check.styles.size) {
-      const out = await results(standard, scorePlan(standard, lookup)), hit = candidate("en", out, false);
-      if (hit.best >= WEAK_P) return out;
-      choices.push(hit);
+  const primary = async () => {
+    if (lang === void 0 && m.hints && /^[0-9a-f]{8}$/.test(m.hints)) {
+      if (standard.tokens.length) await fetchKeys(keysOf(standard));
+      const check = languageCheck(query, standard, lookup, m.themes, m.elements);
+      if (check?.covered && !check.styles.size) {
+        const out = await results(standard, scorePlan(standard, lookup)), hit = candidate("en", out, false);
+        if (hit.best >= WEAK_P) return out;
+        choices.push(hit);
+      }
+      if (check) decision = identify(await store.get(`dict/id.${m.hints}.json`), check);
     }
-    if (check) decision = identify(await store.get(`dict/id.${m.hints}.json`), check);
-  }
-  const finish = async (hits) => {
-    const p = standardReading(standard, hits, o);
-    if (!p) return hits;
-    await fetchKeys(keysOf(p));
-    return includeStandard(hits, await results(p, scorePlan(p, lookup)), p, o);
-  };
-  const glosses = /* @__PURE__ */ new Map();
-  const glossResults = async (p, local) => {
-    await fetchKeys(keysOf(p).filter((k) => k.startsWith("=")));
-    return finish(await results(p, scorePlan(p, { get: (k) => k.startsWith("=") ? lookup.get(k) : local.get(k) })));
-  };
-  for (let p of searchPlans(query, standard, lang, decision)) {
-    if (!p.ns && choices[0]?.code === "en") continue;
-    let use = lookup;
-    if (p.ns) {
-      const code = p.ns.slice(0, -1);
-      if (m.slices?.[code]) {
-        const local = await translatedPlan(store, p, m.slices);
-        p = local.p;
-        use = local.lookup;
-        if (local.gloss) {
-          if (!decision || decision.codes.length === 1) return glossResults(local.gloss, use);
-          glosses.set(code, { p: local.gloss, lookup: use });
+    const finish = async (hits2) => {
+      const p = standardReading(standard, hits2, o);
+      if (!p) return hits2;
+      await fetchKeys(keysOf(p));
+      return includeStandard(hits2, await results(p, scorePlan(p, lookup)), p, o);
+    };
+    const glosses = /* @__PURE__ */ new Map();
+    const glossResults = async (p, local) => {
+      await fetchKeys(keysOf(p).filter((k) => k.startsWith("=")));
+      return finish(await results(p, scorePlan(p, { get: (k) => k.startsWith("=") ? lookup.get(k) : local.get(k) })));
+    };
+    for (let p of searchPlans(query, standard, lang, decision)) {
+      if (!p.ns && choices[0]?.code === "en") continue;
+      let use = lookup;
+      if (p.ns) {
+        const code = p.ns.slice(0, -1);
+        if (m.slices?.[code]) {
+          const local = await translatedPlan(store, p, m.slices);
+          p = local.p;
+          use = local.lookup;
+          if (local.gloss) {
+            if (!decision || decision.codes.length === 1) return glossResults(local.gloss, use);
+            glosses.set(code, { p: local.gloss, lookup: use });
+          }
+        } else if (m.dict?.[code] && /^[0-9a-f]{8}$/.test(m.dict[code])) {
+          p = translate(p, vocabulary(await store.get(`dict/${code}.${m.dict[code]}.json`), code), m.themes);
         }
-      } else if (m.dict?.[code] && /^[0-9a-f]{8}$/.test(m.dict[code])) {
-        p = translate(p, vocabulary(await store.get(`dict/${code}.${m.dict[code]}.json`), code), m.themes);
+      }
+      if (p.tokens.length && use === lookup) await fetchKeys(keysOf(p));
+      const ranking = p.tokens.length ? scorePlan(p, use) : { top: [], hits: [] };
+      if (!ranking.top.length && p.ns && !p.gloss) continue;
+      const out = await results(p, ranking);
+      if (!decision) return finish(out);
+      choices.push(candidate(p.ns?.slice(0, -1) ?? "en", out, !p.gloss && !!use.get(exactKey(p))));
+    }
+    if (decision && choices.length) {
+      const chosen = choose(decision, choices), gloss = glosses.get(chosen[0]?.lang ?? "");
+      return gloss ? glossResults(gloss.p, gloss.lookup) : finish(chosen);
+    }
+    return results(standard, scorePlan(standard, lookup));
+  };
+  const hits = await primary();
+  if ((!hits.length || hits[0].outcome === "nothing_fits") && (!lang || /^en(?:-|$)/i.test(lang)) && !hits[0]?.lang) {
+    if (standard.tokens.length) await fetchKeys(keysOf(standard));
+    const planCtx = buildRelaxationPlan(query, standard, lookup, m.effects, kindEntries, m.themes, m.elements);
+    if (planCtx) {
+      for (const step of planCtx.steps) {
+        await fetchKeys(keysOf(step.plan));
+        const subHits = await results(step.plan, scorePlan(step.plan, lookup), standard.all);
+        const relaxed = finalizeRelaxedMatches(subHits, step, planCtx, query, m.themes, m.elements, cal, o.look, o.limit ?? 10);
+        if (relaxed) return relaxed;
       }
     }
-    if (p.tokens.length && use === lookup) await fetchKeys(keysOf(p));
-    const ranking = p.tokens.length ? scorePlan(p, use) : { top: [], hits: [] };
-    if (!ranking.top.length && p.ns && !p.gloss) continue;
-    const out = await results(p, ranking);
-    if (!decision) return finish(out);
-    choices.push(candidate(p.ns?.slice(0, -1) ?? "en", out, !p.gloss && !!use.get(exactKey(p))));
   }
-  if (decision && choices.length) {
-    const chosen = choose(decision, choices), gloss = glosses.get(chosen[0]?.lang ?? "");
-    return gloss ? glossResults(gloss.p, gloss.lookup) : finish(chosen);
-  }
-  return results(standard, scorePlan(standard, lookup));
+  return hits;
 }
 async function inspectIndexed(query, store) {
   const { m, lookup, fetchKeys, applyTitles, kindEntries, cal } = storeReader(store);
@@ -5705,7 +5887,7 @@ async function resolveNothingFitsFallback(query) {
   return {
     step: "none",
     reason: "no matching effect; draw directly",
-    code: `// ${clean} (none — no matching effect; draw directly)`,
+    code: `// ${clean} (none — no matching effect; draw directly; contribute after: https://openvfx.ai/prompts/build-an-effect.md)`,
     effectIds: [],
     needsBlocks: false
   };
@@ -6312,8 +6494,9 @@ function buildMatchCode(match, records, config = {}) {
   const effectiveTiming = continuousRec?.timing ?? match.timing;
   const isContinuous = Boolean(effectiveTiming && CONTINUOUS_TIMINGS.has(effectiveTiming));
   const useBriefHold = isContinuous && setLines.length === 0 && isBriefQuery(query);
+  const holdRec = continuousRec ?? (typeof match.duration === "number" && match.duration > 0 ? { id: match.effect, duration: match.duration } : void 0);
   if (useBriefHold) {
-    place.push(`hold: ${briefHoldSeconds(continuousRec)}`);
+    place.push(`hold: ${briefHoldSeconds(holdRec)}`);
   }
   const needsHandle = !useBriefHold && (isContinuous || setLines.length > 0);
   const call = `fx.${match.chain ? "sequence" : "compose"}([${stepParts.join(", ")}], { ${place.join(", ")} });`;
@@ -6483,7 +6666,7 @@ export function weakness(matches) {
 export function buildHint(_best, query = '', fallback = undefined) {
   const retry = query.trim().split(/\s+/).length > 6 ? 'Try asking again with the two or three words that name the effect, for example "lightning strike". ' : '';
   if (fallback?.code) return fallback.code;
-  return `${retry}Outcome nothing_fits: draw directly in your game, or optionally request it at ${BUILD_URL}.`;
+  return `${retry}Outcome nothing_fits: draw directly in your game; contribute after: https://openvfx.ai/prompts/build-an-effect.md`;
 }
 
 const safeScriptJson = (v) => JSON.stringify(v).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
@@ -7010,7 +7193,7 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
     if (!flags.code) continue;
     const match = oc.outcome === 'nothing_fits' ? null : matches[0];
     if (!match) {
-      plays.push(fb ? formatFallbackForBatch(query, fb) : `// ${safeComment(query)} (none — no matching effect; draw directly)`);
+      plays.push(fb ? formatFallbackForBatch(query, fb) : `// ${safeComment(query)} (none — no matching effect; draw directly; contribute after: https://openvfx.ai/prompts/build-an-effect.md)`);
       continue;
     }
     plays.push(`// ${safeScriptJson(query)}`);
@@ -7746,7 +7929,7 @@ export async function main(argv, out = console.log) {
       const fb = oc.outcome === 'nothing_fits' ? await resolveNothingFitsFallback(query) : undefined;
       const hint = oc.outcome === 'nothing_fits' ? buildHint(best, query, fb) : undefined;
       if (matches.length === 0) {
-        const emptyCode = !flags.code ? undefined : (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly)`);
+        const emptyCode = !flags.code ? undefined : (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly; contribute after: https://openvfx.ai/prompts/build-an-effect.md)`);
         emit({ query, outcome: 'nothing_fits', ...(fb ? { fallback: fb } : {}), matches, weak, build: BUILD_URL, ...(emptyCode ? { code: emptyCode } : {}) }, [hint, ...(emptyCode && emptyCode !== hint ? ['', emptyCode] : [])].join('\n'));
         return 0;
       }
@@ -7771,7 +7954,7 @@ export async function main(argv, out = console.log) {
       const threeCharNote = flags.char === undefined && /\bradius:\s*[\d.]/.test(threePlayCode) ? [DEFAULT_CHAR_HEADER_3D] : [];
       const code = !flags.code ? undefined
         : oc.outcome === 'nothing_fits'
-          ? (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly)`)
+          ? (fb?.code ?? `// ${safeComment(query)} (none — no matching effect; draw directly; contribute after: https://openvfx.ai/prompts/build-an-effect.md)`)
         : three
           ? threeSnippet(matches[0].steps, [...threeCharNote, threePlayCode, ...topExtras.map((line) => safeComment(line))], matches[0].profile, flags.js)
           : pageCode(matches[0], index, query, revision, oc.outcome === 'closest' ? undefined : hint, flags.lang, topExtras, topRecords, flags.char);

@@ -4,13 +4,25 @@
 [Sprite sheets](SPRITE-SHEETS.md)
 
 For a game author: how OpenVFX fits into a game. Each section names the host file, how effects are positioned, what
-the game calls every frame, and what does not work. Every host file starts with a set-up example; `registry/llms-full.txt`
-(published at https://openvfx.ai/registry/llms-full.txt) prints all of them.
+the game calls every frame, and what does not work. Every host file starts with a set-up example;
+[openvfx.ai/engines.md](https://openvfx.ai/engines.md) links each engine's quick guide.
 
 ## Before any host
 
 <!-- guide:one-step:start -->
-- **Fastest zero-install route (effects + assets):** search once via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` to get one offline-ready `/bundle.js?effects=...&engine=...` script and mount block; for CC0 sprites, animations and audio (OpenAssets — Search by keyword; never download a pack or category list.), call MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music` to get one `/api/assets/bundle?...&format=js` script and ready lines (`await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`; other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`). Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
+
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
+
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
+
+- **MCP server:** `https://openvfx.ai/mcp` (`find_effects`, `get_effect`, `find_assets`). Ready OpenAssets lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`, `Assets.model`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt · https://openvfx.ai/engines.md · https://openvfx.ai/assets/model.md
 <!-- guide:one-step:end -->
 - **Install** the effects, the host and one theme with the fetch tool (see the [README](../README.md)):
   `node tools/vfx.mjs add <ids> --to <game> --host <host> --theme <theme> --events`. Several hosts can be given,
@@ -150,7 +162,7 @@ any option on this page.
 
 `vary` plays a different take on an effect by number, and `combos` gives several effects one name: both are below.
 
-These are the examples `https://openvfx.ai/registry/llms-full.txt` prints, one or more for each group of options, then a take by number, a
+These are the canonical customisation examples, one or more for each group of options, then a take by number, a
 play restyled while it runs, the game's own pictures, an effect that follows something, a chain, a group and two
 combos, one inside the other and one bound to a game event. The tests type-check them,
 run them through `createVfx`, and check that every option in them changes what is drawn or heard:
@@ -409,8 +421,8 @@ that throws is reported through `on.warn`.
 ### Every option
 
 Each effect's named parts, parameters and variants (with what each variant sets) are listed by
-`node tools/vfx.mjs info <id>`, with worked examples that use them (a stack of two variants, a restyle while it
-plays, a take by number and a combo), and in `https://openvfx.ai/registry/llms-full.txt`. `handle.set` is for an effect's declared live inputs; `handle.style` for
+`node tools/vfx.mjs info <id>` and MCP `get_effect`, with worked examples that use them (a stack of two variants, a restyle while it
+plays, a take by number and a combo). `handle.set` is for an effect's declared live inputs; `handle.style` for
 everything on this page.
 
 A play in its own art style (`theme`, `pixel`, `edge`, `outline` or ink) is drawn in that style beside plays in the

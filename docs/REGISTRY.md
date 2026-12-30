@@ -13,11 +13,11 @@ Use `vfx.mjs` to install a subset; you do not need a copy of the whole registry.
 | `registry/phrases/<lang>.json` | Search phrases by effect id. The JavaScript mirror shares these files with its parent registry. |
 | `registry/runtime.json` | The shared runtime as named sets. |
 | `registry/coverage.json` | The six numbers the site shows: `effects`, `categories {covered, of}`, `events {bound, of}`, `themes`, `elements` and `hosts`. |
-| `registry/llms.txt` | The short page an agent reads first: get an effect by keywords (script tag, command line, plain Node, a bundler, each run by a test), what `p` and `q` mean, pinning, then the options, kinds, categories and hosts one line each. Under 250 lines. |
-| `registry/llms-full.txt` | Full reference, with host examples, player options, styling, parts and variants. |
+| `registry/llms.txt` | The short one-route guide an agent reads first (search once, load one script, paste ready lines, mount & loop). |
+| `registry/llms-full.txt` | Short pointer to the one route and reference docs (the former multi-megabyte dump is retired). |
 | `registry/k/v1/` | The split keyword index: see [The keyword index](#the-keyword-index). |
 
-Start with `registry/llms.txt` for a runnable chain and the category list. Do not load `registry/llms-full.txt` whole: fetch `registry/effects/<id>.json` for one effect or `registry/llms/<category>.txt` for a category (for example, `registry/llms/projectile.txt`). Estimate the cost from the category count and the guide's average tokens per entry. Each file starts with its size in bytes and approximate tokens, then a key and the same entries in the same order as the full reference.
+Start with `registry/llms.txt` (or https://openvfx.ai/llms.txt). Never download lists, indexes or catalogues to pick effects: search by keyword via MCP `find_effects` or `/api/search?format=code`, or look up one exact effect via MCP `get_effect` or `registry/effects/<id>.json`.
 
 Each compact effect entry contains `id`, `title`, `category`, `use`, `find {en, zh}`, `events`, `timing`, `duration`, `release`, `extent`, `center`, `elemental`, `needs` and `params`, with `default`, `min` and `max` for each parameter. Read `params.<name>.about` from the full effect record. It also has `layers` (kinds), `parts` (the names of its parts), `variants` (`name` and `about` of each), `sounds` (names), `feel`, `flash`, `warp`, `verified`, `files` (the paths it needs beyond the shared runtime) and `hash`.
 
@@ -104,13 +104,22 @@ The generator finds sets by scanning folders and follows real `import` and `expo
 The walk stops at a file that another set owns and records that set in `requires`. For example, `host:phaser` requires `host:overlay`, and `host:canvas` requires `core` and `render:gl2`. Bare imports such as `three` are listed in `packages`. The game must provide those packages. Every set entry has `about`, `requires`, `packages`, `bytes` and `files`.
 
 <!-- guide:one-step:start -->
-## Search API and MCP server
+## Search API and MCP server (recommended route)
 
-Without installing anything, use the one-step route for both effects and CC0 assets:
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
 
-- **Effects (OpenVFX):** `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` (repeat `q` up to 50 times; set `engine` to `canvas2d, webgl, three, phaser, pixi`). Returns one `/bundle.js?effects=...&engine=...` script tag (offline-ready when inlined), one mount block, and ready `fx.play(...)` lines (`format=json` for structured results, `format=html` for a single-query page).
-- **CC0 art, animations, sounds and music (OpenAssets):** Search by keyword; never download a pack or category list. `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music` returns one `/api/assets/bundle?...&format=js` script tag (offline-ready when inlined via `curl -fsSL --retry 3 --retry-all-errors`) and ready lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`.
-- **MCP server (`https://openvfx.ai/mcp`, Streamable HTTP, no sign-in):** exposes `find_effects` (many effect descriptions in one call), `get_effect` (one effect's parameters, variants and parts), and `find_assets` (CC0 sprites, animations, sounds, music and 3D models as `format=js` + ready lines). The [Claude Code plugin](../plugins/README.md#claude-code) connects automatically; see the [install guide](../plugins/README.md) for other clients. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
+
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
+
+- **MCP server (`https://openvfx.ai/mcp`, Streamable HTTP, no sign-in):** exposes `find_effects`, `get_effect`, and `find_assets`. Ready asset lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`, `Assets.model`.
+- **Guides:** https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt · https://openvfx.ai/engines.md · https://openvfx.ai/assets/model.md · [MCP client setup](../plugins/README.md)
 <!-- guide:one-step:end -->
 
 ## The fetch tool

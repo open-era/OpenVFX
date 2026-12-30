@@ -3,15 +3,27 @@
 <!-- guide:one-step:start -->
 ## Fastest offline route (single-file HTML, zero network requests)
 
-1. **Effects:** search once via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal`, then download the returned `/bundle.js` file and inline it inside `<script>...</script>`:
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
+
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
+
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
+
+1. **Effects:** search once via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?format=code&engine=canvas2d&q=explosion&q=portal&look=dark+painterly+teal`, then save the returned `/bundle.js` script and paste it inside `<script>...</script>`:
    ```sh
    curl -fsSL --retry 3 --retry-all-errors "https://openvfx.ai/bundle.js?effects=explosion.blast,pickup.coin&engine=canvas2d" -o vfx.js
    ```
-2. **CC0 art, animations and audio (OpenAssets):** Search by keyword; never download a pack or category list. Search once via MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music`, then download the returned `/api/assets/bundle?...&format=js` script and inline it inside `<script>...</script>`:
+2. **CC0 art, plain GLB 2.0 3D models and audio (OpenAssets):** search once via MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music`, then save the returned `/api/assets/bundle?...&format=js` script and paste it inside `<script>...</script>`:
    ```sh
    curl -fsSL --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/bundle?ids=knight:pack/a,bow:pack/b&format=js" -o assets.js
    ```
-   Use its ready lines offline from `file://`: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`. Guides: https://openvfx.ai/llms.txt, https://openvfx.ai/assets/llms.txt
+   Use its ready lines offline from `file://`: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`, `Assets.model`. Guides: https://openvfx.ai/llms.txt, https://openvfx.ai/assets/llms.txt, https://openvfx.ai/assets/model.md
 <!-- guide:one-step:end -->
 
 ## Prebuilt registry mirror (alternative)

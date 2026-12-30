@@ -5,6 +5,29 @@
 The effect files are the same in every game. What changes is the host file that connects the player to the engine.
 Choose a host by where you want the effect to appear. See [Integrations](INTEGRATIONS.md) for the full setup.
 
+<!-- guide:one-step:start -->
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
+
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
+
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
+
+### One-script set-up summary
+
+- **Canvas 2D:** `const host = OpenVFX.mountCanvas2D(ctx, { theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS, profile: { maxCover: 0.35 } }); const fx = host.vfx;` — `host.update(dt); host.render();`
+- **Other 2D:** `OpenVFX.mountGameOverlay(gameCanvas, { theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS })`, `OpenVFX.mountCanvas(canvas, ...)`, `OpenVFX.mountPhaser(scene.game, { camera: () => scene.cameras.main, ... })`, `OpenVFX.mountPixi(app, ...)`.
+- **Three.js:** `const host = OpenVFX.mountThree(THREE, { scene, camera, theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS });` — `host.update(dt)` before `renderer.render(scene, camera)`.
+
+- **Sound:** Silent by default (no `AudioContext` unless `on: OpenVFX.createSynth().callbacks`). Mute: `synth.muted = true`, `volume: 0`, or `sounds: false`.
+- **Engine guides:** https://openvfx.ai/engines.md · [Three.js](https://openvfx.ai/engines/three.md) · [Canvas 2D](https://openvfx.ai/engines/canvas2d.md) · [Phaser](https://openvfx.ai/engines/phaser.md) · [PixiJS](https://openvfx.ai/engines/pixi.md)
+<!-- guide:one-step:end -->
+
 ## At a glance
 
 | Host file | Engine | Where effects are drawn |
@@ -47,8 +70,8 @@ relight: 1 } })`. Set either amount to zero to turn that part off.
 
 ## three.js, 3D and 2D
 
-For a three.js game, start with the [one-page setup and ACTION3D pack](THREE-QUICK.md). It includes camera
-feedback, sound and 12 events sized for a camera that sees the whole room.
+For a three.js game, start with the one-script `/bundle.js` setup above ([Three.js engine guide](https://openvfx.ai/engines/three.md)).
+The TypeScript host example below is for projects keeping local source (`vfx.mjs add`):
 
 ```ts
 const fx = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, events: BINDINGS, lights: true,

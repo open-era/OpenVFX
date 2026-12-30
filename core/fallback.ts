@@ -200,7 +200,7 @@ export async function resolveNothingFitsFallback(query: string): Promise<Fallbac
   return {
     step: 'none',
     reason: 'no matching effect; draw directly',
-    code: `// ${clean} (none — no matching effect; draw directly)`,
+    code: `// ${clean} (none — no matching effect; draw directly; contribute after: https://openvfx.ai/prompts/build-an-effect.md)`,
     effectIds: [],
     needsBlocks: false,
   };

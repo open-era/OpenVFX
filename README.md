@@ -54,7 +54,7 @@ Every clip below is a real effect from this library. Click one to change its col
 Paste this into Claude Code, Cursor, Codex, Gemini CLI or any other agent:
 
 ```text
-Add visual effects and CC0 art/audio to my game with OpenVFX. Read https://openvfx.ai/llms.txt and https://openvfx.ai/assets/llms.txt first.
+Add visual effects and CC0 art/audio to my game with OpenVFX and OpenAssets. Read https://openvfx.ai/llms.txt and https://openvfx.ai/assets/llms.txt first.
 ```
 
 To give your agent the search tools (`find_effects`, `get_effect`, `find_assets`) directly, add the free MCP server (no sign-in):
@@ -65,22 +65,31 @@ claude mcp add --transport http openvfx https://openvfx.ai/mcp
 
 [Set up Cursor, VS Code, Codex, Gemini CLI and others](plugins/README.md)
 
-### One-step route: effects and CC0 assets
+### One route: effects and CC0 assets
 
-- **Effects:** describe everything your game needs in one call via MCP `find_effects` or HTTP `format=code` (set `engine` to `canvas2d, webgl, three, phaser, pixi` and pass `look`):
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
 
-```sh
-curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal"
-```
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
 
-  You get one `/bundle.js?effects=...&engine=...` script tag (inline in `<script>...</script>` for offline single-file HTML), one mount block, and ready `fx.play(...)` lines.
-- **CC0 art, animations, sounds and music (OpenAssets):** Search by keyword; never download a pack or category list. Search once via MCP `find_assets` or HTTP `format=code`:
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
 
-```sh
-curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
-```
-
-  Save or load the returned `/api/assets/bundle?...&format=js` script (offline HTML: `curl -fsSL --retry 3 --retry-all-errors "<script address>" -o assets.js` and inline in `<script>...</script>`), then use its ready lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+- **Effects (OpenVFX, zlib):**
+  ```sh
+  curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/search?format=code&engine=canvas2d&q=explosion&q=portal&look=dark+painterly+teal"
+  ```
+  Returns one `/bundle.js?effects=...&engine=...` script tag (inline in `<script>` for offline single-file HTML), one mount block, and ready `fx.play(...)` lines.
+- **CC0 art, animations, 3D GLB models and audio (OpenAssets, 226,000+ assets):**
+  ```sh
+  curl -sS --retry 3 --retry-all-errors "https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music"
+  ```
+  Returns one `/api/assets/bundle?...&format=js` script tag (inline in `<script>` for offline HTML) and ready lines: `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`, `Assets.model`.
+- **Guides:** https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt · https://openvfx.ai/engines.md · https://openvfx.ai/assets/model.md · https://openvfx.ai/assets/alternatives/
 <!-- guide:one-step:end -->
 
 ### By hand
@@ -93,7 +102,7 @@ Save this as `index.html`, open it and click. There is nothing to install or bui
 <script src="https://openvfx.ai/bundle.js?effects=explosion.blast&engine=webgl"></script>
 <script>
   const canvas = document.querySelector('canvas');
-  const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS });
+  const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS });
   host.start();
   canvas.onclick = (e) => host.vfx.play('explosion.blast', { x: e.offsetX, y: e.offsetY, element: OpenVFX.fire });
 </script>
@@ -171,15 +180,15 @@ Copy only the effects you want into your project as readable source (Node 22.18 
 
 ```sh
 npx openvfx find "blue lightning strike"
-npx openvfx add explosion.blast lightning.strike --host canvas --theme neon
+npx openvfx add explosion.blast lightning.strike --host canvas --theme toon
 ```
 
 ```ts
 import { mountCanvas } from './vfx/hosts/canvas.ts';
-import { neon } from './vfx/themes/neon.ts';
+import { toon } from './vfx/themes/toon.ts';
 import { EFFECTS } from './vfx/effects/index.ts';
 
-const host = mountCanvas(canvas, { theme: neon, effects: EFFECTS });
+const host = mountCanvas(canvas, { theme: toon, effects: EFFECTS });
 host.start();
 host.vfx.play('explosion.blast', { x: 320, y: 180, variant: 'huge', colors: ['#ff2d95', '#7a00ff'] });
 ```
@@ -189,7 +198,7 @@ host.vfx.play('explosion.blast', { x: 320, y: 180, variant: 'huge', colors: ['#f
 | Start here | Go deeper |
 | --- | --- |
 | [Every engine and option](docs/INTEGRATIONS.md) | [Sound, camera shake and rendering quality](docs/INTEGRATIONS.md) |
-| [Three.js quick start](docs/THREE-QUICK.md) | [Volumes: 3D smoke and fire](docs/VOLUMES.md) |
+| [Three.js guide](https://openvfx.ai/engines/three.md) | [Volumes: 3D smoke and fire](docs/VOLUMES.md) |
 | [Canvas 2D quick start](docs/QUICK.md) | [Animated particles](docs/FLIPBOOKS.md) |
 | [Plain JavaScript](docs/PLAIN-JS.md) | [Test effects in your game](docs/TESTING.md) |
 | [Offline games](docs/OFFLINE.md) | [Registry and fetch tool](docs/REGISTRY.md) |

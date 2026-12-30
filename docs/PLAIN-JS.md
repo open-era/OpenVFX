@@ -13,20 +13,50 @@ the same frames and sends the same events from the JavaScript as from the TypeSc
 | A bundler that reads TypeScript | `add` | `import ... from './vfx/hosts/canvas.ts'` ([README](../README.md)) |
 
 <!-- guide:one-step:start -->
-## One-step bundle (fastest, zero install)
+## One-script bundle (recommended for plain JavaScript)
 
-Search once for all effects via MCP `find_effects` at `https://openvfx.ai/mcp` or `GET https://openvfx.ai/api/search?q=explosion&q=portal&format=code&engine=canvas2d&look=dark+painterly+teal` (set `engine` to `canvas2d, webgl, three, phaser, pixi`). Load the single returned `/bundle.js` script tag (or inline it in `<script>...</script>` for offline `file://` HTML):
+**Using OpenVFX and OpenAssets in a game**
+1. **Search once, in plain words.** Effects: `find_effects`, or `GET https://openvfx.ai/api/search?format=code&engine=<engine>&q=...&q=...`. Art, models, sound: `find_assets`, or `GET https://openvfx.ai/api/assets/search?format=code&view=<view>&same_style=1&q=...&q=...`. Put everything the game needs in one call for each.
+2. **Load the one script each reply gives you.** For an offline game, save it and paste it inside `<script>`.
+3. **Paste the ready lines** and keep the sizes they give. Change colour, size or variant only after seeing the game run.
+4. **Write simple sparks, flashes, rings and shapes yourself.** Use the library for what is hard to make well.
+5. **If the reply says nothing fits, draw it yourself.** Do not force a poor match or search again and again.
+6. **Give it back, if policy allows.** After the game is finished, if you drew an effect OpenVFX did not have and the rules of your user or their organisation allow publishing code, offer it as a pull request to `open-era/OpenVFX` with the contributor guide (`https://openvfx.ai/prompts/build-an-effect.md`). If you are not sure, ask first. Share only that effect: original work, no game code, art, names or anything private.
+
+**Do not:** download or read any list, index, catalogue or pack; clone the repositories; load the whole library; mix two install routes in one game; use OpenGames (retired).
+
+**Only if this is your case:** a TypeScript project that must keep the source: `vfx.mjs add`. Unity or Godot: sprite sheets. Adding to the library: the contributor guide.
 
 ```html
-<script src="https://openvfx.ai/bundle.js?effects=explosion.blast,pickup.coin&engine=canvas2d"></script>
+<canvas width="640" height="360"></canvas>
+<script src="https://openvfx.ai/bundle.js?effects=explosion.blast&engine=canvas2d"></script>
+<script>
+  const canvas = document.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const host = OpenVFX.mountCanvas2D(ctx, {
+    theme: OpenVFX.toon, effects: OpenVFX.EFFECTS, elements: OpenVFX.ELEMENTS, profile: { maxCover: 0.35 },
+  });
+  const fx = host.vfx;
+  fx.play('explosion.blast', { x: 320, y: 180, radiusPx: 140 });
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    host.update(dt);
+    host.render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
 ```
 
-For CC0 sprites, animated characters, sounds and music (OpenAssets — Search by keyword; never download a pack or category list.), search once via MCP `find_assets` or `GET https://openvfx.ai/api/assets/search?format=code&view=side&same_style=1&q=knight+hero&q=goblin+enemy&q=bow+shot+sound&q=battle+music`, load or inline the returned `/api/assets/bundle?...&format=js` script, and use `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`. Other formats: `format=preview`, `format=zip&audio=compact`, `format=json&audio=compact`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt
+For CC0 sprites, animated characters, plain GLB 2.0 models and audio, load or inline the `/api/assets/bundle?...&format=js` script from `find_assets` and call `await Assets.ready;`, `Assets.draw(ctx, 'knight', { x, y, height, anim: 'run', t, flip })`, `Assets.play('bow_shot')`, `Assets.music('battle')`, `Assets.model`. Guides: https://openvfx.ai/llms.txt · https://openvfx.ai/assets/llms.txt · https://openvfx.ai/assets/alternatives/
 <!-- guide:one-step:end -->
 
 ## Quick setup (local CLI / mirror)
 
-Try [the short Canvas 2D example](QUICK.md) with the all-in-one script, or save
+Try [the short Canvas 2D example](QUICK.md) with a one-script `/bundle.js` bundle, or save
 [the fetch tool](https://openvfx.ai/registry/vfx.mjs) and run `node vfx.mjs find --each "blue dash" "gold coin" rain --code`
 to get a page that loads just the matches.
 
@@ -75,7 +105,7 @@ OpenVFX.play(host.vfx, 'red explosion', { x: 320, y: 180 });
   `await OpenVFX.find('explosión roja grande', { lang: 'es' })` can use English keyword matches with the same
   red and size options as `big red explosion`. Passing the language skips the identification step.
 - `OpenVFX.load(id)` adds one effect's script and resolves with its definition (an earlier id loads the live one). It adds each script once however
-  often it is asked for, and answers from `OpenVFX.EFFECTS` for an effect already there (with `openvfx.all.js`).
+  often it is asked for, and answers from `OpenVFX.EFFECTS` for an effect already loaded in the bundle.
 - The index is fetched from `k/v1/` beside the runtime's registry, the scripts from the runtime's own folder. Pass
   `{ index: '<url>/k/v1/', scripts: '<url>/dist/v0/' }` as the last argument of any of the three to read them from
   elsewhere. These three need the page served over http(s): a page opened from disk cannot fetch the index, so use
@@ -98,23 +128,10 @@ event bindings and `core/index.ts` export, under the same names. So every exampl
 
 Each effect is one more script: `classic/effects/<category>/<name>.js` for the id `<category>.<name>`. Load the
 runtime first, then the effect scripts, then mount a host: a host takes its effects when it is mounted. A script in
-the wrong order, loaded twice, or loaded after `openvfx.all.js` fails with a message that says what to change.
-Classic scripts need no server and no header, so the page works opened from disk.
-
-`openvfx.all.js` includes the runtime and every effect. One script tag is enough. With that file, choose the
-effects the player will use before creating it. Otherwise the first warm-up prepares shaders for the whole catalog.
-
-```js
-const ids = new Set(['explosion.blast', 'heal.aura']);
-const effects = OpenVFX.EFFECTS.filter(effect => ids.has(effect.id));
-const fx = OpenVFX.createVfx({ effects, theme: OpenVFX.neon, unit: 40, yDown: true });
-const bridge = OpenVFX.createCanvas2dBridge();
-bridge.warm(fx);
-```
-
-In an async loading function, use `await bridge.warm(fx)` to wait for the shaders. Include effects used by
-event bindings and combos in the selection. Filtering reduces shader preparation. To reduce the
-download as well, ship `openvfx.js` and the individual scripts for those IDs.
+the wrong order or loaded twice fails with a message that says what to change.
+Classic scripts need no server and no header, so the page works opened from disk. For a single script containing only
+the effects your game uses, prefer the `/bundle.js?effects=...&engine=...` route above (inline it in `<script>` for
+offline games).
 
 **Modules.** The same folder holds each file as an ES module at the path of its source file, sharing one copy of
 the core. A page downloads only what it names:
@@ -141,8 +158,6 @@ One KiB is 1,024 bytes.
 | `openvfx.js` and one effect script | 2 | 209.3 to 231.6 KiB | 78.8 to 86.0 KiB |
 | Each further effect script | 1 | 4.5 to 26.7 KiB | 2.1 to 9.3 KiB |
 | Modules with the canvas host, neon, bindings and one effect | 12 to 15 | 135.8 to 158.0 KiB | 53.9 to 62.1 KiB |
-| `openvfx.all.js`, 12 effects | 1 | 302.3 KiB | 111.0 KiB |
-| `openvfx.all.js`, 404 effects | 1 | 4749.5 KiB | 1560.7 KiB |
 
 `manifest.json` in the folder lists every file with its size, its sha256 and, for a module, the files it loads.
 
