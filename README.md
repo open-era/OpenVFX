@@ -120,28 +120,29 @@ Save this as `index.html`, open it and click. There is nothing to install or bui
 
 ## Results so far
 
-An AI agent built this playable tower defence game from one prompt, using OpenVFX effects and
-[OpenAssets](https://openvfx.ai/assets/) art:
+An AI coding agent built the same two games with and without OpenVFX and [OpenAssets](https://openvfx.ai/assets/).
+See the games, play them and read every build at **[openvfx.ai/results](https://openvfx.ai/results/)**.
 
-<img src=".github/assets/game.webp" width="100%" alt="Emberwick Alley, a night-time tower defence game with painted towers, goblin raiders, fire, frost and coin effects.">
+<img src=".github/assets/results.svg" width="100%" alt="Same games, same AI model, average per build. 3D station shooter, build time: 38.8 min without, 15.1 min with. 3D station shooter, model cost: $1.97 without, $1.28 with. 3D station shooter, code size: 143 KB without, 83 KB with. 2D tower defence, build time: 25.6 min without, 8.8 min with. 2D tower defence, model cost: $1.55 without, $0.92 with. 2D tower defence, code size: 125 KB without, 57 KB with.">
 
-We gave the same model the same game brief with and without the libraries:
-
-<img src=".github/assets/results.svg" width="100%" alt="Average per build. Tokens written: 104k without OpenVFX, 62k with. Build time: 25.9 minutes without, 13.3 with. Model cost: 1.65 dollars without, 1.38 with.">
+| Average per build | Build time | Model cost | Code size |
+| --- | --- | --- | --- |
+| 3D station shooter | 61% less | 35% less | 42% less |
+| 2D tower defence | 66% less | 40% less | 54% less |
 
 <details>
 <summary><b>How we measured this, and its limits</b></summary>
 
 <br>
 
-- One game brief, built by Claude Sonnet 5.6 on 27 and 28 December 2026: two builds without the libraries and three with
-  the latest version. The "with" builds also used OpenAssets and an in-house game-building guide, so the saving is not
-  from OpenVFX alone.
-- The model ran faster during the "with" builds. At equal speed we estimate they would take about a third less time, not half.
-- An earlier round with an older version was 18% slower than building without the libraries, though it cost 15% less.
-- Every "with" build passed an automated check at 60 frames per second. We did not compare how good the games look or play.
+- A small test: 2 builds without the libraries and 6 with for the 3D game; 4 without and only 1 with for the 2D game.
+- Same model (Claude Sonnet 5.6) and the same game brief. The "without" builds ran a few days earlier in a slightly different
+  set-up, and the model's speed varies by day, so cost and code size are safer to compare than minutes.
+- "With" means OpenVFX and OpenAssets together, not OpenVFX alone.
+- Each finished game was checked automatically in a headless browser. Nobody rated which games look or play better.
+- An earlier version of the libraries made the 3D game slower and dearer than using none (64.7 min and $3.47 on average over 2 builds).
 
-This is a small test, not a benchmark. Your results will vary.
+Updated 31 December 2026. This is a small test, not a benchmark. Your results will vary.
 
 </details>
 
